@@ -461,6 +461,10 @@
         "categories": "Catégories : {values} — les libellés français (carburant, entretien, escale…) sont acceptés ; vide vaut « autre ».",
         "duplicates": "Une ligne ayant la même date, le même libellé et le même montant qu'une dépense déjà enregistrée sur ce bateau est signalée « déjà présente » et n'est pas réimportée."
       }
+    },
+    "inProgress": {
+      "title": "Import en cours",
+      "body": "Votre fichier est en cours d'import en arrière-plan. Vous recevrez une notification dès qu'il sera terminé ; vous pourrez alors en importer un autre."
     }
   },
   "auditLog": {

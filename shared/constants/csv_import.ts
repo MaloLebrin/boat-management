@@ -14,6 +14,20 @@ import type { ExpenseCsvHeader } from '#shared/types/csv'
 export const CSV_IMPORT_MAX_ROWS = 2_000
 export const CSV_IMPORT_MAX_FILE_SIZE_MB = 2
 
+/**
+ * Au-delà de ce nombre de lignes (strictement), le `confirm` confie l'import
+ * au job `ProcessCsvImport` (file `imports`, #934) au lieu de le jouer dans
+ * la requête HTTP. Le demandeur est notifié à la fin.
+ */
+export const CSV_IMPORT_ASYNC_THRESHOLD = 500
+
+/**
+ * Une attente `queued` plus vieille que ça peut être annulée (#934) : le
+ * worker est probablement arrêté, et sans cette sortie l'écran d'import
+ * resterait bloqué.
+ */
+export const CSV_IMPORT_QUEUED_STALE_HOURS = 1
+
 /** Taille des lots d'insertion — voir `importMaintenanceRows`. */
 export const CSV_IMPORT_INSERT_CHUNK = 200
 

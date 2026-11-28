@@ -23,6 +23,11 @@ const props = withDefaults(
     preview: CsvImportPreviewData | null
     hasPendingImport: boolean
     /**
+     * Import confié au job `ProcessCsvImport` (#934, au-delà de 500 lignes) :
+     * le formulaire laisse la place à un encart jusqu'à la notification de fin.
+     */
+    importInProgress?: boolean
+    /**
      * Au moins un type d'import autorisé par le plan **et** la capability
      * `import.run` (admin seul) — #715. Faux, la page garde ses exports : ils
      * s'arrêtent à `canExport`, ouvert dès le plan Pro et à tous les rôles.
@@ -41,7 +46,12 @@ const props = withDefaults(
     initialType?: CsvImportType | null
     initialBoatId?: number | null
   }>(),
-  { importTypes: () => [...CSV_IMPORT_TYPES], initialType: null, initialBoatId: null }
+  {
+    importTypes: () => [...CSV_IMPORT_TYPES],
+    importInProgress: false,
+    initialType: null,
+    initialBoatId: null,
+  }
 )
 
 /** Flotte mono-bateau (#823) : le bateau est retenu d'office, sans sélecteur. */
@@ -94,6 +104,16 @@ const boatOptions = computed(() => props.boats.map((b) => ({ value: String(b.id)
       <BaseHeading level="3" class="mb-4">{{ t('settings.import.importSection') }}</BaseHeading>
 
       <p v-if="!canImport" class="text-sm text-fg-muted">{{ t('settings.import.restricted') }}</p>
+
+      <div
+        v-else-if="importInProgress"
+        class="rounded-lg border border-border bg-surface-muted p-4"
+        role="status"
+        data-testid="import-in-progress"
+      >
+        <p class="text-sm font-medium text-fg">{{ t('settings.import.inProgress.title') }}</p>
+        <p class="mt-1 text-sm text-fg-muted">{{ t('settings.import.inProgress.body') }}</p>
+      </div>
 
       <template v-else-if="!preview">
         <ImportUploadForm

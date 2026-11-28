@@ -209,3 +209,32 @@ describe('SettingsImportTab — présélection depuis la page budget', () => {
     }
   })
 })
+
+/**
+ * Import confié au job `ProcessCsvImport` (#934, au-delà de 500 lignes) :
+ * tant qu'il tourne, l'écran le dit au lieu de proposer un nouveau fichier —
+ * un `preview` serait de toute façon refusé.
+ */
+describe('SettingsImportTab — import en cours en arrière-plan (#934)', () => {
+  test('l’encart remplace le formulaire d’upload', () => {
+    const w = mount(SettingsImportTab, {
+      props: {
+        boats: [fleet[0]],
+        preview: null,
+        hasPendingImport: false,
+        importInProgress: true,
+        canImport: true,
+      },
+    })
+
+    expect(w.find('[data-testid="import-in-progress"]').exists()).toBe(true)
+    expect(w.text()).toContain('settings.import.inProgress.title')
+    expect(w.find('input[type="file"]').exists()).toBe(false)
+  })
+
+  test('sans import en cours, pas d’encart', () => {
+    const w = mountTab(true)
+
+    expect(w.find('[data-testid="import-in-progress"]').exists()).toBe(false)
+  })
+})

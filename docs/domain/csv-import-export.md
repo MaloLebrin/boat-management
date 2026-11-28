@@ -5,7 +5,7 @@
 Permettre aux gestionnaires de flotte d'importer et d'exporter des données tabulaires au format CSV.
 
 - **Export** : téléchargement direct depuis le controller, pour les maintenance, avitaillements et journal de bord d'un bateau (avec période, #879) ; exports **flotte** et **comptables** (journal des ventes, FEC, réservations, clients, historique de maintenance), générés en arrière-plan au-delà de 5 000 lignes (#879)
-- **Import** : upload d'un fichier CSV **ou d'un classeur Excel (`.xlsx`)**, dry-run avec rapport d'erreurs ligne par ligne, puis confirmation pour persister les données — deux types : l'historique de maintenance et les dépenses du budget
+- **Import** : upload d'un fichier CSV **ou d'un classeur Excel (`.xlsx`)**, dry-run avec rapport d'erreurs ligne par ligne, puis confirmation pour persister les données — deux types : l'historique de maintenance et les dépenses du budget. Au-delà de 500 lignes, l'import confirmé tourne en arrière-plan (#934)
 - **Quota** : fonctionnalité réservée aux plans Pro et Enterprise (`canExport`)
 
 ## Routes → controllers → services → UI
@@ -130,12 +130,43 @@ Les versions anglaises sont dans `resources/lang/en/csv.json`.
 
 Routes (`start/routes/settings.ts`) → controller `app/controllers/csv_import_controller.ts` → service `app/services/csv_import_service.ts`
 
-| Route                           | Action                        | Description                                                        |
-| ------------------------------- | ----------------------------- | ------------------------------------------------------------------ |
-| `GET /settings/import`          | `CsvImportController.show`    | Page import/export, passe `boats[]`, `preview`, `hasPendingImport` |
-| `POST /settings/import/preview` | `CsvImportController.preview` | Dry-run — parse + valide, écrit un `pending_imports`, redirige     |
-| `POST /settings/import/confirm` | `CsvImportController.confirm` | Import effectif depuis le `pending_imports` de l'utilisateur       |
-| `POST /settings/import/cancel`  | `CsvImportController.cancel`  | Supprime le `pending_imports` de l'utilisateur, redirige           |
+| Route                           | Action                        | Description                                                                                 |
+| ------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /settings/import`          | `CsvImportController.show`    | Page import/export, passe `boats[]`, `preview`, `hasPendingImport`, `importInProgress`      |
+| `POST /settings/import/preview` | `CsvImportController.preview` | Dry-run — parse + valide, écrit un `pending_imports`, redirige                              |
+| `POST /settings/import/confirm` | `CsvImportController.confirm` | Import effectif depuis le `pending_imports` de l'utilisateur, en file au-delà de 500 lignes |
+| `POST /settings/import/cancel`  | `CsvImportController.cancel`  | Supprime le `pending_imports` de l'utilisateur, redirige                                    |
+
+#### Import en arrière-plan (#934)
+
+Au-delà de `CSV_IMPORT_ASYNC_THRESHOLD` lignes (500, strictement), le
+`confirm` ne joue plus l'import dans la requête HTTP.
+
+- **Pas de fichier stocké.** Les lignes validées sont déjà en base depuis le
+  `preview` (`pending_imports.rows`, #774). Le `confirm` passe l'attente à
+  `status = 'queued'` (avec `queued_at`) et `CsvImportQueueService.queue()`
+  met en file `ProcessCsvImport` (file **`imports`**, déduplication
+  `import:<orgId>:<pendingImportId>` via `QueueDedupService`). Flash
+  `flash.csv.queued`.
+- **Exécution.** `CsvImportQueueService.process()` revérifie le plan
+  (`assertCanImport`, qui a pu baisser pendant l'attente), joue le même
+  `runImport()` que le chemin synchrone — même transaction unique, même
+  rollback global — dans la locale du demandeur, puis supprime l'attente.
+- **Notification.** `import.completed` (succès) ou `import.failed` (échec,
+  rien n'est écrit) au demandeur, lien `/settings/import`. Le job ne retente
+  pas (`maxRetries: 0`) : l'attente est supprimée dans les deux cas, il n'y
+  aurait plus rien à rejouer.
+- **Pendant l'attente.** L'écran affiche un encart à la place du formulaire
+  (`importInProgress`). `preview` et un second `confirm` sont refusés
+  (`flash.csv.importInProgress`) — un `preview` effacerait les lignes que le
+  job s'apprête à insérer.
+- **Sortie de secours.** `cancel` refuse une attente `queued` récente (le job
+  peut être en pleine transaction), mais l'accepte au-delà de
+  `CSV_IMPORT_QUEUED_STALE_HOURS` (1 h) : le worker est alors probablement
+  arrêté, et l'écran resterait bloqué sans elle.
+- **Worker.** La file `imports` est servie par le service `worker` de
+  `docker-compose.prod.yml` (voir `docs/dev/hosting.md`). En test,
+  `QUEUE_DRIVER=sync` exécute le job dans le `dispatch`.
 
 #### Format attendu (maintenance)
 
@@ -302,8 +333,10 @@ aussi l'xlsx.
 | `app/services/csv_import_service.ts`                      | Validation maintenance, aiguillage `prepareImportPreview()` / `runImport()`          |
 | `app/services/expense_import_service.ts`                  | Validation dépenses (alias, dates, montants, catégories), doublons, import           |
 | `app/services/csv_export_service.ts`                      | `escapeCell()`, `buildCsv()`, `csvFilename()` — **seul** constructeur de CSV         |
-| `app/controllers/csv_import_controller.ts`                | Attente en base + Inertia render                                                     |
-| `app/models/pending_import.ts`                            | `pending_imports` — une attente par utilisateur                                      |
+| `app/controllers/csv_import_controller.ts`                | Attente en base + Inertia render, aiguillage synchrone / arrière-plan                |
+| `app/services/csv_import_queue_service.ts`                | Import en arrière-plan (#934) : mise en file, exécution, notification                |
+| `app/jobs/process_csv_import.ts`                          | Job de la file `imports` : joue une attente `queued`                                 |
+| `app/models/pending_import.ts`                            | `pending_imports` — une attente par utilisateur, `status` / `queued_at` (#934)       |
 | `shared/constants/csv_import.ts`                          | Plafonds, extensions, alias d'en-têtes et de catégories des dépenses                 |
 | `app/controllers/csv_export_controller.ts`                | Streaming CSV par type                                                               |
 | `app/controllers/fleet_exports_controller.ts`             | Exports flotte et comptables (#879), aiguillage synchrone / arrière-plan             |
@@ -358,4 +391,3 @@ un champ de notes. C'est la sortie vers un format évalué qui doit être
 ## Extension future
 
 - Ajouter les types `fuel_logs` et `navigation_logs` à l'import (`CSV_IMPORT_TYPES`, un service de validation dédié, une branche dans `prepareImportPreview()` / `runImport()`, les colonnes d'aperçu dans `ImportPreviewPanel`)
-- Import d'entretien volumineux (> 500 lignes) en arrière-plan : le stub `ProcessBoatMaintenanceImport` a été retiré (#862). Suivi dans [#934](https://github.com/MaloLebrin/boat-management/issues/934). Tant qu'il n'est pas livré, l'import reste synchrone dans la requête.

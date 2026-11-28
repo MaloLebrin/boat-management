@@ -11,6 +11,19 @@ export const CSV_IMPORT_TYPES = ['maintenance', 'expenses'] as const
 export type CsvImportType = (typeof CSV_IMPORT_TYPES)[number]
 
 /**
+ * État d'un import en attente (#934) : `awaiting_confirmation` après le
+ * `preview`, `queued` une fois confirmé au-delà de
+ * `CSV_IMPORT_ASYNC_THRESHOLD` lignes et confié au job `ProcessCsvImport`.
+ */
+export const PENDING_IMPORT_STATUSES = ['awaiting_confirmation', 'queued'] as const
+export type PendingImportStatus = (typeof PENDING_IMPORT_STATUSES)[number]
+
+export interface ProcessCsvImportPayload {
+  pendingImportId: number
+  dedupKey: string
+}
+
+/**
  * Flag de `PlanQuotas` qui ouvre chaque type d'import. Les deux types ne
  * suivent pas le même palier : l'historique d'entretien est une reprise de
  * données réservée à Entreprise (#715), les dépenses se chargent dès Pro.

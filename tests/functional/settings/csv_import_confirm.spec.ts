@@ -20,8 +20,10 @@ import {
  *
  * `POST /settings/import/confirm` est le **seul** chemin qui écrit réellement
  * en base, et il n'avait aucun test : la couverture existante s'arrêtait à
- * `/preview`. L'import est intégralement synchrone, dans la requête
- * (le stub `ProcessBoatMaintenanceImport` a été retiré, #862 / #934).
+ * `/preview`. Jusqu'à `CSV_IMPORT_ASYNC_THRESHOLD` lignes l'import est
+ * synchrone, dans la requête ; au-delà, le job `ProcessCsvImport` le joue
+ * (queue `sync` en test, donc pendant la requête aussi) — voir
+ * `csv_import_background.spec.ts` (#934).
  *
  * ⚠️ Depuis #715, l'import exige le plan Entreprise **et** la capability
  * `import.run` (admin seul) : tous les cas nominaux passent donc par

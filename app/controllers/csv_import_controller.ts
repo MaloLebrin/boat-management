@@ -1,5 +1,6 @@
 import BoatHullService from '#services/boat_hull_service'
 import QuotaService from '#services/quota_service'
+import CsvImportQueueService from '#services/csv_import_queue_service'
 import OrganizationPolicy from '#policies/organization_policy'
 import { BoatNotFoundError } from '#exceptions/boat_errors'
 import { TableFileUnreadableError } from '#exceptions/csv_errors'
@@ -13,18 +14,24 @@ import {
   type CsvImportType,
   type CsvPreviewRow,
 } from '#shared/types/csv'
-import { CSV_IMPORT_MAX_ROWS } from '#shared/constants/csv_import'
+import {
+  CSV_IMPORT_ASYNC_THRESHOLD,
+  CSV_IMPORT_MAX_ROWS,
+  CSV_IMPORT_QUEUED_STALE_HOURS,
+} from '#shared/constants/csv_import'
 import PendingImportModel from '#models/pending_import'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type User from '#models/user'
 import { BILLING_SETTINGS_PATH } from '#shared/constants/billing'
+import { DateTime } from 'luxon'
 
 @inject()
 export default class CsvImportController {
   constructor(
     private boatService: BoatHullService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private importQueueService: CsvImportQueueService
   ) {}
 
   /**
@@ -67,9 +74,13 @@ export default class CsvImportController {
     // L'attente fait foi en base depuis #774, plus en session : un `confirm`
     // joué dans un autre onglet laissait `hasPendingImport` à `true` et
     // l'écran proposait de confirmer un import déjà consommé.
-    const hasPendingImport = canImport
-      ? (await PendingImportModel.query().where('userId', user.id).first()) !== null
-      : false
+    const pendingImport = canImport
+      ? await PendingImportModel.query().where('userId', user.id).first()
+      : null
+    // Un import confié au job (#934) n'est plus confirmable : l'écran dit
+    // qu'il tourne au lieu de proposer un nouveau fichier.
+    const importInProgress = pendingImport?.status === 'queued'
+    const hasPendingImport = pendingImport !== null && !importInProgress
 
     const { initialType, initialBoatId } = this.readPreselection(request.qs(), boats, importTypes)
 
@@ -77,6 +88,7 @@ export default class CsvImportController {
       boats,
       preview: rawPreview ? (JSON.parse(rawPreview) as CsvImportPreviewData) : null,
       hasPendingImport,
+      importInProgress,
       canImport,
       importTypes,
       initialType,
@@ -132,6 +144,13 @@ export default class CsvImportController {
 
     const payload = await request.validateUsing(csvPreviewValidator)
     this.quotaService.assertCanImport(user.organization, payload.type)
+
+    // Le `preview` remplace l'attente de l'utilisateur : sur un import en
+    // file (#934), il effacerait les lignes que le job s'apprête à insérer.
+    if (await this.importQueueService.hasQueued(user.id)) {
+      session.flash('error', i18n.t('flash.csv.importInProgress'))
+      return response.redirect('/settings/import')
+    }
 
     let boat
     try {
@@ -241,6 +260,13 @@ export default class CsvImportController {
       return response.redirect('/settings/import')
     }
 
+    // Double clic, ou confirmation depuis un autre onglet : l'import est déjà
+    // confié au job.
+    if (pending.status === 'queued') {
+      session.flash('error', i18n.t('flash.csv.importInProgress'))
+      return response.redirect('/settings/import')
+    }
+
     // Le type en attente se re-vérifie pour son propre compte : une
     // prévisualisation préparée avant un changement de plan ne doit pas
     // écrire un historique que le plan courant refuse.
@@ -257,6 +283,16 @@ export default class CsvImportController {
       throw error
     }
 
+    // Au-delà du seuil, l'import quitte la requête HTTP (#934) : le job
+    // l'exécute et notifie le demandeur à la fin.
+    if (pending.rows.length > CSV_IMPORT_ASYNC_THRESHOLD) {
+      await this.importQueueService.queue(pending, boat.organizationId)
+      session.forget('pendingImportId')
+      session.forget('hasPendingImport')
+      session.flash('success', i18n.t('flash.csv.queued', { count: String(pending.rows.length) }))
+      return response.redirect('/settings/import')
+    }
+
     await runImport(pending.type, boat.id, pending.rows, i18n)
 
     const importedCount = pending.rows.length
@@ -267,8 +303,18 @@ export default class CsvImportController {
     return response.redirect('/settings/import')
   }
 
-  async cancel({ response, session, auth, bouncer }: HttpContext) {
+  async cancel({ response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await this.authorizeImport({ auth, bouncer })
+
+    // Un import en file ne s'annule pas — le job peut être en pleine
+    // transaction — sauf s'il attend depuis plus de
+    // `CSV_IMPORT_QUEUED_STALE_HOURS` : le worker est alors probablement
+    // arrêté, et c'est la seule sortie de l'écran (#934).
+    const staleBefore = DateTime.now().minus({ hours: CSV_IMPORT_QUEUED_STALE_HOURS })
+    if (await this.importQueueService.hasQueued(user.id, staleBefore)) {
+      session.flash('error', i18n.t('flash.csv.importInProgress'))
+      return response.redirect('/settings/import')
+    }
 
     await PendingImportModel.query().where('userId', user.id).delete()
     session.forget('pendingImportId')

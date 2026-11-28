@@ -1,0 +1,272 @@
+import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
+import type { ApiClient } from '@japa/api-client'
+import { DateTime } from 'luxon'
+import BoatMaintenanceEvent from '#models/boat_maintenance_event'
+import Notification from '#models/notification'
+import PendingImport from '#models/pending_import'
+import type User from '#models/user'
+import { BoatFactory } from '#database/factories/boat_factory'
+import CsvImportQueueService from '#services/csv_import_queue_service'
+import {
+  CSV_IMPORT_ASYNC_THRESHOLD,
+  CSV_IMPORT_QUEUED_STALE_HOURS,
+} from '#shared/constants/csv_import'
+import type { MaintenanceImportRow } from '#shared/types/csv'
+import { truncateDb } from '#tests/utils/db'
+import { createEnterpriseAdminUser } from '#tests/functional/helpers'
+
+/**
+ * Import CSV en arrière-plan (#934) : au-delà de `CSV_IMPORT_ASYNC_THRESHOLD`
+ * lignes, le `confirm` passe l'attente à `queued` et le job
+ * `ProcessCsvImport` joue l'import (queue `sync` en test : il tourne pendant
+ * la requête), puis notifie le demandeur. Tant qu'une attente est `queued`,
+ * ni `preview`, ni `confirm`, ni `cancel` (avant le délai de secours) ne la
+ * touchent.
+ */
+
+const HEADERS = 'date;title;subject;notes;engine_caption;sail_caption;cost'
+
+function buildValidCsv(count: number): string {
+  const rows = Array.from(
+    { length: count },
+    (_, i) => `2026-01-15;Vidange ${i};engine;RAS;Moteur bâbord;;150`
+  )
+  return `${HEADERS}\n${rows.join('\n')}\n`
+}
+
+function maintenanceRow(title: string): MaintenanceImportRow {
+  return {
+    performedAt: '2026-01-15',
+    title,
+    subject: 'hull',
+    notes: null,
+    engineCaption: null,
+    sailCaption: null,
+    cost: null,
+  }
+}
+
+async function previewAndConfirm(client: ApiClient, user: User, boatId: number, rows: number) {
+  await client
+    .post('/settings/import/preview')
+    .loginAs(user)
+    .fields({ type: 'maintenance', boatId: String(boatId) })
+    .file('file', Buffer.from(buildValidCsv(rows)), {
+      filename: 'import.csv',
+      contentType: 'text/csv',
+    })
+    .redirects(0)
+
+  const pending = await PendingImport.findByOrFail('userId', user.id)
+
+  return client
+    .post('/settings/import/confirm')
+    .loginAs(user)
+    .withSession({ pendingImportId: pending.id })
+    .fields({ type: 'maintenance', boatId: String(boatId) })
+    .redirects(0)
+}
+
+async function queuedImport(user: User, boatId: number, queuedAt: DateTime = DateTime.now()) {
+  return PendingImport.create({
+    userId: user.id,
+    boatId,
+    type: 'maintenance',
+    rows: [maintenanceRow('Contrôle de coque')],
+    status: 'queued',
+    queuedAt,
+  })
+}
+
+async function importNotifications(user: User) {
+  return Notification.query().where('userId', user.id).whereLike('type', 'import.%')
+}
+
+test.group('Import CSV en arrière-plan — au-delà du seuil', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('au-delà du seuil, le job importe tout et notifie le demandeur', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const rowCount = CSV_IMPORT_ASYNC_THRESHOLD + 1
+
+    const confirm = await previewAndConfirm(client, user, boat.id, rowCount)
+
+    confirm.assertStatus(302)
+    confirm.assertFlashMessage(
+      'success',
+      `${rowCount} rows are being imported in the background. You will be notified when it is done.`
+    )
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), rowCount)
+    assert.lengthOf(await PendingImport.all(), 0)
+
+    const notifications = await importNotifications(user)
+    assert.lengthOf(notifications, 1)
+    assert.equal(notifications[0].type, 'import.completed')
+    assert.equal(notifications[0].actionUrl, '/settings/import')
+  })
+
+  test('au seuil, l’import reste synchrone et ne notifie rien', async ({ client, assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+
+    const confirm = await previewAndConfirm(client, user, boat.id, CSV_IMPORT_ASYNC_THRESHOLD)
+
+    confirm.assertFlashMessage(
+      'success',
+      `${CSV_IMPORT_ASYNC_THRESHOLD} rows imported successfully.`
+    )
+    assert.lengthOf(
+      await BoatMaintenanceEvent.query().where('boatId', boat.id),
+      CSV_IMPORT_ASYNC_THRESHOLD
+    )
+    assert.lengthOf(await importNotifications(user), 0)
+  })
+})
+
+test.group('Import CSV en arrière-plan — attente en file', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('l’écran signale l’import en cours au lieu d’une attente à confirmer', async ({
+    client,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    await queuedImport(user, boat.id)
+
+    const response = await client.get('/settings/import').loginAs(user).withInertia()
+
+    response.assertInertiaPropsContains({ importInProgress: true, hasPendingImport: false })
+  })
+
+  test('un nouveau preview ne remplace pas une attente en file', async ({ client, assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+
+    const response = await client
+      .post('/settings/import/preview')
+      .loginAs(user)
+      .fields({ type: 'maintenance', boatId: String(boat.id) })
+      .file('file', Buffer.from(buildValidCsv(2)), {
+        filename: 'import.csv',
+        contentType: 'text/csv',
+      })
+      .redirects(0)
+
+    response.assertFlashMessage(
+      'error',
+      'An import is already running for your account. Wait for its completion notification before starting another one.'
+    )
+    const stillThere = await PendingImport.findOrFail(pending.id)
+    assert.lengthOf(stillThere.rows, 1)
+  })
+
+  test('une attente en file ne se confirme pas une seconde fois', async ({ client, assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+
+    const response = await client
+      .post('/settings/import/confirm')
+      .loginAs(user)
+      .withSession({ pendingImportId: pending.id })
+      .fields({ type: 'maintenance', boatId: String(boat.id) })
+      .redirects(0)
+
+    response.assertFlashMessage(
+      'error',
+      'An import is already running for your account. Wait for its completion notification before starting another one.'
+    )
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
+    assert.isNotNull(await PendingImport.find(pending.id))
+  })
+
+  test('une attente en file récente ne s’annule pas', async ({ client, assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+
+    const response = await client.post('/settings/import/cancel').loginAs(user).redirects(0)
+
+    response.assertStatus(302)
+    assert.isNotNull(await PendingImport.find(pending.id))
+  })
+
+  test('une attente en file trop ancienne (worker arrêté) s’annule', async ({ client, assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(
+      user,
+      boat.id,
+      DateTime.now().minus({ hours: CSV_IMPORT_QUEUED_STALE_HOURS, minutes: 1 })
+    )
+
+    await client.post('/settings/import/cancel').loginAs(user).redirects(0)
+
+    assert.isNull(await PendingImport.find(pending.id))
+  })
+})
+
+test.group('Import CSV en arrière-plan — échecs du job', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('un plan qui baisse pendant l’attente fait échouer l’import, notifié', async ({
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+
+    await user.load('organization')
+    user.organization.plan = 'pro'
+    await user.organization.save()
+
+    const service = await app.container.make(CsvImportQueueService)
+    const error = await service.process(pending.id)
+
+    assert.instanceOf(error, Error)
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
+    assert.isNull(await PendingImport.find(pending.id))
+    const notifications = await importNotifications(user)
+    assert.lengthOf(notifications, 1)
+    assert.equal(notifications[0].type, 'import.failed')
+  })
+
+  test('une ligne qui échoue en base annule tout l’import, notifié', async ({ assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    // La seconde ligne viole `NOT NULL` sur le titre : la transaction de
+    // `importMaintenanceRows` doit emporter la première avec elle.
+    const broken = { ...maintenanceRow('x'), title: null } as unknown as MaintenanceImportRow
+    const pending = await PendingImport.create({
+      userId: user.id,
+      boatId: boat.id,
+      type: 'maintenance',
+      rows: [maintenanceRow('Contrôle de coque'), broken],
+      status: 'queued',
+      queuedAt: DateTime.now(),
+    })
+
+    const service = await app.container.make(CsvImportQueueService)
+    const error = await service.process(pending.id)
+
+    assert.instanceOf(error, Error)
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
+    assert.isNull(await PendingImport.find(pending.id))
+    const notifications = await importNotifications(user)
+    assert.equal(notifications[0]?.type, 'import.failed')
+  })
+
+  test('une attente annulée entre-temps est ignorée par le job', async ({ assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const service = await app.container.make(CsvImportQueueService)
+
+    assert.isNull(await service.process(999_999))
+    assert.lengthOf(await importNotifications(user), 0)
+  })
+})

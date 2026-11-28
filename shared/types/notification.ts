@@ -57,6 +57,8 @@ export type NotificationType =
   | 'instrument.alert_cleared'
   | 'export.ready'
   | 'export.failed'
+  | 'import.completed'
+  | 'import.failed'
   | (string & {}) // extensible pour les futurs types sans casser le type
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error'
