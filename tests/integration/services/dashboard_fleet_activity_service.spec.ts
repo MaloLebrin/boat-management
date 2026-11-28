@@ -10,6 +10,8 @@ import { NavigationLogFactory } from '#database/factories/navigation_log_factory
 import { BoatIncidentFactory } from '#database/factories/boat_incident_factory'
 import { BoatFuelLogFactory } from '#database/factories/boat_fuel_log_factory'
 import { BoatDocumentFactory } from '#database/factories/boat_document_factory'
+import BoatTrashService from '#services/boat_trash_service'
+import app from '@adonisjs/core/services/app'
 
 function service() {
   return new DashboardFleetActivityService(new EngineListService())
@@ -243,5 +245,41 @@ test.group('DashboardFleetActivityService (#832)', () => {
     const empty = await service().getFuelSummary(orphan, [])
     assert.equal(empty.fillUps, 0)
     assert.isNull(empty.topBoat)
+  })
+
+  test('a trashed boat leaves the active trips, the pulse and the activity feed (#1059)', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.with('organization').create()
+    const orgId = user.organizationId!
+    const live = await BoatFactory.merge({ organizationId: orgId }).create()
+    const trashed = await BoatFactory.merge({ organizationId: orgId }).create()
+    const base = { boatId: trashed.id, organizationId: orgId }
+
+    await NavigationLogFactory.merge(base).create()
+    await NavigationLogFactory.merge({
+      ...base,
+      status: 'completed',
+      departedAt: DateTime.now().minus({ days: 2 }),
+      arrivedAt: DateTime.now().minus({ days: 1 }),
+      distanceNm: '12.5',
+    }).create()
+    await BoatIncidentFactory.merge(base).create()
+    await BoatFuelLogFactory.merge(base).create()
+    await BoatDocumentFactory.merge(base).create()
+
+    const trash = await app.container.make(BoatTrashService)
+    await trash.trash(user, trashed)
+
+    const trips = await service().getActiveTrips(user)
+    assert.deepEqual(trips, { items: [], total: 0 })
+
+    // Le tableau de bord passe les bateaux vivants (le bateau en corbeille n'y est plus).
+    const pulse = await service().getPulse(user, [live.id])
+    assert.equal(pulse.tripsCompleted, 0)
+    assert.equal(pulse.distanceNm, 0)
+
+    const activity = await service().getRecentActivity(user, [live.id])
+    assert.deepEqual(activity, [])
   })
 })

@@ -2,6 +2,7 @@ import BoatDocument from '#models/boat_document'
 import BoatIncident from '#models/boat_incident'
 import BoatInstrumentAlert from '#models/boat_instrument_alert'
 import Invoice from '#models/invoice'
+import { whereBoatAlive } from '#models/mixins/live_boat'
 import type User from '#models/user'
 import { ATTENTION_DISPLAY_CAP, ATTENTION_FETCH_PER_KIND } from '#shared/constants/dashboard'
 import { BOAT_DOCUMENT_EXPIRY_WARNING_DAYS } from '#shared/constants/boats/boat_document_constants'
@@ -146,15 +147,18 @@ export default class DashboardAttentionService {
     }
   }
 
-  /** Incidents ouverts ou en cours, le plus ancien d'abord ; total par fonction fenêtre (une requête). */
+  /**
+   * Incidents ouverts ou en cours, le plus ancien d'abord ; total par fonction
+   * fenêtre (une requête). Bateau en corbeille exclu, compteurs compris (#1059).
+   */
   private async fetchIncidents(
     orgId: number
   ): Promise<{ items: DashboardAttentionIncident[]; total: number; inProgress: number }> {
-    const rows = await BoatIncident.query()
+    const rows = await whereBoatAlive(BoatIncident.query(), 'boat_incidents')
       .where('organizationId', orgId)
       .whereIn('status', ['open', 'in_progress'])
       .preload('boat', (q) => q.select(['id', 'name']))
-      .select('*')
+      .select(['id', 'boat_id', 'type', 'status', 'occurred_at'])
       .select(db.raw('count(*) over() as window_total'))
       .select(
         db.raw(
@@ -198,16 +202,16 @@ export default class DashboardAttentionService {
       .toISODate()!
 
     const [rows, agg] = await Promise.all([
-      BoatDocument.query()
+      whereBoatAlive(BoatDocument.query(), 'boat_documents')
         .where('organizationId', orgId)
         .whereNotNull('expiresAt')
         .where('expiresAt', '<=', horizon)
         .preload('boat', (q) => q.select(['id', 'name']))
+        .select(['id', 'boat_id', 'type', 'custom_type_label', 'expires_at'])
         .orderBy('expiresAt', 'asc')
         .orderBy('id', 'asc')
         .limit(ATTENTION_FETCH_PER_KIND),
-      db
-        .from('boat_documents')
+      whereBoatAlive(db.from('boat_documents'), 'boat_documents')
         .where('organization_id', orgId)
         .whereNotNull('expires_at')
         .where('expires_at', '<=', horizon)
@@ -291,11 +295,11 @@ export default class DashboardAttentionService {
   private async fetchInstrumentAlerts(
     orgId: number
   ): Promise<{ items: DashboardAttentionInstrument[]; total: number }> {
-    const rows = await BoatInstrumentAlert.query()
+    const rows = await whereBoatAlive(BoatInstrumentAlert.query(), 'boat_instrument_alerts')
       .where('organizationId', orgId)
       .whereNull('clearedAt')
       .preload('boat', (q) => q.select(['id', 'name']))
-      .select('*')
+      .select(['id', 'boat_id', 'severity', 'rule_key', 'path', 'opened_at'])
       .select(db.raw('count(*) over() as window_total'))
       .orderBy('openedAt', 'asc')
       .orderBy('id', 'asc')
