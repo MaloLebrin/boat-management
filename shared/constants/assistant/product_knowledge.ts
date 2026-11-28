@@ -2188,8 +2188,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Import CSV',
     },
     body: {
-      en: 'For administrators only, the Import page (/settings/import) loads data from a CSV file (semicolon-separated) or an Excel workbook (.xlsx, first sheet, headers on row 1). Two data types, each with its own plan: budget expenses from the Pro plan, maintenance history on Enterprise only. The exports on the same page stay open to every role from Pro onwards. For maintenance, required columns are date (YYYY-MM-DD), title and subject; optional ones are notes, engine caption, sail caption and cost. Every import starts with a dry run: each line is validated, errors are reported with their line numbers, nothing is written until you confirm. The import runs in a transaction: if a line fails, everything is rolled back. Cap: 2,000 rows and 2 MB; beyond that the file is refused.',
-      fr: 'Pour les administrateurs seulement, la page Import (/settings/import) charge des données depuis un fichier CSV (séparateur point-virgule) ou un classeur Excel (.xlsx, première feuille, en-têtes en ligne 1). Deux types, chacun avec son palier : les dépenses du budget dès le plan Pro, l’historique d’entretien en Entreprise seulement. Les exports de la même page restent ouverts à tous les rôles dès Pro. Pour la maintenance, colonnes requises : date (AAAA-MM-JJ), titre, sujet ; optionnelles : notes, légendes moteur et voile, coût. Tout import commence par un essai à blanc : chaque ligne est validée, les erreurs rapportées avec leur numéro, rien n’est écrit avant confirmation. L’import s’exécute en transaction : si une ligne échoue, tout est annulé. Plafond : 2 000 lignes et 2 Mo.',
+      en: 'For administrators only, the Import page (/settings/import) loads data from a CSV file (semicolon-separated) or an Excel workbook (.xlsx, first sheet, headers on row 1). Two data types, each with its own plan: budget expenses from the Pro plan, maintenance history on Enterprise only. The exports on the same page stay open to every role from Pro onwards. For maintenance, required columns are date (YYYY-MM-DD), title and subject; optional ones are notes, engine caption, sail caption and cost. Every import starts with a dry run: each line is validated, errors are reported by line number, nothing is written until you confirm. If a line fails, everything is rolled back. Cap: 2,000 rows and 2 MB; above 500 rows the import runs in the background and you are notified.',
+      fr: 'Pour les administrateurs seulement, la page Import (/settings/import) charge des données depuis un fichier CSV (séparateur point-virgule) ou un classeur Excel (.xlsx, première feuille, en-têtes en ligne 1). Deux types, chacun avec son palier : les dépenses du budget dès le plan Pro, l’historique d’entretien en Entreprise seulement. Les exports de la même page restent ouverts à tous les rôles dès Pro. Maintenance : date (AAAA-MM-JJ), titre et sujet requis ; notes, légendes moteur et voile, coût en option. Tout import commence par un essai à blanc : chaque ligne est validée, les erreurs rapportées par numéro, rien n’est écrit avant confirmation. Si une ligne échoue, tout est annulé. Plafond : 2 000 lignes et 2 Mo ; au-delà de 500, l’import tourne en arrière-plan et vous êtes notifié.',
     },
     keywords: [
       'import',
@@ -2209,6 +2209,11 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'rows',
       'taille',
       'size',
+      'arriere plan',
+      'background',
+      'import volumineux',
+      'large import',
+      'notification',
     ],
     navTarget: 'settings.import',
     planFlag: 'canImport',

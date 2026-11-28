@@ -377,6 +377,8 @@
   },
   "csv": {
     "imported": "{count, plural, one {# ligne importée avec succès.} other {# lignes importées avec succès.}}",
+    "queued": "{count, plural, one {# ligne est en cours d'import en arrière-plan.} other {# lignes sont en cours d'import en arrière-plan.}} Vous recevrez une notification dès qu'il sera terminé.",
+    "importInProgress": "Un import est déjà en cours pour votre compte. Attendez sa notification de fin avant d'en lancer un autre.",
     "boatNotFound": "Bateau introuvable.",
     "previewExpired": "La prévisualisation a expiré. Veuillez réimporter le fichier.",
     "missingHeaders": "En-têtes manquantes dans le fichier : {headers}.",

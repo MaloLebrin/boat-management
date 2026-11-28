@@ -97,7 +97,7 @@ services:
       HOST: 0.0.0.0
       DB_STATEMENT_TIMEOUT_MS: 300000
       DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: 120000
-    command: ['node', 'ace', 'queue:work', '--queue=default,emails,media,exports,push']
+    command: ['node', 'ace', 'queue:work', '--queue=default,emails,media,exports,push,imports']
 
   # Queue `ai` isolée : les jobs Mistral durent des dizaines de secondes et
   # monopoliseraient la concurrence du worker principal.

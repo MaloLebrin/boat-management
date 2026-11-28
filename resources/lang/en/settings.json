@@ -461,6 +461,10 @@
         "categories": "Categories: {values} — French labels (carburant, entretien, escale…) are accepted; empty means \"other\".",
         "duplicates": "A row with the same date, label and amount as an existing expense on this boat is flagged \"already present\" and not imported again."
       }
+    },
+    "inProgress": {
+      "title": "Import in progress",
+      "body": "Your file is being imported in the background. You will be notified when it is done; you can then import another one."
     }
   },
   "auditLog": {

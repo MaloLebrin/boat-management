@@ -3514,7 +3514,17 @@ export class PasswordResetTokenSchema extends BaseModel {
 }
 
 export class PendingImportSchema extends BaseModel {
-  static $columns = ['boatId', 'createdAt', 'id', 'rows', 'type', 'updatedAt', 'userId'] as const
+  static $columns = [
+    'boatId',
+    'createdAt',
+    'id',
+    'queuedAt',
+    'rows',
+    'status',
+    'type',
+    'updatedAt',
+    'userId',
+  ] as const
   $columns = PendingImportSchema.$columns
   @column()
   declare boatId: number
@@ -3522,8 +3532,12 @@ export class PendingImportSchema extends BaseModel {
   declare createdAt: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column.dateTime()
+  declare queuedAt: DateTime | null
   @column()
   declare rows: any
+  @column()
+  declare status: string
   @column()
   declare type: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })

@@ -3,7 +3,7 @@ import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 import Boat from '#models/boat'
 import User from '#models/user'
-import type { CsvImportRows, CsvImportType } from '#shared/types/csv'
+import type { CsvImportRows, CsvImportType, PendingImportStatus } from '#shared/types/csv'
 
 /**
  * Import CSV en attente de confirmation (#774).
@@ -34,6 +34,13 @@ export default class PendingImport extends BaseModel {
     prepare: (value: CsvImportRows) => JSON.stringify(value),
   })
   declare rows: CsvImportRows
+
+  /** `queued` : confié au job `ProcessCsvImport` (#934), plus confirmable. */
+  @column()
+  declare status: PendingImportStatus
+
+  @column.dateTime()
+  declare queuedAt: DateTime | null
 
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime

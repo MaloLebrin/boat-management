@@ -377,6 +377,8 @@
   },
   "csv": {
     "imported": "{count, plural, one {# row imported successfully.} other {# rows imported successfully.}}",
+    "queued": "{count, plural, one {# row is being imported in the background.} other {# rows are being imported in the background.}} You will be notified when it is done.",
+    "importInProgress": "An import is already running for your account. Wait for its completion notification before starting another one.",
     "boatNotFound": "Boat not found.",
     "previewExpired": "Preview has expired. Please re-upload the file.",
     "missingHeaders": "Missing headers in the file: {headers}.",
