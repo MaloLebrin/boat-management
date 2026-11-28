@@ -1,0 +1,521 @@
+﻿Date;Title;Subject;Notes;Engine_caption;Sail_caption;Cost
+2024-01-01;Visite annuelle n°1;boat;Pièces d’origine, à surveiller;;;
+2024-02-02;Carénage et antifouling n°2;hull;RAS;;;150
+2024-03-03;Vidange moteur n°3;engine;RAS;Hors-bord annexe;;1234,56
+2024-04-04;Révision voile n°4;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-05-05;Contrôle du gréement n°5;rig;RAS;;;42,5
+2024-06-06;Remplacement batterie n°6;electrical;RAS;;;
+2024-07-07;Changement pompe de cale n°7;plumbing;Pièces d’origine, à surveiller;;;
+2024-08-08;Contrôle radeau de survie n°8;safety;"Fuite; joint changé et ""testé""";;;150
+2024-09-09;Réfection teck n°9;deck;RAS;;;1234,56
+2024-10-10;Nettoyage complet n°10;other;Pièces d’origine, à surveiller;;;89.90
+2024-11-11;Visite annuelle n°11;boat;RAS;;;42,5
+2024-12-12;Carénage et antifouling n°12;hull;RAS;;;
+2024-01-13;Vidange moteur n°13;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-02-14;Révision voile n°14;sail;RAS;;Génois;150
+2024-03-15;Contrôle du gréement n°15;rig;RAS;;;1234,56
+2024-04-16;Remplacement batterie n°16;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-05-17;Changement pompe de cale n°17;plumbing;RAS;;;42,5
+2024-06-18;Contrôle radeau de survie n°18;safety;RAS;;;
+2024-07-19;Réfection teck n°19;deck;Pièces d’origine, à surveiller;;;
+2024-08-20;Nettoyage complet n°20;other;RAS;;;150
+2024-09-21;Visite annuelle n°21;boat;RAS;;;1234,56
+2024-10-22;Carénage et antifouling n°22;hull;Pièces d’origine, à surveiller;;;89.90
+2024-11-23;Vidange moteur n°23;engine;RAS;Moteur tribord;;42,5
+2024-12-24;Révision voile n°24;sail;RAS;;Spinnaker;
+2024-01-25;Contrôle du gréement n°25;rig;Pièces d’origine, à surveiller;;;
+2024-02-26;Remplacement batterie n°26;electrical;RAS;;;150
+2024-03-27;Changement pompe de cale n°27;plumbing;RAS;;;1234,56
+2024-04-28;Contrôle radeau de survie n°28;safety;Pièces d’origine, à surveiller;;;89.90
+2024-05-01;Réfection teck n°29;deck;RAS;;;42,5
+2024-06-02;Nettoyage complet n°30;other;RAS;;;
+2024-07-03;Visite annuelle n°31;boat;Pièces d’origine, à surveiller;;;
+2024-08-04;Carénage et antifouling n°32;hull;RAS;;;150
+2024-09-05;Vidange moteur n°33;engine;RAS;Hors-bord annexe;;1234,56
+2024-10-06;Révision voile n°34;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-11-07;Contrôle du gréement n°35;rig;RAS;;;42,5
+2024-12-08;Remplacement batterie n°36;electrical;RAS;;;
+2024-01-09;Changement pompe de cale n°37;plumbing;Pièces d’origine, à surveiller;;;
+2024-02-10;Contrôle radeau de survie n°38;safety;RAS;;;150
+2024-03-11;Réfection teck n°39;deck;RAS;;;1234,56
+2024-04-12;Nettoyage complet n°40;other;Pièces d’origine, à surveiller;;;89.90
+2024-05-13;Visite annuelle n°41;boat;RAS;;;42,5
+2024-06-14;Carénage et antifouling n°42;hull;RAS;;;
+2024-07-15;Vidange moteur n°43;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-08-16;Révision voile n°44;sail;RAS;;Génois;150
+2024-09-17;Contrôle du gréement n°45;rig;RAS;;;1234,56
+2024-10-18;Remplacement batterie n°46;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-11-19;Changement pompe de cale n°47;plumbing;RAS;;;42,5
+2024-12-20;Contrôle radeau de survie n°48;safety;RAS;;;
+2024-01-21;Réfection teck n°49;deck;Pièces d’origine, à surveiller;;;
+2024-02-22;Nettoyage complet n°50;other;RAS;;;150
+2024-03-23;Visite annuelle n°51;boat;RAS;;;1234,56
+2024-04-24;Carénage et antifouling n°52;hull;Pièces d’origine, à surveiller;;;89.90
+2024-05-25;Vidange moteur n°53;engine;RAS;Moteur tribord;;42,5
+2024-06-26;Révision voile n°54;sail;RAS;;Spinnaker;
+2024-07-27;Contrôle du gréement n°55;rig;Pièces d’origine, à surveiller;;;
+2024-08-28;Remplacement batterie n°56;electrical;RAS;;;150
+2024-09-01;Changement pompe de cale n°57;plumbing;RAS;;;1234,56
+2024-10-02;Contrôle radeau de survie n°58;safety;Pièces d’origine, à surveiller;;;89.90
+2024-11-03;Réfection teck n°59;deck;RAS;;;42,5
+2024-12-04;Nettoyage complet n°60;other;RAS;;;
+2024-01-05;Visite annuelle n°61;boat;Pièces d’origine, à surveiller;;;
+2024-02-06;Carénage et antifouling n°62;hull;RAS;;;150
+2024-03-07;Vidange moteur n°63;engine;RAS;Hors-bord annexe;;1234,56
+2024-04-08;Révision voile n°64;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-05-09;Contrôle du gréement n°65;rig;RAS;;;42,5
+2024-06-10;Remplacement batterie n°66;electrical;RAS;;;
+2024-07-11;Changement pompe de cale n°67;plumbing;Pièces d’origine, à surveiller;;;
+2024-08-12;Contrôle radeau de survie n°68;safety;RAS;;;150
+2024-09-13;Réfection teck n°69;deck;RAS;;;1234,56
+2024-10-14;Nettoyage complet n°70;other;Pièces d’origine, à surveiller;;;89.90
+2024-11-15;Visite annuelle n°71;boat;RAS;;;42,5
+2024-12-16;Carénage et antifouling n°72;hull;RAS;;;
+2024-01-17;Vidange moteur n°73;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-02-18;Révision voile n°74;sail;RAS;;Génois;150
+2024-03-19;Contrôle du gréement n°75;rig;RAS;;;1234,56
+2024-04-20;Remplacement batterie n°76;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-05-21;Changement pompe de cale n°77;plumbing;RAS;;;42,5
+2024-06-22;Contrôle radeau de survie n°78;safety;RAS;;;
+2024-07-23;Réfection teck n°79;deck;Pièces d’origine, à surveiller;;;
+2024-08-24;Nettoyage complet n°80;other;RAS;;;150
+2024-09-25;Visite annuelle n°81;boat;RAS;;;1234,56
+2024-10-26;Carénage et antifouling n°82;hull;Pièces d’origine, à surveiller;;;89.90
+2024-11-27;Vidange moteur n°83;engine;RAS;Moteur tribord;;42,5
+2024-12-28;Révision voile n°84;sail;RAS;;Spinnaker;
+2024-01-01;Contrôle du gréement n°85;rig;Pièces d’origine, à surveiller;;;
+2024-02-02;Remplacement batterie n°86;electrical;RAS;;;150
+2024-03-03;Changement pompe de cale n°87;plumbing;RAS;;;1234,56
+2024-04-04;Contrôle radeau de survie n°88;safety;Pièces d’origine, à surveiller;;;89.90
+2024-05-05;Réfection teck n°89;deck;RAS;;;42,5
+2024-06-06;Nettoyage complet n°90;other;RAS;;;
+2024-07-07;Visite annuelle n°91;boat;Pièces d’origine, à surveiller;;;
+2024-08-08;Carénage et antifouling n°92;hull;RAS;;;150
+2024-09-09;Vidange moteur n°93;engine;RAS;Hors-bord annexe;;1234,56
+2024-10-10;Révision voile n°94;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-11-11;Contrôle du gréement n°95;rig;RAS;;;42,5
+2024-12-12;Remplacement batterie n°96;electrical;RAS;;;
+2024-01-13;Changement pompe de cale n°97;plumbing;Pièces d’origine, à surveiller;;;
+2024-02-14;Contrôle radeau de survie n°98;safety;RAS;;;150
+2024-03-15;Réfection teck n°99;deck;RAS;;;1234,56
+2024-04-16;Nettoyage complet n°100;other;Pièces d’origine, à surveiller;;;89.90
+2024-05-17;Visite annuelle n°101;boat;RAS;;;42,5
+2024-06-18;Carénage et antifouling n°102;hull;RAS;;;
+2024-07-19;Vidange moteur n°103;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-08-20;Révision voile n°104;sail;RAS;;Génois;150
+2024-09-21;Contrôle du gréement n°105;rig;RAS;;;1234,56
+2024-10-22;Remplacement batterie n°106;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-11-23;Changement pompe de cale n°107;plumbing;RAS;;;42,5
+2024-12-24;Contrôle radeau de survie n°108;safety;RAS;;;
+2024-01-25;Réfection teck n°109;deck;Pièces d’origine, à surveiller;;;
+2024-02-26;Nettoyage complet n°110;other;RAS;;;150
+2024-03-27;Visite annuelle n°111;boat;RAS;;;1234,56
+2024-04-28;Carénage et antifouling n°112;hull;Pièces d’origine, à surveiller;;;89.90
+2024-05-01;Vidange moteur n°113;engine;RAS;Moteur tribord;;42,5
+2024-06-02;Révision voile n°114;sail;RAS;;Spinnaker;
+2024-07-03;Contrôle du gréement n°115;rig;Pièces d’origine, à surveiller;;;
+2024-08-04;Remplacement batterie n°116;electrical;RAS;;;150
+2024-09-05;Changement pompe de cale n°117;plumbing;RAS;;;1234,56
+2024-10-06;Contrôle radeau de survie n°118;safety;Pièces d’origine, à surveiller;;;89.90
+2024-11-07;Réfection teck n°119;deck;RAS;;;42,5
+2024-12-08;Nettoyage complet n°120;other;RAS;;;
+2024-01-09;Visite annuelle n°121;boat;Pièces d’origine, à surveiller;;;
+2024-02-10;Carénage et antifouling n°122;hull;RAS;;;150
+2024-03-11;Vidange moteur n°123;engine;RAS;Hors-bord annexe;;1234,56
+2024-04-12;Révision voile n°124;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-05-13;Contrôle du gréement n°125;rig;RAS;;;42,5
+2024-06-14;Remplacement batterie n°126;electrical;RAS;;;
+2024-07-15;Changement pompe de cale n°127;plumbing;Pièces d’origine, à surveiller;;;
+2024-08-16;Contrôle radeau de survie n°128;safety;RAS;;;150
+2024-09-17;Réfection teck n°129;deck;RAS;;;1234,56
+2024-10-18;Nettoyage complet n°130;other;Pièces d’origine, à surveiller;;;89.90
+2024-11-19;Visite annuelle n°131;boat;RAS;;;42,5
+2024-12-20;Carénage et antifouling n°132;hull;RAS;;;
+2024-01-21;Vidange moteur n°133;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-02-22;Révision voile n°134;sail;RAS;;Génois;150
+2024-03-23;Contrôle du gréement n°135;rig;RAS;;;1234,56
+2024-04-24;Remplacement batterie n°136;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-05-25;Changement pompe de cale n°137;plumbing;RAS;;;42,5
+2024-06-26;Contrôle radeau de survie n°138;safety;RAS;;;
+2024-07-27;Réfection teck n°139;deck;Pièces d’origine, à surveiller;;;
+2024-08-28;Nettoyage complet n°140;other;RAS;;;150
+2024-09-01;Visite annuelle n°141;boat;RAS;;;1234,56
+2024-10-02;Carénage et antifouling n°142;hull;Pièces d’origine, à surveiller;;;89.90
+2024-11-03;Vidange moteur n°143;engine;RAS;Moteur tribord;;42,5
+2024-12-04;Révision voile n°144;sail;RAS;;Spinnaker;
+2024-01-05;Contrôle du gréement n°145;rig;Pièces d’origine, à surveiller;;;
+2024-02-06;Remplacement batterie n°146;electrical;RAS;;;150
+2024-03-07;Changement pompe de cale n°147;plumbing;RAS;;;1234,56
+2024-04-08;Contrôle radeau de survie n°148;safety;Pièces d’origine, à surveiller;;;89.90
+2024-05-09;Réfection teck n°149;deck;RAS;;;42,5
+2024-06-10;Nettoyage complet n°150;other;RAS;;;
+2024-07-11;Visite annuelle n°151;boat;Pièces d’origine, à surveiller;;;
+2024-08-12;Carénage et antifouling n°152;hull;RAS;;;150
+2024-09-13;Vidange moteur n°153;engine;RAS;Hors-bord annexe;;1234,56
+2024-10-14;Révision voile n°154;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-11-15;Contrôle du gréement n°155;rig;RAS;;;42,5
+2024-12-16;Remplacement batterie n°156;electrical;RAS;;;
+2024-01-17;Changement pompe de cale n°157;plumbing;Pièces d’origine, à surveiller;;;
+2024-02-18;Contrôle radeau de survie n°158;safety;RAS;;;150
+2024-03-19;Réfection teck n°159;deck;RAS;;;1234,56
+2024-04-20;Nettoyage complet n°160;other;Pièces d’origine, à surveiller;;;89.90
+2024-05-21;Visite annuelle n°161;boat;RAS;;;42,5
+2024-06-22;Carénage et antifouling n°162;hull;RAS;;;
+2024-07-23;Vidange moteur n°163;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-08-24;Révision voile n°164;sail;RAS;;Génois;150
+2024-09-25;Contrôle du gréement n°165;rig;RAS;;;1234,56
+2024-10-26;Remplacement batterie n°166;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-11-27;Changement pompe de cale n°167;plumbing;RAS;;;42,5
+2024-12-28;Contrôle radeau de survie n°168;safety;RAS;;;
+2024-01-01;Réfection teck n°169;deck;Pièces d’origine, à surveiller;;;
+2024-02-02;Nettoyage complet n°170;other;RAS;;;150
+2024-03-03;Visite annuelle n°171;boat;RAS;;;1234,56
+2024-04-04;Carénage et antifouling n°172;hull;Pièces d’origine, à surveiller;;;89.90
+2024-05-05;Vidange moteur n°173;engine;RAS;Moteur tribord;;42,5
+2024-06-06;Révision voile n°174;sail;RAS;;Spinnaker;
+2024-07-07;Contrôle du gréement n°175;rig;Pièces d’origine, à surveiller;;;
+2024-08-08;Remplacement batterie n°176;electrical;RAS;;;150
+2024-09-09;Changement pompe de cale n°177;plumbing;RAS;;;1234,56
+2024-10-10;Contrôle radeau de survie n°178;safety;Pièces d’origine, à surveiller;;;89.90
+2024-11-11;Réfection teck n°179;deck;RAS;;;42,5
+2024-12-12;Nettoyage complet n°180;other;RAS;;;
+2024-01-13;Visite annuelle n°181;boat;Pièces d’origine, à surveiller;;;
+2024-02-14;Carénage et antifouling n°182;hull;RAS;;;150
+2024-03-15;Vidange moteur n°183;engine;RAS;Hors-bord annexe;;1234,56
+2024-04-16;Révision voile n°184;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2024-05-17;Contrôle du gréement n°185;rig;RAS;;;42,5
+2024-06-18;Remplacement batterie n°186;electrical;RAS;;;
+2024-07-19;Changement pompe de cale n°187;plumbing;Pièces d’origine, à surveiller;;;
+2024-08-20;Contrôle radeau de survie n°188;safety;RAS;;;150
+2024-09-21;Réfection teck n°189;deck;RAS;;;1234,56
+2024-10-22;Nettoyage complet n°190;other;Pièces d’origine, à surveiller;;;89.90
+2024-11-23;Visite annuelle n°191;boat;RAS;;;42,5
+2024-12-24;Carénage et antifouling n°192;hull;RAS;;;
+2024-01-25;Vidange moteur n°193;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2024-02-26;Révision voile n°194;sail;RAS;;Génois;150
+2024-03-27;Contrôle du gréement n°195;rig;RAS;;;1234,56
+2024-04-28;Remplacement batterie n°196;electrical;Pièces d’origine, à surveiller;;;89.90
+2024-05-01;Changement pompe de cale n°197;plumbing;RAS;;;42,5
+2024-06-02;Contrôle radeau de survie n°198;safety;RAS;;;
+2024-07-03;Réfection teck n°199;deck;Pièces d’origine, à surveiller;;;
+2024-08-04;Nettoyage complet n°200;other;RAS;;;150
+2025-09-05;Visite annuelle n°201;boat;RAS;;;1234,56
+2025-10-06;Carénage et antifouling n°202;hull;Pièces d’origine, à surveiller;;;89.90
+2025-11-07;Vidange moteur n°203;engine;RAS;Moteur tribord;;42,5
+2025-12-08;Révision voile n°204;sail;RAS;;Spinnaker;
+2025-01-09;Contrôle du gréement n°205;rig;Pièces d’origine, à surveiller;;;
+2025-02-10;Remplacement batterie n°206;electrical;RAS;;;150
+2025-03-11;Changement pompe de cale n°207;plumbing;RAS;;;1234,56
+2025-04-12;Contrôle radeau de survie n°208;safety;Pièces d’origine, à surveiller;;;89.90
+2025-05-13;Réfection teck n°209;deck;RAS;;;42,5
+2025-06-14;Nettoyage complet n°210;other;RAS;;;
+2025-07-15;Visite annuelle n°211;boat;Pièces d’origine, à surveiller;;;
+2025-08-16;Carénage et antifouling n°212;hull;RAS;;;150
+2025-09-17;Vidange moteur n°213;engine;RAS;Hors-bord annexe;;1234,56
+2025-10-18;Révision voile n°214;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-11-19;Contrôle du gréement n°215;rig;RAS;;;42,5
+2025-12-20;Remplacement batterie n°216;electrical;RAS;;;
+2025-01-21;Changement pompe de cale n°217;plumbing;Pièces d’origine, à surveiller;;;
+2025-02-22;Contrôle radeau de survie n°218;safety;RAS;;;150
+2025-03-23;Réfection teck n°219;deck;RAS;;;1234,56
+2025-04-24;Nettoyage complet n°220;other;Pièces d’origine, à surveiller;;;89.90
+2025-05-25;Visite annuelle n°221;boat;RAS;;;42,5
+2025-06-26;Carénage et antifouling n°222;hull;RAS;;;
+2025-07-27;Vidange moteur n°223;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2025-08-28;Révision voile n°224;sail;RAS;;Génois;150
+2025-09-01;Contrôle du gréement n°225;rig;RAS;;;1234,56
+2025-10-02;Remplacement batterie n°226;electrical;Pièces d’origine, à surveiller;;;89.90
+2025-11-03;Changement pompe de cale n°227;plumbing;RAS;;;42,5
+2025-12-04;Contrôle radeau de survie n°228;safety;RAS;;;
+2025-01-05;Réfection teck n°229;deck;Pièces d’origine, à surveiller;;;
+2025-02-06;Nettoyage complet n°230;other;RAS;;;150
+2025-03-07;Visite annuelle n°231;boat;RAS;;;1234,56
+2025-04-08;Carénage et antifouling n°232;hull;Pièces d’origine, à surveiller;;;89.90
+2025-05-09;Vidange moteur n°233;engine;RAS;Moteur tribord;;42,5
+2025-06-10;Révision voile n°234;sail;RAS;;Spinnaker;
+2025-07-11;Contrôle du gréement n°235;rig;Pièces d’origine, à surveiller;;;
+2025-08-12;Remplacement batterie n°236;electrical;RAS;;;150
+2025-09-13;Changement pompe de cale n°237;plumbing;RAS;;;1234,56
+2025-10-14;Contrôle radeau de survie n°238;safety;Pièces d’origine, à surveiller;;;89.90
+2025-11-15;Réfection teck n°239;deck;RAS;;;42,5
+2025-12-16;Nettoyage complet n°240;other;RAS;;;
+2025-01-17;Visite annuelle n°241;boat;Pièces d’origine, à surveiller;;;
+2025-02-18;Carénage et antifouling n°242;hull;RAS;;;150
+2025-03-19;Vidange moteur n°243;engine;RAS;Hors-bord annexe;;1234,56
+2025-04-20;Révision voile n°244;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-05-21;Contrôle du gréement n°245;rig;RAS;;;42,5
+2025-06-22;Remplacement batterie n°246;electrical;RAS;;;
+2025-07-23;Changement pompe de cale n°247;plumbing;Pièces d’origine, à surveiller;;;
+2025-08-24;Contrôle radeau de survie n°248;safety;RAS;;;150
+2025-09-25;Réfection teck n°249;deck;RAS;;;1234,56
+2025-10-26;Nettoyage complet n°250;other;Pièces d’origine, à surveiller;;;89.90
+2025-11-27;Visite annuelle n°251;boat;RAS;;;42,5
+2025-12-28;Carénage et antifouling n°252;hull;RAS;;;
+2025-01-01;Vidange moteur n°253;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2025-02-02;Révision voile n°254;sail;RAS;;Génois;150
+2025-03-03;Contrôle du gréement n°255;rig;RAS;;;1234,56
+2025-04-04;Remplacement batterie n°256;electrical;Pièces d’origine, à surveiller;;;89.90
+2025-05-05;Changement pompe de cale n°257;plumbing;RAS;;;42,5
+2025-06-06;Contrôle radeau de survie n°258;safety;RAS;;;
+2025-07-07;Réfection teck n°259;deck;Pièces d’origine, à surveiller;;;
+2025-08-08;Nettoyage complet n°260;other;RAS;;;150
+2025-09-09;Visite annuelle n°261;boat;RAS;;;1234,56
+2025-10-10;Carénage et antifouling n°262;hull;Pièces d’origine, à surveiller;;;89.90
+2025-11-11;Vidange moteur n°263;engine;RAS;Moteur tribord;;42,5
+2025-12-12;Révision voile n°264;sail;RAS;;Spinnaker;
+2025-01-13;Contrôle du gréement n°265;rig;Pièces d’origine, à surveiller;;;
+2025-02-14;Remplacement batterie n°266;electrical;RAS;;;150
+2025-03-15;Changement pompe de cale n°267;plumbing;RAS;;;1234,56
+2025-04-16;Contrôle radeau de survie n°268;safety;Pièces d’origine, à surveiller;;;89.90
+2025-05-17;Réfection teck n°269;deck;RAS;;;42,5
+2025-06-18;Nettoyage complet n°270;other;RAS;;;
+2025-07-19;Visite annuelle n°271;boat;Pièces d’origine, à surveiller;;;
+2025-08-20;Carénage et antifouling n°272;hull;RAS;;;150
+2025-09-21;Vidange moteur n°273;engine;RAS;Hors-bord annexe;;1234,56
+2025-10-22;Révision voile n°274;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-11-23;Contrôle du gréement n°275;rig;RAS;;;42,5
+2025-12-24;Remplacement batterie n°276;electrical;RAS;;;
+2025-01-25;Changement pompe de cale n°277;plumbing;Pièces d’origine, à surveiller;;;
+2025-02-26;Contrôle radeau de survie n°278;safety;RAS;;;150
+2025-03-27;Réfection teck n°279;deck;RAS;;;1234,56
+2025-04-28;Nettoyage complet n°280;other;Pièces d’origine, à surveiller;;;89.90
+2025-05-01;Visite annuelle n°281;boat;RAS;;;42,5
+2025-06-02;Carénage et antifouling n°282;hull;RAS;;;
+2025-07-03;Vidange moteur n°283;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2025-08-04;Révision voile n°284;sail;RAS;;Génois;150
+2025-09-05;Contrôle du gréement n°285;rig;RAS;;;1234,56
+2025-10-06;Remplacement batterie n°286;electrical;Pièces d’origine, à surveiller;;;89.90
+2025-11-07;Changement pompe de cale n°287;plumbing;RAS;;;42,5
+2025-12-08;Contrôle radeau de survie n°288;safety;RAS;;;
+2025-01-09;Réfection teck n°289;deck;Pièces d’origine, à surveiller;;;
+2025-02-10;Nettoyage complet n°290;other;RAS;;;150
+2025-03-11;Visite annuelle n°291;boat;RAS;;;1234,56
+2025-04-12;Carénage et antifouling n°292;hull;Pièces d’origine, à surveiller;;;89.90
+2025-05-13;Vidange moteur n°293;engine;RAS;Moteur tribord;;42,5
+2025-06-14;Révision voile n°294;sail;RAS;;Spinnaker;
+2025-07-15;Contrôle du gréement n°295;rig;Pièces d’origine, à surveiller;;;
+2025-08-16;Remplacement batterie n°296;electrical;RAS;;;150
+2025-09-17;Changement pompe de cale n°297;plumbing;RAS;;;1234,56
+2025-10-18;Contrôle radeau de survie n°298;safety;Pièces d’origine, à surveiller;;;89.90
+2025-11-19;Réfection teck n°299;deck;RAS;;;42,5
+2025-12-20;Nettoyage complet n°300;other;RAS;;;
+2025-01-21;Visite annuelle n°301;boat;Pièces d’origine, à surveiller;;;
+2025-02-22;Carénage et antifouling n°302;hull;RAS;;;150
+2025-03-23;Vidange moteur n°303;engine;RAS;Hors-bord annexe;;1234,56
+2025-04-24;Révision voile n°304;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-05-25;Contrôle du gréement n°305;rig;RAS;;;42,5
+2025-06-26;Remplacement batterie n°306;electrical;RAS;;;
+2025-07-27;Changement pompe de cale n°307;plumbing;Pièces d’origine, à surveiller;;;
+2025-08-28;Contrôle radeau de survie n°308;safety;RAS;;;150
+2025-09-01;Réfection teck n°309;deck;RAS;;;1234,56
+2025-10-02;Nettoyage complet n°310;other;Pièces d’origine, à surveiller;;;89.90
+2025-11-03;Visite annuelle n°311;boat;RAS;;;42,5
+2025-12-04;Carénage et antifouling n°312;hull;RAS;;;
+2025-01-05;Vidange moteur n°313;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2025-02-06;Révision voile n°314;sail;RAS;;Génois;150
+2025-03-07;Contrôle du gréement n°315;rig;RAS;;;1234,56
+2025-04-08;Remplacement batterie n°316;electrical;Pièces d’origine, à surveiller;;;89.90
+2025-05-09;Changement pompe de cale n°317;plumbing;RAS;;;42,5
+2025-06-10;Contrôle radeau de survie n°318;safety;RAS;;;
+2025-07-11;Réfection teck n°319;deck;Pièces d’origine, à surveiller;;;
+2025-08-12;Nettoyage complet n°320;other;RAS;;;150
+2025-09-13;Visite annuelle n°321;boat;RAS;;;1234,56
+2025-10-14;Carénage et antifouling n°322;hull;Pièces d’origine, à surveiller;;;89.90
+2025-11-15;Vidange moteur n°323;engine;RAS;Moteur tribord;;42,5
+2025-12-16;Révision voile n°324;sail;RAS;;Spinnaker;
+2025-01-17;Contrôle du gréement n°325;rig;Pièces d’origine, à surveiller;;;
+2025-02-18;Remplacement batterie n°326;electrical;RAS;;;150
+2025-03-19;Changement pompe de cale n°327;plumbing;RAS;;;1234,56
+2025-04-20;Contrôle radeau de survie n°328;safety;Pièces d’origine, à surveiller;;;89.90
+2025-05-21;Réfection teck n°329;deck;RAS;;;42,5
+2025-06-22;Nettoyage complet n°330;other;RAS;;;
+2025-07-23;Visite annuelle n°331;boat;Pièces d’origine, à surveiller;;;
+2025-08-24;Carénage et antifouling n°332;hull;RAS;;;150
+2025-09-25;Vidange moteur n°333;engine;RAS;Hors-bord annexe;;1234,56
+2025-10-26;Révision voile n°334;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-11-27;Contrôle du gréement n°335;rig;RAS;;;42,5
+2025-12-28;Remplacement batterie n°336;electrical;RAS;;;
+2025-01-01;Changement pompe de cale n°337;plumbing;Pièces d’origine, à surveiller;;;
+2025-02-02;Contrôle radeau de survie n°338;safety;RAS;;;150
+2025-03-03;Réfection teck n°339;deck;RAS;;;1234,56
+2025-04-04;Nettoyage complet n°340;other;Pièces d’origine, à surveiller;;;89.90
+2025-05-05;Visite annuelle n°341;boat;RAS;;;42,5
+2025-06-06;Carénage et antifouling n°342;hull;RAS;;;
+2025-07-07;Vidange moteur n°343;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2025-08-08;Révision voile n°344;sail;RAS;;Génois;150
+2025-09-09;Contrôle du gréement n°345;rig;RAS;;;1234,56
+2025-10-10;Remplacement batterie n°346;electrical;Pièces d’origine, à surveiller;;;89.90
+2025-11-11;Changement pompe de cale n°347;plumbing;RAS;;;42,5
+2025-12-12;Contrôle radeau de survie n°348;safety;RAS;;;
+2025-01-13;Réfection teck n°349;deck;Pièces d’origine, à surveiller;;;
+2025-02-14;Nettoyage complet n°350;other;RAS;;;150
+2025-03-15;Visite annuelle n°351;boat;RAS;;;1234,56
+2025-04-16;Carénage et antifouling n°352;hull;Pièces d’origine, à surveiller;;;89.90
+2025-05-17;Vidange moteur n°353;engine;RAS;Moteur tribord;;42,5
+2025-06-18;Révision voile n°354;sail;RAS;;Spinnaker;
+2025-07-19;Contrôle du gréement n°355;rig;Pièces d’origine, à surveiller;;;
+2025-08-20;Remplacement batterie n°356;electrical;RAS;;;150
+2025-09-21;Changement pompe de cale n°357;plumbing;RAS;;;1234,56
+2025-10-22;Contrôle radeau de survie n°358;safety;Pièces d’origine, à surveiller;;;89.90
+2025-11-23;Réfection teck n°359;deck;RAS;;;42,5
+2025-12-24;Nettoyage complet n°360;other;RAS;;;
+2025-01-25;Visite annuelle n°361;boat;Pièces d’origine, à surveiller;;;
+2025-02-26;Carénage et antifouling n°362;hull;RAS;;;150
+2025-03-27;Vidange moteur n°363;engine;RAS;Hors-bord annexe;;1234,56
+2025-04-28;Révision voile n°364;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-05-01;Contrôle du gréement n°365;rig;RAS;;;42,5
+2025-06-02;Remplacement batterie n°366;electrical;RAS;;;
+2025-07-03;Changement pompe de cale n°367;plumbing;Pièces d’origine, à surveiller;;;
+2025-08-04;Contrôle radeau de survie n°368;safety;RAS;;;150
+2025-09-05;Réfection teck n°369;deck;RAS;;;1234,56
+2025-10-06;Nettoyage complet n°370;other;Pièces d’origine, à surveiller;;;89.90
+2025-11-07;Visite annuelle n°371;boat;RAS;;;42,5
+2025-12-08;Carénage et antifouling n°372;hull;RAS;;;
+2025-01-09;Vidange moteur n°373;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2025-02-10;Révision voile n°374;sail;RAS;;Génois;150
+2025-03-11;Contrôle du gréement n°375;rig;RAS;;;1234,56
+2025-04-12;Remplacement batterie n°376;electrical;Pièces d’origine, à surveiller;;;89.90
+2025-05-13;Changement pompe de cale n°377;plumbing;RAS;;;42,5
+2025-06-14;Contrôle radeau de survie n°378;safety;RAS;;;
+2025-07-15;Réfection teck n°379;deck;Pièces d’origine, à surveiller;;;
+2025-08-16;Nettoyage complet n°380;other;RAS;;;150
+2025-09-17;Visite annuelle n°381;boat;RAS;;;1234,56
+2025-10-18;Carénage et antifouling n°382;hull;Pièces d’origine, à surveiller;;;89.90
+2025-11-19;Vidange moteur n°383;engine;RAS;Moteur tribord;;42,5
+2025-12-20;Révision voile n°384;sail;RAS;;Spinnaker;
+2025-01-21;Contrôle du gréement n°385;rig;Pièces d’origine, à surveiller;;;
+2025-02-22;Remplacement batterie n°386;electrical;RAS;;;150
+2025-03-23;Changement pompe de cale n°387;plumbing;RAS;;;1234,56
+2025-04-24;Contrôle radeau de survie n°388;safety;Pièces d’origine, à surveiller;;;89.90
+2025-05-25;Réfection teck n°389;deck;RAS;;;42,5
+2025-06-26;Nettoyage complet n°390;other;RAS;;;
+2025-07-27;Visite annuelle n°391;boat;Pièces d’origine, à surveiller;;;
+2025-08-28;Carénage et antifouling n°392;hull;RAS;;;150
+2025-09-01;Vidange moteur n°393;engine;RAS;Hors-bord annexe;;1234,56
+2025-10-02;Révision voile n°394;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2025-11-03;Contrôle du gréement n°395;rig;RAS;;;42,5
+2025-12-04;Remplacement batterie n°396;electrical;RAS;;;
+2025-01-05;Changement pompe de cale n°397;plumbing;Pièces d’origine, à surveiller;;;
+2025-02-06;Contrôle radeau de survie n°398;safety;RAS;;;150
+2025-03-07;Réfection teck n°399;deck;RAS;;;1234,56
+2025-04-08;Nettoyage complet n°400;other;Pièces d’origine, à surveiller;;;89.90
+2026-05-09;Visite annuelle n°401;boat;RAS;;;42,5
+2026-06-10;Carénage et antifouling n°402;hull;RAS;;;
+2026-07-11;Vidange moteur n°403;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2026-08-12;Révision voile n°404;sail;RAS;;Génois;150
+2026-09-13;Contrôle du gréement n°405;rig;RAS;;;1234,56
+2026-10-14;Remplacement batterie n°406;electrical;Pièces d’origine, à surveiller;;;89.90
+2026-11-15;Changement pompe de cale n°407;plumbing;RAS;;;42,5
+2026-12-16;Contrôle radeau de survie n°408;safety;RAS;;;
+2026-01-17;Réfection teck n°409;deck;Pièces d’origine, à surveiller;;;
+2026-02-18;Nettoyage complet n°410;other;RAS;;;150
+2026-03-19;Visite annuelle n°411;boat;RAS;;;1234,56
+2026-04-20;Carénage et antifouling n°412;hull;Pièces d’origine, à surveiller;;;89.90
+2026-05-21;Vidange moteur n°413;engine;RAS;Moteur tribord;;42,5
+2026-06-22;Révision voile n°414;sail;RAS;;Spinnaker;
+2026-07-23;Contrôle du gréement n°415;rig;Pièces d’origine, à surveiller;;;
+2026-08-24;Remplacement batterie n°416;electrical;RAS;;;150
+2026-09-25;Changement pompe de cale n°417;plumbing;RAS;;;1234,56
+2026-10-26;Contrôle radeau de survie n°418;safety;Pièces d’origine, à surveiller;;;89.90
+2026-11-27;Réfection teck n°419;deck;RAS;;;42,5
+2026-12-28;Nettoyage complet n°420;other;RAS;;;
+2026-01-01;Visite annuelle n°421;boat;Pièces d’origine, à surveiller;;;
+2026-02-02;Carénage et antifouling n°422;hull;RAS;;;150
+2026-03-03;Vidange moteur n°423;engine;RAS;Hors-bord annexe;;1234,56
+2026-04-04;Révision voile n°424;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2026-05-05;Contrôle du gréement n°425;rig;RAS;;;42,5
+2026-06-06;Remplacement batterie n°426;electrical;RAS;;;
+2026-07-07;Changement pompe de cale n°427;plumbing;Pièces d’origine, à surveiller;;;
+2026-08-08;Contrôle radeau de survie n°428;safety;RAS;;;150
+2026-09-09;Réfection teck n°429;deck;RAS;;;1234,56
+2026-10-10;Nettoyage complet n°430;other;Pièces d’origine, à surveiller;;;89.90
+2026-11-11;Visite annuelle n°431;boat;RAS;;;42,5
+2026-12-12;Carénage et antifouling n°432;hull;RAS;;;
+2026-01-13;Vidange moteur n°433;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2026-02-14;Révision voile n°434;sail;RAS;;Génois;150
+2026-03-15;Contrôle du gréement n°435;rig;RAS;;;1234,56
+2026-04-16;Remplacement batterie n°436;electrical;Pièces d’origine, à surveiller;;;89.90
+2026-05-17;Changement pompe de cale n°437;plumbing;RAS;;;42,5
+2026-06-18;Contrôle radeau de survie n°438;safety;RAS;;;
+2026-07-19;Réfection teck n°439;deck;Pièces d’origine, à surveiller;;;
+2026-08-20;Nettoyage complet n°440;other;RAS;;;150
+2026-09-21;Visite annuelle n°441;boat;RAS;;;1234,56
+2026-10-22;Carénage et antifouling n°442;hull;Pièces d’origine, à surveiller;;;89.90
+2026-11-23;Vidange moteur n°443;engine;RAS;Moteur tribord;;42,5
+2026-12-24;Révision voile n°444;sail;RAS;;Spinnaker;
+2026-01-25;Contrôle du gréement n°445;rig;Pièces d’origine, à surveiller;;;
+2026-02-26;Remplacement batterie n°446;electrical;RAS;;;150
+2026-03-27;Changement pompe de cale n°447;plumbing;RAS;;;1234,56
+2026-04-28;Contrôle radeau de survie n°448;safety;Pièces d’origine, à surveiller;;;89.90
+2026-05-01;Réfection teck n°449;deck;RAS;;;42,5
+2026-06-02;Nettoyage complet n°450;other;RAS;;;
+2026-07-03;Visite annuelle n°451;boat;Pièces d’origine, à surveiller;;;
+2026-08-04;Carénage et antifouling n°452;hull;RAS;;;150
+2026-09-05;Vidange moteur n°453;engine;RAS;Hors-bord annexe;;1234,56
+2026-10-06;Révision voile n°454;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2026-11-07;Contrôle du gréement n°455;rig;RAS;;;42,5
+2026-12-08;Remplacement batterie n°456;electrical;RAS;;;
+2026-01-09;Changement pompe de cale n°457;plumbing;Pièces d’origine, à surveiller;;;
+2026-02-10;Contrôle radeau de survie n°458;safety;RAS;;;150
+2026-03-11;Réfection teck n°459;deck;RAS;;;1234,56
+2026-04-12;Nettoyage complet n°460;other;Pièces d’origine, à surveiller;;;89.90
+2026-05-13;Visite annuelle n°461;boat;RAS;;;42,5
+2026-06-14;Carénage et antifouling n°462;hull;RAS;;;
+2026-07-15;Vidange moteur n°463;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2026-08-16;Révision voile n°464;sail;RAS;;Génois;150
+2026-09-17;Contrôle du gréement n°465;rig;RAS;;;1234,56
+2026-10-18;Remplacement batterie n°466;electrical;Pièces d’origine, à surveiller;;;89.90
+2026-11-19;Changement pompe de cale n°467;plumbing;RAS;;;42,5
+2026-12-20;Contrôle radeau de survie n°468;safety;RAS;;;
+2026-01-21;Réfection teck n°469;deck;Pièces d’origine, à surveiller;;;
+2026-02-22;Nettoyage complet n°470;other;RAS;;;150
+2026-03-23;Visite annuelle n°471;boat;RAS;;;1234,56
+2026-04-24;Carénage et antifouling n°472;hull;Pièces d’origine, à surveiller;;;89.90
+2026-05-25;Vidange moteur n°473;engine;RAS;Moteur tribord;;42,5
+2026-06-26;Révision voile n°474;sail;RAS;;Spinnaker;
+2026-07-27;Contrôle du gréement n°475;rig;Pièces d’origine, à surveiller;;;
+2026-08-28;Remplacement batterie n°476;electrical;RAS;;;150
+2026-09-01;Changement pompe de cale n°477;plumbing;RAS;;;1234,56
+2026-10-02;Contrôle radeau de survie n°478;safety;Pièces d’origine, à surveiller;;;89.90
+2026-11-03;Réfection teck n°479;deck;RAS;;;42,5
+2026-12-04;Nettoyage complet n°480;other;RAS;;;
+2026-01-05;Visite annuelle n°481;boat;Pièces d’origine, à surveiller;;;
+2026-02-06;Carénage et antifouling n°482;hull;RAS;;;150
+2026-03-07;Vidange moteur n°483;engine;RAS;Hors-bord annexe;;1234,56
+2026-04-08;Révision voile n°484;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+2026-05-09;Contrôle du gréement n°485;rig;RAS;;;42,5
+2026-06-10;Remplacement batterie n°486;electrical;RAS;;;
+2026-07-11;Changement pompe de cale n°487;plumbing;Pièces d’origine, à surveiller;;;
+2026-08-12;Contrôle radeau de survie n°488;safety;RAS;;;150
+2026-09-13;Réfection teck n°489;deck;RAS;;;1234,56
+2026-10-14;Nettoyage complet n°490;other;Pièces d’origine, à surveiller;;;89.90
+2026-11-15;Visite annuelle n°491;boat;RAS;;;42,5
+2026-12-16;Carénage et antifouling n°492;hull;RAS;;;
+2026-01-17;Vidange moteur n°493;engine;Pièces d’origine, à surveiller;Moteur bâbord;;
+2026-02-18;Révision voile n°494;sail;RAS;;Génois;150
+2026-03-19;Contrôle du gréement n°495;rig;RAS;;;1234,56
+2026-04-20;Remplacement batterie n°496;electrical;Pièces d’origine, à surveiller;;;89.90
+2026-05-21;Changement pompe de cale n°497;plumbing;RAS;;;42,5
+2026-06-22;Contrôle radeau de survie n°498;safety;RAS;;;
+2026-07-23;Réfection teck n°499;deck;Pièces d’origine, à surveiller;;;
+2026-08-24;Nettoyage complet n°500;other;RAS;;;150
+2026-09-25;Visite annuelle n°501;boat;RAS;;;1234,56
+2026-10-26;Carénage et antifouling n°502;hull;Pièces d’origine, à surveiller;;;89.90
+2026-11-27;Vidange moteur n°503;engine;RAS;Moteur tribord;;42,5
+2026-12-28;Révision voile n°504;sail;RAS;;Spinnaker;
+2026-01-01;Contrôle du gréement n°505;rig;Pièces d’origine, à surveiller;;;
+2026-02-02;Remplacement batterie n°506;electrical;RAS;;;150
+2026-03-03;Changement pompe de cale n°507;plumbing;RAS;;;1234,56
+2026-04-04;Contrôle radeau de survie n°508;safety;Pièces d’origine, à surveiller;;;89.90
+2026-05-05;Réfection teck n°509;deck;RAS;;;42,5
+2026-06-06;Nettoyage complet n°510;other;RAS;;;
+2026-07-07;Visite annuelle n°511;boat;Pièces d’origine, à surveiller;;;
+2026-08-08;Carénage et antifouling n°512;hull;RAS;;;150
+2026-09-09;Vidange moteur n°513;engine;RAS;Hors-bord annexe;;1234,56
+2026-10-10;Révision voile n°514;sail;Pièces d’origine, à surveiller;;Grand-voile;89.90
+15/01/2026;Date au format FR;hull;;;;
+2026-02-30;Date impossible;hull;;;;
+2026-03-01;;hull;Titre manquant;;;
+2026-03-02;Sujet inconnu;moteur;;;;
+2026-03-03;Moteur sans légende;engine;;;;
+2026-03-04;Coût illisible;deck;;;;abc

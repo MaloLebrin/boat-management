@@ -1,0 +1,3 @@
+# Fixtures CSV : BOM UTF-8 et fins de ligne CRLF voulus (export Excel FR) —
+# aucune normalisation de fin de ligne, sinon le test ne lit plus le même fichier.
+tests/fixtures/csv/*.csv -text
