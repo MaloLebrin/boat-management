@@ -967,6 +967,12 @@ Une ligne = l'**import CSV en attente de confirmation** d'un utilisateur (#774)
 - `rows` (jsonb) — les lignes validées, `MaintenanceImportRow[]` ou
   `ExpenseImportRow[]` selon `type` (les doublons de dépenses n'y entrent
   pas), bornées à `CSV_IMPORT_MAX_ROWS`
+- `status` — varchar(32), défaut `awaiting_confirmation` ; `queued` une fois
+  confirmé au-delà de `CSV_IMPORT_ASYNC_THRESHOLD` lignes et confié au job
+  `ProcessCsvImport` (#934). Une attente `queued` n'est plus remplacée par un
+  `preview` ni confirmée une seconde fois
+- `queuedAt` — timestamptz, nullable : date de mise en file ; au-delà de
+  `CSV_IMPORT_QUEUED_STALE_HOURS`, l'attente redevient annulable (worker arrêté)
 - `createdAt`, `updatedAt`
 
 L'unicité sur `userId` fait de cette table un **tampon**, pas un journal : une
