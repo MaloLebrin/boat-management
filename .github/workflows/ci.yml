@@ -266,7 +266,11 @@ jobs:
         run: pnpm test:inertia
 
   test-e2e:
-    runs-on: ubuntu-latest
+    # Épinglé sur 24.04 : `ubuntu-latest` est passé à Ubuntu 26.04, où
+    # Playwright 1.59 ne distribue pas Chromium (« Playwright does not support
+    # chromium on ubuntu26.04-x64 »). Revenir à `ubuntu-latest` dès qu'une
+    # version de Playwright le supporte.
+    runs-on: ubuntu-24.04
     services:
       postgres:
         image: postgres:18-alpine
@@ -300,7 +304,7 @@ jobs:
         with:
           path: ~/.cache/ms-playwright
           key: playwright-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-      # Pas de --with-deps : sur ubuntu-latest il n'installe aucune bibliothèque
+      # Pas de --with-deps : sur ubuntu-24.04 il n'installe aucune bibliothèque
       # système (elles sont déjà présentes), seulement 9 paquets de polices
       # CJK/cyrillique/thaï dont aucun test e2e n'a besoin. En échange il lance
       # un apt-get update qui, quand le miroir azure.archive.ubuntu.com est
