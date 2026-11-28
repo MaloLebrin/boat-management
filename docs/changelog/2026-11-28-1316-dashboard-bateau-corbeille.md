@@ -26,8 +26,8 @@ et faussait les compteurs.
   déjà par les bateaux vivants (`boatIds`, `whereHas('boat', … whereNull('deletedAt'))`) ;
   les factures ne sont pas rattachées à un bateau.
 - **Tests.** Non-régression dans `tests/integration/services/dashboard_attention_service.spec.ts`
-  (bateau seul en corbeille → 0 ligne et tous les compteurs à 0 ; bateau vivant
-  - bateau en corbeille → seuls les éléments du vivant) et
-    `tests/integration/services/dashboard_fleet_activity_service.spec.ts`
-    (sorties en cours, pouls, fil d'activité).
+  (bateau seul en corbeille → 0 ligne et tous les compteurs à 0 ; un bateau
+  vivant et un bateau en corbeille → seuls les éléments du vivant) et
+  `tests/integration/services/dashboard_fleet_activity_service.spec.ts`
+  (sorties en cours, pouls, fil d'activité).
 - Aucune route, aucun champ, aucune migration.
