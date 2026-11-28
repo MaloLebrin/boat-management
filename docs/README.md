@@ -6,6 +6,7 @@ Cette documentation décrit **fonctionnellement** et **techniquement** le projet
 
 - **Démarrer**: `docs/dev/setup.md`
 - **Architecture**: `docs/architecture/overview.md`
+  - `docs/architecture-audit-2026-11-28.md` — audit d'architecture (17 chantiers priorisés, sujets déjà tranchés, pistes écartées) et feuille de route
   - `docs/architecture/spike-llm-embarque-972.md` — spike LLM embarqué (WebGPU) pour l'assistant en traversée : no-go, protocole de mesure
   - `docs/architecture/instruments-epic-986.md` — épopée instruments de bord via Signal K : architecture cible, décisions (CSP par réponse, jeton chiffré, idempotence, heures moteur par delta), matrice contenu mixte du spike, carte des 8 PR
 - **Fonctionnel (domaines)**:

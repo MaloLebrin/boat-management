@@ -74,6 +74,10 @@ Autres props : `aiFleetAnalysis`, `aiFleetAnalysisAt`, `portOptions`, `canCreate
 - Facture impayée = statut `overdue` **ou** envoyée avec échéance dépassée (le job qui bascule le statut ne passe qu'une fois par jour). Seulement si le module CRM est actif **et** `invoices.view`.
 - Liens : tâche → `/planning?task=<id>`, incident → `/boats/:boatId/incidents/:id`, document → `/boats/:boatId?tab=documents`, facture → `/invoices?status=overdue`.
 
+## Bateau en corbeille (#1059)
+
+La corbeille ne pose que `boats.deleted_at` : incidents, documents, alertes et sorties du bateau restent en base pour la restauration. Toute lecture du tableau de bord sur une table enfant filtrée par `organization_id` doit donc aussi exclure le bateau en corbeille, **lignes et agrégats compris** (fonctions fenêtre, `count`). Helper : `whereBoatAlive(query, '<table>')` (`app/models/mixins/live_boat.ts`), un `EXISTS` corrélé sur `boats.deleted_at IS NULL` qui s'utilise sur une requête de modèle comme sur `db.from(...)`. Il couvre « À traiter » (incidents, documents + leur agrégat, alertes d'instruments), « Sorties en cours », le compteur de sorties terminées du pouls et le fil d'activité. Les lectures déjà bornées à `boatIds` (bateaux vivants) n'en ont pas besoin ; les factures ne sont pas rattachées à un bateau.
+
 ## Règles « urgent maintenance »
 
 Référence : `DashboardService.getForUser()`.
