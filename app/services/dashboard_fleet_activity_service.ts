@@ -4,6 +4,7 @@ import BoatFuelLog from '#models/boat_fuel_log'
 import BoatIncident from '#models/boat_incident'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import NavigationLog from '#models/navigation_log'
+import { whereBoatAlive } from '#models/mixins/live_boat'
 import type User from '#models/user'
 import EngineListService from '#services/engine_list_service'
 import {
@@ -34,15 +35,18 @@ import { DateTime } from 'luxon'
 export default class DashboardFleetActivityService {
   constructor(private engineListService: EngineListService) {}
 
-  /** Sorties en cours, la plus ancienne d'abord ; total par fonction fenêtre (une requête). */
+  /**
+   * Sorties en cours, la plus ancienne d'abord ; total par fonction fenêtre
+   * (une requête). Bateau en corbeille exclu, total compris (#1059).
+   */
   async getActiveTrips(user: User): Promise<DashboardActiveTrips> {
     if (!user.organizationId) return { items: [], total: 0 }
 
-    const rows = await NavigationLog.query()
+    const rows = await whereBoatAlive(NavigationLog.query(), 'navigation_logs')
       .where('organizationId', user.organizationId)
       .where('status', 'in_progress')
       .preload('boat', (q) => q.select(['id', 'name']))
-      .select('*')
+      .select(['id', 'boat_id', 'departed_at', 'departure_port_name', 'crew_count'])
       .select(db.raw('count(*) over() as window_total'))
       .orderBy('departedAt', 'asc')
       .orderBy('id', 'asc')
@@ -93,8 +97,7 @@ export default class DashboardFleetActivityService {
     const since = now.minus({ days: PULSE_WINDOW_DAYS })
 
     const [trips, tasks] = await Promise.all([
-      db
-        .from('navigation_logs')
+      whereBoatAlive(db.from('navigation_logs'), 'navigation_logs')
         .where('organization_id', user.organizationId)
         .where('status', 'completed')
         .where('arrived_at', '>=', since.toISO()!)
@@ -228,7 +231,7 @@ export default class DashboardFleetActivityService {
     if (!orgId || boatIds.length === 0) return []
 
     const [trips, tasks, incidents, fuelLogs, documents] = await Promise.all([
-      NavigationLog.query()
+      whereBoatAlive(NavigationLog.query(), 'navigation_logs')
         .where('organizationId', orgId)
         .where('status', 'completed')
         .whereNotNull('arrivedAt')
@@ -244,19 +247,19 @@ export default class DashboardFleetActivityService {
         .orderBy('doneAt', 'desc')
         .orderBy('id', 'desc')
         .limit(limit),
-      BoatIncident.query()
+      whereBoatAlive(BoatIncident.query(), 'boat_incidents')
         .where('organizationId', orgId)
         .preload('boat', (q) => q.select(['id', 'name']))
         .orderBy('createdAt', 'desc')
         .orderBy('id', 'desc')
         .limit(limit),
-      BoatFuelLog.query()
+      whereBoatAlive(BoatFuelLog.query(), 'boat_fuel_logs')
         .where('organizationId', orgId)
         .preload('boat', (q) => q.select(['id', 'name']))
         .orderBy('createdAt', 'desc')
         .orderBy('id', 'desc')
         .limit(limit),
-      BoatDocument.query()
+      whereBoatAlive(BoatDocument.query(), 'boat_documents')
         .where('organizationId', orgId)
         .preload('boat', (q) => q.select(['id', 'name']))
         .orderBy('createdAt', 'desc')

@@ -8,6 +8,8 @@ import { BoatDocumentFactory } from '#database/factories/boat_document_factory'
 import { InvoiceFactory } from '#database/factories/invoice_factory'
 import { BoatInstrumentAlertFactory } from '#database/factories/boat_instrument_alert_factory'
 import type { DashboardStats, DashboardUrgentMaintenanceRow } from '#shared/types/dashboard'
+import BoatTrashService from '#services/boat_trash_service'
+import app from '@adonisjs/core/services/app'
 
 const TODAY = DateTime.now().startOf('day')
 const todayIso = TODAY.toISODate()!
@@ -266,5 +268,85 @@ test.group('DashboardAttentionService (#832)', () => {
     assert.equal(first.kind, 'instrument')
     assert.equal(first.href, `/boats/${boat.id}?tab=instruments`)
     if (first.kind === 'instrument') assert.equal(first.alertId, critical.id)
+  })
+
+  test('a trashed boat leaves no row and no count behind (#1059)', async ({ assert }) => {
+    const user = await UserFactory.with('organization').create()
+    const orgId = user.organizationId!
+    const trashed = await BoatFactory.merge({ organizationId: orgId }).create()
+    const base = { boatId: trashed.id, organizationId: orgId }
+
+    await BoatIncidentFactory.merge({ ...base, occurredAt: TODAY.minus({ days: 3 }) }).create()
+    await BoatIncidentFactory.merge({
+      ...base,
+      status: 'in_progress',
+      occurredAt: TODAY.minus({ days: 2 }),
+    }).create()
+    await BoatDocumentFactory.merge({ ...base, expiresAt: TODAY.minus({ days: 5 }) }).create()
+    await BoatDocumentFactory.merge({ ...base, expiresAt: TODAY.plus({ days: 5 }) }).create()
+    await BoatInstrumentAlertFactory.merge({
+      ...base,
+      ruleKey: 'builtin:battery_low',
+      path: 'electrical.batteries.house.capacity.stateOfCharge',
+    }).create()
+
+    const trash = await app.container.make(BoatTrashService)
+    await trash.trash(user, trashed)
+
+    const result = await new DashboardAttentionService().getForUser(user, [], stats(0, 0), {
+      canViewInvoices: false,
+      today: todayIso,
+    })
+
+    assert.deepEqual(result.items, [])
+    assert.deepInclude(result.counts, {
+      incidentsOpen: 0,
+      incidentsInProgress: 0,
+      documentsExpired: 0,
+      documentsExpiring: 0,
+      instrumentAlerts: 0,
+      total: 0,
+    })
+  })
+
+  test('a trashed boat does not hide the live fleet nor skew its counts (#1059)', async ({
+    assert,
+  }) => {
+    const user = await UserFactory.with('organization').create()
+    const orgId = user.organizationId!
+    const live = await BoatFactory.merge({ organizationId: orgId }).create()
+    const trashed = await BoatFactory.merge({ organizationId: orgId }).create()
+
+    for (const boat of [live, trashed]) {
+      const base = { boatId: boat.id, organizationId: orgId }
+      await BoatIncidentFactory.merge({ ...base, status: 'in_progress' }).create()
+      await BoatDocumentFactory.merge({ ...base, expiresAt: TODAY.minus({ days: 1 }) }).create()
+      await BoatInstrumentAlertFactory.merge({
+        ...base,
+        ruleKey: 'builtin:engine_hot',
+        path: 'propulsion.port.coolantTemperature',
+      }).create()
+    }
+    const trash = await app.container.make(BoatTrashService)
+    await trash.trash(user, trashed)
+
+    const result = await new DashboardAttentionService().getForUser(user, [], stats(0, 0), {
+      canViewInvoices: false,
+      today: todayIso,
+    })
+
+    assert.deepInclude(result.counts, {
+      incidentsOpen: 1,
+      incidentsInProgress: 1,
+      documentsExpired: 1,
+      documentsExpiring: 0,
+      instrumentAlerts: 1,
+      total: 3,
+    })
+    assert.lengthOf(result.items, 3)
+    for (const item of result.items) {
+      assert.equal(item.boatId, live.id)
+      assert.equal(item.boatName, live.name)
+    }
   })
 })
