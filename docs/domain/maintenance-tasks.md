@@ -71,6 +71,8 @@ Règles (source: `markDone`):
 - si récurrence configurée, **auto-crée** la prochaine task:
   - date: `doneAt + recurrenceIntervalMonths`
   - heures: `doneEngineHours + recurrenceIntervalEngineHours`
+- **transactionnel (#1060)** : la tâche est relue sous `SELECT … FOR UPDATE`, puis la clôture et l'occurrence suivante sont écrites dans une seule transaction. Un échec n'en laisse aucune ; un double envoi (double-clic, rejeu hors-ligne) attend le verrou, relit la tâche `done` et rend `completed: false` sans recréer d'occurrence
+- `OwnerBoatChanged` (`maintenance_done`) est émis **après le commit**, jamais pour une clôture annulée
 
 ### Modifier ou reporter une task (#867)
 

@@ -13,6 +13,7 @@ import OwnerBoatChanged from '#events/owner_boat_changed'
 import OrganizationMembership from '#models/organization_membership'
 import type User from '#models/user'
 import { inject } from '@adonisjs/core'
+import db from '@adonisjs/lucid/services/db'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { DateTime } from 'luxon'
 import {
@@ -432,104 +433,120 @@ export default class BoatMaintenanceTaskService {
   ): Promise<{ task: BoatMaintenanceTask; completed: boolean }> {
     assertBoatInUserOrg(user, boat, () => new BoatMaintenanceTaskNotFoundError())
 
-    const task = await BoatMaintenanceTask.query()
-      .where('id', taskId)
-      .where('boatId', boat.id)
-      .first()
+    // Tout ou rien (#1060) : la clôture et l'occurrence suivante d'une tâche
+    // récurrente partent ensemble. Le verrou `FOR UPDATE` fait attendre un
+    // second envoi (double-clic, rejeu de la file hors-ligne) : il relit la
+    // tâche déjà `done` et ne recrée pas d'occurrence.
+    const outcome = await db.transaction(async (trx) => {
+      const task = await BoatMaintenanceTask.query({ client: trx })
+        .where('id', taskId)
+        .where('boatId', boat.id)
+        .forUpdate()
+        .first()
 
-    if (!task) throw new BoatMaintenanceTaskNotFoundError()
-    if (task.status === 'done') return { task, completed: false }
+      if (!task) throw new BoatMaintenanceTaskNotFoundError()
+      if (task.status === 'done') return { task, completed: false }
 
-    const doneAt = toDateTime(payload.doneAt ?? DateTime.now())
+      const doneAt = toDateTime(payload.doneAt ?? DateTime.now())
 
-    let doneEngineHours: number | null = null
-    if (task.dueEngineHours !== null || task.recurrenceIntervalEngineHours !== null) {
-      const raw = payload.doneEngineHours
-      if (raw === null || raw === undefined) {
-        throw new BoatMaintenanceTaskValidationError(
-          'doneEngineHours is required to complete this task',
-          'doneEngineHoursRequired'
+      let doneEngineHours: number | null = null
+      if (task.dueEngineHours !== null || task.recurrenceIntervalEngineHours !== null) {
+        const raw = payload.doneEngineHours
+        if (raw === null || raw === undefined) {
+          throw new BoatMaintenanceTaskValidationError(
+            'doneEngineHours is required to complete this task',
+            'doneEngineHoursRequired'
+          )
+        }
+        if (!Number.isInteger(raw) || raw < 0) {
+          throw new BoatMaintenanceTaskValidationError(
+            'doneEngineHours must be a non-negative integer',
+            'doneEngineHoursInvalid'
+          )
+        }
+        doneEngineHours = raw
+      }
+
+      task.status = 'done'
+      task.doneAt = doneAt
+      task.doneEngineHours = doneEngineHours
+      if (doneEngineHours !== null) task.lastDoneEngineHours = doneEngineHours
+      // Réalisé face au prévu (#868) — seulement s'il est saisi.
+      if (payload.actualCost !== undefined && payload.actualCost !== null) {
+        task.actualCost = String(payload.actualCost)
+      }
+      if (payload.actualDurationMinutes !== undefined && payload.actualDurationMinutes !== null) {
+        task.actualDurationMinutes = payload.actualDurationMinutes
+      }
+      await task.save()
+
+      // Auto-create next task when recurrence is configured
+      const nextDueAt =
+        task.recurrenceIntervalMonths && task.recurrenceIntervalMonths > 0
+          ? doneAt.plus({ months: task.recurrenceIntervalMonths }).startOf('day')
+          : null
+
+      const nextDueEngineHours =
+        task.recurrenceIntervalEngineHours &&
+        task.recurrenceIntervalEngineHours > 0 &&
+        doneEngineHours !== null
+          ? doneEngineHours + task.recurrenceIntervalEngineHours
+          : null
+
+      if (nextDueAt || nextDueEngineHours !== null) {
+        await BoatMaintenanceTask.create(
+          {
+            boatId: task.boatId,
+            organizationId: task.organizationId,
+            subject: task.subject,
+            boatEngineId: task.boatEngineId,
+            boatSailId: task.boatSailId,
+            boatRigId: task.boatRigId,
+            boatSafetyEquipmentId: task.boatSafetyEquipmentId,
+            boatGenericEquipmentId: task.boatGenericEquipmentId,
+            // Seule la première occurrence trace l'incident (#815) : la
+            // récurrence est un entretien courant, plus une suite d'incident.
+            boatIncidentId: null,
+            title: task.title,
+            notes: task.notes,
+            status: 'open',
+            doneAt: null,
+            dueAt: nextDueAt,
+            recurrenceIntervalMonths: task.recurrenceIntervalMonths,
+            dueEngineHours: nextDueEngineHours,
+            recurrenceIntervalEngineHours: task.recurrenceIntervalEngineHours,
+            lastDoneEngineHours: doneEngineHours,
+            doneEngineHours: null,
+            // L'occurrence suivante reste le même ordre de travail : même
+            // responsable, même prestataire, même estimation. Le réel, lui, est
+            // propre à chaque clôture.
+            assigneeId: task.assigneeId,
+            assignedAt: task.assigneeId !== null ? DateTime.now() : null,
+            providerName: task.providerName,
+            estimatedCost: task.estimatedCost,
+            estimatedDurationMinutes: task.estimatedDurationMinutes,
+          },
+          { client: trx }
         )
       }
-      if (!Number.isInteger(raw) || raw < 0) {
-        throw new BoatMaintenanceTaskValidationError(
-          'doneEngineHours must be a non-negative integer',
-          'doneEngineHoursInvalid'
-        )
-      }
-      doneEngineHours = raw
+
+      return { task, completed: true }
+    })
+
+    // L'événement part après le commit : émis dans la transaction, il
+    // annoncerait au propriétaire un travail qu'un rollback vient d'annuler.
+    if (outcome.completed) {
+      // Le propriétaire du bateau voit le travail fait (#890).
+      await OwnerBoatChanged.dispatch(
+        boat.organizationId,
+        { id: boat.id, name: boat.name },
+        'maintenance_done',
+        { id: outcome.task.id, label: outcome.task.title },
+        user.id
+      )
     }
 
-    task.status = 'done'
-    task.doneAt = doneAt
-    task.doneEngineHours = doneEngineHours
-    if (doneEngineHours !== null) task.lastDoneEngineHours = doneEngineHours
-    // Réalisé face au prévu (#868) — seulement s'il est saisi.
-    if (payload.actualCost !== undefined && payload.actualCost !== null) {
-      task.actualCost = String(payload.actualCost)
-    }
-    if (payload.actualDurationMinutes !== undefined && payload.actualDurationMinutes !== null) {
-      task.actualDurationMinutes = payload.actualDurationMinutes
-    }
-    await task.save()
-
-    // Le propriétaire du bateau voit le travail fait (#890).
-    await OwnerBoatChanged.dispatch(
-      boat.organizationId,
-      { id: boat.id, name: boat.name },
-      'maintenance_done',
-      { id: task.id, label: task.title },
-      user.id
-    )
-
-    // Auto-create next task when recurrence is configured
-    const nextDueAt =
-      task.recurrenceIntervalMonths && task.recurrenceIntervalMonths > 0
-        ? doneAt.plus({ months: task.recurrenceIntervalMonths }).startOf('day')
-        : null
-
-    const nextDueEngineHours =
-      task.recurrenceIntervalEngineHours &&
-      task.recurrenceIntervalEngineHours > 0 &&
-      doneEngineHours !== null
-        ? doneEngineHours + task.recurrenceIntervalEngineHours
-        : null
-
-    if (nextDueAt || nextDueEngineHours !== null) {
-      await BoatMaintenanceTask.create({
-        boatId: task.boatId,
-        organizationId: task.organizationId,
-        subject: task.subject,
-        boatEngineId: task.boatEngineId,
-        boatSailId: task.boatSailId,
-        boatRigId: task.boatRigId,
-        boatSafetyEquipmentId: task.boatSafetyEquipmentId,
-        boatGenericEquipmentId: task.boatGenericEquipmentId,
-        // Seule la première occurrence trace l'incident (#815) : la
-        // récurrence est un entretien courant, plus une suite d'incident.
-        boatIncidentId: null,
-        title: task.title,
-        notes: task.notes,
-        status: 'open',
-        doneAt: null,
-        dueAt: nextDueAt,
-        recurrenceIntervalMonths: task.recurrenceIntervalMonths,
-        dueEngineHours: nextDueEngineHours,
-        recurrenceIntervalEngineHours: task.recurrenceIntervalEngineHours,
-        lastDoneEngineHours: doneEngineHours,
-        doneEngineHours: null,
-        // L'occurrence suivante reste le même ordre de travail : même
-        // responsable, même prestataire, même estimation. Le réel, lui, est
-        // propre à chaque clôture.
-        assigneeId: task.assigneeId,
-        assignedAt: task.assigneeId !== null ? DateTime.now() : null,
-        providerName: task.providerName,
-        estimatedCost: task.estimatedCost,
-        estimatedDurationMinutes: task.estimatedDurationMinutes,
-      })
-    }
-
-    return { task, completed: true }
+    return outcome
   }
 
   /**

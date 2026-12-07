@@ -114,7 +114,9 @@ await mediaService.deleteById(mediaId)
 // Supprimer tous les médias d'une entité (ex: suppression d'un bateau)
 await mediaService.deleteAllForEntity('boat', boat.id, CloudinaryFolders.boat(org.slug, boat.id))
 
-// Remplacer un avatar utilisateur (atomique)
+// Remplacer un avatar utilisateur : envoi du nouveau fichier, transaction en base,
+// puis suppression de l'ancien après le commit (#1060) — un envoi en échec laisse
+// l'ancien avatar intact, une transaction en échec retire le fichier tout juste envoyé
 await mediaService.replaceAvatar(user, file, CloudinaryFolders.userAvatar(org.slug, user.id))
 ```
 

@@ -81,6 +81,46 @@ test.group('QueueDedupService', () => {
     assert.lengthOf(dispatched, 2)
   })
 
+  test('a failing dispatch releases the key so the work can be enqueued again (#1060)', async ({
+    assert,
+  }) => {
+    const key = 'export:1:boats:dispatch-fails'
+    const dedup = await service()
+    const options = { key, jobName: 'GenerateExport', queue: 'default', payload: { exportId: 1 } }
+
+    await assert.rejects(
+      () =>
+        dedup.enqueueUnique({
+          ...options,
+          dispatch: async () => {
+            throw new Error('queue unreachable')
+          },
+        }),
+      'queue unreachable'
+    )
+
+    // Aucune clé orpheline : sans job derrière elle, elle bloquerait ce
+    // travail pour toujours.
+    assert.isNull(await QueueDedupKey.find(key))
+    const dispatched: string[] = []
+    const retry = await enqueue(key, dispatched)
+    assert.isTrue(retry.enqueued)
+    assert.lengthOf(dispatched, 1)
+  })
+
+  test('isCompleted is true only once the key reached completed (#1060)', async ({ assert }) => {
+    const key = 'export:1:boats:is-completed'
+    const dedup = await service()
+
+    assert.isFalse(await dedup.isCompleted(key))
+    await enqueue(key, [])
+    assert.isFalse(await dedup.isCompleted(key))
+    await dedup.markRunning(key)
+    assert.isFalse(await dedup.isCompleted(key))
+    await dedup.markCompleted(key)
+    assert.isTrue(await dedup.isCompleted(key))
+  })
+
   test('markRunning then markCompleted walk the key through its states', async ({ assert }) => {
     const key = 'export:1:boats:states'
     const dedup = await service()

@@ -34,6 +34,16 @@ export default class SendEmail extends Job<SendEmailPayload> {
   }
 
   async execute() {
+    // Rejeu d'un job déjà abouti (#1060) : l'e-mail est parti, on ne le
+    // renvoie pas.
+    if (await this.dedupService.isCompleted(this.payload.dedupKey)) {
+      logger.info(
+        { to: this.payload.to, dedupKey: this.payload.dedupKey },
+        'Email already sent for this dedup key, skipping'
+      )
+      return
+    }
+
     await this.dedupService.markRunning(this.payload.dedupKey)
 
     const fromAddress = env.get('MAIL_FROM_ADDRESS')
@@ -50,7 +60,16 @@ export default class SendEmail extends Job<SendEmailPayload> {
       }
     })
 
-    await this.dedupService.markCompleted(this.payload.dedupKey)
+    // L'e-mail est parti : un échec de `markCompleted` ne doit pas faire
+    // rejouer le job, sinon le retry le renvoie.
+    try {
+      await this.dedupService.markCompleted(this.payload.dedupKey)
+    } catch (error) {
+      logger.error(
+        { err: error, dedupKey: this.payload.dedupKey },
+        'Email sent but its dedup key could not be marked completed'
+      )
+    }
 
     logger.info(
       {
