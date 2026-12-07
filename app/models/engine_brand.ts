@@ -1,6 +1,7 @@
 import EngineModel from '#models/engine_model'
 import type { EngineCatalogFamily, EngineReferencePattern } from '#shared/types/engine_catalog'
-import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
+import { BaseModel, afterDelete, afterSave, column, hasMany } from '@adonisjs/lucid/orm'
+import { invalidateEngineCatalog } from '#utils/catalog_caches'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 
@@ -71,4 +72,16 @@ export default class EngineBrand extends BaseModel {
 
   @hasMany(() => EngineModel)
   declare models: HasMany<typeof EngineModel>
+
+  /**
+   * Toute écriture périme le cache du catalogue dans ce process (#1063). Dans
+   * une transaction, il est vidé de nouveau au commit : une lecture concurrente
+   * a pu le réalimenter entre-temps avec l'état d'avant.
+   */
+  @afterSave()
+  @afterDelete()
+  static invalidateCatalogCache(row: EngineBrand) {
+    invalidateEngineCatalog()
+    row.$trx?.after('commit', invalidateEngineCatalog)
+  }
 }

@@ -12,6 +12,7 @@ import { browserClient } from '@japa/browser-client'
 import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
 import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
 import { chromium } from 'playwright'
+import { clearProcessCaches } from '#utils/process_cache'
 
 /**
  * Escape hatch for environments where the Playwright-managed Chromium download
@@ -78,6 +79,11 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
  * Learn more - https://japa.dev/docs/test-suites#lifecycle-hooks
  */
 export const configureSuite: Config['configureSuite'] = (suite) => {
+  // Les caches du process (catalogues, #1063) ne survivent pas d'un test à
+  // l'autre : une base vidée ou réensemencée ne doit pas être masquée.
+  suite.onGroup((group) => group.each.setup(() => clearProcessCaches()))
+  suite.onTest((testCase) => testCase.setup(() => clearProcessCaches()))
+
   if (['browser', 'functional', 'e2e'].includes(suite.name)) {
     // HTTP tests: the server runs in-process but handlers use separate DB connections,
     // so global transactions are invisible to them — use truncate instead.

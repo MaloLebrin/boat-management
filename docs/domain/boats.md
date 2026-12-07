@@ -53,19 +53,34 @@ C'est le même contrat que pour les contrôleurs « sous » un bateau
   - Service: `BoatService.createForUser`
   - Redirect: `/boats/:id`
 - `GET /boats/:id` (`boats.show`)
-  - Controller: `BoatsController.show`
-  - Services:
-    - `BoatService.getForUserOrFail`
-    - `BoatMaintenanceService.listForBoat`
-    - `BoatMaintenanceTaskService.listForBoat`
+  - Controller: `BoatsController.show` — **autorise et rend, rien d'autre** (#1063) : il résout
+    le bateau (`BoatContextService.resolveBoatDetail`), vérifie `BoatPolicy.view`, demande les
+    props à `BoatShowPageService.build(user, boat, { bouncer, inertia, request, i18n })`, ouvre
+    `connect-src` vers la source d'instruments rendue par le service, puis rend la page.
+  - Service: `app/services/boat_show_page_service.ts` — construit **toutes** les props de la
+    page. Toute nouvelle prop de la fiche s'ajoute là, pas dans le contrôleur.
+    - Les lectures de la réponse initiale (droits Bouncer, photos, historique de position, port
+      d'attache, tarifs, source d'instruments, catalogues, disponibilité, historique de statut,
+      batteries, réservoirs) partent dans **un seul `Promise.all`** : elles ne dépendent que du
+      bateau et de l'utilisateur. Seul `user.load('organization')` les précède.
+    - Les props différées sont réparties par groupe dans trois méthodes privées
+      (`maintenanceProps`, `navigationProps`, `instrumentProps`) : rien n'y est lu avant que le
+      client ne demande le groupe.
+  - Catalogues (`engineBrands`, `engineCatalogModels`, `equipmentBrands`,
+    `equipmentCatalogModels`, `sailLofts`…) : ils restent dans la réponse initiale, mais leurs
+    listes complètes sortent du **cache du process** — voir « Cache des catalogues » plus bas.
+    Deuxième affichage d'une fiche : 23 requêtes au lieu de 26, aucune sur `engine_brands`,
+    `equipment_brands` ni `sail_lofts` (garde-fou : `tests/functional/boats/boat_show_queries.spec.ts`).
   - Props différées (#463) : la visite initiale ne renvoie que le **squelette**
     (`toShowShellProps` — bateau, photos, position, droits, tarifs, `initialTab`).
     Les données d'onglet sont chargées ensuite par `inertia.defer(…, groupe)`,
-    en deux groupes parallèles :
-    - `maintenance` : `maintenanceEvents`, `maintenanceTasks`, `maintenanceSheets`,
-      `boatDocuments`, `equipmentActions`, `aiSuggestions`
+    en trois groupes parallèles :
+    - `maintenance` : `maintenanceEvents`, `maintenanceTasks`, `maintenanceAssignees`,
+      `maintenanceSheets`, `boatDocuments`, `equipmentActions`, `aiSuggestions`
     - `navigation` : `navigationLogs`, `fuelLogs`, `incidents`, `portOptions`,
       `crewMemberOptions`
+    - `instruments` : `instruments`, `mappingProposals`, `inventory` (et `instrumentSeries` en
+      `inertia.optional()`) — voir `docs/domain/instruments.md`
   - `initialTab` : valeur brute du `?tab=`, résolue côté serveur pour que le SSR
     rende directement le bon onglet (sinon flash d'Aperçu à l'hydratation)
   - Page: `inertia/pages/boats/show.vue`
@@ -364,7 +379,7 @@ modèles** : une voile est un produit sur mesure, le référentiel s'arrête à 
   slug/nom/alias — `elvstrom` → Elvström Sails, `p&b` → Pinnell & Bax —, puis n-grammes du plus
   long au plus court — `GV North Sails 2021` → North Sails). Renvoie `null` hors référentiel.
 - `formProps(sail?)` assemble les props Inertia (`sailLofts`, `sailCatalogLoftId`) posées par
-  `BoatsController.show` (carte Voiles, modale d'ajout) et `BoatEquipmentController.editSail`,
+  `BoatShowPageService` (carte Voiles, modale d'ajout) et `BoatEquipmentController.editSail`,
   lues par `inertia/composables/use_sail_lofts.ts`. Pas de rechargement partiel — pas de modèles
   à charger derrière une voilerie.
 - **Matériau** : `boat_sails.material` est un enum `SAIL_MATERIALS` (`shared/types/boat.ts` —
@@ -377,6 +392,39 @@ modèles** : une voile est un produit sur mesure, le référentiel s'arrête à 
   la valeur brute (`sailMaterialLabel`).
 - Seeder `sail_loft_seeder.ts` idempotent (`updateOrCreate` sur slug, jamais de `delete`),
   branché sur le déploiement à côté des trois autres catalogues.
+
+### Cache des catalogues (#1063)
+
+Les trois référentiels — moteurs (#573), équipements (#577), voileries (#578) — ne sont écrits
+que par leurs seeders, mais la fiche bateau relisait leurs listes à chaque affichage. Leurs
+**listes complètes** sont maintenant gardées en mémoire du process.
+
+- `app/utils/process_cache.ts` : `ProcessCache<V>` (`remember(key, load)`, TTL de 10 minutes —
+  `CATALOG_CACHE_TTL_MS`). La promesse est mise en cache : deux requêtes concurrentes sur un
+  cache froid partagent une seule lecture, et une lecture en échec n'est pas retenue.
+  Le cache est **borné** (500 entrées par défaut, les périmées partent d'abord puis les plus
+  anciennes) parce qu'une clé peut venir de la requête (`?engineBrandId=`), et ses valeurs sont
+  **gelées** (`Object.freeze` en profondeur) : un appelant qui modifierait une entrée partagée
+  lève une erreur au lieu de la corrompre pour les autres requêtes.
+- `app/utils/catalog_caches.ts` : les cinq caches (`engineCatalogCache.brands|models`,
+  `equipmentCatalogCache.brands|models`, `sailLoftCache`) et leurs fonctions d'invalidation.
+- **Ce qui est mis en cache** : `listBrands()`, `listModels({ brandId })` et `listLofts()` sans
+  `q` ni `limit`. Le tri par famille/catégorie se fait sur une copie. **Ce qui ne l'est pas** :
+  toute recherche `q`, toute `limit` explicite, et les rapprochements (`resolveBrand`,
+  `resolveLoft`, `resolveModelForEngine`, `plateHints`) — ils lisent toujours la base.
+- **Invalidation** : au redémarrage du process (donc à chaque déploiement) ; à toute écriture par
+  les modèles dans ce process (hooks `afterSave` / `afterDelete` de `EngineBrand`, `EngineModel`,
+  `EquipmentBrand`, `EquipmentModel`, `SailLoft` — rejoués au commit quand l'écriture est dans
+  une transaction) ; au TTL sinon. Un `db:seed` joué **depuis un
+  autre process** sans redémarrer le serveur n'est donc visible qu'au bout de 10 minutes au plus.
+- **Pourquoi pas `inertia.optional()`** : les formulaires moteur, équipement et voile lisent
+  `engineBrands`, `equipmentBrands` et `sailLofts` dès leur montage (carte de la fiche, modale
+  d'ajout). Les rendre optionnelles aurait changé le contrat de props de la page et imposé un
+  aller-retour à chaque ouverture de formulaire ; le cache supprime les lectures sans toucher
+  au front.
+- **Réservé aux référentiels globaux** : une entrée est partagée par toutes les requêtes du
+  process. Ne jamais y mettre une donnée d'organisation ou d'utilisateur.
+- En test, `tests/bootstrap.ts` vide tous les caches avant chaque test (`clearProcessCaches()`).
 
 ### Pavillon et pays (#580)
 

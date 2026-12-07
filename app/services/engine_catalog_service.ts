@@ -10,6 +10,7 @@ import type {
   ListEngineBrandsOptions,
   ListEngineModelsOptions,
 } from '#shared/types/engine_catalog'
+import { engineCatalogCache } from '#utils/catalog_caches'
 import { inject } from '@adonisjs/core'
 
 const DEFAULT_BRAND_LIMIT = 300
@@ -29,21 +30,13 @@ export default class EngineCatalogService {
    * alphabétique. `q` restreint sur le nom ou le slug.
    */
   async listBrands(options: ListEngineBrandsOptions = {}): Promise<EngineBrandOption[]> {
-    const query = EngineBrand.query()
-      .select(['id', 'slug', 'name', 'country', 'families', 'aliases'])
-      .where('isActive', true)
-      .orderBy('name', 'asc')
-      .limit(options.limit ?? DEFAULT_BRAND_LIMIT)
-
-    if (options.q) {
-      const needle = `%${escapeLike(options.q)}%`
-      query.where((sub) => {
-        sub.whereILike('name', needle).orWhereILike('slug', needle)
-      })
-    }
-
-    const brands = await query
-    const rows = brands.map((brand) => this.toBrandOption(brand))
+    // Le catalogue n'est écrit que par les seeders : la liste complète (sans
+    // recherche ni limite) sort du cache du process (#1063), en copie pour que
+    // le tri par famille ne touche pas l'entrée partagée.
+    const rows =
+      options.q || options.limit !== undefined
+        ? await this.queryBrands(options)
+        : [...(await engineCatalogCache.brands.remember('all', () => this.queryBrands({})))]
 
     if (!options.family) return rows
 
@@ -58,8 +51,34 @@ export default class EngineCatalogService {
     })
   }
 
+  private async queryBrands(options: ListEngineBrandsOptions): Promise<EngineBrandOption[]> {
+    const query = EngineBrand.query()
+      .select(['id', 'slug', 'name', 'country', 'families', 'aliases'])
+      .where('isActive', true)
+      .orderBy('name', 'asc')
+      .limit(options.limit ?? DEFAULT_BRAND_LIMIT)
+
+    if (options.q) {
+      const needle = `%${escapeLike(options.q)}%`
+      query.where((sub) => {
+        sub.whereILike('name', needle).orWhereILike('slug', needle)
+      })
+    }
+
+    const brands = await query
+    return brands.map((brand) => this.toBrandOption(brand))
+  }
+
   /** Modèles d'une marque, ordre alphabétique. */
   async listModels(options: ListEngineModelsOptions): Promise<EngineModelOption[]> {
+    if (options.q || options.limit !== undefined) return this.queryModels(options)
+    const rows = await engineCatalogCache.models.remember(String(options.brandId), () =>
+      this.queryModels({ brandId: options.brandId })
+    )
+    return [...rows]
+  }
+
+  private async queryModels(options: ListEngineModelsOptions): Promise<EngineModelOption[]> {
     const query = EngineModel.query()
       .select([
         'id',

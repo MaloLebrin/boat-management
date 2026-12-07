@@ -8,6 +8,17 @@ export interface BoatContext<U, B> {
   boat: B
 }
 
+/**
+ * Ce que les props différées de la fiche bateau partagent, résolu une fois
+ * par `BoatShowPageService.build()` (#1063). `S` est la source d'instruments.
+ */
+export interface BoatShowPageScope<U, B, S> extends BoatContext<U, B> {
+  instrumentsEnabled: boolean
+  instrumentSource: S | null
+  canManageInstruments: boolean
+  canIngestTelemetry: boolean
+}
+
 export interface BoatReservationContext<U, B, R> extends BoatContext<U, B> {
   reservation: R
 }
