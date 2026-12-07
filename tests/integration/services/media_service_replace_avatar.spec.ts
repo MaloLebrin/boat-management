@@ -82,7 +82,9 @@ test.group('MediaService.replaceAvatar (#1060)', (group) => {
     const cloud = swapFakeCloudinary({ prefix: 'new-avatar' })
     const service = await app.container.make(MediaService)
     Media.before('create', failAvatarInsert)
-    cleanup(() => Media.$hooks.remove('before:create', failAvatarInsert))
+    cleanup(() => {
+      Media.$hooks.remove('before:create', failAvatarInsert)
+    })
 
     await assert.rejects(() => service.replaceAvatar(user, FILE, FOLDER), 'insert failed')
 

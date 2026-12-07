@@ -1,5 +1,6 @@
 import QueueDedupKey, { QUEUE_DEDUP_KEY_STATUSES } from '#models/queue_dedup_key'
 import { inject } from '@adonisjs/core'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { createHash } from 'node:crypto'
@@ -18,6 +19,11 @@ export default class QueueDedupService {
    * touchaient aucune ligne et la clé restait `pending` pour toujours. La clé
    * est donc commitée d'abord ; si le dispatch échoue, elle est libérée pour
    * que le même travail puisse être reprogrammé.
+   *
+   * Limite connue : un arrêt du processus entre le commit de la clé et le
+   * dispatch laisse une clé `pending` sans job. Elle n'est pas reprise
+   * automatiquement — une clé `pending` ancienne est aussi l'état normal d'un
+   * job différé (`dispatch().in(delay)`), les deux ne se distinguent pas.
    */
   async enqueueUnique<TPayload>(options: {
     key: string
@@ -34,7 +40,16 @@ export default class QueueDedupService {
     try {
       await options.dispatch(options.payload)
     } catch (error) {
-      await QueueDedupKey.query().where('key', options.key).delete()
+      // La libération ne doit pas masquer l'erreur du dispatch : si elle
+      // échoue à son tour, c'est l'erreur d'origine qui remonte.
+      try {
+        await QueueDedupKey.query().where('key', options.key).delete()
+      } catch (releaseError) {
+        logger.error(
+          { err: releaseError, key: options.key },
+          'QueueDedupService.enqueueUnique: dispatch failed and its key could not be released'
+        )
+      }
       throw error
     }
 

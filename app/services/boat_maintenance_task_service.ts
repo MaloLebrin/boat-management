@@ -13,6 +13,7 @@ import OwnerBoatChanged from '#events/owner_boat_changed'
 import OrganizationMembership from '#models/organization_membership'
 import type User from '#models/user'
 import { inject } from '@adonisjs/core'
+import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import type { ModelQueryBuilderContract } from '@adonisjs/lucid/types/model'
 import { DateTime } from 'luxon'
@@ -536,14 +537,23 @@ export default class BoatMaintenanceTaskService {
     // L'événement part après le commit : émis dans la transaction, il
     // annoncerait au propriétaire un travail qu'un rollback vient d'annuler.
     if (outcome.completed) {
-      // Le propriétaire du bateau voit le travail fait (#890).
-      await OwnerBoatChanged.dispatch(
-        boat.organizationId,
-        { id: boat.id, name: boat.name },
-        'maintenance_done',
-        { id: outcome.task.id, label: outcome.task.title },
-        user.id
-      )
+      // Le propriétaire du bateau voit le travail fait (#890). La clôture est
+      // déjà commitée : une notification qui échoue ne doit pas la faire
+      // passer pour ratée (ni priver l'appelant de son journal d'audit).
+      try {
+        await OwnerBoatChanged.dispatch(
+          boat.organizationId,
+          { id: boat.id, name: boat.name },
+          'maintenance_done',
+          { id: outcome.task.id, label: outcome.task.title },
+          user.id
+        )
+      } catch (error) {
+        logger.error(
+          { err: error, taskId: outcome.task.id, boatId: boat.id },
+          'BoatMaintenanceTaskService.markDone: OwnerBoatChanged dispatch failed after commit'
+        )
+      }
     }
 
     return outcome

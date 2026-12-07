@@ -50,7 +50,9 @@ test.group('BoatMaintenanceTaskService.markDone — transaction (#1060)', (group
     const events = emitter.fake([OwnerBoatChanged])
     // Posé après le seed : le hook ne doit faire échouer que l'occurrence suivante.
     BoatMaintenanceTask.before('create', failNextOccurrence)
-    cleanup(() => BoatMaintenanceTask.$hooks.remove('before:create', failNextOccurrence))
+    cleanup(() => {
+      BoatMaintenanceTask.$hooks.remove('before:create', failNextOccurrence)
+    })
 
     await assert.rejects(
       () =>
@@ -96,5 +98,30 @@ test.group('BoatMaintenanceTaskService.markDone — transaction (#1060)', (group
     const tasks = await BoatMaintenanceTask.query().where('boatId', boat.id)
     assert.lengthOf(tasks, 2)
     events.assertNotEmitted(OwnerBoatChanged)
+  })
+
+  test('a failing event dispatch after commit does not fail the completion', async ({
+    assert,
+    cleanup,
+  }) => {
+    const { user, boat, task } = await seedRecurringTask('Vidange trimestrielle')
+    const original = OwnerBoatChanged.dispatch
+    OwnerBoatChanged.dispatch = (async () => {
+      throw new Error('listener down')
+    }) as unknown as typeof OwnerBoatChanged.dispatch
+    cleanup(() => {
+      OwnerBoatChanged.dispatch = original
+    })
+
+    const result = await new BoatMaintenanceTaskService().markDone(user, boat, task.id, {
+      doneAt: '2026-03-10',
+    })
+
+    assert.isTrue(result.completed)
+    const tasks = await BoatMaintenanceTask.query().where('boatId', boat.id).orderBy('id', 'asc')
+    assert.deepEqual(
+      tasks.map((row) => row.status),
+      ['done', 'open']
+    )
   })
 })

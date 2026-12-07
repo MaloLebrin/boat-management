@@ -108,6 +108,37 @@ test.group('QueueDedupService', () => {
     assert.lengthOf(dispatched, 1)
   })
 
+  test('a failing key release does not mask the dispatch error (#1060)', async ({
+    assert,
+    cleanup,
+  }) => {
+    const key = 'export:1:boats:release-fails'
+    const dedup = await service()
+    // La réservation passe par `db.insertQuery()` : seule la libération
+    // utilise `QueueDedupKey.query()`, qu'on fait échouer ici.
+    const originalQuery = QueueDedupKey.query
+    QueueDedupKey.query = (() => {
+      throw new Error('release failed')
+    }) as unknown as typeof QueueDedupKey.query
+    cleanup(() => {
+      QueueDedupKey.query = originalQuery
+    })
+
+    await assert.rejects(
+      () =>
+        dedup.enqueueUnique({
+          key,
+          jobName: 'GenerateExport',
+          queue: 'default',
+          payload: { exportId: 1 },
+          dispatch: async () => {
+            throw new Error('queue unreachable')
+          },
+        }),
+      'queue unreachable'
+    )
+  })
+
   test('isCompleted is true only once the key reached completed (#1060)', async ({ assert }) => {
     const key = 'export:1:boats:is-completed'
     const dedup = await service()

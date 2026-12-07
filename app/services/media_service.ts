@@ -8,7 +8,7 @@ import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import Media from '#models/media'
 import type Organization from '#models/organization'
-import type User from '#models/user'
+import User from '#models/user'
 import { CloudinaryService } from '#services/cloudinary_service'
 import QuotaService from '#services/quota_service'
 
@@ -282,11 +282,15 @@ export default class MediaService {
     let media: Media
     try {
       const committed = await db.transaction(async (trx) => {
+        // Verrou sur l'utilisateur, pas sur ses médias : un `FOR UPDATE` sur
+        // zéro ligne ne retient rien, et deux premiers avatars envoyés en même
+        // temps laisseraient deux lignes.
+        await User.query({ client: trx }).where('id', user.id).forUpdate().select('id').first()
+
         const existing = await Media.query({ client: trx })
           .where('entityType', 'user')
           .where('entityId', user.id)
           .where('kind', 'photo')
-          .forUpdate()
 
         for (const previous of existing) {
           await previous.useTransaction(trx).delete()
