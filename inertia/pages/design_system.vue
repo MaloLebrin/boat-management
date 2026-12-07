@@ -464,6 +464,29 @@ const tableRows = computed(() => {
                 value="Oops"
               />
             </BaseField>
+
+            <BaseField
+              label="Champ englobant en erreur"
+              error="L’erreur vit dans le champ externe."
+            >
+              <BaseInput model-value="Oops" data-testid="ds-nested-input" />
+            </BaseField>
+
+            <BaseField label="Sélecteur englobé" error="Choix refusé.">
+              <BaseSelect
+                model-value="a"
+                :options="[{ label: 'Option A', value: 'a' }]"
+                data-testid="ds-nested-select"
+              />
+            </BaseField>
+
+            <BaseField label="Zone de texte englobée" error="Texte trop court.">
+              <BaseTextarea model-value="Oops" :rows="2" data-testid="ds-nested-textarea" />
+            </BaseField>
+
+            <BaseField label="Champ englobant valide" hint="Sans erreur, la bordure reste neutre.">
+              <BaseInput model-value="OK" data-testid="ds-nested-valid" />
+            </BaseField>
           </div>
         </BaseCard>
 
