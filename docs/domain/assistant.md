@@ -15,7 +15,7 @@ AssistantChatService.#exchangeWithQuota      ← withOrgLock + quota mensuel (sa
        ▼
 AssistantChatService.#exchange               ← boucle d'outils bornée (#642)
        │        │
-       │        ├── AiService.chat(…, { tools })      façade 4 fournisseurs (function calling)
+       │        ├── AiGateway.session → ai.chat(…, { tools })  4 adaptateurs (function calling)
        │        ├── AssistantToolsService.run(...)    exécution bornée à l'org
        │        ├── parseAssistantReply(...)          contrat JSON + relance corrective
        │        └── AssistantActionsService.validateProposal(...)  ← propose_action → pending_action
@@ -30,7 +30,7 @@ AiAssistantConversation (blob messages)      ← un seul save par tour
 
 ## 2. Function calling (façade IA)
 
-`AiService.chat(messages, { tools })` retourne `{ content, toolCalls, tokensUsed }` — `toolCalls` toujours présent, vide par défaut. Traductions par fournisseur (fonctions pures exportées, testées sans réseau) :
+`session.chat(messages, { tools })` (session ouverte par `AiGateway`, #1064) retourne `{ content, toolCalls, tokensUsed }` — `toolCalls` toujours présent, vide par défaut. Traductions par fournisseur (fonctions pures exportées, testées sans réseau) :
 
 | Fournisseur      | Outils                  | Appels                            | Résultats                                        |
 | ---------------- | ----------------------- | --------------------------------- | ------------------------------------------------ |
@@ -148,12 +148,12 @@ Sans réseau (état de connectivité ≠ `online`, #953), Mistral ne répondrait
 
 ## 10. Tests
 
-- `tests/unit/services/ai_service.spec.ts` — traduction des messages/outils par fournisseur.
+- `tests/unit/services/ai_provider_adapters.spec.ts` — traduction des messages/outils par fournisseur.
 - `tests/unit/services/assistant_prompt_service.spec.ts` — prompt (lignes d'actions, sections page/playbooks), parse (`source`/`navTarget`, `propose_action` par kind, alias `propose_task`), troncature.
 - `tests/unit/services/assistant_playbook_service.spec.ts` — sélection déterministe, bonus de page, gating de plan, bornes de contenu.
 - `tests/unit/services/assistant_page_context_service.spec.ts` — normalisation d'URL (pure).
 - `tests/functional/assistant/assistant_tools.spec.ts` — filtrage par rôle et par plan, cloisonnement inter-org, coercion.
-- `tests/functional/assistant/assistant_chat.spec.ts` — boucle scriptée (fake `AiService` en file de réponses) : outil exécuté, bornes, relance corrective, tokens sommés, rien persisté en échec, `propose_action` rangé en pending, contexte de page dans le prompt.
+- `tests/functional/assistant/assistant_chat.spec.ts` — boucle scriptée (faux adaptateur `swapFakeAiProvider` en file de réponses, sous la vraie passerelle) : outil exécuté, bornes, relance corrective, tokens sommés, rien persisté en échec, `propose_action` rangé en pending, contexte de page dans le prompt.
 - `tests/functional/assistant/assistant_actions.spec.ts` — confirmation par kind (écriture réelle + audit + carte), Bouncer, plan re-vérifié, blob legacy sans `kind`, entité disparue.
 - `tests/functional/assistant/action_confirmation_guard.spec.ts` (#697) — la matrice complète des refus : les neuf kinds face à un `boat_owner`, chacun avec un témoin en base (aucune des dix tables écrites par le copilote ne bouge, journal d'audit compris) ; le contre-exemple `mechanic`, qui confirme `create_task` et rien d'autre ; `create_reservation` de bout en bout ; et la **révocation d'un module entre la proposition et la confirmation**, pour les deux kinds à drapeau.
 - `tests/unit/hygiene/assistant_action_capabilities.spec.ts` (#697) — la capability annoncée et la policy appliquée ne peuvent plus diverger en silence.

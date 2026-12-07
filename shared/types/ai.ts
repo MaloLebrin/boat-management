@@ -1,4 +1,5 @@
 import type { AppLocale } from '#shared/helpers/locale_path'
+import type { PublicAiSurface } from '#shared/constants/public_ai_budget'
 import type { DiagnosticSheetSlug } from '#shared/types/diagnostic'
 
 /**
@@ -53,7 +54,7 @@ export function aiModelI18nKey(model: string): string {
 
 /**
  * Outil que le modèle peut appeler pendant un tour (#642). Format neutre,
- * traduit par chaque adaptateur de `AiService` vers son shape natif.
+ * traduit par chaque adaptateur de fournisseur vers son shape natif.
  */
 export interface AiToolDefinition {
   name: string
@@ -70,28 +71,121 @@ export interface AiToolCall {
 }
 
 /**
- * Options d'un appel `AiService.chat`. Sans `provider`, l'appel part chez
- * Mistral avec la clé de l'app. Un `model` étranger au fournisseur est ignoré
- * (fallback sur le défaut du fournisseur) : `aiModelOverride` peut rester
- * configuré pour un autre provider que celui de l'appel.
+ * Message du fil envoyé au modèle, au format neutre de la passerelle. À ne
+ * pas confondre avec `AiChatMessage`, le message **stocké** d'une
+ * conversation (rôles `user` | `assistant` seulement).
  */
-export interface AiChatOptions {
-  provider?: AiProvider | null
-  model?: string | null
-  apiKey?: string | null
-  tools?: AiToolDefinition[]
-  /**
-   * Délai maximal de l'appel, relances comprises (#853). Par défaut
-   * `AI_CHAT_TIMEOUT_MS`. Les analyses et la queue passent
-   * `AI_ANALYSIS_TIMEOUT_MS`.
-   */
-  timeoutMs?: number
+export interface AiModelMessage {
+  role: 'system' | 'user' | 'assistant' | 'tool'
+  content: string
+  /** Appels d'outils portés par un message `assistant` (#642). */
+  toolCalls?: AiToolCall[]
+  /** Identifiant de l'appel dont un message `tool` est le résultat (#642). */
+  toolCallId?: string
 }
 
-/** Bornes d'un appel fournisseur, transmises au SDK par `AiService` (#853). */
-export interface AiProviderCall {
+/** Réponse d'un fournisseur, identique pour les quatre adaptateurs. */
+export interface AiModelReply {
+  content: string
+  /** Toujours présent — vide quand le modèle répond sans appeler d'outil. */
+  toolCalls: AiToolCall[]
+  tokensUsed: number
+}
+
+/**
+ * Appel tel que la passerelle le remet à un adaptateur (#1064) : tout y est
+ * déjà résolu — modèle, clé (BYOK ou `null` pour la clé de l'app), délai.
+ */
+export interface AiProviderRequest {
+  messages: AiModelMessage[]
+  model: string
+  /** `null` = clé de l'app, qui n'existe que chez Mistral. */
+  apiKey: string | null
+  tools: AiToolDefinition[]
+  /** Délai de l'appel entier, relances comprises (#853). */
   timeoutMs: number
+  /** Annulé par la passerelle à l'échéance : à transmettre au SDK. */
   signal: AbortSignal
+}
+
+/**
+ * Contrat d'un fournisseur de modèles (#1064) — l'« `AiProvider` » de
+ * l'audit A-07. Le nom `AiProvider` désigne déjà l'identifiant du
+ * fournisseur (`'mistral' | 'anthropic' | …`), partagé avec le frontend ;
+ * l'interface porte donc le suffixe `Adapter`.
+ *
+ * Un adaptateur traduit le fil neutre vers son SDK et rend un `AiModelReply`.
+ * Il ne connaît ni l'organisation, ni le quota, ni l'usage : c'est le rôle
+ * de `AiGateway`, seul appelant autorisé.
+ */
+export interface AiProviderAdapter {
+  readonly name: AiProvider
+  chat(request: AiProviderRequest): Promise<AiModelReply>
+}
+
+/**
+ * Features qui appellent un modèle (#1064). Toute nouvelle feature IA
+ * s'ajoute ici : la passerelle en déduit le délai, et le test de quota
+ * (`tests/integration/services/ai_gateway.spec.ts`) la couvre d'office.
+ */
+export const AI_FEATURES = [
+  'fleet_analysis',
+  'boat_suggestions',
+  'engine_suggestions',
+  'engine_diagnosis',
+  'assistant',
+  'spare_part_chat',
+  'public_diagnosis',
+  'public_part_search',
+  'queue_chat',
+] as const
+export type AiFeature = (typeof AI_FEATURES)[number]
+
+/**
+ * Qui paie un appel IA — c'est ce qui décide du contrôle avant l'appel et de
+ * l'émargement après (#1064) :
+ *
+ * - `organization` : clé BYOK de l'org si elle en a une active et que la
+ *   feature y est ouverte (`AI_FEATURES_WITH_BYOK`) — pas de quota d'app,
+ *   usage émargé pour les statistiques ; sinon clé de l'app avec réservation
+ *   sur le quota mensuel de tokens ;
+ * - `public` : visiteur anonyme d'un outil public — budget quotidien global
+ *   (#762), tokens émargés par surface et par IP ;
+ * - `unmetered` : compte `starter` sur un outil public — identifié, plafonné
+ *   en nombre de conversations par le service appelant, sans compteur de
+ *   tokens.
+ *
+ * Générique sur l'organisation : `shared/` ne peut pas importer un modèle
+ * Lucid.
+ */
+export type AiPayer<TOrganization> =
+  | { kind: 'organization'; organization: TOrganization }
+  | { kind: 'public'; surface: PublicAiSurface; ip: string }
+  | { kind: 'unmetered' }
+
+/** Options d'un appel à travers la passerelle. */
+export interface AiGatewayCallOptions {
+  /**
+   * Modèle demandé (`aiModelOverride` de l'org). Un modèle étranger au
+   * fournisseur de l'appel est ignoré, le défaut du fournisseur s'applique.
+   */
+  model?: string | null
+  tools?: AiToolDefinition[]
+}
+
+/**
+ * Session ouverte par `AiGateway.session` : plusieurs appels sous un seul
+ * contrôle de quota, émargés en une fois quand la session se termine sans
+ * erreur.
+ */
+export interface AiGatewaySession {
+  /** L'appel part sur la clé de l'organisation (BYOK), hors quota de l'app. */
+  readonly byok: boolean
+  /** Fournisseur de la session — `mistral` sans BYOK. */
+  readonly provider: AiProvider
+  /** Cumul des tokens consommés par la session jusqu'ici. */
+  readonly tokensUsed: number
+  chat(messages: AiModelMessage[], options?: AiGatewayCallOptions): Promise<AiModelReply>
 }
 
 export type AiAnalysisStatus = 'pending' | 'running' | 'done' | 'failed'

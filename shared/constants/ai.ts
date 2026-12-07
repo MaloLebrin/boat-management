@@ -1,3 +1,5 @@
+import type { AiFeature } from '#shared/types/ai'
+
 /**
  * Bornes de durée des appels aux fournisseurs IA (#853).
  *
@@ -29,3 +31,42 @@ export const AI_ANALYSIS_TIMEOUT_MS = 120_000
  * elle absorbe un 5xx isolé, et le délai global borne l'ensemble.
  */
 export const AI_SDK_MAX_RETRIES = 1
+
+/**
+ * Délai de chaque feature IA (#1064). Les chats tournent dans une requête
+ * HTTP : marge courte. Les analyses et la queue `ai` rédigent un JSON long,
+ * hors du chemin interactif : marge large.
+ */
+export const AI_FEATURE_TIMEOUT_MS: Record<AiFeature, number> = {
+  fleet_analysis: AI_ANALYSIS_TIMEOUT_MS,
+  boat_suggestions: AI_ANALYSIS_TIMEOUT_MS,
+  engine_suggestions: AI_ANALYSIS_TIMEOUT_MS,
+  engine_diagnosis: AI_ANALYSIS_TIMEOUT_MS,
+  queue_chat: AI_ANALYSIS_TIMEOUT_MS,
+  assistant: AI_CHAT_TIMEOUT_MS,
+  spare_part_chat: AI_CHAT_TIMEOUT_MS,
+  public_diagnosis: AI_CHAT_TIMEOUT_MS,
+  public_part_search: AI_CHAT_TIMEOUT_MS,
+}
+
+/**
+ * Features qui partent sur la clé de l'organisation quand elle a un
+ * fournisseur actif (BYOK) — aujourd'hui le seul copilote (#1064).
+ *
+ * La passerelle sait le faire pour toutes : la limite est un choix produit,
+ * pas une contrainte technique. Trois raisons de ne pas l'étendre d'office :
+ *
+ * - **facturation** : les réglages IA promettent à l'admin que sa clé sert au
+ *   copilote. L'étendre ferait porter d'autres consommations sur son compte
+ *   fournisseur sans qu'il l'ait décidé ;
+ * - **qualité** : les prompts d'analyse, de diagnostic et de recherche de
+ *   pièces sont calibrés sur Mistral, et leurs sorties JSON sont analysées
+ *   sans relance corrective (seul le copilote en a une) ;
+ * - **outils publics** : un visiteur anonyme ou un compte `starter` n'a pas
+ *   de clé d'organisation.
+ *
+ * Ouvrir une feature = l'ajouter ici, puis mettre à jour les textes des
+ * réglages IA (`settings.ai.apiKeys`, `settings.ai.activeProvider`) et la
+ * base de connaissance du copilote (`settings-ai-byok`).
+ */
+export const AI_FEATURES_WITH_BYOK: readonly AiFeature[] = ['assistant']

@@ -11,8 +11,7 @@ import {
 import AiAssistantConversation from '#models/ai_assistant_conversation'
 import type Boat from '#models/boat'
 import type User from '#models/user'
-import AiService, { type AiChatMessage } from '#services/ai_service'
-import AiTokenQuotaService from '#services/ai_token_quota_service'
+import AiGateway from '#services/ai/ai_gateway'
 import AssistantActionsService from '#services/assistant_actions_service'
 import AssistantContextService from '#services/assistant_context_service'
 import AssistantPageContextService, {
@@ -21,7 +20,6 @@ import AssistantPageContextService, {
 import AssistantPlaybookService from '#services/assistant_playbook_service'
 import OrganizationModuleService from '#services/organization_module_service'
 import AssistantToolsService from '#services/assistant_tools_service'
-import OrganizationAiKeyService from '#services/organization_ai_key_service'
 import {
   buildActionLines,
   buildAssistantSystemPrompt,
@@ -44,7 +42,7 @@ import {
   ASSISTANT_MAX_TOOL_CALLS_PER_TURN,
   ASSISTANT_MAX_TOOL_ROUNDS,
 } from '#shared/types/assistant_tools'
-import type { AiChatOptions, AiProvider } from '#shared/types/ai'
+import type { AiGatewayCallOptions, AiGatewaySession, AiModelMessage } from '#shared/types/ai'
 import type { PlanQuotas } from '#shared/types/plan'
 import { inject } from '@adonisjs/core'
 import i18nManager from '@adonisjs/i18n/services/main'
@@ -76,11 +74,9 @@ const EMPTY_TURN_CONTEXT: AssistantTurnContext = { pageUrl: null, tzOffsetMinute
 export default class AssistantChatService {
   constructor(
     private actionsService: AssistantActionsService,
-    private aiService: AiService,
-    private aiTokenQuotaService: AiTokenQuotaService,
+    private aiGateway: AiGateway,
     private contextService: AssistantContextService,
     private moduleService: OrganizationModuleService,
-    private organizationAiKeyService: OrganizationAiKeyService,
     private pageContextService: AssistantPageContextService,
     private playbookService: AssistantPlaybookService,
     private toolsService: AssistantToolsService
@@ -227,10 +223,11 @@ export default class AssistantChatService {
   }
 
   /**
-   * Cycle de quota canonique — sauf BYOK : une org avec un fournisseur actif
-   * (sa propre clé Mistral, Claude, ChatGPT ou Gemini) n'est pas soumise au
-   * quota de tokens de l'app (consommation sur son compte), l'usage reste
-   * émargé pour les statistiques.
+   * Quota, clé BYOK et émargement sont l'affaire de la passerelle : une org
+   * avec un fournisseur actif (sa propre clé Mistral, Claude, ChatGPT ou
+   * Gemini) n'est pas soumise au quota de tokens de l'app, l'usage reste
+   * émargé pour les statistiques. Toute la boucle d'outils d'un tour tient
+   * dans une seule session, émargée si le tour aboutit.
    */
   #exchangeWithQuota(
     conversation: AiAssistantConversation,
@@ -238,18 +235,9 @@ export default class AssistantChatService {
     user: User,
     turn: AssistantTurnContext
   ): Promise<AiAssistantConversation> {
-    return this.organizationAiKeyService
-      .resolveActiveKey(user.organization)
-      .then(async (active) => {
-        // BYOK : l'organisation paie sa propre clé, donc pas de réservation
-        // sur le quota de l'app (#776 conserve cette exception).
-        if (active !== null) {
-          return this.#exchange(conversation, message, user, active, turn)
-        }
-        return this.aiTokenQuotaService.withReservedTokens(user.organization, () =>
-          this.#exchange(conversation, message, user, active, turn)
-        )
-      })
+    return this.aiGateway.session(user.organization, 'assistant', (ai) =>
+      this.#exchange(conversation, message, user, ai, turn)
+    )
   }
 
   /**
@@ -265,7 +253,7 @@ export default class AssistantChatService {
     conversation: AiAssistantConversation,
     userMessage: string,
     user: User,
-    active: { provider: AiProvider; apiKey: string } | null,
+    ai: AiGatewaySession,
     turn: AssistantTurnContext
   ): Promise<AiAssistantConversation> {
     const roster = await this.contextService.buildFleetRoster(user)
@@ -278,13 +266,9 @@ export default class AssistantChatService {
     const tools = await this.toolsService.definitionsFor(user)
     const quotas = await this.moduleService.getEffectiveQuotas(user.organization)
     const allowedKinds = await this.actionsService.allowedKindsFor(user, quotas)
-    const options: AiChatOptions = {
-      provider: active?.provider ?? 'mistral',
-      model: user.organization.aiModelOverride,
-      apiKey: active?.apiKey ?? null,
-    }
+    const options: AiGatewayCallOptions = { model: user.organization.aiModelOverride }
 
-    const scaffold: AiChatMessage[] = await this.#toAiMessages(
+    const scaffold: AiModelMessage[] = await this.#toAiMessages(
       conversation,
       pendingMessages,
       user,
@@ -313,9 +297,9 @@ export default class AssistantChatService {
         withinBudget
 
       const aiResponse = await this.#chatOrFail(
+        ai,
         scaffold,
-        offerTools ? { ...options, tools } : options,
-        active
+        offerTools ? { ...options, tools } : options
       )
       tokensUsed += aiResponse.tokensUsed
 
@@ -344,9 +328,9 @@ export default class AssistantChatService {
 
     const { reply, retryTokens } = await this.#parseWithCorrectiveRetry(
       content,
+      ai,
       scaffold,
       options,
-      active,
       conversation.locale as AiSuggestionLocale
     )
     tokensUsed += retryTokens
@@ -416,8 +400,6 @@ export default class AssistantChatService {
     conversation.tokensUsed += tokensUsed
     await conversation.save()
 
-    await this.aiTokenQuotaService.recordUsage(user.organization, tokensUsed)
-
     return conversation
   }
 
@@ -427,17 +409,17 @@ export default class AssistantChatService {
    * l'utilisateur doit vérifier ses réglages IA.
    */
   async #chatOrFail(
-    messages: AiChatMessage[],
-    options: AiChatOptions,
-    active: { provider: AiProvider; apiKey: string } | null
+    ai: AiGatewaySession,
+    messages: AiModelMessage[],
+    options: AiGatewayCallOptions
   ) {
     try {
-      return await this.aiService.chat(messages, options)
+      return await ai.chat(messages, options)
     } catch (error) {
       // Un délai dépassé n'accuse pas la clé : le fournisseur est lent, pas
       // l'org mal configurée (#853).
       if (error instanceof AiProviderTimeoutError) throw error
-      if (active !== null) throw new AssistantCustomKeyFailedError()
+      if (ai.byok) throw new AssistantCustomKeyFailedError()
       throw error
     }
   }
@@ -450,9 +432,9 @@ export default class AssistantChatService {
    */
   async #parseWithCorrectiveRetry(
     content: string,
-    scaffold: AiChatMessage[],
-    options: AiChatOptions,
-    active: { provider: AiProvider; apiKey: string } | null,
+    ai: AiGatewaySession,
+    scaffold: AiModelMessage[],
+    options: AiGatewayCallOptions,
     locale: AiSuggestionLocale
   ): Promise<{ reply: AssistantAiReply; retryTokens: number }> {
     try {
@@ -468,9 +450,9 @@ export default class AssistantChatService {
         : 'Reply with only the requested JSON object, with no surrounding text.'
 
     const retryResponse = await this.#chatOrFail(
+      ai,
       [...scaffold, { role: 'assistant', content }, { role: 'user', content: correction }],
-      options,
-      active
+      options
     )
 
     return {
@@ -492,7 +474,7 @@ export default class AssistantChatService {
     allowedKinds: AssistantActionKind[],
     pageUrl: string | null,
     quotas: PlanQuotas
-  ): Promise<AiChatMessage[]> {
+  ): Promise<AiModelMessage[]> {
     const locale = conversation.locale as AiSuggestionLocale
     // eslint-disable-next-line no-restricted-syntax -- fragment de prompt destiné au modèle, jamais affiché
     const fr = locale === 'fr'

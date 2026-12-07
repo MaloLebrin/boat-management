@@ -1,17 +1,16 @@
 import logger from '@adonisjs/core/services/logger'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
-import AiService, { type AiChatMessage } from '#services/ai_service'
-import AiTokenQuotaService from '#services/ai_token_quota_service'
+import AiGateway from '#services/ai/ai_gateway'
 import QueueDedupService from '#services/queue_dedup_service'
 import Organization from '#models/organization'
 import { QuotaExceededError } from '#exceptions/quota_errors'
 import { createHash } from 'node:crypto'
 import { inject } from '@adonisjs/core'
-import { AI_ANALYSIS_TIMEOUT_MS } from '#shared/constants/ai'
+import type { AiModelMessage, AiModelReply } from '#shared/types/ai'
 
 export interface RunAiChatPayload {
-  messages: AiChatMessage[]
+  messages: AiModelMessage[]
   dedupKey: string
   organizationId: number
   correlationId?: string
@@ -26,13 +25,12 @@ export default class RunAiChat extends Job<RunAiChatPayload> {
 
   constructor(
     private dedupService: QueueDedupService,
-    private aiService: AiService,
-    private aiTokenQuotaService: AiTokenQuotaService
+    private aiGateway: AiGateway
   ) {
     super()
   }
 
-  static dedupKey(options: { userId: number; messages: AiChatMessage[]; correlationId?: string }) {
+  static dedupKey(options: { userId: number; messages: AiModelMessage[]; correlationId?: string }) {
     if (options.correlationId) return `ai_chat:${options.userId}:${options.correlationId}`
     const hash = createHash('sha256').update(JSON.stringify(options.messages)).digest('hex')
     return `ai_chat:${options.userId}:${hash}`
@@ -42,9 +40,11 @@ export default class RunAiChat extends Job<RunAiChatPayload> {
     await this.dedupService.markRunning(this.payload.dedupKey)
 
     const org = await Organization.findOrFail(this.payload.organizationId)
-    const currentUsage = await this.aiTokenQuotaService.getUsage(org.id)
+    // Hors requête HTTP : la feature `queue_chat` s'accorde la marge des
+    // analyses (#853). Quota, clé et émargement sont l'affaire de la passerelle.
+    let reply: AiModelReply
     try {
-      this.aiTokenQuotaService.assertCanUseTokens(org, currentUsage)
+      reply = await this.aiGateway.run(org, 'queue_chat', this.payload.messages)
     } catch (error) {
       if (error instanceof QuotaExceededError) {
         logger.warn({ orgId: org.id }, 'RunAiChat: AI token quota exceeded, skipping')
@@ -53,13 +53,7 @@ export default class RunAiChat extends Job<RunAiChatPayload> {
       }
       throw error
     }
-
-    // Hors requête HTTP : la queue `ai` s'accorde la marge des analyses (#853).
-    const { content, tokensUsed } = await this.aiService.chat(this.payload.messages, {
-      timeoutMs: AI_ANALYSIS_TIMEOUT_MS,
-    })
-
-    await this.aiTokenQuotaService.recordUsage(org, tokensUsed)
+    const { content, tokensUsed } = reply
 
     logger.info(
       {

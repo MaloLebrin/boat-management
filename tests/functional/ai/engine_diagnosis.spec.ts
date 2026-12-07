@@ -8,7 +8,7 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { createAdminUser } from '#tests/functional/helpers'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 const VALID_RESPONSE = JSON.stringify({
   summary: 'Probable fuel supply issue',
@@ -47,7 +47,7 @@ async function makeSaildriveSetup() {
 test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('redirects to /login when unauthenticated', async ({ client }) => {
@@ -92,7 +92,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
       strokeType: '4_stroke',
       family: 'outboard_4t',
     }).create()
-    swapAiService(VALID_RESPONSE)
+    swapFakeAiProvider(VALID_RESPONSE)
 
     const response = await client
       .post(`/ai/boats/${boat.id}/engines/${engine.id}/diagnosis`)
@@ -113,7 +113,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     client,
   }) => {
     const { user, boat, engine, url } = await makeEligibleSetup()
-    const calls = swapAiService(VALID_RESPONSE)
+    const calls = swapFakeAiProvider(VALID_RESPONSE)
 
     const response = await client
       .post(url)
@@ -152,7 +152,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     client,
   }) => {
     const { user, url } = await makeSaildriveSetup()
-    const calls = swapAiService(
+    const calls = swapFakeAiProvider(
       JSON.stringify({ ...JSON.parse(VALID_RESPONSE), recommendedSheet: 'diesel-fuel' })
     )
 
@@ -186,7 +186,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
   }) => {
     const { user, url } = await makeSaildriveSetup()
     // « fuel » est une fiche valide — mais c'est celle du carburateur 2 temps.
-    swapAiService(VALID_RESPONSE)
+    swapFakeAiProvider(VALID_RESPONSE)
 
     const response = await client
       .post(url)
@@ -208,7 +208,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
   }) => {
     const { user, engine, url } = await makeEligibleSetup()
     await BoatEngineDiagnosticCheck.create({ boatEngineId: engine.id, stepKey: 'global.flywheel' })
-    const calls = swapAiService(VALID_RESPONSE)
+    const calls = swapFakeAiProvider(VALID_RESPONSE)
 
     const response = await client
       .post(url)
@@ -229,7 +229,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     client,
   }) => {
     const { user, url } = await makeEligibleSetup()
-    swapAiService(VALID_RESPONSE)
+    swapFakeAiProvider(VALID_RESPONSE)
 
     const response = await client.post(url).loginAs(user).form({ mode: 'symptoms' }).redirects(0)
 
@@ -242,7 +242,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     client,
   }) => {
     const { user, url } = await makeEligibleSetup()
-    swapAiService('sorry, I cannot help with that')
+    swapFakeAiProvider('sorry, I cannot help with that')
 
     const response = await client
       .post(url)
@@ -263,7 +263,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     client,
   }) => {
     const { user, url } = await makeEligibleSetup()
-    swapAiService(VALID_RESPONSE.replace('"fuel"', '"magic-sheet"'))
+    swapFakeAiProvider(VALID_RESPONSE.replace('"fuel"', '"magic-sheet"'))
 
     const response = await client
       .post(url)
@@ -286,7 +286,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(VALID_RESPONSE)
+    const calls = swapFakeAiProvider(VALID_RESPONSE)
 
     const response = await client
       .post(url)
@@ -308,7 +308,7 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     client,
   }) => {
     const { user, boat, engine, url } = await makeEligibleSetup()
-    swapAiService(VALID_RESPONSE)
+    swapFakeAiProvider(VALID_RESPONSE)
 
     await client
       .post(url)

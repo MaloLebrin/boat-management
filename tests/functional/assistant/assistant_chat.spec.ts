@@ -11,7 +11,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import { createAdminUser, createMechanicUser } from '#tests/functional/helpers'
 import OrganizationAiKey from '#models/organization_ai_key'
 import { ASSISTANT_CONVERSATION_TOKEN_BUDGET, type AssistantMessage } from '#shared/types/assistant'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 import { AiProviderTimeoutError } from '#exceptions/ai_errors'
 import { AI_CHAT_TIMEOUT_MS } from '#shared/constants/ai'
 import DataEncryptionService from '#services/data_encryption_service'
@@ -96,7 +96,7 @@ async function makeConversation(
 test.group('Assistant FleetAi chat (functional)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('start creates a conversation with the fleet context in the system prompt', async ({
@@ -105,7 +105,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const { boat, engine } = await makeBoat(user.organizationId!)
-    const calls = swapAiService(ANSWER_RESPONSE, 77)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE, 77)
 
     const response = await client
       .post('/assistant/conversations')
@@ -145,7 +145,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     const user = await createAdminUser()
     await makeBoat(user.organizationId!)
     const previous = await makeConversation(user)
-    swapAiService(ANSWER_RESPONSE)
+    swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -172,7 +172,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
       organizationId: user.organizationId!,
       role: 'admin',
     })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post('/assistant/conversations')
@@ -196,7 +196,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post('/assistant/conversations')
@@ -212,7 +212,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   test('an invalid model reply persists nothing', async ({ assert, client }) => {
     const user = await createAdminUser()
     await makeBoat(user.organizationId!)
-    swapAiService('I am not JSON at all')
+    swapFakeAiProvider('I am not JSON at all')
 
     const response = await client
       .post('/assistant/conversations')
@@ -235,7 +235,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   test('a proposal without a due date is kept as pending action', async ({ assert, client }) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
-    swapAiService(proposeTaskResponse(boat.id, { dueAt: null, dueEngineHours: null }))
+    swapFakeAiProvider(proposeTaskResponse(boat.id, { dueAt: null, dueEngineHours: null }))
 
     const response = await client
       .post('/assistant/conversations')
@@ -257,7 +257,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const { boat, engine } = await makeBoat(user.organizationId!)
-    swapAiService(proposeTaskResponse(boat.id, { boatEngineId: engine.id }))
+    swapFakeAiProvider(proposeTaskResponse(boat.id, { boatEngineId: engine.id }))
 
     const response = await client
       .post('/assistant/conversations')
@@ -291,7 +291,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     // Bateau d'une autre org : jamais dans le roster du prompt.
     const other = await createAdminUser()
     const { boat: foreignBoat } = await makeBoat(other.organizationId!, 'Foreign')
-    swapAiService(proposeTaskResponse(foreignBoat.id))
+    swapFakeAiProvider(proposeTaskResponse(foreignBoat.id))
 
     const response = await client
       .post('/assistant/conversations')
@@ -314,7 +314,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
-    swapAiService(
+    swapFakeAiProvider(
       proposeTaskResponse(boat.id, { dueAt: null, dueEngineHours: 250, boatEngineId: 999_999 })
     )
 
@@ -339,7 +339,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
     const engine = await BoatEngineFactory.merge({ boatId: boat.id, hours: 250 }).create()
-    swapAiService(
+    swapFakeAiProvider(
       proposeTaskResponse(boat.id, { dueAt: null, dueEngineHours: 250, boatEngineId: engine.id })
     )
 
@@ -363,7 +363,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const { boat, engine } = await makeBoat(user.organizationId!)
-    swapAiService(handoffResponse(boat.id, engine.id))
+    swapFakeAiProvider(handoffResponse(boat.id, engine.id))
 
     await client
       .post('/assistant/conversations')
@@ -390,7 +390,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
-    swapAiService(
+    swapFakeAiProvider(
       JSON.stringify({
         type: 'handoff',
         message: 'Which of the two engines needs those parts?',
@@ -423,7 +423,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
-    swapAiService(handoffResponse(boat.id, 999_999))
+    swapFakeAiProvider(handoffResponse(boat.id, 999_999))
 
     const response = await client
       .post('/assistant/conversations')
@@ -459,7 +459,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
         recurrenceIntervalEngineHours: null,
       },
     })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post(`/assistant/conversations/${conversation.token}/messages`)
@@ -483,7 +483,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
       messages.push({ role: 'assistant', content: `answer ${i}` })
     }
     const conversation = await makeConversation(user, { messages })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post(`/assistant/conversations/${conversation.token}/messages`)
@@ -506,7 +506,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     const conversation = await makeConversation(user, {
       tokensUsed: ASSISTANT_CONVERSATION_TOKEN_BUDGET,
     })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post(`/assistant/conversations/${conversation.token}/messages`)
@@ -530,7 +530,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
       messages.push({ role: 'assistant', content: `answer ${i}` })
     }
     const conversation = await makeConversation(user, { messages })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post(`/assistant/conversations/${conversation.token}/messages`)
@@ -552,7 +552,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     const conversation = await makeConversation(owner)
 
     const other = await createAdminUser()
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post(`/assistant/conversations/${conversation.token}/messages`)
@@ -585,7 +585,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(ANSWER_RESPONSE, 60)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE, 60)
 
     const response = await client
       .post('/assistant/conversations')
@@ -618,7 +618,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     org.aiProvider = 'anthropic'
     await org.save()
 
-    const calls = swapAiService([{ error: new AiProviderTimeoutError(AI_CHAT_TIMEOUT_MS) }])
+    const calls = swapFakeAiProvider([{ error: new AiProviderTimeoutError(AI_CHAT_TIMEOUT_MS) }])
 
     const response = await client
       .post('/assistant/conversations')
@@ -648,7 +648,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     org.aiProvider = 'anthropic'
     await org.save()
 
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post('/assistant/conversations')
@@ -681,7 +681,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     const response = await client
       .post('/assistant/conversations')
@@ -711,7 +711,7 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
 test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   const ANSWER_WITH_SOURCE = JSON.stringify({
@@ -727,7 +727,7 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
   }) => {
     const user = await createAdminUser()
     await makeBoat(user.organizationId!)
-    const calls = swapAiService([
+    const calls = swapFakeAiProvider([
       { toolCalls: [{ id: 't1', name: 'fleet_overview', arguments: {} }], tokensUsed: 10 },
       { content: ANSWER_WITH_SOURCE, tokensUsed: 20 },
     ])
@@ -774,7 +774,7 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
     await makeBoat(user.organizationId!)
     // Le fake répète le dernier tour : appels d'outils sans fin, jamais de
     // contenu final.
-    const calls = swapAiService([
+    const calls = swapFakeAiProvider([
       { toolCalls: [{ id: 't1', name: 'fleet_overview', arguments: {} }], tokensUsed: 10 },
     ])
 
@@ -814,7 +814,7 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
   }) => {
     const user = await createAdminUser()
     await makeBoat(user.organizationId!)
-    const calls = swapAiService([
+    const calls = swapFakeAiProvider([
       { content: 'Sure! Here is my answer in plain text.', tokensUsed: 15 },
       { content: ANSWER_RESPONSE, tokensUsed: 25 },
     ])
@@ -848,7 +848,7 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
     const admin = await createAdminUser()
     await makeBoat(admin.organizationId!)
     const mechanic = await createMechanicUser(admin.organizationId!)
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -867,7 +867,7 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
 test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('une propose_action add_engine_hours est validée et rangée en pending', async ({
@@ -876,7 +876,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
   }) => {
     const user = await createAdminUser()
     const { boat, engine } = await makeBoat(user.organizationId!)
-    swapAiService(
+    swapFakeAiProvider(
       JSON.stringify({
         type: 'propose_action',
         message: 'Add 22 hours to the engine?',
@@ -910,7 +910,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
     const { boat } = await makeBoat(user.organizationId!)
     // État normal de la flotte, pas une réponse malformée : la conversation
     // doit exister et porter une réponse, sans action en attente.
-    swapAiService(
+    swapFakeAiProvider(
       JSON.stringify({
         type: 'propose_action',
         message: 'I will close the trip.',
@@ -949,7 +949,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
   }) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
-    swapAiService(
+    swapFakeAiProvider(
       JSON.stringify({
         type: 'propose_action',
         message: 'Open the trip?',
@@ -986,7 +986,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
     const mechanic = await createMechanicUser(admin.organizationId!)
     // Le mécanicien n'a pas `clients.create` : le modèle hallucine un kind qui
     // ne lui a pas été proposé — rejeté avant toute écriture.
-    swapAiService(
+    swapFakeAiProvider(
       JSON.stringify({
         type: 'propose_action',
         message: 'Create the client?',
@@ -1020,7 +1020,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
   }) => {
     const user = await createAdminUser()
     const { boat } = await makeBoat(user.organizationId!)
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -1039,7 +1039,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
   test('sans pageUrl, aucune section de page dans le prompt', async ({ assert, client }) => {
     const user = await createAdminUser()
     await makeBoat(user.organizationId!)
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -1058,7 +1058,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
     await makeBoat(user.organizationId!)
     const otherOrgAdmin = await createAdminUser()
     const { boat: foreignBoat } = await makeBoat(otherOrgAdmin.organizationId!, 'Secret Yacht')
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -1085,7 +1085,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
       model: '3YM30',
       strokeType: null,
     }).create()
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -1114,7 +1114,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
       brand: 'Yamaha',
       model: '2CM',
     }).create()
-    const calls = swapAiService(ANSWER_RESPONSE)
+    const calls = swapFakeAiProvider(ANSWER_RESPONSE)
 
     await client
       .post('/assistant/conversations')
@@ -1136,7 +1136,7 @@ test.group('Assistant FleetAi chat — agent actionnable et contexte de page', (
     client,
   }) => {
     const user = await createAdminUser()
-    swapAiService(ANSWER_RESPONSE)
+    swapFakeAiProvider(ANSWER_RESPONSE)
     const response = await client
       .post('/assistant/conversations')
       .loginAs(user)

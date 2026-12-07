@@ -14,7 +14,7 @@ Source de vérité : `shared/types/plan.ts` → `PLAN_LIMITS[plan].aiTokensPerMo
 | Pro        | `true`     | `1 000 000`        |
 | Enterprise | `true`     | `null` (illimité)  |
 
-`null` signifie illimité — `AiTokenQuotaService.assertCanUseTokens()` court-circuite sans vérifier si la limite est `null`. Le plan Starter ne peut pas accéder à l'IA du tout (`canUseAI: false`), donc `assertCanUseTokens()` n'est jamais atteint pour ce plan.
+`null` signifie illimité — `AiTokenQuotaService.reserveTokens()` ne réserve rien quand la limite est `null`. Le plan Starter n'a pas accès à l'IA du produit (`canUseAI: false`) ; ses seuls appels passent par les outils publics, en payeur `unmetered` (cf. §5).
 
 ---
 
@@ -125,11 +125,15 @@ Retourne la clé du mois courant au format `YYYY-MM` (ex: `2026-06`).
 
 Lit `tokens_used` depuis `ai_token_usages` pour le mois donné (mois courant par défaut). Retourne `0` si aucune ligne n'existe. La colonne `bigint` est castée en `Number()`.
 
-### `assertCanUseTokens(org, currentUsage): void`
+### `reserveTokens(org): Promise<AiTokenReservation>`
 
-Synchrone. Court-circuite si `aiTokensPerMonth === null` (Enterprise). Throw `QuotaExceededError('ai_tokens', { limit, current, upgradeTo })` si `currentUsage >= limit`.
+Le contrôle opposable (#776) : un `INSERT … ON CONFLICT DO UPDATE … WHERE` atomique qui réserve `AI_CALL_TOKEN_RESERVATION` tokens le temps de l'appel, ou lève `QuotaExceededError('ai_tokens', { limit, current, upgradeTo })` quand `tokens_used + reserved_tokens + réservation > limit`. Ne réserve rien pour un plan illimité. `release()` est idempotent et ne lève jamais.
 
-Le `currentUsage` est passé en paramètre (pré-lu) pour éviter une deuxième requête.
+**Seule `AiGateway` l'appelle** (#1064) — cf. §5.
+
+### `hasRemainingTokens(org): Promise<boolean>`
+
+Lecture seule, sans réservation : `true` si le plan est illimité ou si `tokens_used < limit`. Sert de filtre aux traitements par lots, via `AiGateway.hasCapacity` — ce n'est pas le contrôle opposable.
 
 ### `recordUsage(org, tokensUsed): Promise<void>`
 
@@ -166,55 +170,54 @@ Supprime toutes les lignes de `ai_token_usages` pour le mois donné. Appelé par
 
 ---
 
-## 5. Points d'application du quota
+## 5. Point d'application du quota : `AiGateway`
 
-### 5.1 `AiAnalysisService`
+`app/services/ai/ai_gateway.ts` — **le seul endroit** où le quota de tokens est réservé et émargé (#1064). Les services qui appellent un modèle ne voient plus `AiTokenQuotaService` : ils passent par `aiGateway.run(org, feature, messages)` ou `aiGateway.session(payer, feature, fn)`. Le test `tests/unit/hygiene/ai_gateway_only.spec.ts` échoue si un autre fichier de `app/` réserve, émarge ou appelle un fournisseur.
 
-`app/services/ai_analysis_service.ts`
-
-Deux méthodes vérifient et enregistrent le quota :
-
-**`generateFleetAnalysis(userId, org, input, locale, ...)`**
+Cycle d'un appel, identique pour toutes les features :
 
 ```
-1. currentUsage = await aiTokenQuotaService.getUsage(org.id)
-2. aiTokenQuotaService.assertCanUseTokens(org, currentUsage)   ← throw si dépassé
-3. { content, tokensUsed } = await aiService.chat([...])
-4. await aiTokenQuotaService.recordUsage(org, tokensUsed)
-5. persist AiAnalysis (dont `locale`, #460) + return suggestions
+1. qui paie       clé BYOK de l'org (features de AI_FEATURES_WITH_BYOK) ou clé Mistral de l'app
+2. contrôle       reserveTokens(org)            ← QuotaExceededError si plafond atteint
+                  (rien en BYOK ; budget quotidien global pour un anonyme)
+3. appel          adaptateur du fournisseur, borné par AI_FEATURE_TIMEOUT_MS[feature]
+4. émargement     recordUsage(org, tokensUsed)  ← seuils 80 % / 100 %
+5. libération     reservation.release()         ← dans un finally
 ```
 
-**`generateBoatSuggestions(userId, boatId, org, input, locale, ...)`**
+| Site d'appel                                  | Feature              | Forme     | Émargement               |
+| --------------------------------------------- | -------------------- | --------- | ------------------------ |
+| `AiAnalysisService.generateFleetAnalysis`     | `fleet_analysis`     | `run`     | dès la réponse du modèle |
+| `AiAnalysisService.generateBoatSuggestions`   | `boat_suggestions`   | `run`     | dès la réponse du modèle |
+| `AiAnalysisService.generateEngineSuggestions` | `engine_suggestions` | `run`     | dès la réponse du modèle |
+| `AiAnalysisService.generateEngineDiagnosis`   | `engine_diagnosis`   | `run`     | dès la réponse du modèle |
+| `RunAiChat` (queue `ai`)                      | `queue_chat`         | `run`     | dès la réponse du modèle |
+| `AssistantChatService`                        | `assistant`          | `session` | si le tour aboutit       |
+| `SparePartChatService`                        | `spare_part_chat`    | `session` | si le tour aboutit       |
+| `PublicDiagnosisService`                      | `public_diagnosis`   | `session` | si le tour aboutit       |
+| `PublicPartSearchService`                     | `public_part_search` | `session` | si le tour aboutit       |
 
-Même séquence.
+`run` émarge dès que le modèle a répondu : pour une analyse, le parse qui suit ne remet pas en cause les tokens consommés. `session` émarge quand la fonction passée se termine sans erreur : pour un chat, une réponse invalide lève avant toute écriture — rien n'est persisté, rien n'est compté. Ces deux comportements sont ceux d'avant la passerelle, conservés tels quels.
 
-### 5.2 `RunAiChat` (job de queue)
+### 5.1 `RunAiChat` (job de queue)
 
-`app/jobs/run_ai_chat.ts`
+`QuotaExceededError` levée par la passerelle est interceptée : `logger.warn`, `dedupService.markFailed`, sortie sans relance (la limite mensuelle ne change pas entre deux tentatives). Depuis #1064 le job passe par la même réservation que les autres features (il lisait l'usage sans réserver) : il est donc refusé, comme elles, quand il reste moins d'une réservation (`AI_CALL_TOKEN_RESERVATION`) avant le plafond.
 
-```
-1. await dedupService.markRunning(dedupKey)
-2. org = await Organization.findOrFail(organizationId)
-3. currentUsage = await aiTokenQuotaService.getUsage(org.id)
-4. try {
-     aiTokenQuotaService.assertCanUseTokens(org, currentUsage)
-   } catch (QuotaExceededError) {
-     logger.warn(...)
-     await dedupService.markFailed(dedupKey, error)
-     return   ← sortie sans retry
-   }
-5. { content, tokensUsed } = await aiService.chat(messages)
-6. await aiTokenQuotaService.recordUsage(org, tokensUsed)
-7. await dedupService.markCompleted(dedupKey)
-```
+### 5.2 `AssistantChatService` (copilote, #642)
 
-Le `QuotaExceededError` est intercepté et ne lève **pas** vers le framework de queue — cela évite 2 retries inutiles (la limite mensuelle ne change pas entre les tentatives). `markFailed()` est appelé pour libérer le dedup key et permettre une future requête.
+Voir `docs/domain/assistant.md`. Toute la boucle d'outils d'un tour (un à quatre appels, relance corrective comprise) tient dans **une** session : une seule réservation, les tokens de tous les appels sont sommés et émargés une fois. En BYOK (`session.byok`), pas de réservation — l'org consomme sur son compte — mais l'usage reste émargé pour les statistiques.
 
-### 5.3 `AssistantChatService` (copilote, #642)
+### 5.3 Outils publics (diagnostic, recherche de pièces)
 
-`app/services/assistant_chat_service.ts` — voir `docs/domain/assistant.md`.
+Le payeur dépend de l'appelant (`#payerFor`) : `organization` pour un plan avec IA, `public` pour un anonyme (budget quotidien global `PublicAiBudgetService`, #762), `unmetered` pour un `starter` connecté (aucun compteur de tokens). Les plafonds de **conversations** (par session, par IP, par org starter) ne sont pas un quota de tokens : ils restent dans ces services.
 
-Le tour du copilote passe par `withReservedTokens` (sauf BYOK), puis la **boucle d'outils** enchaîne un à quatre appels `aiService.chat` (appels d'outils, réponse finale, éventuelle relance corrective). **Coût par message** : les tokens de tous les appels du tour sont sommés et émargés en un seul `recordUsage` — une question outillée coûte typiquement deux à trois fois le prix d'une question simple (le prompt système et le fil sont repayés à chaque aller-retour, plus les schémas d'outils et leurs résultats). C'est la raison du budget par conversation à 250 000 tokens (`ASSISTANT_CONVERSATION_TOKEN_BUDGET`) et de l'affichage de la consommation en pied de panneau (`aiUsage { used, limit }` dans la prop `assistantConversation`).
+### 5.4 Suggestions proactives
+
+`AiProactiveSuggestionService.isOrgEligible` écarte une org sans capacité avant de construire son contexte, via `aiGateway.hasCapacity(org, 'boat_suggestions')` — lecture seule. Le contrôle opposable reste la réservation au moment de l'appel.
+
+### 5.5 Ce qui reste hors de la passerelle
+
+`quotaService.assertCanUseAI(org)` dans les contrôleurs (`ai_controller`, `assistant_controller`, `spare_part_chat_controller`) est une **garde d'accès au plan** (`canUseAI`), pas un contrôle de tokens : elle protège aussi les actions qui n'appellent aucun modèle (lire une conversation, l'archiver, confirmer une action). Elle reste donc sur les routes.
 
 ---
 
@@ -341,18 +344,18 @@ AiController.chat()
     ▼
 RunAiChat (queue 'ai')
     │  dedupService.markRunning()
-    │  aiTokenQuotaService.getUsage(org.id)
-    │  aiTokenQuotaService.assertCanUseTokens() ← QuotaExceededError si dépassé
+    │  aiGateway.run(org, 'queue_chat', messages)
+    │    ├─ reserveTokens(org)                   ← QuotaExceededError si plafond atteint
+    │    ├─ adaptateur Mistral                   ← appel au fournisseur
+    │    ├─ recordUsage(org, tokensUsed)
+    │    │    └─ upsert atomique
+    │    │    └─ si seuil 80/100% : dispatch AiTokenThresholdCrossed
+    │    │         └─ SendAiTokenQuotaNotification.handle()
+    │    │              └─ emailQueueService.sendAiTokenQuotaWarning() (dédupliqué)
+    │    └─ release()
     │
     │── si QuotaExceededError:
     │     logger.warn + dedupService.markFailed + return (pas de retry)
-    │
-    │  aiService.chat(messages)                  ← appel Mistral AI
-    │  aiTokenQuotaService.recordUsage(tokensUsed)
-    │    └─ upsert atomique
-    │    └─ si seuil 80/100% : dispatch AiTokenThresholdCrossed
-    │         └─ SendAiTokenQuotaNotification.handle()
-    │              └─ emailQueueService.sendAiTokenQuotaWarning() (dédupliqué)
     │  dedupService.markCompleted()
     ▼
 (résultat disponible via polling / webhook côté frontend)
@@ -365,7 +368,8 @@ RunAiChat (queue 'ai')
 | Fichier                                                             | Rôle                                                                |
 | ------------------------------------------------------------------- | ------------------------------------------------------------------- |
 | `shared/types/plan.ts`                                              | `PlanQuotas.aiTokensPerMonth`, `QuotaUsage.aiTokens`, `PLAN_LIMITS` |
-| `app/services/ai_token_quota_service.ts`                            | `getUsage`, `assertCanUseTokens`, `recordUsage`, `resetMonth`       |
+| `app/services/ai/ai_gateway.ts`                                     | Seul point de réservation et d'émargement (#1064)                   |
+| `app/services/ai_token_quota_service.ts`                            | `reserveTokens`, `hasRemainingTokens`, `recordUsage`, `resetMonth`  |
 | `app/models/ai_token_usage.ts`                                      | Modèle Lucid                                                        |
 | `database/migrations/1793000000000_create_ai_token_usages_table.ts` | Schema + contrainte unique                                          |
 | `app/events/ai_token_threshold_crossed.ts`                          | Event dispatché à 80% et 100%                                       |

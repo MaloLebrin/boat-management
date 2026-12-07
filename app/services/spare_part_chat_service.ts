@@ -8,8 +8,7 @@ import AiPartSearchConversation from '#models/ai_part_search_conversation'
 import type BoatEngine from '#models/boat_engine'
 import type EngineModel from '#models/engine_model'
 import type User from '#models/user'
-import AiService from '#services/ai_service'
-import AiTokenQuotaService from '#services/ai_token_quota_service'
+import AiGateway from '#services/ai/ai_gateway'
 import EngineCatalogService from '#services/engine_catalog_service'
 import EnginePartReferenceService from '#services/engine_part_reference_service'
 import {
@@ -21,7 +20,7 @@ import {
 } from '#services/spare_part_chat_prompt_service'
 import { SPARE_PART_CATALOG_INDEX } from '#shared/constants/spare_parts/spare_parts_content'
 import { assembliesForEngineFamily, resolveEngineFamily } from '#shared/helpers/spare_parts'
-import type { AiChatMessage, AiSuggestionLocale } from '#shared/types/ai'
+import type { AiChatMessage, AiGatewaySession, AiSuggestionLocale } from '#shared/types/ai'
 import {
   PART_SEARCH_MAX_USER_MESSAGES,
   type PartSearchContext,
@@ -49,8 +48,7 @@ const MAX_MODEL_LINES = 150
 @inject()
 export default class SparePartChatService {
   constructor(
-    private aiService: AiService,
-    private aiTokenQuotaService: AiTokenQuotaService,
+    private aiGateway: AiGateway,
     private engineCatalogService: EngineCatalogService,
     private partReferenceService: EnginePartReferenceService
   ) {}
@@ -133,15 +131,18 @@ export default class SparePartChatService {
     return this.#exchangeWithQuota(conversation, message, user)
   }
 
-  /** Cycle de quota canonique : verrou d'org, contrôle, échange, émargement. */
+  /**
+   * Quota, clé et émargement sont l'affaire de la passerelle : l'usage n'est
+   * émargé que si l'échange aboutit (réponse valide, conversation persistée).
+   */
   #exchangeWithQuota(
     conversation: AiPartSearchConversation,
     message: string,
     user: User
   ): Promise<AiPartSearchConversation> {
-    return this.aiTokenQuotaService.withReservedTokens(user.organization, async () => {
-      return this.#exchange(conversation, message, user)
-    })
+    return this.aiGateway.session(user.organization, 'spare_part_chat', (ai) =>
+      this.#exchange(conversation, message, ai)
+    )
   }
 
   /**
@@ -152,14 +153,14 @@ export default class SparePartChatService {
   async #exchange(
     conversation: AiPartSearchConversation,
     userMessage: string,
-    user: User
+    ai: AiGatewaySession
   ): Promise<AiPartSearchConversation> {
     const pendingMessages: AiChatMessage[] = [
       ...conversation.messages,
       { role: 'user', content: userMessage },
     ]
 
-    const { content, tokensUsed } = await this.aiService.chat(
+    const { content, tokensUsed } = await ai.chat(
       await this.#toAiMessages(conversation, pendingMessages)
     )
 
@@ -215,8 +216,6 @@ export default class SparePartChatService {
 
     conversation.tokensUsed += tokensUsed
     await conversation.save()
-
-    await this.aiTokenQuotaService.recordUsage(user.organization, tokensUsed)
 
     return conversation
   }

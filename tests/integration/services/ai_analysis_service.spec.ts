@@ -9,10 +9,10 @@ import { OrganizationFactory } from '#database/factories/organization_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import app from '@adonisjs/core/services/app'
 import AiAnalysisService from '#services/ai_analysis_service'
-import { type AiChatMessage } from '#services/ai_service'
+import type { AiModelMessage } from '#shared/types/ai'
 import type { BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
 import { DateTime } from 'luxon'
-import { restoreAiService, swapAiService, type FakeAiCall } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
 
 test.group('AiAnalysisService — organization scoping', () => {
   test('getLatestFleetAnalysis returns null when org has no analyses', async ({ assert }) => {
@@ -246,8 +246,8 @@ test.group('AiAnalysisService — generation honours the caller locale (#460)', 
   let calls: FakeAiCall[] = []
 
   group.each.setup(() => {
-    calls = swapAiService('[{"text":"A suggestion"}]')
-    return () => restoreAiService()
+    calls = swapFakeAiProvider('[{"text":"A suggestion"}]')
+    return () => restoreFakeAiProvider()
   })
 
   test('generateFleetAnalysis prompts in English and stamps the analysis with "en"', async ({
@@ -320,12 +320,12 @@ test.group('AiAnalysisService — generation honours the caller locale (#460)', 
 })
 
 test.group('AiAnalysisService — délai du fournisseur (#853)', (group) => {
-  group.each.teardown(() => restoreAiService())
+  group.each.teardown(() => restoreFakeAiProvider())
 
   test('une analyse passe la marge AI_ANALYSIS_TIMEOUT_MS, pas celle du chat', async ({
     assert,
   }) => {
-    const calls = swapAiService('[{"text":"A suggestion"}]')
+    const calls = swapFakeAiProvider('[{"text":"A suggestion"}]')
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const user = await UserFactory.merge({ organizationId: org.id }).create()
 
@@ -338,7 +338,7 @@ test.group('AiAnalysisService — délai du fournisseur (#853)', (group) => {
   test('un délai dépassé remonte, libère la réservation et ne persiste rien', async ({
     assert,
   }) => {
-    swapAiService([{ error: new AiProviderTimeoutError(AI_ANALYSIS_TIMEOUT_MS) }])
+    swapFakeAiProvider([{ error: new AiProviderTimeoutError(AI_ANALYSIS_TIMEOUT_MS) }])
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const user = await UserFactory.merge({ organizationId: org.id }).create()
 

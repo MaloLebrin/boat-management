@@ -8,7 +8,7 @@ import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
 import AiAnalysisService from '#services/ai_analysis_service'
 import AiSuggestionContextService from '#services/ai_suggestion_context_service'
-import AiTokenQuotaService from '#services/ai_token_quota_service'
+import AiGateway from '#services/ai/ai_gateway'
 import NotificationService from '#services/notification_service'
 import QuotaService from '#services/quota_service'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
@@ -58,7 +58,7 @@ export default class AiProactiveSuggestionService {
   constructor(
     private aiAnalysisService: AiAnalysisService,
     private contextService: AiSuggestionContextService,
-    private aiTokenQuotaService: AiTokenQuotaService,
+    private aiGateway: AiGateway,
     private quotaService: QuotaService,
     private notificationService: NotificationService
   ) {}
@@ -89,9 +89,9 @@ export default class AiProactiveSuggestionService {
   private async isOrgEligible(org: Organization): Promise<boolean> {
     try {
       this.quotaService.assertCanUseAI(org)
-      const currentUsage = await this.aiTokenQuotaService.getUsage(org.id)
-      this.aiTokenQuotaService.assertCanUseTokens(org, currentUsage)
-      return true
+      // Simple filtre avant de construire le contexte : le contrôle opposable
+      // (réservation) reste celui de la passerelle au moment de l'appel.
+      return await this.aiGateway.hasCapacity(org, 'boat_suggestions')
     } catch (error) {
       if (error instanceof QuotaExceededError) return false
       throw error

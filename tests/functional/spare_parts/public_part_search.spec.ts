@@ -14,7 +14,7 @@ import { createAdminUser } from '#tests/functional/helpers'
 import { YAMAHA_REFERENCE_PATTERN } from '#shared/helpers/spare_parts'
 import { PUBLIC_PART_SEARCH_SESSION_KEY } from '#shared/types/spare_part_chat'
 import type { PartSearchContext } from '#shared/types/spare_part_chat'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 const QUESTION_RESPONSE = JSON.stringify({
   type: 'question',
@@ -91,7 +91,7 @@ function startForm(message = 'I am looking for the water pump impeller') {
 test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('the marketing page renders for anonymous visitors in both locales', async ({
@@ -117,7 +117,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
     client,
   }) => {
     await seedCatalog()
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client.post('/parts-ai/conversations').form(startForm()).redirects(0)
 
@@ -151,7 +151,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
     client,
   }) => {
     await seedCatalog()
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     await client
       .post('/parts-ai/conversations')
@@ -174,7 +174,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
     client,
   }) => {
     await seedCatalog()
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/parts-ai/conversations')
@@ -208,7 +208,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
       ],
       tokensUsed: 42,
     })
-    swapAiService(ENGINE_IDENTIFIED_RESPONSE, 58)
+    swapFakeAiProvider(ENGINE_IDENTIFIED_RESPONSE, 58)
 
     const response = await client
       .post(`/parts-ai/conversations/${conversation.token}/messages`)
@@ -240,7 +240,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
       messages: [{ role: 'user', content: 'Impeller?' }],
       tokensUsed: 42,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`/parts-ai/conversations/${conversation.token}/messages`)
@@ -271,7 +271,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
       ],
       tokensUsed: 42,
     })
-    swapAiService(PART_IMPELLER_RESPONSE, 58)
+    swapFakeAiProvider(PART_IMPELLER_RESPONSE, 58)
 
     const response = await client
       .post(`/parts-ai/conversations/${conversation.token}/messages`)
@@ -293,7 +293,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
 
   test('a part key outside the vocabulary persists nothing', async ({ assert, client }) => {
     await seedCatalog()
-    swapAiService(PART_OUTSIDE_CATALOG_RESPONSE)
+    swapFakeAiProvider(PART_OUTSIDE_CATALOG_RESPONSE)
 
     const response = await client
       .post('/parts-ai/conversations')
@@ -335,7 +335,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
         tokensUsed: 42,
       })
     }
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/parts-ai/conversations')
@@ -373,7 +373,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
         tokensUsed: 42,
       })
     }
-    swapAiService(QUESTION_RESPONSE, 77)
+    swapFakeAiProvider(QUESTION_RESPONSE, 77)
 
     const response = await client
       .post('/parts-ai/conversations')
@@ -400,7 +400,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/parts-ai/conversations')
@@ -443,7 +443,7 @@ test.group('Public spare part AI chat (functional, #634 Phase 2)', (group) => {
     page.assertStatus(200)
     assert.isNull((page.inertiaProps as { conversation: unknown }).conversation)
 
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
     const response = await client
       .post(`/parts-ai/conversations/${phaseOneConversation.token}/messages`)
       .loginAs(user)

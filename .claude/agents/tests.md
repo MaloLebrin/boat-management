@@ -93,8 +93,8 @@ Pour les données métier : les 40 fabriques de `database/factories/`.
 
 ### Services externes — `#tests/support/fakes`
 
-`swapFakeCloudinary()` (upload de médias) et `swapAiService()` (Mistral) remplacent le service
-dans le conteneur et enregistrent les appels ; `restoreCloudinary()` / `restoreAiService()` en
+`swapFakeCloudinary()` (upload de médias) et `swapFakeAiProvider()` (faux adaptateur de fournisseur IA, sous la vraie `AiGateway`) remplacent le service
+dans le conteneur et enregistrent les appels ; `restoreCloudinary()` / `restoreFakeAiProvider()` en
 teardown. Même patron pour le reste : `app.container.swap(...)` + `app.container.restore(...)`.
 
 Aucun test ne doit sortir sur le réseau. `.env.test` laisse `STRIPE_SECRET_KEY` vide, ce qui

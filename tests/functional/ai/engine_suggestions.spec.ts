@@ -7,7 +7,7 @@ import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { createAdminUser } from '#tests/functional/helpers'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 test.group('AI engine suggestions — engineSuggestions (functional)', (group) => {
   group.each.setup(() => truncateDb())
@@ -66,7 +66,7 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
     client,
     assert,
   }) => {
-    swapAiService('[{"text":"Vérifier la turbine"}]')
+    swapFakeAiProvider('[{"text":"Vérifier la turbine"}]')
     try {
       const user = await createAdminUser()
       const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
@@ -90,7 +90,7 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
       assert.match(analysis.contextHash ?? '', /^[0-9a-f]{64}$/)
       assert.deepEqual(JSON.parse(analysis.responseText), [{ text: 'Vérifier la turbine' }])
     } finally {
-      restoreAiService()
+      restoreFakeAiProvider()
     }
   })
 
