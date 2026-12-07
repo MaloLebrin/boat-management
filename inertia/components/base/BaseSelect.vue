@@ -4,8 +4,10 @@ import { selectClass } from '~/utils/form_styles'
 import { computed } from 'vue'
 import { getFieldError, nameToErrorKey, type FormErrors } from '~/utils/form_errors'
 import { useT } from '~/composables/use_t'
+import { describedByIds, useParentFieldAria } from '~/utils/field_aria'
 
 const { t } = useT()
+const parentField = useParentFieldAria()
 
 type OptionValue = string | number
 
@@ -46,7 +48,13 @@ const resolvedError = computed(() => {
 </script>
 
 <template>
-  <BaseField :label="label" :hint="hint" :error="resolvedError" :html-for="id">
+  <BaseField
+    v-slot="{ describedBy }"
+    :label="label"
+    :hint="hint"
+    :error="resolvedError"
+    :html-for="id"
+  >
     <div class="relative">
       <select
         :id="id"
@@ -55,7 +63,8 @@ const resolvedError = computed(() => {
         :required="required"
         :value="modelValue"
         :data-invalid="resolvedError ? 'true' : undefined"
-        :aria-invalid="resolvedError ? 'true' : undefined"
+        :aria-invalid="resolvedError || parentField?.invalid.value ? 'true' : undefined"
+        :aria-describedby="describedByIds(describedBy, parentField?.describedBy.value)"
         :class="[
           selectClass,
           'appearance-none pr-10 transition-shadow duration-(--motion-fast) ease-premium',

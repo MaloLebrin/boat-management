@@ -423,6 +423,13 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - **Les 14 ancres restantes** (téléchargements, `mailto:`/`tel:`, URL externes des mentions légales) portent chacune un `eslint-disable` qui en donne la raison — c'est là qu'il faut regarder avant d'en ajouter une.
 - **Côté tests** : `tests/inertia/setup.ts` mocke `Link` globalement (le vrai composant exige un `TuyauProvider`). Un test qui pose son propre `vi.mock('@adonisjs/inertia/vue', …)` remplace ce mock **entièrement** et doit donc réexporter `Link`.
 
+### Champs de formulaire — aide et erreur reliées au contrôle (#959)
+
+- `BaseField` donne un `id` à son texte d'aide (`<base>-hint`) et à son message d'erreur (`<base>-error`, toujours `role="alert"`) ; `<base>` est l'`id` du contrôle (`htmlFor`) ou, à défaut, un `useId()` stable entre SSR et hydratation.
+- `BaseInput`, `BaseSelect`, `BaseTextarea`, `BaseCombobox`, `BaseCheckbox`, `BaseToggle` (sur le `role="switch"`) et `BaseRadio` (sur un `role="radiogroup"` nommé par le libellé) posent `aria-describedby` sur le bloc **affiché** (l'erreur remplace l'aide) et `aria-invalid="true"` en cas d'erreur.
+- **Contrôle libre dans un `BaseField`** : récupérer les valeurs par le slot — `<BaseField v-slot="{ describedBy, invalid }" …><input :aria-describedby="describedBy" /></BaseField>`.
+- **`<BaseField :error="…"><BaseInput /></BaseField>`** : rien à faire, le contrôle `Base*` imbriqué reprend l'aide / l'erreur du champ englobant par injection (`inertia/utils/field_aria.ts`).
+
 ### Marketing (pages publiques)
 
 - Pages : `inertia/pages/marketing/{home,pricing,about,contact,guide,simulator,simulator_share,privacy,terms,sales_terms,legal_notice,diagnosis_ai,parts_ai,feature,help}.vue` — rendues par `MarketingController` (routes locale-préfixées `/en`, `/fr`, voir `start/routes/marketing.ts`), layout `inertia/layouts/public.vue` ; `diagnosis_ai.vue` est rendue par `PublicDiagnosisController` (#602), `parts_ai.vue` par `PublicPartSearchController` (#634 Phase 2) et `feature.vue` par `MarketingFeaturesController` (refonte 2026-09)

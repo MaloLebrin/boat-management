@@ -20,7 +20,13 @@ defineEmits<{
 </script>
 
 <template>
-  <BaseField :label="label" :hint="hint" :error="error" :html-for="id">
+  <BaseField
+    v-slot="{ describedBy, invalid }"
+    :label="label"
+    :hint="hint"
+    :error="error"
+    :html-for="id"
+  >
     <label class="flex items-start gap-3">
       <span class="relative mt-0.5 inline-flex">
         <input
@@ -29,6 +35,8 @@ defineEmits<{
           :disabled="disabled"
           type="checkbox"
           :checked="modelValue"
+          :aria-invalid="invalid ? 'true' : undefined"
+          :aria-describedby="describedBy"
           class="peer h-4 w-4 appearance-none rounded-[0.35rem] border border-border bg-surface-elevated shadow-(--shadow-xs) transition-[box-shadow,transform] duration-(--motion-fast) ease-premium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:opacity-60"
           @change="$emit('update:modelValue', ($event.target as HTMLInputElement).checked)"
         />

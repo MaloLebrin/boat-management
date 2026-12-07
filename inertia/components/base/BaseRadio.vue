@@ -22,8 +22,14 @@ defineEmits<{
 </script>
 
 <template>
-  <BaseField :label="label" :hint="hint" :error="error">
-    <div class="grid gap-2">
+  <BaseField v-slot="{ describedBy, invalid, labelId }" :label="label" :hint="hint" :error="error">
+    <div
+      class="grid gap-2"
+      role="radiogroup"
+      :aria-labelledby="labelId"
+      :aria-describedby="describedBy"
+      :aria-invalid="invalid ? 'true' : undefined"
+    >
       <label
         v-for="opt in options"
         :key="String(opt.value)"

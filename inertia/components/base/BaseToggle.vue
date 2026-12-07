@@ -20,7 +20,13 @@ defineEmits<{
 </script>
 
 <template>
-  <BaseField :label="label" :hint="hint" :error="error" :html-for="id">
+  <BaseField
+    v-slot="{ describedBy, invalid }"
+    :label="label"
+    :hint="hint"
+    :error="error"
+    :html-for="id"
+  >
     <label
       class="flex items-center justify-between gap-4 rounded-(--radius-control) border border-border bg-surface-elevated px-3 py-2 shadow-(--shadow-xs)"
     >
@@ -31,6 +37,8 @@ defineEmits<{
         type="button"
         role="switch"
         :aria-checked="modelValue ? 'true' : 'false'"
+        :aria-invalid="invalid ? 'true' : undefined"
+        :aria-describedby="describedBy"
         :disabled="disabled"
         class="group inline-flex h-6 w-11 items-center rounded-full border border-border bg-surface-muted p-0.5 transition-[background-color,box-shadow,transform] duration-(--motion-fast) ease-premium focus:outline-none focus-visible:ring-2 focus-visible:ring-brand/30 disabled:opacity-60"
         :class="modelValue ? 'bg-mint-200 border-mint-300' : ''"

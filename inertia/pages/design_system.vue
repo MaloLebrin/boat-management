@@ -434,12 +434,14 @@ const tableRows = computed(() => {
           </template>
           <div class="grid gap-6">
             <BaseField
+              v-slot="{ describedBy }"
               label="Champ custom"
               hint="Utilise un slot libre (input, select, etc.)"
               html-for="customField"
             >
               <input
                 id="customField"
+                :aria-describedby="describedBy"
                 type="text"
                 class="h-10 w-full rounded-(--radius-control) border border-border bg-surface-elevated px-3 text-sm text-fg shadow-sm placeholder:text-fg-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 transition-shadow duration-(--motion-fast) ease-premium"
                 placeholder="Libre"
@@ -447,12 +449,14 @@ const tableRows = computed(() => {
             </BaseField>
 
             <BaseField
+              v-slot="{ describedBy }"
               label="Champ invalide"
               error="Message d’erreur clair et lisible."
               html-for="invalidField"
             >
               <input
                 id="invalidField"
+                :aria-describedby="describedBy"
                 type="text"
                 data-invalid="true"
                 aria-invalid="true"
