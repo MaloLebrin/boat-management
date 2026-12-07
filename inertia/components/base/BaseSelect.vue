@@ -46,7 +46,13 @@ const resolvedError = computed(() => {
 </script>
 
 <template>
-  <BaseField :label="label" :hint="hint" :error="resolvedError" :html-for="id">
+  <BaseField
+    v-slot="{ describedBy, invalid }"
+    :label="label"
+    :hint="hint"
+    :error="resolvedError"
+    :html-for="id"
+  >
     <div class="relative">
       <select
         :id="id"
@@ -54,8 +60,9 @@ const resolvedError = computed(() => {
         :disabled="disabled"
         :required="required"
         :value="modelValue"
-        :data-invalid="resolvedError ? 'true' : undefined"
-        :aria-invalid="resolvedError ? 'true' : undefined"
+        :data-invalid="invalid ? 'true' : undefined"
+        :aria-invalid="invalid ? 'true' : undefined"
+        :aria-describedby="describedBy"
         :class="[
           selectClass,
           'appearance-none pr-10 transition-shadow duration-(--motion-fast) ease-premium',

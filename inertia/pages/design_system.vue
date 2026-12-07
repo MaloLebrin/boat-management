@@ -434,12 +434,14 @@ const tableRows = computed(() => {
           </template>
           <div class="grid gap-6">
             <BaseField
+              v-slot="{ describedBy }"
               label="Champ custom"
               hint="Utilise un slot libre (input, select, etc.)"
               html-for="customField"
             >
               <input
                 id="customField"
+                :aria-describedby="describedBy"
                 type="text"
                 class="h-10 w-full rounded-(--radius-control) border border-border bg-surface-elevated px-3 text-sm text-fg shadow-sm placeholder:text-fg-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 transition-shadow duration-(--motion-fast) ease-premium"
                 placeholder="Libre"
@@ -447,18 +449,43 @@ const tableRows = computed(() => {
             </BaseField>
 
             <BaseField
+              v-slot="{ describedBy }"
               label="Champ invalide"
               error="Message d’erreur clair et lisible."
               html-for="invalidField"
             >
               <input
                 id="invalidField"
+                :aria-describedby="describedBy"
                 type="text"
                 data-invalid="true"
                 aria-invalid="true"
                 class="h-10 w-full rounded-(--radius-control) border border-border bg-surface-elevated px-3 text-sm text-fg shadow-sm placeholder:text-fg-subtle focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/20 data-[invalid=true]:border-danger transition-shadow duration-(--motion-fast) ease-premium"
                 value="Oops"
               />
+            </BaseField>
+
+            <BaseField
+              label="Champ englobant en erreur"
+              error="L’erreur vit dans le champ externe."
+            >
+              <BaseInput model-value="Oops" data-testid="ds-nested-input" />
+            </BaseField>
+
+            <BaseField label="Sélecteur englobé" error="Choix refusé.">
+              <BaseSelect
+                model-value="a"
+                :options="[{ label: 'Option A', value: 'a' }]"
+                data-testid="ds-nested-select"
+              />
+            </BaseField>
+
+            <BaseField label="Zone de texte englobée" error="Texte trop court.">
+              <BaseTextarea model-value="Oops" :rows="2" data-testid="ds-nested-textarea" />
+            </BaseField>
+
+            <BaseField label="Champ englobant valide" hint="Sans erreur, la bordure reste neutre.">
+              <BaseInput model-value="OK" data-testid="ds-nested-valid" />
             </BaseField>
           </div>
         </BaseCard>

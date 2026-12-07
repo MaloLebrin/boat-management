@@ -199,7 +199,13 @@ function onBlur() {
 </script>
 
 <template>
-  <BaseField :label="label" :hint="hint" :error="resolvedError" :html-for="id">
+  <BaseField
+    v-slot="{ describedBy, invalid }"
+    :label="label"
+    :hint="hint"
+    :error="resolvedError"
+    :html-for="id"
+  >
     <div class="relative">
       <input
         :id="id"
@@ -215,8 +221,9 @@ function onBlur() {
         :placeholder="placeholder"
         :disabled="disabled"
         :required="required"
-        :data-invalid="resolvedError ? 'true' : undefined"
-        :aria-invalid="resolvedError ? 'true' : undefined"
+        :data-invalid="invalid ? 'true' : undefined"
+        :aria-invalid="invalid ? 'true' : undefined"
+        :aria-describedby="describedBy"
         :class="[inputClass, 'pr-9']"
         @input="onInput"
         @keydown="onKeydown"

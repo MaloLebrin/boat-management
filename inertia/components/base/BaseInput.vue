@@ -2,6 +2,7 @@
 import { computed, useAttrs, useSlots } from 'vue'
 import BaseField from '~/components/base/BaseField.vue'
 import { getFieldError, nameToErrorKey, type FormErrors } from '~/utils/form_errors'
+import { describedByIds } from '~/utils/field_aria'
 import { inputClass } from '~/utils/form_styles'
 
 type InputMode = 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'
@@ -72,37 +73,40 @@ const inputAttrs = computed(() =>
     <template v-if="$slots['label-right']" #label-right>
       <slot name="label-right" />
     </template>
-    <div class="relative">
-      <input
-        v-bind="{
-          ...(modelValue !== undefined ? { value: modelValue } : {}),
-          ...inputAttrs,
-        }"
-        :id="id"
-        :name="name"
-        :type="props.type"
-        :step="step"
-        :min="min"
-        :max="max"
-        :inputmode="inputmode"
-        :pattern="pattern"
-        :required="required"
-        :readonly="readonly"
-        :autocomplete="autocomplete"
-        :placeholder="placeholder"
-        :disabled="disabled"
-        :data-invalid="resolvedError ? 'true' : undefined"
-        :aria-invalid="resolvedError ? 'true' : undefined"
-        :class="[
-          inputClass,
-          inputPaddingClass,
-          'transition-[box-shadow,transform] duration-(--motion-fast) ease-premium focus:shadow-(--shadow-xs)',
-        ]"
-        @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
-      />
-      <div v-if="hasTrailing" class="absolute inset-y-0 right-0 flex items-center pr-3">
-        <slot name="trailing" />
+    <template #default="{ describedBy, invalid }">
+      <div class="relative">
+        <input
+          v-bind="{
+            ...(modelValue !== undefined ? { value: modelValue } : {}),
+            ...inputAttrs,
+          }"
+          :id="id"
+          :name="name"
+          :type="props.type"
+          :step="step"
+          :min="min"
+          :max="max"
+          :inputmode="inputmode"
+          :pattern="pattern"
+          :required="required"
+          :readonly="readonly"
+          :autocomplete="autocomplete"
+          :placeholder="placeholder"
+          :disabled="disabled"
+          :data-invalid="invalid ? 'true' : undefined"
+          :aria-invalid="invalid ? 'true' : undefined"
+          :aria-describedby="describedByIds(inputAttrs['aria-describedby'], describedBy)"
+          :class="[
+            inputClass,
+            inputPaddingClass,
+            'transition-[box-shadow,transform] duration-(--motion-fast) ease-premium focus:shadow-(--shadow-xs)',
+          ]"
+          @input="$emit('update:modelValue', ($event.target as HTMLInputElement).value)"
+        />
+        <div v-if="hasTrailing" class="absolute inset-y-0 right-0 flex items-center pr-3">
+          <slot name="trailing" />
+        </div>
       </div>
-    </div>
+    </template>
   </BaseField>
 </template>
