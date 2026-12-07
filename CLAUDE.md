@@ -63,7 +63,11 @@ Les PDFs uploadés sont compressés avant envoi sur Cloudinary via `app/services
 - Composables dans `inertia/composables/`
 - Props typées avec `defineProps<{}>()`, pas d'Options API
 - Code partagé backend/frontend dans `shared/` (types, helpers, constants)
-- **Taille max des composants Vue : 250 lignes** (enforced par ESLint `max-lines`) — au-delà, extraire en sous-composants
+- **Taille max des composants Vue et des composables : 250 lignes**, hors lignes vides et commentaires — ESLint `max-lines` en erreur sur tous les `.vue` et sur `inertia/composables/`, donc `pnpm lint` échoue (#1065). Au-delà, extraire en sous-composants ou en modules.
+  - **Exceptions figées** dans `eslint_max_lines.js` — les fichiers qui dépassaient déjà quand la règle est devenue bloquante, chacun **plafonné à sa taille de ce jour-là** : `components/boats/show/BoatShowTabContent.vue` (254), `pages/boats/engine_show.vue` (340), `pages/design_system.vue` (570), `pages/marketing/home.vue` (428), `pages/marketing/simulator.vue` (283) et `composables/use_offline_queue.ts` (491). Un fichier exempté ne grossit donc pas non plus : le code ajouté s'extrait.
+  - **Règle du cliquet** : on **retire** un fichier de la liste dès qu'il repasse sous 250 lignes, ou on **baisse** son plafond ; on n'en **ajoute jamais** et on ne relève aucun plafond — ni dans la liste, ni par un `eslint-disable max-lines`. `tests/unit/hygiene/max_lines_ratchet.spec.ts` échoue si la liste grossit, si un plafond monte ou si un fichier listé est repassé sous la limite sans en être retiré. Sa référence figée se met à jour dans le même sens (retrait ou baisse), jamais dans l'autre.
+  - **La liste ne se rallonge pas en modifiant le test** : sur chaque PR, le job `lint` lance `scripts/check_max_lines_ratchet.mjs`, qui compare `eslint_max_lines.js` à sa version sur la branche de base et refuse un fichier ajouté, un plafond relevé ou une limite relevée.
+  - Le hook pre-commit (`lint-staged`) lance ESLint sur les `.ts`/`.js`/`.vue` indexés : le dépassement est refusé dès le commit, puis par le job `lint` de la CI.
 - Pages complexes à onglets : chaque onglet = un composant dans `components/<domaine>/show/tabs/`
 - **Navigation interne : toujours `<Link>` (`@adonisjs/inertia/vue`)**, jamais une ancre `<a href="...">` brute — préserve le routing SPA Inertia (pas de full page reload). Règle ESLint `vue/no-restricted-static-attribute` + `vue/no-restricted-v-bind` sur `inertia/**/*.vue` (#533). Trois exceptions, à marquer par un `eslint-disable` **motivé** :
   - **lien externe**, `mailto:`, `tel:` ;
