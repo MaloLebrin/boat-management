@@ -1,7 +1,7 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import ical, { type VEvent } from 'node-ical'
-import { DateTime } from 'luxon'
+import { DateTime, Settings } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import AuditLog from '#models/audit_log'
 import BoatReservation from '#models/boat_reservation'
@@ -20,6 +20,7 @@ import {
   createMechanicUser,
   createMemberUser,
 } from '#tests/functional/helpers'
+import { ICAL_DEFAULT_TIMEZONE } from '#shared/constants/calendar_sync'
 import type Boat from '#models/boat'
 import type User from '#models/user'
 import type { ApiClient } from '@japa/api-client'
@@ -59,9 +60,33 @@ function ics(...events: { uid: string; start: string; end: string; summary?: str
   ].join('\r\n')
 }
 
-/** `YYYYMMDD` dans `days` jours. */
+/**
+ * Minuit à Paris dans `days` jours : le jour qu'un flux « journée entière »
+ * désigne, puisque `IcalService` le lit à l'heure de Paris. La date du process
+ * (UTC en CI) retarde d'un jour sur celle-ci entre minuit à Paris et minuit UTC.
+ */
+function parisDay(days: number): DateTime {
+  return DateTime.now().setZone(ICAL_DEFAULT_TIMEZONE).startOf('day').plus({ days })
+}
+
+/** `YYYYMMDD` dans `days` jours, à Paris. */
 function day(days: number): string {
-  return DateTime.now().plus({ days }).toFormat('yyyyLLdd')
+  return parisDay(days).toFormat('yyyyLLdd')
+}
+
+/**
+ * Fige l'horloge Luxon à `hour:minute` UTC aujourd'hui, process en UTC comme
+ * en CI. Rend la fonction qui rétablit l'horloge réelle.
+ */
+function freezeClockAt(hour: number, minute: number): () => void {
+  const frozen = DateTime.utc().set({ hour, minute, second: 0, millisecond: 0 }).toMillis()
+  const previous = { now: Settings.now, zone: Settings.defaultZone }
+  Settings.now = () => frozen
+  Settings.defaultZone = 'utc'
+  return () => {
+    Settings.now = previous.now
+    Settings.defaultZone = previous.zone
+  }
 }
 
 async function charterFleet() {
@@ -392,56 +417,62 @@ test.group('Calendar sync — imported calendars (#880)', (group) => {
     assert.equal(calendar.eventCount, 1)
   })
 
-  test('an imported slot blocks a new booking; an unrelated edit still goes through', async ({
-    client,
-    assert,
-  }) => {
-    const { user, boat } = await charterFleet()
-    const existing = await reservation(boat, {
-      startsAt: DateTime.now().plus({ days: 60 }),
-      endsAt: DateTime.now().plus({ days: 62 }),
-    })
-    // Le flux importé chevauche la réservation déjà posée (double réservation).
-    fetcher.body = ics(
-      { uid: 's-1', start: day(20), end: day(27) },
-      { uid: 's-2', start: day(60), end: day(61) }
-    )
-    const added = await addCalendar(client, user, boat)
-    added.assertFlashMessage(
-      'error',
-      '1 créneau(x) importé(s) chevauchent une réservation FleetAi : vérifiez les doubles réservations.'
-    )
-    const calendar = await ExternalCalendar.findByOrFail('boatId', boat.id)
-    assert.equal(calendar.conflictCount, 1)
-
-    const start = DateTime.now().plus({ days: 22 }).set({ hour: 10, minute: 0 })
-    const refused = await client
-      .post(`/boats/${boat.id}/reservations`)
-      .loginAs(user)
-      .form({
-        startsAt: start.toFormat("yyyy-LL-dd'T'HH:mm"),
-        endsAt: start.plus({ days: 2 }).toFormat("yyyy-LL-dd'T'HH:mm"),
-        tzOffsetMinutes: '0',
-        clientName: 'Bob',
-        status: 'option',
+  // Rejoué à horloge figée dans la fenêtre minuit à Paris → minuit UTC : le
+  // scénario y échouait chaque nuit tant que la réservation suivait l'instant
+  // présent et le créneau la date UTC (#1087).
+  test('an imported slot blocks a new booking; an unrelated edit still goes through ({label})')
+    .with([
+      { label: 'midday', hour: 12, minute: 0 },
+      { label: 'past midnight in Paris, still the day before in UTC', hour: 23, minute: 30 },
+    ])
+    .run(async ({ client, assert, cleanup }, clock) => {
+      cleanup(freezeClockAt(clock.hour, clock.minute))
+      const { user, boat } = await charterFleet()
+      const existing = await reservation(boat, {
+        startsAt: parisDay(60).set({ hour: 10 }),
+        endsAt: parisDay(62).set({ hour: 10 }),
       })
-      .redirects(0)
-    refused.assertFlashMessage(
-      'error',
-      'Ce bateau est déjà loué sur « Samboat » pendant cette période (calendrier importé).'
-    )
-    assert.lengthOf(await BoatReservation.query().where('clientName', 'Bob'), 0)
+      // Le flux importé chevauche la réservation déjà posée (double réservation).
+      fetcher.body = ics(
+        { uid: 's-1', start: day(20), end: day(27) },
+        { uid: 's-2', start: day(60), end: day(61) }
+      )
+      const added = await addCalendar(client, user, boat)
+      added.assertFlashMessage(
+        'error',
+        '1 créneau(x) importé(s) chevauchent une réservation FleetAi : vérifiez les doubles réservations.'
+      )
+      const calendar = await ExternalCalendar.findByOrFail('boatId', boat.id)
+      assert.equal(calendar.conflictCount, 1)
 
-    // La réservation déjà posée reste modifiable tant qu'elle ne bouge pas.
-    const edited = await client
-      .patch(`/boats/${boat.id}/reservations/${existing.id}`)
-      .loginAs(user)
-      .form({ notes: 'Ponton B' })
-      .redirects(0)
-    edited.assertStatus(302)
-    await existing.refresh()
-    assert.equal(existing.notes, 'Ponton B')
-  })
+      const start = DateTime.now().plus({ days: 22 }).set({ hour: 10, minute: 0 })
+      const refused = await client
+        .post(`/boats/${boat.id}/reservations`)
+        .loginAs(user)
+        .form({
+          startsAt: start.toFormat("yyyy-LL-dd'T'HH:mm"),
+          endsAt: start.plus({ days: 2 }).toFormat("yyyy-LL-dd'T'HH:mm"),
+          tzOffsetMinutes: '0',
+          clientName: 'Bob',
+          status: 'option',
+        })
+        .redirects(0)
+      refused.assertFlashMessage(
+        'error',
+        'Ce bateau est déjà loué sur « Samboat » pendant cette période (calendrier importé).'
+      )
+      assert.lengthOf(await BoatReservation.query().where('clientName', 'Bob'), 0)
+
+      // La réservation déjà posée reste modifiable tant qu'elle ne bouge pas.
+      const edited = await client
+        .patch(`/boats/${boat.id}/reservations/${existing.id}`)
+        .loginAs(user)
+        .form({ notes: 'Ponton B' })
+        .redirects(0)
+      edited.assertStatus(302)
+      await existing.refresh()
+      assert.equal(existing.notes, 'Ponton B')
+    })
 
   test('a failed sync keeps the last slots and records the reason', async ({ client, assert }) => {
     const { user, boat } = await charterFleet()

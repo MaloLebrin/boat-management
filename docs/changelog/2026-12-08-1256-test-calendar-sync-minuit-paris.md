@@ -1,0 +1,9 @@
+# 2026-12-08 — `calendar_sync.spec` ne dépend plus de l'heure à laquelle il tourne (#1087)
+
+Le job CI `test-backend (functional-2)` échouait sur `main` et sur toutes les PR lancées entre minuit à Paris et minuit UTC (23:00–00:00 UTC en hiver, 22:00–00:00 en été), sur le test « an imported slot blocks a new booking; an unrelated edit still goes through » : l'ajout du calendrier externe rendait un flash `success` au lieu du flash `error` de double réservation.
+
+- **Cause.** Le test posait la réservation existante à l'instant `DateTime.now().plus({ days: 60 })` et le créneau importé sur la journée entière `day(60)`, où `day()` formatait la date du process (UTC en CI). `IcalService` lit une journée entière à l'heure de Paris (`ICAL_DEFAULT_TIMEZONE`) : dans la fenêtre où la date UTC retarde d'un jour sur celle de Paris, le créneau se terminait à `J+60 23:00 UTC` et la réservation commençait après. Plus de chevauchement, donc plus de conflit — le code applicatif faisait ce qu'il doit.
+- **Ce n'est pas une régression de #1082.** L'échec est apparu sur son commit parce que son run a démarré à 23:00:02 UTC ; il ne touche ni la synchronisation de calendriers ni la détection de conflits.
+- **Preuve.** Horloge Luxon figée (`Settings.now`), process en UTC, scénario inchangé : vert à 12:00 UTC, rouge à 23:30 UTC avec l'erreur exacte de la CI.
+- **Correctif (test seulement).** `tests/functional/reservations/calendar_sync.spec.ts` : nouveau helper `parisDay(days)` (minuit à Paris dans `days` jours) ; `day()` en dérive, et la réservation du scénario aussi (`parisDay(60)` à 10 h → `parisDay(62)` à 10 h). Le scénario devient un jeu de données joué deux fois à horloge figée (`freezeClockAt`) : à midi, et à 23:30 UTC dans la fenêtre fautive. L'horloge réelle est rétablie par le `cleanup` du test.
+- **Aucun changement** de route, de service, de payload ni de comportement produit.
