@@ -8,7 +8,7 @@ import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import Media from '#models/media'
 import type Organization from '#models/organization'
-import type User from '#models/user'
+import User from '#models/user'
 import { CloudinaryService } from '#services/cloudinary_service'
 import QuotaService from '#services/quota_service'
 
@@ -266,41 +266,83 @@ export default class MediaService {
     })
   }
 
+  /**
+   * Remplace l'avatar d'un utilisateur (#1060).
+   *
+   * Cloudinary ne connaît pas le rollback : l'ordre des appels porte seul la
+   * cohérence. Le nouveau fichier est envoyé **avant** la transaction, l'ancien
+   * supprimé **après** le commit. Un envoi qui échoue ne touche donc ni la
+   * base ni l'ancien fichier ; une transaction qui échoue laisse l'ancien
+   * avatar en place et retire le fichier qu'on venait d'envoyer.
+   */
   async replaceAvatar(user: User, file: MultipartFile, folder: string): Promise<Media> {
-    return await db.transaction(async (trx) => {
-      const existing = await Media.query({ client: trx })
-        .where('entityType', 'user')
-        .where('entityId', user.id)
-        .where('kind', 'photo')
-        .first()
+    const uploaded = await this.cloudinary.uploadImage(file, folder)
 
-      if (existing) {
-        await this.cloudinary.deleteFile(existing.cloudinaryPublicId, 'image')
-        await existing.useTransaction(trx).delete()
-      }
+    let replacedPublicIds: string[]
+    let media: Media
+    try {
+      const committed = await db.transaction(async (trx) => {
+        // Verrou sur l'utilisateur, pas sur ses médias : un `FOR UPDATE` sur
+        // zéro ligne ne retient rien, et deux premiers avatars envoyés en même
+        // temps laisseraient deux lignes.
+        await User.query({ client: trx }).where('id', user.id).forUpdate().select('id').first()
 
-      const uploaded = await this.cloudinary.uploadImage(file, folder)
+        const existing = await Media.query({ client: trx })
+          .where('entityType', 'user')
+          .where('entityId', user.id)
+          .where('kind', 'photo')
 
-      return await Media.create(
-        {
-          entityType: 'user',
-          entityId: user.id,
-          organizationId: user.organizationId,
-          kind: 'photo',
-          cloudinaryPublicId: uploaded.publicId,
-          secureUrl: uploaded.secureUrl,
-          originalFilename: uploaded.originalFilename,
-          format: uploaded.format,
-          bytes: uploaded.bytes,
-          width: uploaded.width ?? null,
-          height: uploaded.height ?? null,
-          position: 0,
-          caption: null,
-          uploadedById: user.id,
-        },
-        { client: trx }
-      )
-    })
+        for (const previous of existing) {
+          await previous.useTransaction(trx).delete()
+        }
+
+        const created = await Media.create(
+          {
+            entityType: 'user',
+            entityId: user.id,
+            organizationId: user.organizationId,
+            kind: 'photo',
+            cloudinaryPublicId: uploaded.publicId,
+            secureUrl: uploaded.secureUrl,
+            originalFilename: uploaded.originalFilename,
+            format: uploaded.format,
+            bytes: uploaded.bytes,
+            width: uploaded.width ?? null,
+            height: uploaded.height ?? null,
+            position: 0,
+            caption: null,
+            uploadedById: user.id,
+          },
+          { client: trx }
+        )
+
+        return { created, publicIds: existing.map((previous) => previous.cloudinaryPublicId) }
+      })
+      media = committed.created
+      replacedPublicIds = committed.publicIds
+    } catch (error) {
+      await this.deleteCloudinaryFileQuietly(uploaded.publicId, 'replaceAvatar: rollback cleanup')
+      throw error
+    }
+
+    for (const publicId of replacedPublicIds) {
+      await this.deleteCloudinaryFileQuietly(publicId, 'replaceAvatar: previous avatar cleanup')
+    }
+
+    return media
+  }
+
+  /**
+   * Suppression Cloudinary qui ne doit pas faire échouer l'appelant : la base
+   * est déjà dans son état final, un fichier resté chez Cloudinary n'est
+   * qu'un orphelin — signalé dans les logs.
+   */
+  private async deleteCloudinaryFileQuietly(publicId: string, context: string): Promise<void> {
+    try {
+      await this.cloudinary.deleteFile(publicId, 'image')
+    } catch (err) {
+      logger.warn({ publicId, err }, `MediaService.${context} failed — orphaned Cloudinary file`)
+    }
   }
 
   private async nextPosition(entityType: MediaEntityType, entityId: number): Promise<number> {
