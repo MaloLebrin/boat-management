@@ -3,6 +3,7 @@ import {
   resolveSharedCurrentPlan,
   resolveSharedBranding,
   resolveSharedOrganizationType,
+  resolveSharedTranslations,
 } from '#middleware/inertia_middleware'
 
 test.group('resolveSharedCurrentPlan', () => {
@@ -106,5 +107,38 @@ test.group('resolveSharedBranding', () => {
       secondaryColor: '#00ff00',
       appName: 'MyFleet',
     })
+  })
+})
+
+test.group('resolveSharedTranslations (#1058)', () => {
+  test('retire les namespaces backend et garde le reste', ({ assert }) => {
+    const translations = {
+      'nav.dashboard': 'Tableau de bord',
+      'boats.list.title': 'Bateaux',
+      'flash.saved': 'Enregistré',
+      'marketing.home.title': 'Accueil',
+      'validator.required': 'Requis',
+      'csv.header.name': 'Nom',
+    }
+
+    assert.deepEqual(resolveSharedTranslations(translations), {
+      'nav.dashboard': 'Tableau de bord',
+      'boats.list.title': 'Bateaux',
+    })
+  })
+
+  test('rend un dictionnaire vide sans i18n (page rendue avant le middleware de locale)', ({
+    assert,
+  }) => {
+    assert.deepEqual(resolveSharedTranslations(undefined), {})
+  })
+
+  test('ne refiltre pas un dictionnaire déjà vu, et distingue les locales', ({ assert }) => {
+    const fr = { 'nav.dashboard': 'Tableau de bord', 'flash.saved': 'Enregistré' }
+    const en = { 'nav.dashboard': 'Dashboard', 'flash.saved': 'Saved' }
+
+    const first = resolveSharedTranslations(fr)
+    assert.strictEqual(resolveSharedTranslations(fr), first)
+    assert.deepEqual(resolveSharedTranslations(en), { 'nav.dashboard': 'Dashboard' })
   })
 })

@@ -101,6 +101,36 @@ export async function resolveSharedBranding(
   return brandingService.toSharedProps(org)
 }
 
+/** Namespaces lus uniquement côté serveur : jamais envoyés au navigateur. */
+const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv'])
+
+/**
+ * Dictionnaires client déjà filtrés, indexés par l'objet de traductions du
+ * gestionnaire i18n : il est stable par locale, donc le filtrage (plusieurs
+ * milliers de clés) n'a lieu qu'une fois par locale et par processus. Un
+ * rechargement des traductions produit un nouvel objet — l'entrée périmée
+ * part avec lui.
+ */
+const clientTranslationsCache = new WeakMap<object, Record<string, string>>()
+
+/**
+ * Dictionnaire envoyé au front dans `appT` (#1058) : toutes les traductions
+ * de la locale, moins les namespaces backend.
+ */
+export function resolveSharedTranslations(
+  localeTranslations: Record<string, string> | undefined
+): Record<string, string> {
+  if (!localeTranslations) return {}
+  const cached = clientTranslationsCache.get(localeTranslations)
+  if (cached) return cached
+
+  const clientTranslations = Object.fromEntries(
+    Object.entries(localeTranslations).filter(([key]) => !BACKEND_NAMESPACES.has(key.split('.')[0]))
+  )
+  clientTranslationsCache.set(localeTranslations, clientTranslations)
+  return clientTranslations
+}
+
 @inject()
 export default class InertiaMiddleware extends BaseInertiaMiddleware {
   constructor(
@@ -163,8 +193,6 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
         ? storedDemoSessionStartedAt
         : undefined
 
-    const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv'])
-
     // L'organisation est chargée une seule fois (ou pas du tout si le
     // contrôleur l'a déjà fait) : les résolveurs ci-dessous la réutilisent.
     if (auth?.user?.organizationId) {
@@ -196,13 +224,14 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       locale: ctx.inertia.always(i18n?.locale ?? 'en'),
       theme: ctx.inertia.always(resolveSharedTheme(ctx)),
-      appT: ctx.inertia.always(
-        Object.fromEntries(
-          Object.entries(i18n?.localeTranslations ?? {}).filter(
-            ([k]) => !BACKEND_NAMESPACES.has(k.split('.')[0])
-          )
-        )
-      ),
+      // Dictionnaire i18n (≥ 320 Ko, #1058) : volontairement **pas** en
+      // `always()`. Une prop partagée simple part sur chaque visite complète
+      // et reste hors des partial reloads (`only: [...]`), où le client
+      // Inertia conserve celle qu'il a déjà. En fonction : rien n'est évalué
+      // quand la prop n'est pas demandée. Un changement de locale passe par
+      // une visite complète (`POST /locale`, `PUT /settings/locale`), qui
+      // renvoie donc le nouveau dictionnaire.
+      appT: () => resolveSharedTranslations(i18n?.localeTranslations),
       path: ctx.inertia.always(ctx.request.url().split('?')[0]),
       flash: ctx.inertia.always({
         error,
