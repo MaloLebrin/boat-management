@@ -39,20 +39,20 @@ test.group('SendEmail (#1060)', (group) => {
   group.each.teardown(() => mail.restore())
 
   test('sends the email and marks its key completed', async ({ assert }) => {
-    const { mails } = mail.fake()
+    const { messages } = mail.fake()
     const key = 'email:1060:first-run'
     const dedup = await app.container.make(QueueDedupService)
     await enqueue(dedup, key)
 
     await jobFor(dedup, key).execute()
 
-    mails.assertSentCount(1)
+    messages.assertSentCount(1)
     const row = await QueueDedupKey.findOrFail(key)
     assert.equal(row.status, QUEUE_DEDUP_KEY_STATUSES.COMPLETED)
   })
 
   test('a replay of a completed key sends nothing', async ({ assert }) => {
-    const { mails } = mail.fake()
+    const { messages } = mail.fake()
     const key = 'email:1060:replay'
     const dedup = await app.container.make(QueueDedupService)
     await enqueue(dedup, key)
@@ -60,13 +60,13 @@ test.group('SendEmail (#1060)', (group) => {
 
     await jobFor(dedup, key).execute()
 
-    mails.assertSentCount(1)
+    messages.assertSentCount(1)
     const row = await QueueDedupKey.findOrFail(key)
     assert.equal(row.status, QUEUE_DEDUP_KEY_STATUSES.COMPLETED)
   })
 
   test('a failing markCompleted after a sent email does not fail the job', async () => {
-    const { mails } = mail.fake()
+    const { messages } = mail.fake()
     const dedup = {
       isCompleted: async () => false,
       markRunning: async () => {},
@@ -78,6 +78,6 @@ test.group('SendEmail (#1060)', (group) => {
     // Un job qui lèverait ici serait rejoué, et l'e-mail renvoyé.
     await jobFor(dedup, 'email:1060:mark-completed-fails').execute()
 
-    mails.assertSentCount(1)
+    messages.assertSentCount(1)
   })
 })
