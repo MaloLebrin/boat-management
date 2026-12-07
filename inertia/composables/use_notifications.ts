@@ -1,10 +1,17 @@
 import { usePage } from '@inertiajs/vue3'
 import { computed, onMounted, ref, watch } from 'vue'
 import type { NotificationForFront, NotificationsSharedProps } from '#shared/types/notification'
+import { createClientSingleton } from '~/utils/client_singleton'
 
-// Module-level singleton state — survives Inertia page navigations
-const storedUnreadCount = ref(0)
-const storedRecent = ref<NotificationForFront[]>([])
+/**
+ * Singleton côté navigateur — il survit aux navigations Inertia. Pendant le
+ * rendu serveur, chaque appel reçoit un état neuf : le module y est partagé
+ * entre toutes les requêtes (#1074).
+ */
+const useNotificationsState = createClientSingleton(() => ({
+  storedUnreadCount: ref(0),
+  storedRecent: ref<NotificationForFront[]>([]),
+}))
 
 let subscribedUserId: number | null = null
 let isSubscribing = false
@@ -35,6 +42,7 @@ async function resetSubscription(): Promise<void> {
 
 export function useNotifications() {
   const page = usePage()
+  const { storedUnreadCount, storedRecent } = useNotificationsState()
 
   const sharedProps = computed(() => {
     const props = page.props as Record<string, unknown>

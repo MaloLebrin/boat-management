@@ -90,6 +90,17 @@ Sur tout écran rendu par Inertia (`inertia/pages/**`, `inertia/components/**`),
 
 Références : [Inertia — Link and Form](https://docs.adonisjs.com/guides/frontend/inertia#link-and-form-components), [Manual visits](https://inertiajs.com/manual-visits).
 
+#### État de module et SSR
+
+Le SSR est actif sur toutes les pages et le bundle SSR est chargé **une seule fois par process** : un `ref`/`reactive` déclaré au niveau d'un module (hors de la fonction du composable) y est partagé entre toutes les requêtes. **Pas d'état de module alimenté pendant le SSR** (#1074) :
+
+- Un singleton qui doit survivre aux navigations Inertia passe par `createClientSingleton()` (`inertia/utils/client_singleton.ts`) : singleton dans le navigateur, état neuf à chaque appel pendant le rendu serveur.
+- Côté serveur, cet état n'est **pas partagé entre deux appelants** d'un même rendu : chaque appelant doit s'alimenter lui-même depuis `page.props` — ne jamais écrire chez l'un pour lire chez l'autre pendant le SSR.
+- **Le premier rendu client doit égaler le HTML du serveur** : un état lu dans le navigateur (`localStorage`, `matchMedia`…) se restaure dans `onMounted`, pas au `setup`, sinon l'hydratation diverge.
+- Sinon, l'écriture reste hors du rendu serveur : dans `onMounted`, un gestionnaire d'événement, ou derrière `isServerRender()` / `typeof window !== 'undefined'`.
+- Un `watch(..., { immediate: true })` posé dans un composable **s'exécute aussi côté serveur** : c'est le piège à éviter quand il écrit dans un état de module.
+- Tout composable à état partagé a son cas dans `tests/inertia/ssr_module_state.spec.ts` (deux rendus à la suite, puis entrelacés).
+
 ### Couleurs et thème clair/sombre
 
 L'app supporte un thème sombre (issue #416) piloté par l'attribut `data-theme` sur `<html>`. Il repose entièrement sur les design tokens de `inertia/css/app.css` : **le thème bascule en redéfinissant des variables, pas en ajoutant des classes**.
@@ -197,4 +208,5 @@ tests/
 - **Appeler `toLocaleDateString` / `toLocaleString` / `Intl.DateTimeFormat` dans un composant ou un service** (→ `useDateFormat()` côté Inertia, `#shared/helpers/date_format` + `i18n.locale` côté backend)
 - **`fetch` / `axios` + JSON + CSRF manuel dans `inertia/**`** pour des mutations déjà couvertes par une page Inertia (→ `router.patch`/`useForm`/`<Form>`+`response.redirect().back()` côté contrôleur)
 - **`response.json({ ok: true })` sur des routes appelées depuis l’UI Inertia** (→ redirection ; réserver le JSON aux vraies routes API)
+- **Écrire dans un `ref`/`reactive` de niveau module pendant le rendu serveur** (→ `createClientSingleton()`, ou écriture gardée côté client — l'état d'un utilisateur ne doit pas rester en mémoire du serveur)
 - **Ancre `<a href="...">` pour une navigation interne** (→ `<Link>` d'Inertia ; `<a>` seulement pour liens externes/`mailto:`/`tel:`)
