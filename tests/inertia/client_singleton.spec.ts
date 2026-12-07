@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { ref } from 'vue'
+import { mount } from '@vue/test-utils'
+import { defineComponent, h, ref } from 'vue'
 import { createClientSingleton, isServerRender } from '../../inertia/utils/client_singleton'
 import { useAssistantPanel } from '../../inertia/composables/use_assistant_panel'
 import { useNotifications } from '../../inertia/composables/use_notifications'
@@ -52,11 +53,25 @@ describe('createClientSingleton', () => {
   })
 })
 
+/** Monte un composant sonde : le composable s'exécute dans un vrai `setup`. */
+function mountComposable<T>(useComposable: () => T): T {
+  let result!: T
+  mount(
+    defineComponent({
+      setup() {
+        result = useComposable()
+        return () => h('div')
+      },
+    })
+  )
+  return result
+}
+
 describe('singletons côté navigateur (#1074)', () => {
   test('useAssistantPanel : deux appelants partagent le panneau', () => {
     page.props = { currentPlan: 'starter' }
-    const sidebar = useAssistantPanel()
-    const layout = useAssistantPanel()
+    const sidebar = mountComposable(useAssistantPanel)
+    const layout = mountComposable(useAssistantPanel)
 
     sidebar.open()
     expect(layout.isOpen.value).toBe(true)
@@ -66,12 +81,13 @@ describe('singletons côté navigateur (#1074)', () => {
 
   test('useNotifications : deux appelants lisent le même compteur', () => {
     page.props = { notifications: { unreadCount: 4, recent: [] } }
-    const bell = useNotifications()
-    page.props = {}
-    const card = useNotifications()
+    const bell = mountComposable(useNotifications)
+    expect(bell.unreadCount.value).toBe(4)
 
     // Le second appelant recopie ses props dans l'état partagé : le premier suit.
-    expect(card.unreadCount.value).toBe(0)
-    expect(bell.unreadCount.value).toBe(0)
+    page.props = { notifications: { unreadCount: 9, recent: [] } }
+    const card = mountComposable(useNotifications)
+    expect(card.unreadCount.value).toBe(9)
+    expect(bell.unreadCount.value).toBe(9)
   })
 })

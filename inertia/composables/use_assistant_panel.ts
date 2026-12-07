@@ -1,5 +1,5 @@
 import { router, usePage } from '@inertiajs/vue3'
-import { computed, ref, watch } from 'vue'
+import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue'
 import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
 import type {
   AssistantAiUsageProps,
@@ -52,13 +52,20 @@ export function useAssistantPanel() {
   const page = usePage()
   const { isOpen, conversation, aiUsage, starters, hasLoaded } = useAssistantPanelState()
 
+  // Le serveur rend toujours le panneau fermé : relire `localStorage` dès le
+  // `setup` ferait diverger le premier rendu client du HTML reçu (écart
+  // d'hydratation). La restauration attend donc le montage.
   if (!restoredFromStorage && !isServerRender()) {
     restoredFromStorage = true
-    try {
-      isOpen.value = localStorage.getItem(STORAGE_KEY) === '1'
-    } catch {
-      isOpen.value = false
+    const restore = () => {
+      try {
+        isOpen.value = localStorage.getItem(STORAGE_KEY) === '1'
+      } catch {
+        isOpen.value = false
+      }
     }
+    if (getCurrentInstance()) onMounted(restore)
+    else restore()
   }
 
   watch(
