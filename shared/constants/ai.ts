@@ -1,4 +1,4 @@
-import type { AiFeature } from '#shared/types/ai'
+import type { AiFeature, AiPayerKind } from '#shared/types/ai'
 
 /**
  * Bornes de durée des appels aux fournisseurs IA (#853).
@@ -70,3 +70,25 @@ export const AI_FEATURE_TIMEOUT_MS: Record<AiFeature, number> = {
  * base de connaissance du copilote (`settings-ai-byok`).
  */
 export const AI_FEATURES_WITH_BYOK: readonly AiFeature[] = ['assistant']
+
+const ORGANIZATION_ONLY: readonly AiPayerKind[] = ['organization']
+const PUBLIC_TOOL: readonly AiPayerKind[] = ['organization', 'public', 'unmetered']
+
+/**
+ * Payeurs admis par feature (#1064). Les payeurs `public` et `unmetered`
+ * n'émargent pas au quota de l'organisation : ils n'ont de sens que sur les
+ * outils publics. Sans cette table, un site d'appel pourrait sortir une
+ * feature du quota en changeant simplement de payeur — la passerelle refuse
+ * (`AiPayerNotAllowedError`).
+ */
+export const AI_FEATURE_PAYERS: Record<AiFeature, readonly AiPayerKind[]> = {
+  fleet_analysis: ORGANIZATION_ONLY,
+  boat_suggestions: ORGANIZATION_ONLY,
+  engine_suggestions: ORGANIZATION_ONLY,
+  engine_diagnosis: ORGANIZATION_ONLY,
+  queue_chat: ORGANIZATION_ONLY,
+  assistant: ORGANIZATION_ONLY,
+  spare_part_chat: ORGANIZATION_ONLY,
+  public_diagnosis: PUBLIC_TOOL,
+  public_part_search: PUBLIC_TOOL,
+}

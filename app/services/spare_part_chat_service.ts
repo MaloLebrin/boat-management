@@ -132,8 +132,8 @@ export default class SparePartChatService {
   }
 
   /**
-   * Quota, clé et émargement sont l'affaire de la passerelle : l'usage n'est
-   * émargé que si l'échange aboutit (réponse valide, conversation persistée).
+   * Quota, clé et émargement sont l'affaire de la passerelle. Une réponse
+   * invalide ne persiste rien, mais ses tokens sont émargés : ils sont dus.
    */
   #exchangeWithQuota(
     conversation: AiPartSearchConversation,

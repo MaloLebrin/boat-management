@@ -185,19 +185,21 @@ Cycle d'un appel, identique pour toutes les features :
 5. libération     reservation.release()         ← dans un finally
 ```
 
-| Site d'appel                                  | Feature              | Forme     | Émargement               |
-| --------------------------------------------- | -------------------- | --------- | ------------------------ |
-| `AiAnalysisService.generateFleetAnalysis`     | `fleet_analysis`     | `run`     | dès la réponse du modèle |
-| `AiAnalysisService.generateBoatSuggestions`   | `boat_suggestions`   | `run`     | dès la réponse du modèle |
-| `AiAnalysisService.generateEngineSuggestions` | `engine_suggestions` | `run`     | dès la réponse du modèle |
-| `AiAnalysisService.generateEngineDiagnosis`   | `engine_diagnosis`   | `run`     | dès la réponse du modèle |
-| `RunAiChat` (queue `ai`)                      | `queue_chat`         | `run`     | dès la réponse du modèle |
-| `AssistantChatService`                        | `assistant`          | `session` | si le tour aboutit       |
-| `SparePartChatService`                        | `spare_part_chat`    | `session` | si le tour aboutit       |
-| `PublicDiagnosisService`                      | `public_diagnosis`   | `session` | si le tour aboutit       |
-| `PublicPartSearchService`                     | `public_part_search` | `session` | si le tour aboutit       |
+| Site d'appel                                  | Feature              | Forme     | Émargement                      |
+| --------------------------------------------- | -------------------- | --------- | ------------------------------- |
+| `AiAnalysisService.generateFleetAnalysis`     | `fleet_analysis`     | `run`     | dès la réponse du modèle        |
+| `AiAnalysisService.generateBoatSuggestions`   | `boat_suggestions`   | `run`     | dès la réponse du modèle        |
+| `AiAnalysisService.generateEngineSuggestions` | `engine_suggestions` | `run`     | dès la réponse du modèle        |
+| `AiAnalysisService.generateEngineDiagnosis`   | `engine_diagnosis`   | `run`     | dès la réponse du modèle        |
+| `RunAiChat` (queue `ai`)                      | `queue_chat`         | `run`     | dès la réponse du modèle        |
+| `AssistantChatService`                        | `assistant`          | `session` | à la fin du tour, même en échec |
+| `SparePartChatService`                        | `spare_part_chat`    | `session` | à la fin du tour, même en échec |
+| `PublicDiagnosisService`                      | `public_diagnosis`   | `session` | à la fin du tour, même en échec |
+| `PublicPartSearchService`                     | `public_part_search` | `session` | à la fin du tour, même en échec |
 
-`run` émarge dès que le modèle a répondu : pour une analyse, le parse qui suit ne remet pas en cause les tokens consommés. `session` émarge quand la fonction passée se termine sans erreur : pour un chat, une réponse invalide lève avant toute écriture — rien n'est persisté, rien n'est compté. Ces deux comportements sont ceux d'avant la passerelle, conservés tels quels.
+`run` émarge dès que le modèle a répondu. `session` émarge à sa sortie le cumul de ses appels, **que le tour aboutisse ou non** : une réponse invalide lève avant toute écriture — rien n'est persisté — mais les tokens consommés chez le fournisseur sont dus. Avant #1064, un tour de chat en échec n'était pas compté.
+
+**Payeurs admis** — `AI_FEATURE_PAYERS` (`shared/constants/ai.ts`) : toute feature admet une organisation ; `public` et `unmetered` ne sont admis que sur `public_diagnosis` et `public_part_search`. Un autre couple lève `AiPayerNotAllowedError` avant tout appel : un site d'appel ne peut pas sortir une feature du quota en changeant de payeur.
 
 ### 5.1 `RunAiChat` (job de queue)
 

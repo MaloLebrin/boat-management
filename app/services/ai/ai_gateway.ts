@@ -1,10 +1,15 @@
+import { AiPayerNotAllowedError, AiSessionClosedError } from '#exceptions/ai_errors'
 import Organization from '#models/organization'
 import AiProviderRegistry from '#services/ai/ai_provider_registry'
 import { runWithTimeout } from '#services/ai/provider_support'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import OrganizationAiKeyService from '#services/organization_ai_key_service'
 import PublicAiBudgetService from '#services/public_ai_budget_service'
-import { AI_FEATURE_TIMEOUT_MS, AI_FEATURES_WITH_BYOK } from '#shared/constants/ai'
+import {
+  AI_FEATURE_PAYERS,
+  AI_FEATURE_TIMEOUT_MS,
+  AI_FEATURES_WITH_BYOK,
+} from '#shared/constants/ai'
 import {
   DEFAULT_AI_MODEL_BY_PROVIDER,
   modelBelongsToProvider,
@@ -18,6 +23,7 @@ import {
 } from '#shared/types/ai'
 import env from '#start/env'
 import { inject } from '@adonisjs/core'
+import logger from '@adonisjs/core/services/logger'
 
 /** Ce qu'il faut pour appeler un fournisseur, et pour rendre ce qu'on a pris. */
 interface AiFunding {
@@ -45,7 +51,8 @@ const NOTHING_TO_RELEASE = async () => {}
  *    (l'org consomme sur son compte) ;
  * 3. **appel borné dans le temps** — délai de la feature
  *    (`AI_FEATURE_TIMEOUT_MS`), modèle résolu pour le fournisseur ;
- * 4. **émargement** — tokens enregistrés sur l'org ou sur le budget public ;
+ * 4. **émargement** — tokens enregistrés sur l'org ou sur le budget public,
+ *    y compris quand le tour échoue après avoir consommé ;
  * 5. **libération** de la réservation, quoi qu'il arrive.
  *
  * Aucun autre fichier n'appelle un adaptateur de fournisseur ni n'émarge au
@@ -83,10 +90,13 @@ export default class AiGateway {
    * boucle d'outils, ou un appel suivi d'une validation qui doit réussir
    * avant tout émargement.
    *
-   * L'usage cumulé est émargé **quand `fn` se termine sans erreur**. Une
-   * réponse invalide levée par `fn` n'émarge donc rien : c'est le
-   * comportement qu'avaient les chats avant la passerelle (rien n'est
-   * persisté, rien n'est compté), conservé tel quel.
+   * L'usage cumulé est émargé à la fin de la session, **que `fn` aboutisse
+   * ou lève** : une réponse invalide a consommé des tokens chez le
+   * fournisseur, ils sont dus. Ne pas les compter laissait un tour en échec
+   * gratuit — et, côté public, hors du budget quotidien censé le borner.
+   *
+   * La session est close à la sortie : un `session.chat` conservé et rappelé
+   * après coup lève `AiSessionClosedError` au lieu de partir sans réservation.
    */
   async session<T>(
     payer: Organization | AiPayer<Organization>,
@@ -94,10 +104,14 @@ export default class AiGateway {
     fn: (session: AiGatewaySession) => Promise<T>
   ): Promise<T> {
     const resolvedPayer = this.#toPayer(payer)
+    if (!AI_FEATURE_PAYERS[feature].includes(resolvedPayer.kind)) {
+      throw new AiPayerNotAllowedError(feature, resolvedPayer.kind)
+    }
     const funding = await this.#fund(resolvedPayer, feature)
     const adapter = this.providers.get(funding.provider)
     const timeoutMs = AI_FEATURE_TIMEOUT_MS[feature]
     let tokensUsed = 0
+    let closed = false
 
     const session: AiGatewaySession = {
       byok: funding.byok,
@@ -106,6 +120,7 @@ export default class AiGateway {
         return tokensUsed
       },
       chat: async (messages, options = {}) => {
+        if (closed) throw new AiSessionClosedError(feature)
         const reply = await runWithTimeout(timeoutMs, (signal) =>
           adapter.chat({
             messages,
@@ -121,13 +136,30 @@ export default class AiGateway {
       },
     }
 
+    let result: T
     try {
-      const result = await fn(session)
+      result = await fn(session)
+    } catch (error) {
+      closed = true
+      // L'erreur qui compte est celle du tour : un échec d'émargement est
+      // journalisé, il ne la masque pas.
+      await this.#recordUsage(resolvedPayer, tokensUsed).catch((recordError: unknown) => {
+        logger.error(
+          { err: recordError, feature, tokensUsed },
+          'AiGateway: usage non émargé après un tour en échec'
+        )
+      })
+      await funding.release()
+      throw error
+    }
+
+    closed = true
+    try {
       await this.#recordUsage(resolvedPayer, tokensUsed)
-      return result
     } finally {
       await funding.release()
     }
+    return result
   }
 
   /**

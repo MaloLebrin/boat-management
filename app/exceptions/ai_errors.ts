@@ -47,3 +47,31 @@ export class AiProviderTimeoutError extends Error {
     super(`AI provider did not answer within ${timeoutMs} ms`)
   }
 }
+
+/**
+ * Erreur de programmation (#1064) : un site d'appel présente à la passerelle
+ * un payeur que la feature n'admet pas (`AI_FEATURE_PAYERS`) — par exemple
+ * `unmetered` sur une analyse, ce qui la sortirait du quota de l'organisation.
+ */
+export class AiPayerNotAllowedError extends Error {
+  name = 'AiPayerNotAllowedError'
+  code = 'E_AI_PAYER_NOT_ALLOWED'
+
+  constructor(feature: string, payerKind: string) {
+    super(`AI feature "${feature}" does not accept a "${payerKind}" payer`)
+  }
+}
+
+/**
+ * Erreur de programmation (#1064) : `session.chat` appelé après la fin de la
+ * session. La réservation est rendue et l'usage émargé : l'appel partirait
+ * hors de tout contrôle.
+ */
+export class AiSessionClosedError extends Error {
+  name = 'AiSessionClosedError'
+  code = 'E_AI_SESSION_CLOSED'
+
+  constructor(feature: string) {
+    super(`AI gateway session for "${feature}" is closed`)
+  }
+}

@@ -227,7 +227,7 @@ export default class AssistantChatService {
    * avec un fournisseur actif (sa propre clé Mistral, Claude, ChatGPT ou
    * Gemini) n'est pas soumise au quota de tokens de l'app, l'usage reste
    * émargé pour les statistiques. Toute la boucle d'outils d'un tour tient
-   * dans une seule session, émargée si le tour aboutit.
+   * dans une seule session, émargée à sa sortie — même si le tour échoue.
    */
   #exchangeWithQuota(
     conversation: AiAssistantConversation,

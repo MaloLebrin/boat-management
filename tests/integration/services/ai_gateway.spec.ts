@@ -2,19 +2,26 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { OrganizationFactory } from '#database/factories/organization_factory'
+import { AiPayerNotAllowedError, AiSessionClosedError } from '#exceptions/ai_errors'
 import { PublicAiDailyBudgetExhaustedError } from '#exceptions/public_ai_budget_errors'
 import { QuotaExceededError } from '#exceptions/quota_errors'
 import AiTokenUsage from '#models/ai_token_usage'
 import type Organization from '#models/organization'
 import OrganizationAiKey from '#models/organization_ai_key'
+import PublicAiUsage from '#models/public_ai_usage'
 import AiGateway from '#services/ai/ai_gateway'
 import DataEncryptionService from '#services/data_encryption_service'
 import PublicAiBudgetService from '#services/public_ai_budget_service'
-import { AI_FEATURE_TIMEOUT_MS, AI_FEATURES_WITH_BYOK } from '#shared/constants/ai'
+import {
+  AI_FEATURE_PAYERS,
+  AI_FEATURE_TIMEOUT_MS,
+  AI_FEATURES_WITH_BYOK,
+} from '#shared/constants/ai'
 import { PUBLIC_AI_DAILY_TOKEN_BUDGET } from '#shared/constants/public_ai_budget'
 import {
   AI_FEATURES,
   DEFAULT_AI_MODEL_BY_PROVIDER,
+  type AiGatewaySession,
   type AiModelMessage,
   type AiProvider,
 } from '#shared/types/ai'
@@ -66,6 +73,15 @@ async function usageRow(org: Organization): Promise<{ used: number; reserved: nu
     .where('month', MONTH())
     .first()
   return { used: Number(row?.tokensUsed ?? 0), reserved: Number(row?.reservedTokens ?? 0) }
+}
+
+/**
+ * La transaction globale de la suite n'est annulée qu'à la fin de la suite :
+ * le budget public, compteur global du jour, fuit d'un test au suivant. Un
+ * test qui l'épuise ferait refuser tous ceux qui passent après lui.
+ */
+async function resetPublicBudget(): Promise<void> {
+  await PublicAiUsage.query().delete()
 }
 
 test.group('AiGateway — le quota est contrôlé ici, pour chaque feature', (group) => {
@@ -196,7 +212,9 @@ test.group('AiGateway — session : plusieurs appels, un seul contrôle', (group
     assert.deepEqual(await usageRow(org), { used: 60, reserved: 0 })
   })
 
-  test('une session qui lève n’émarge rien et rend sa réservation', async ({ assert }) => {
+  test('une session qui lève émarge quand même les tokens consommés et rend sa réservation', async ({
+    assert,
+  }) => {
     const org = await proOrg(0)
     swapFakeAiProvider('inexploitable', 30)
     const gateway = await app.container.make(AiGateway)
@@ -210,7 +228,38 @@ test.group('AiGateway — session : plusieurs appels, un seul contrôle', (group
       'réponse invalide'
     )
 
-    assert.deepEqual(await usageRow(org), { used: 0, reserved: 0 })
+    assert.deepEqual(await usageRow(org), { used: 30, reserved: 0 })
+  })
+
+  test('une session close refuse tout nouvel appel', async ({ assert }) => {
+    const org = await proOrg(0)
+    const calls = swapFakeAiProvider('ok', 30)
+    const gateway = await app.container.make(AiGateway)
+
+    const leaked = await gateway.session(org, 'assistant', async (ai) => {
+      await ai.chat(MESSAGES)
+      return ai
+    })
+
+    await assert.rejects(() => leaked.chat(MESSAGES), AiSessionClosedError)
+    assert.lengthOf(calls, 1)
+    assert.deepEqual(await usageRow(org), { used: 30, reserved: 0 })
+  })
+
+  test('une session close après une erreur refuse aussi tout nouvel appel', async ({ assert }) => {
+    const org = await proOrg(0)
+    swapFakeAiProvider('ok', 30)
+    const gateway = await app.container.make(AiGateway)
+    let leaked: AiGatewaySession | undefined
+
+    await assert.rejects(() =>
+      gateway.session(org, 'assistant', async (ai) => {
+        leaked = ai
+        throw new Error('tour en échec')
+      })
+    )
+
+    await assert.rejects(() => leaked!.chat(MESSAGES), AiSessionClosedError)
   })
 
   test('une panne du fournisseur remonte telle quelle et rend la réservation', async ({
@@ -279,6 +328,7 @@ test.group('AiGateway — modèle résolu pour le fournisseur de l’appel', (gr
 })
 
 test.group('AiGateway — visiteur anonyme et compte starter', (group) => {
+  group.each.setup(() => resetPublicBudget())
   group.each.teardown(() => restoreFakeAiProvider())
 
   const IP = '203.0.113.7'
@@ -322,7 +372,7 @@ test.group('AiGateway — visiteur anonyme et compte starter', (group) => {
     assert.equal(await budget.tokensUsedToday(), before)
   })
 
-  test('anonyme : une session qui lève n’émarge rien au budget public', async ({ assert }) => {
+  test('anonyme : une session qui lève émarge quand même au budget public', async ({ assert }) => {
     swapFakeAiProvider('inexploitable', 80)
     const gateway = await app.container.make(AiGateway)
     const budget = await app.container.make(PublicAiBudgetService)
@@ -339,7 +389,7 @@ test.group('AiGateway — visiteur anonyme et compte starter', (group) => {
       )
     )
 
-    assert.equal(await budget.tokensUsedToday(), before)
+    assert.equal(await budget.tokensUsedToday(), before + 80)
   })
 
   test('starter (`unmetered`) : l’appel passe, aucun compteur ne bouge', async ({ assert }) => {
@@ -357,6 +407,42 @@ test.group('AiGateway — visiteur anonyme et compte starter', (group) => {
     assert.equal(await budget.tokensUsedToday(), publicBefore)
     const rowsAfter = await AiTokenUsage.query().count('* as total')
     assert.equal(rowsAfter[0].$extras.total, rowsBefore[0].$extras.total)
+  })
+})
+
+test.group('AiGateway — payeurs admis par feature', (group) => {
+  group.each.setup(() => resetPublicBudget())
+  group.each.teardown(() => restoreFakeAiProvider())
+
+  for (const feature of AI_FEATURES) {
+    for (const kind of ['public', 'unmetered'] as const) {
+      const allowed = AI_FEATURE_PAYERS[feature].includes(kind)
+
+      test(`${feature} : payeur \`${kind}\` ${allowed ? 'admis' : 'refusé avant tout appel'}`, async ({
+        assert,
+      }) => {
+        const calls = swapFakeAiProvider('ok', 10)
+        const gateway = await app.container.make(AiGateway)
+        const payer =
+          kind === 'public'
+            ? ({ kind, surface: 'diagnosis', ip: '203.0.113.9' } as const)
+            : ({ kind } as const)
+
+        if (allowed) {
+          await gateway.run(payer, feature, MESSAGES)
+          assert.lengthOf(calls, 1)
+        } else {
+          await assert.rejects(() => gateway.run(payer, feature, MESSAGES), AiPayerNotAllowedError)
+          assert.lengthOf(calls, 0)
+        }
+      })
+    }
+  }
+
+  test('toute feature admet une organisation', ({ assert }) => {
+    for (const feature of AI_FEATURES) {
+      assert.include(AI_FEATURE_PAYERS[feature], 'organization')
+    }
   })
 })
 

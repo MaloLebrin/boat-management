@@ -163,6 +163,8 @@ export type AiPayer<TOrganization> =
   | { kind: 'public'; surface: PublicAiSurface; ip: string }
   | { kind: 'unmetered' }
 
+export type AiPayerKind = AiPayer<unknown>['kind']
+
 /** Options d'un appel à travers la passerelle. */
 export interface AiGatewayCallOptions {
   /**
@@ -175,8 +177,8 @@ export interface AiGatewayCallOptions {
 
 /**
  * Session ouverte par `AiGateway.session` : plusieurs appels sous un seul
- * contrôle de quota, émargés en une fois quand la session se termine sans
- * erreur.
+ * contrôle de quota, émargés en une fois à la fin de la session — qu'elle
+ * aboutisse ou non. Close à sa sortie : `chat` lève ensuite.
  */
 export interface AiGatewaySession {
   /** L'appel part sur la clé de l'organisation (BYOK), hors quota de l'app. */

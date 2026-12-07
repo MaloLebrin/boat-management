@@ -110,13 +110,15 @@ app/services/ai/
 
 **Deux formes d'appel :**
 
-| Méthode                                   | Usage                                                           | Émargement                        |
-| ----------------------------------------- | --------------------------------------------------------------- | --------------------------------- |
-| `run(payer, feature, messages, options?)` | un appel (analyses, queue)                                      | dès la réponse du modèle          |
-| `session(payer, feature, fn)`             | plusieurs appels sous un seul contrôle (chats, boucle d'outils) | quand `fn` se termine sans erreur |
-| `hasCapacity(org, feature)`               | filtre des traitements par lots, lecture seule                  | —                                 |
+| Méthode                                   | Usage                                                           | Émargement                                     |
+| ----------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
+| `run(payer, feature, messages, options?)` | un appel (analyses, queue)                                      | dès la réponse du modèle                       |
+| `session(payer, feature, fn)`             | plusieurs appels sous un seul contrôle (chats, boucle d'outils) | à la sortie de `fn`, qu'elle aboutisse ou lève |
+| `hasCapacity(org, feature)`               | filtre des traitements par lots, lecture seule                  | —                                              |
 
 **Qui paie** (`AiPayer`) : une `Organization` (cas courant — quota mensuel, ou clé BYOK), `{ kind: 'public', surface, ip }` pour un visiteur anonyme (budget quotidien global, #762), `{ kind: 'unmetered' }` pour un compte `starter` sur un outil public.
+
+Les payeurs `public` et `unmetered` ne sont admis que sur les deux outils publics (`AI_FEATURE_PAYERS`), sinon `AiPayerNotAllowedError`. Une session est close à sa sortie : `chat` lève ensuite `AiSessionClosedError`.
 
 **Features** : `AI_FEATURES` (`shared/types/ai.ts`) — `fleet_analysis`, `boat_suggestions`, `engine_suggestions`, `engine_diagnosis`, `assistant`, `spare_part_chat`, `public_diagnosis`, `public_part_search`, `queue_chat`. La feature décide du délai (`AI_FEATURE_TIMEOUT_MS`) et de l'ouverture au BYOK (`AI_FEATURES_WITH_BYOK`).
 
