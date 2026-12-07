@@ -3,6 +3,8 @@ import { type HttpContext, ExceptionHandler } from '@adonisjs/core/http'
 import type { StatusPageRange, StatusPageRenderer } from '@adonisjs/core/types/http'
 import { QuotaExceededError, quotaFlashKey } from '#exceptions/quota_errors'
 import { UserNotInOrganizationError } from '#exceptions/organization_errors'
+import { DomainError, DOMAIN_ERROR_STATUS } from '#exceptions/domain_error'
+import type { DomainErrorBody } from '#shared/types/domain_error'
 import { errors as limiterErrors } from '@adonisjs/limiter'
 import { errors as bouncerErrors } from '@adonisjs/bouncer'
 import { errors as shieldErrors } from '@adonisjs/shield'
@@ -132,6 +134,19 @@ export default class HttpExceptionHandler extends ExceptionHandler {
       ctx.session.flash('error', ctx.i18n.t('flash.organization.required'))
       return ctx.response.redirect('/')
     }
+    // Erreur métier (#1061) : traduite ici une fois pour toutes, au lieu d'un
+    // `catch` par action de controller. `/api/**` répond en JSON, tout le reste
+    // est un écran Inertia : flash + redirection.
+    if (error instanceof DomainError) {
+      const message = ctx.i18n.t(error.flashKey)
+      if (ctx.request.url().startsWith('/api/')) {
+        const body: DomainErrorBody = { error: error.kind, message }
+        return ctx.response.status(DOMAIN_ERROR_STATUS[error.kind]).json(body)
+      }
+      ctx.session.flash('error', message)
+      if (error.redirectTo) return ctx.response.redirect(error.redirectTo)
+      return ctx.response.redirect().back()
+    }
     // `E_BAD_CSRF_TOKEN` est auto-gérée : son `handle()` flashe et redirige
     // (statut 403 sur la classe). Inertia 2.3 ne rejoue pas un 419 — seul le
     // 409 accompagné de `x-inertia-location` est spécial. On rend donc la page
@@ -204,7 +219,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
   async report(error: unknown, ctx: HttpContext) {
     // Flux métier géré (redirection dans handle()) — ne pas le journaliser comme
     // une erreur serveur 500 (évite le bruit et les fausses alertes). Cf. #279.
-    if (error instanceof UserNotInOrganizationError) {
+    if (error instanceof UserNotInOrganizationError || error instanceof DomainError) {
       return
     }
     return super.report(error, ctx)

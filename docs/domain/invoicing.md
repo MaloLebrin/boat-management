@@ -544,6 +544,14 @@ notFound,sent,noClientEmail,converted,notAQuote,alreadyConverted,paid,
 cannotMarkPaid,quoteFromReservation}` + avoirs (#877) `flash.invoices.{
 cannotIssueCreditNote,creditNoteIssued,creditNoteAmount,creditNoteLinesRequired,
 creditNoteDelete}` + `flash.quota.invoicesExceeded`.
+- **Erreurs métier (#1061)** : `InvoiceNotFoundError`, `InvoiceLockedError`,
+  `CannotEditPaymentError`, `CreditNoteDeleteError`, `NotAQuoteError`,
+  `QuoteAlreadyConvertedError` et `CannotMarkPaidError` étendent `DomainError`
+  (`app/exceptions/domain_error.ts`). `InvoicesController` ne les rattrape
+  plus : `app/exceptions/handler.ts` flashe leur `flashKey` et redirige vers
+  leur `redirectTo` (la liste pour « introuvable », la fiche pour une pièce
+  figée) ou en arrière. Les erreurs des avoirs et des relances restent
+  rattrapées par leur controller.
 - Côté réservations : `reservations.actions.createQuote`,
   `reservations.columns.documents`.
 - Toutes les clés sont présentes dans **les deux locales** (`en` + `fr`).
