@@ -61,7 +61,11 @@ function deleteLogo() {
 
     <!-- Logo -->
     <BaseCard>
-      <BaseField :label="t('settings.branding.logoLabel')" :hint="t('settings.branding.logoHint')">
+      <BaseField
+        v-slot="{ describedBy }"
+        :label="t('settings.branding.logoLabel')"
+        :hint="t('settings.branding.logoHint')"
+      >
         <div class="flex items-center gap-4">
           <div
             v-if="logoPreview || branding.logoUrl"
@@ -94,7 +98,13 @@ function deleteLogo() {
               class="hidden"
               @change="onLogoChange"
             />
-            <BaseButton variant="secondary" size="sm" @click="logoInput?.click()">
+            <BaseButton
+              variant="secondary"
+              size="sm"
+              :aria-describedby="describedBy"
+              data-testid="branding-logo-upload"
+              @click="logoInput?.click()"
+            >
               {{ t('settings.branding.uploadLogo') }}
             </BaseButton>
             <BaseButton

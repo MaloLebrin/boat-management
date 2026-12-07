@@ -2,7 +2,6 @@
 import { computed, nextTick, ref, watch } from 'vue'
 import BaseField from '~/components/base/BaseField.vue'
 import { useT } from '~/composables/use_t'
-import { describedByIds, useParentFieldAria } from '~/utils/field_aria'
 import { getFieldError, nameToErrorKey, type FormErrors } from '~/utils/form_errors'
 import { inputClass } from '~/utils/form_styles'
 
@@ -69,7 +68,6 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
-const parentField = useParentFieldAria()
 
 const open = ref(false)
 const activeIndex = ref(-1)
@@ -202,7 +200,7 @@ function onBlur() {
 
 <template>
   <BaseField
-    v-slot="{ describedBy }"
+    v-slot="{ describedBy, invalid }"
     :label="label"
     :hint="hint"
     :error="resolvedError"
@@ -223,9 +221,9 @@ function onBlur() {
         :placeholder="placeholder"
         :disabled="disabled"
         :required="required"
-        :data-invalid="resolvedError ? 'true' : undefined"
-        :aria-invalid="resolvedError || parentField?.invalid.value ? 'true' : undefined"
-        :aria-describedby="describedByIds(describedBy, parentField?.describedBy.value)"
+        :data-invalid="invalid ? 'true' : undefined"
+        :aria-invalid="invalid ? 'true' : undefined"
+        :aria-describedby="describedBy"
         :class="[inputClass, 'pr-9']"
         @input="onInput"
         @keydown="onKeydown"

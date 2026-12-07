@@ -2,7 +2,7 @@
 import { computed, useAttrs, useSlots } from 'vue'
 import BaseField from '~/components/base/BaseField.vue'
 import { getFieldError, nameToErrorKey, type FormErrors } from '~/utils/form_errors'
-import { describedByIds, useParentFieldAria } from '~/utils/field_aria'
+import { describedByIds } from '~/utils/field_aria'
 import { inputClass } from '~/utils/form_styles'
 
 type InputMode = 'none' | 'text' | 'tel' | 'url' | 'email' | 'numeric' | 'decimal' | 'search'
@@ -44,7 +44,6 @@ defineEmits<{
 }>()
 
 const attrs = useAttrs()
-const parentField = useParentFieldAria()
 const slots = useSlots()
 const hasTrailing = computed(() => Boolean(slots.trailing))
 const inputPaddingClass = computed(() => (hasTrailing.value ? 'pr-24' : ''))
@@ -74,7 +73,7 @@ const inputAttrs = computed(() =>
     <template v-if="$slots['label-right']" #label-right>
       <slot name="label-right" />
     </template>
-    <template #default="{ describedBy }">
+    <template #default="{ describedBy, invalid }">
       <div class="relative">
         <input
           v-bind="{
@@ -94,15 +93,9 @@ const inputAttrs = computed(() =>
           :autocomplete="autocomplete"
           :placeholder="placeholder"
           :disabled="disabled"
-          :data-invalid="resolvedError ? 'true' : undefined"
-          :aria-invalid="resolvedError || parentField?.invalid.value ? 'true' : undefined"
-          :aria-describedby="
-            describedByIds(
-              inputAttrs['aria-describedby'],
-              describedBy,
-              parentField?.describedBy.value
-            )
-          "
+          :data-invalid="invalid ? 'true' : undefined"
+          :aria-invalid="invalid ? 'true' : undefined"
+          :aria-describedby="describedByIds(inputAttrs['aria-describedby'], describedBy)"
           :class="[
             inputClass,
             inputPaddingClass,

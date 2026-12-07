@@ -173,6 +173,9 @@ describe('contrôle Base* imbriqué dans un BaseField', () => {
     ['BaseSelect', BaseSelect, 'select', { options }],
     ['BaseTextarea', BaseTextarea, 'textarea', {}],
     ['BaseCombobox', BaseCombobox, 'input', { id: 'c', options: [] }],
+    ['BaseCheckbox', BaseCheckbox, 'input[type="checkbox"]', {}],
+    ['BaseToggle', BaseToggle, '[role="switch"]', {}],
+    ['BaseRadio', BaseRadio, '[role="radiogroup"]', { name: 'r', options }],
   ] as const)(
     "%s reprend l'erreur du champ englobant",
     (_name, control, selector, controlProps) => {
@@ -181,6 +184,56 @@ describe('contrôle Base* imbriqué dans un BaseField', () => {
       expect(w.get(selector).attributes('aria-invalid')).toBe('true')
     }
   )
+
+  test.each([
+    ['BaseInput', BaseInput, 'input', {}],
+    ['BaseSelect', BaseSelect, 'select', { options }],
+    ['BaseTextarea', BaseTextarea, 'textarea', {}],
+    ['BaseCombobox', BaseCombobox, 'input', { id: 'c', options: [] }],
+  ] as const)(
+    "%s prend la bordure d'erreur (data-invalid) du champ englobant",
+    (_name, control, selector, controlProps) => {
+      const invalid = nested(control, { error: 'Erreur externe' }, controlProps)
+      expect(invalid.get(selector).attributes('data-invalid')).toBe('true')
+      const valid = nested(control, { hint: 'Aide externe' }, controlProps)
+      expect(valid.get(selector).attributes('data-invalid')).toBeUndefined()
+    }
+  )
+
+  test('même id visé par le champ englobant et le contrôle : aucun id dupliqué', () => {
+    const w = nested(
+      BaseInput,
+      { htmlFor: 'x', hint: 'Aide externe' },
+      { id: 'x', label: 'Interne', hint: 'Aide interne' }
+    )
+    const ids = w.findAll('[id]').map((el) => el.attributes('id'))
+    expect(new Set(ids).size).toBe(ids.length)
+    expect(describedText(w, 'input')).toBe('Aide interne | Aide externe')
+  })
+
+  test('trois niveaux : les descriptions se cumulent du plus proche au plus lointain', () => {
+    const w = mount(
+      defineComponent(
+        () => () =>
+          h(BaseField, { error: 'Niveau 1' }, () =>
+            h(BaseField, { hint: 'Niveau 2' }, () => h(BaseInput, { hint: 'Niveau 3' }))
+          )
+      )
+    )
+    expect(describedText(w, 'input')).toBe('Niveau 3 | Niveau 2 | Niveau 1')
+    expect(w.get('input').attributes('aria-invalid')).toBe('true')
+  })
+
+  test("un champ voisin, hors du champ en erreur, n'est pas touché", () => {
+    const w = mount(
+      defineComponent(() => () => [
+        h(BaseField, { error: 'Erreur' }, () => h(BaseInput, { id: 'a' })),
+        h(BaseInput, { id: 'b' }),
+      ])
+    )
+    expect(w.get('#b').attributes('aria-describedby')).toBeUndefined()
+    expect(w.get('#b').attributes('aria-invalid')).toBeUndefined()
+  })
 
   test("BaseInput reprend l'aide du champ englobant", () => {
     const w = nested(BaseInput, { hint: 'Aide externe' })
