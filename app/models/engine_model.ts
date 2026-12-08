@@ -1,7 +1,8 @@
 import EngineBrand from '#models/engine_brand'
 import type { EngineFuel } from '#shared/constants/boats/boat_form_options'
 import type { EngineCatalogFamily, EngineStrokeType } from '#shared/types/engine_catalog'
-import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
+import { BaseModel, afterDelete, afterSave, belongsTo, column } from '@adonisjs/lucid/orm'
+import { invalidateEngineCatalog } from '#utils/catalog_caches'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 
@@ -70,4 +71,16 @@ export default class EngineModel extends BaseModel {
 
   @belongsTo(() => EngineBrand)
   declare brand: BelongsTo<typeof EngineBrand>
+
+  /**
+   * Toute écriture périme le cache du catalogue dans ce process (#1063). Dans
+   * une transaction, il est vidé de nouveau au commit : une lecture concurrente
+   * a pu le réalimenter entre-temps avec l'état d'avant.
+   */
+  @afterSave()
+  @afterDelete()
+  static invalidateCatalogCache(row: EngineModel) {
+    invalidateEngineCatalog()
+    row.$trx?.after('commit', invalidateEngineCatalog)
+  }
 }

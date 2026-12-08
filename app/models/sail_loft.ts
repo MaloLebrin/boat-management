@@ -1,4 +1,5 @@
-import { BaseModel, column } from '@adonisjs/lucid/orm'
+import { BaseModel, afterDelete, afterSave, column } from '@adonisjs/lucid/orm'
+import { invalidateSailLofts } from '#utils/catalog_caches'
 import { DateTime } from 'luxon'
 
 /**
@@ -42,4 +43,16 @@ export default class SailLoft extends BaseModel {
 
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
+
+  /**
+   * Toute écriture périme le cache du catalogue dans ce process (#1063). Dans
+   * une transaction, il est vidé de nouveau au commit : une lecture concurrente
+   * a pu le réalimenter entre-temps avec l'état d'avant.
+   */
+  @afterSave()
+  @afterDelete()
+  static invalidateCatalogCache(row: SailLoft) {
+    invalidateSailLofts()
+    row.$trx?.after('commit', invalidateSailLofts)
+  }
 }

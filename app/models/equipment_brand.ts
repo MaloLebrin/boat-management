@@ -1,6 +1,7 @@
 import EquipmentModel from '#models/equipment_model'
 import type { GenericEquipmentCategory } from '#shared/types/boat'
-import { BaseModel, column, hasMany } from '@adonisjs/lucid/orm'
+import { BaseModel, afterDelete, afterSave, column, hasMany } from '@adonisjs/lucid/orm'
+import { invalidateEquipmentCatalog } from '#utils/catalog_caches'
 import type { HasMany } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 
@@ -54,4 +55,16 @@ export default class EquipmentBrand extends BaseModel {
 
   @hasMany(() => EquipmentModel)
   declare models: HasMany<typeof EquipmentModel>
+
+  /**
+   * Toute écriture périme le cache du catalogue dans ce process (#1063). Dans
+   * une transaction, il est vidé de nouveau au commit : une lecture concurrente
+   * a pu le réalimenter entre-temps avec l'état d'avant.
+   */
+  @afterSave()
+  @afterDelete()
+  static invalidateCatalogCache(row: EquipmentBrand) {
+    invalidateEquipmentCatalog()
+    row.$trx?.after('commit', invalidateEquipmentCatalog)
+  }
 }

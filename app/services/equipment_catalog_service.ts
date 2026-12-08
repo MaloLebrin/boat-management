@@ -9,6 +9,7 @@ import type {
   ListEquipmentBrandsOptions,
   ListEquipmentModelsOptions,
 } from '#shared/types/equipment_catalog'
+import { equipmentCatalogCache } from '#utils/catalog_caches'
 import { inject } from '@adonisjs/core'
 
 const DEFAULT_BRAND_LIMIT = 300
@@ -29,21 +30,11 @@ export default class EquipmentCatalogService {
    * alphabétique. `q` restreint sur le nom ou le slug.
    */
   async listBrands(options: ListEquipmentBrandsOptions = {}): Promise<EquipmentBrandOption[]> {
-    const query = EquipmentBrand.query()
-      .select(['id', 'slug', 'name', 'country', 'categories', 'aliases'])
-      .where('isActive', true)
-      .orderBy('name', 'asc')
-      .limit(options.limit ?? DEFAULT_BRAND_LIMIT)
-
-    if (options.q) {
-      const needle = `%${escapeLike(options.q)}%`
-      query.where((sub) => {
-        sub.whereILike('name', needle).orWhereILike('slug', needle)
-      })
-    }
-
-    const brands = await query
-    const rows = brands.map((brand) => this.toBrandOption(brand))
+    // Liste complète servie par le cache du process (#1063), en copie.
+    const rows =
+      options.q || options.limit !== undefined
+        ? await this.queryBrands(options)
+        : [...(await equipmentCatalogCache.brands.remember('all', () => this.queryBrands({})))]
 
     if (!options.category) return rows
 
@@ -58,8 +49,34 @@ export default class EquipmentCatalogService {
     })
   }
 
+  private async queryBrands(options: ListEquipmentBrandsOptions): Promise<EquipmentBrandOption[]> {
+    const query = EquipmentBrand.query()
+      .select(['id', 'slug', 'name', 'country', 'categories', 'aliases'])
+      .where('isActive', true)
+      .orderBy('name', 'asc')
+      .limit(options.limit ?? DEFAULT_BRAND_LIMIT)
+
+    if (options.q) {
+      const needle = `%${escapeLike(options.q)}%`
+      query.where((sub) => {
+        sub.whereILike('name', needle).orWhereILike('slug', needle)
+      })
+    }
+
+    const brands = await query
+    return brands.map((brand) => this.toBrandOption(brand))
+  }
+
   /** Modèles d'une marque, ordre alphabétique. */
   async listModels(options: ListEquipmentModelsOptions): Promise<EquipmentModelOption[]> {
+    if (options.q || options.limit !== undefined) return this.queryModels(options)
+    const rows = await equipmentCatalogCache.models.remember(String(options.brandId), () =>
+      this.queryModels({ brandId: options.brandId })
+    )
+    return [...rows]
+  }
+
+  private async queryModels(options: ListEquipmentModelsOptions): Promise<EquipmentModelOption[]> {
     const query = EquipmentModel.query()
       .select([
         'id',

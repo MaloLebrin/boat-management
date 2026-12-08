@@ -87,3 +87,31 @@ test.group('Boat show — organization queries (functional)', (group) => {
     assert.isAtMost(queries, 1)
   })
 })
+
+/**
+ * Budget de requêtes de la fiche (#1063). La visite initiale ne charge que le
+ * squelette : les props différées ne comptent pas. Le second affichage sert
+ * les catalogues (moteurs, équipements, voileries) depuis le cache du process.
+ */
+test.group('Boat show — total queries (functional)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('the catalogues are read by the first page load only', async ({ client, assert }) => {
+    const user = await createAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const visit = async () => {
+      const response = await client.get(`/boats/${boat.id}`).loginAs(user)
+      response.assertStatus(200)
+    }
+
+    const first = await countQueries(visit)
+    const second = await countQueries(visit)
+
+    // Mesuré avant #1063 : 26 requêtes par affichage, dont 3 de catalogue.
+    assert.isAtMost(first, 26)
+    assert.isAtMost(second, 23)
+    for (const table of ['engine_brands', 'equipment_brands', 'sail_lofts']) {
+      assert.equal(await countQueries(visit, { table }), 0, table)
+    }
+  })
+})

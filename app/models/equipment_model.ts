@@ -1,6 +1,7 @@
 import EquipmentBrand from '#models/equipment_brand'
 import type { GenericEquipmentCategory } from '#shared/types/boat'
-import { BaseModel, belongsTo, column } from '@adonisjs/lucid/orm'
+import { BaseModel, afterDelete, afterSave, belongsTo, column } from '@adonisjs/lucid/orm'
+import { invalidateEquipmentCatalog } from '#utils/catalog_caches'
 import type { BelongsTo } from '@adonisjs/lucid/types/relations'
 import { DateTime } from 'luxon'
 
@@ -50,4 +51,16 @@ export default class EquipmentModel extends BaseModel {
 
   @belongsTo(() => EquipmentBrand)
   declare brand: BelongsTo<typeof EquipmentBrand>
+
+  /**
+   * Toute écriture périme le cache du catalogue dans ce process (#1063). Dans
+   * une transaction, il est vidé de nouveau au commit : une lecture concurrente
+   * a pu le réalimenter entre-temps avec l'état d'avant.
+   */
+  @afterSave()
+  @afterDelete()
+  static invalidateCatalogCache(row: EquipmentModel) {
+    invalidateEquipmentCatalog()
+    row.$trx?.after('commit', invalidateEquipmentCatalog)
+  }
 }

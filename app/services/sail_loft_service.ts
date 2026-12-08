@@ -3,6 +3,7 @@ import { normalizeCatalogText } from '#shared/helpers/boat_catalog'
 import { catalogTokenNgrams } from '#shared/helpers/engine_catalog'
 import { escapeLike } from '#shared/helpers/query'
 import type { ListSailLoftsOptions, SailLoftOption } from '#shared/types/sail_loft'
+import { sailLoftCache } from '#utils/catalog_caches'
 import { inject } from '@adonisjs/core'
 
 const DEFAULT_LOFT_LIMIT = 300
@@ -20,6 +21,13 @@ const DEFAULT_LOFT_LIMIT = 300
 export default class SailLoftService {
   /** Voileries actives du référentiel, ordre alphabétique. `q` restreint sur le nom ou le slug. */
   async listLofts(options: ListSailLoftsOptions = {}): Promise<SailLoftOption[]> {
+    if (options.q || options.limit !== undefined) return this.queryLofts(options)
+    // Liste complète servie par le cache du process (#1063), en copie.
+    const rows = await sailLoftCache.remember('all', () => this.queryLofts({}))
+    return [...rows]
+  }
+
+  private async queryLofts(options: ListSailLoftsOptions): Promise<SailLoftOption[]> {
     const query = SailLoft.query()
       .select(['id', 'slug', 'name', 'country', 'aliases'])
       .where('isActive', true)
