@@ -173,6 +173,89 @@ fois la durée observée : 5 min pour les jobs d'agrégation et de matrice, 10 p
 `typecheck`, 15 pour `build`, `backup-restore` et les shards Vitest, 20 pour les shards backend,
 25 pour `test-e2e`, 30 pour les builds Docker. Un nouveau job en déclare un aussi.
 
+## Couverture et seuils plancher (#860)
+
+La couverture est mesurée **à chaque CI**, et un recul la fait échouer.
+
+| Côté     | Outil                          | Où vivent les seuils                                 | En local                     |
+| -------- | ------------------------------ | ---------------------------------------------------- | ---------------------------- |
+| Backend  | c8 (`.c8rc.json`)              | `THRESHOLDS` de `scripts/check_backend_coverage.mjs` | `pnpm test:coverage`         |
+| Frontend | Vitest (`@vitest/coverage-v8`) | `coverage.thresholds` de `vitest.config.ts`          | `pnpm test:inertia:coverage` |
+
+Chaque côté a un seuil **global** et un seuil par **dossier critique** : `app/services` et
+`app/policies` côté backend, `inertia/composables` côté frontend. Les quatre métriques
+(`lines`, `statements`, `functions`, `branches`) sont vérifiées.
+
+**Backend, en CI.** Les shards tournent avec `NODE_V8_COVERAGE` : Node écrit sa couverture V8
+brute à la sortie du process, sans coût de rapport par shard. Chaque shard publie ce dump en
+artefact (`backend-coverage-<shard>`, 1 jour) ; le job `coverage-backend` les fusionne, lance
+`c8 report` puis `scripts/check_backend_coverage.mjs`. `c8 check-coverage` ne connaît qu'un
+seuil global : le script lit `coverage/backend/coverage-summary.json` et applique aussi les
+seuils par dossier. Un dossier de la liste qui ne contient plus **aucun** fichier mesuré
+(renommage) est une erreur, pas un 100 % vert. Le check requis `test-backend` attend
+`coverage-backend`.
+
+**Frontend, en CI.** Chaque shard `test-frontend-shards` lance
+`pnpm test:inertia --shard=i/3 --reporter=blob --coverage` et publie son rapport `blob`
+(`vitest-blob-<i>`, 1 jour), qui embarque sa couverture. Sous `--shard`, `vitest.config.ts`
+**coupe les seuils** : un shard ne voit qu'un tiers des tests (~35 % de lignes) et échouerait
+toujours. Le job d'agrégation `test-frontend` vérifie les shards, puis fusionne
+(`pnpm vitest --merge-reports --coverage`) : la couverture reconstruite est identique à celle
+d'un run non shardé (vérifié : 70,21 % de lignes dans les deux cas), et c'est là que les seuils
+s'appliquent. En local, pour rejouer la fusion :
+
+```bash
+for i in 1 2 3; do pnpm test:inertia --shard=$i/3 --reporter=blob --coverage; done
+pnpm vitest --merge-reports --coverage
+```
+
+**Ce que mesure le chiffre backend.** C'est la couverture V8 de `app/**` et `shared/**`
+(`all: true` : un fichier jamais chargé compte à 0 %) par les suites `unit`, `integration` et
+`functional`. Les tests HTTP traversent presque tout le code : un service à 93 % peut n'avoir
+**aucun** test qui le nomme. Le seuil empêche le recul, il ne remplace pas les tests directs des
+calculs sensibles (devis, tarifs, états des lieux).
+
+**Lancer la couverture sur une partie des tests.** Les seuils portent sur la suite entière :
+`pnpm test:inertia:coverage tests/inertia/foo.spec.ts` échoue forcément sous les seuils
+globaux. Pour lire la couverture d'un sous-ensemble, neutraliser les seuils le temps du run :
+`pnpm vitest run --coverage --coverage.thresholds.lines=0 --coverage.thresholds.statements=0
+--coverage.thresholds.functions=0 --coverage.thresholds.branches=0 tests/inertia/foo.spec.ts`
+(les seuils par dossier s'appliquent encore : lire le rapport, ignorer l'échec). Côté backend,
+`pnpm exec c8 node ace test unit --files=…` produit le rapport sans lancer le contrôle des
+seuils, que seul `pnpm test:coverage` enchaîne.
+
+**Arrondi.** `check_backend_coverage.mjs` arrondit par défaut au centième (93,03 % là où c8
+affiche 93,04 %) : une valeur juste sous un seuil ne passe jamais à l'arrondi près.
+
+**Rapports.** Le résumé de chaque job affiche le tableau mesuré/seuil ; le rapport HTML est
+publié en artefact (`coverage-backend-html`, `coverage-frontend-html`, 14 jours).
+
+### Règle du plancher
+
+Les seuils ont été posés le 2026-12-08 **juste sous** la couverture mesurée sur `main` après
+#1070 (marge de 1 à 2 points). Côté backend, la référence est la mesure du job
+`coverage-backend` (shards fusionnés, Node 24), pas un run local : les fonctions y comptent
+environ 1 point de moins (90,2 % contre 91,1 % en local non shardé). Relever un seuil backend
+se fait donc d'après le résumé de ce job. Le tableau ne montre que les lignes ; les quatre métriques et leurs seuils sont dans
+les deux fichiers de configuration.
+
+| Périmètre             | Lignes mesurées | Seuil lignes |
+| --------------------- | --------------: | -----------: |
+| Backend global        |          93,3 % |         92 % |
+| `app/services`        |          93,0 % |         92 % |
+| `app/policies`        |           100 % |         98 % |
+| Frontend global       |          70,2 % |         69 % |
+| `inertia/composables` |          89,7 % |         88 % |
+
+- **On monte, on ne baisse pas.** Une PR qui fait monter la couverture remonte le seuil d'autant
+  (toujours sous la valeur mesurée). Un seuil qu'on ne monte jamais ne protège que le jour où il
+  a été posé.
+- **Une PR qui fait échouer un seuil ajoute des tests**, elle ne baisse pas le seuil. Supprimer du
+  code mort testé fait mécaniquement baisser la couverture : c'est le seul cas où l'on discute
+  d'une baisse, motivée dans la PR.
+- Ajouter un dossier critique : une entrée dans `THRESHOLDS` (backend) ou une clé glob dans
+  `coverage.thresholds` (frontend), à sa valeur mesurée moins une marge.
+
 ## Tester l'ACL : deux niveaux, et pourquoi (#690)
 
 Une policy se teste à **deux** endroits, et confondre les deux donne des tests qui passent sans

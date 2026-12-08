@@ -44,3 +44,6 @@ yarn-error.log
 # Test coverage reports
 coverage/
 .env.*.local
+
+# Rapports blob de Vitest shardé (#860)
+.vitest-reports/

@@ -18,7 +18,7 @@
     "queue:work:ai": "node ace queue:work --queue=ai",
     "test": "node ace test unit integration functional",
     "test:e2e": "node ace test browser",
-    "test:coverage": "c8 node ace test unit integration functional",
+    "test:coverage": "c8 node ace test unit integration functional && node scripts/check_backend_coverage.mjs",
     "test:db:up": "docker compose --profile test up -d postgres_test --wait",
     "test:db:down": "docker compose --profile test down postgres_test",
     "signalk:up": "docker compose --profile instruments up -d signalk --wait",

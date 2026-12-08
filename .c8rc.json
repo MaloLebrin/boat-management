@@ -4,7 +4,7 @@
   "include": ["app/**/*.ts", "shared/**/*.ts"],
   "exclude": ["**/*.spec.ts", "tests/**", "build/**", ".adonisjs/**", "**/*.d.ts", "**/types/**"],
   "extension": [".ts"],
-  "reporter": ["text", "html"],
+  "reporter": ["text", "html", "json-summary"],
   "reports-dir": "coverage/backend",
   "clean": true
 }
