@@ -22,7 +22,13 @@
     "filterLabel": "Bateau",
     "chooseBoat": "Choisir un bateau",
     "typeFilterLabel": "Type de prestation",
-    "allTypes": "Tous les types"
+    "allTypes": "Tous les types",
+    "window": {
+      "since": "Réservations affichées à partir du {date}",
+      "loadOlder": "Afficher plus ancien",
+      "noOlder": "Aucune réservation plus ancienne",
+      "beforeWindow": "Ce mois précède la période chargée : utilisez « Afficher plus ancien » pour voir ses réservations."
+    }
   },
   "status": {
     "option": "Option",

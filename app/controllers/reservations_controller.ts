@@ -17,6 +17,11 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { InvoiceLink } from '#shared/types/invoice'
 import { RESERVATION_TYPES, type ReservationType } from '#shared/types/reservation'
+import {
+  defaultFleetReservationsSince,
+  olderFleetReservationsSince,
+  parseFleetReservationsSince,
+} from '#shared/helpers/fleet_reservations_window'
 
 @inject()
 export default class ReservationsController {
@@ -50,9 +55,15 @@ export default class ReservationsController {
       ? (rawType as ReservationType)
       : null
 
-    const [boats, reservations] = await Promise.all([
+    // Fenêtre de dates (#1069) : une borne absente ou bricolée retombe sur la
+    // fenêtre par défaut (six mois en arrière).
+    const since = parseFleetReservationsSince(request.qs().since) ?? defaultFleetReservationsSince()
+    const filters = { boatId: selectedBoatId, type: selectedType, since }
+
+    const [boats, reservations, hasOlderReservations] = await Promise.all([
       this.reservationService.listBoatsForOrg(user),
-      this.reservationService.listForOrg(user, selectedBoatId, selectedType),
+      this.reservationService.listForOrg(user, filters),
+      this.reservationService.hasOlderForOrg(user, filters),
     ])
 
     // Surface the reservation ↔ document link (org-scoped batch lookup) and
@@ -107,6 +118,9 @@ export default class ReservationsController {
       boats,
       selectedBoatId,
       selectedType,
+      since,
+      olderSince: olderFleetReservationsSince(since),
+      hasOlderReservations,
       canCreateQuote,
     })
   }

@@ -22,7 +22,13 @@
     "filterLabel": "Boat",
     "chooseBoat": "Choose a boat",
     "typeFilterLabel": "Charter type",
-    "allTypes": "All types"
+    "allTypes": "All types",
+    "window": {
+      "since": "Showing reservations from {date}",
+      "loadOlder": "Show older",
+      "noOlder": "No older reservations",
+      "beforeWindow": "This month is before the loaded period: use “Show older” to see its reservations."
+    }
   },
   "status": {
     "option": "Option",

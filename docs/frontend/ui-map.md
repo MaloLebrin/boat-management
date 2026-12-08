@@ -56,6 +56,13 @@ Référence: `inertia/app.ts`.
     - Occupation location: `DashboardCharterOccupancyCard.vue` — module Location, taux en grand + barre `bg-brand` (`role="progressbar"`), jours-bateau, confirmées / options / CA confirmé, lien `/reservations`
 - Tests : `dashboard_page_layout.spec.ts` (ordre par défaut, ordre personnalisé, lignes `half`, mode édition), `dashboard_widget_frame`, `dashboard_edit_toolbar`, `dashboard_add_widget_modal`, `use_dashboard_layout`, `dashboard_planned_tasks_card`, `dashboard_notifications_card`, `dashboard_safety_compliance_card`, `dashboard_fuel_card`, `dashboard_low_stock_card`, `dashboard_invoicing_card`, `dashboard_charter_occupancy_card`, `dashboard_attention_card`, `dashboard_stats_grid`, `dashboard_at_sea_card`, `dashboard_upcoming_reservations_card`, `dashboard_activity_card`, `dashboard_spend_card`, `dashboard_ai_panel_analysed_at`, `dashboard_header`, `dashboard_boats_card`, `dashboard_ports_card_plan` ; fonctionnel `tests/functional/dashboard/dashboard_props.spec.ts` (gardes, groupes différés), `dashboard_layout.spec.ts` (PUT/DELETE, assainissement, props omises, `plannedTasks`, widgets de la galerie masqués par défaut puis différés une fois ajoutés) ; navigateur `dashboard_card_links.spec.ts` (KPI, À traiter → planning), `mobile_field.spec.ts` (non-débordement, cartes bateaux), `touch_targets.spec.ts`
 
+### Réservations de la flotte (`/reservations`)
+
+- Page `inertia/pages/reservations/index.vue` : filtres bateau/type, bascule frise (`ReservationTimeline.vue`) / liste (`FleetReservationList.vue`), export, flux iCal
+- Fenêtre de dates (#1069) : `ReservationsWindowBar.vue` (« Réservations affichées à partir du … », bouton « Afficher plus ancien » → `router.get` en partial reload, `?since=`) ; la frise signale un mois antérieur à la fenêtre (`timeline-before-window`)
+- Tests : `tests/inertia/reservations_index.spec.ts` ; fonctionnel `tests/functional/reservations/fleet_window.spec.ts`
+- Doc : `docs/domain/reservations-and-pricing.md`
+
 ### Planning (`/planning`, #869)
 
 - Page `inertia/pages/planning/index.vue` ; barre `PlanningToolbar.vue` (filtres « Assigné à » et bateau, bouton « Réservations », groupement, bascule kanban/calendrier)

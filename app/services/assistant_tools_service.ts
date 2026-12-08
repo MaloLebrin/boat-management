@@ -31,6 +31,7 @@ import {
   type AssistantToolSpec,
 } from '#shared/types/assistant_tools'
 import { PLAN_LIMITS } from '#shared/types/plan'
+import { defaultFleetReservationsSince } from '#shared/helpers/fleet_reservations_window'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 
@@ -580,7 +581,7 @@ export default class AssistantToolsService {
       {
         name: 'list_commercial',
         description:
-          'Commercial data. kind=reservations: boat reservations. kind=clients: CRM clients. kind=invoices: quotes and invoices. Availability depends on the plan modules.',
+          'Commercial data. kind=reservations: boat reservations ending within the last 6 months or later (field since). kind=clients: CRM clients. kind=invoices: quotes and invoices. Availability depends on the plan modules.',
         parameters: {
           type: 'object',
           properties: {
@@ -601,8 +602,14 @@ export default class AssistantToolsService {
             if (!quotas.canManageReservations) {
               return { error: 'Reservations are not available on your plan' }
             }
-            const rows = await this.reservationService.listForOrg(user, toInt(args.boatId))
+            // Même fenêtre que la page flotte (#1069) : pas de chargement de tout l'historique.
+            const since = defaultFleetReservationsSince()
+            const rows = await this.reservationService.listForOrg(user, {
+              boatId: toInt(args.boatId),
+              since,
+            })
             return {
+              since,
               total: rows.length,
               reservations: rows.slice(0, 20).map((reservation) => ({
                 id: reservation.id,

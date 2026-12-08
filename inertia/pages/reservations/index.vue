@@ -9,6 +9,7 @@ import ReservationsExportDialog from '~/components/reservations/ReservationsExpo
 import CalendarFeedPanel from '~/components/reservations/calendar_sync/CalendarFeedPanel.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import ReservationTimeline from '~/components/reservations/ReservationTimeline.vue'
+import ReservationsWindowBar from '~/components/reservations/ReservationsWindowBar.vue'
 import { useCanExport } from '~/composables/use_can_export'
 import { useSingleBoat } from '~/composables/use_single_boat'
 import { useT } from '~/composables/use_t'
@@ -27,6 +28,11 @@ const props = defineProps<{
   boats: FleetBoatOption[]
   selectedBoatId: number | null
   selectedType: ReservationType | null
+  /** Fenêtre de dates (#1069) : réservations terminées à partir de ce jour. */
+  since: string
+  /** Borne du clic « Afficher plus ancien ». */
+  olderSince: string
+  hasOlderReservations: boolean
   canCreateQuote: boolean
   /** Flux iCal de toute la flotte (#880), pour qui gère les réservations. */
   fleetCalendarFeed: CalendarFeedRow | null
@@ -52,15 +58,33 @@ const typeOptions = computed(() =>
   RESERVATION_TYPES.map((value) => ({ value, label: t(`reservations.types.${value}`) }))
 )
 
-// Les deux filtres cohabitent : changer l'un préserve l'autre (#585).
-// `BaseSelect` émet `string | number | ''` — d'où la normalisation en chaîne.
-function applyFilters(next: { boatId?: string | number; type?: string | number }) {
+// Les filtres cohabitent : changer l'un préserve les autres (#585), fenêtre
+// de dates comprise (#1069). `BaseSelect` émet `string | number | ''` — d'où
+// la normalisation en chaîne.
+function buildQuery(next: { boatId?: string | number; type?: string | number; since?: string }) {
   const boatId = next.boatId ?? props.selectedBoatId ?? ''
   const type = next.type ?? props.selectedType ?? ''
-  const query: Record<string, string> = {}
+  const query: Record<string, string> = { since: next.since ?? props.since }
   if (boatId) query.boatId = String(boatId)
   if (type) query.type = String(type)
-  router.get('/reservations', query, { preserveScroll: true })
+  return query
+}
+
+function applyFilters(next: { boatId?: string | number; type?: string | number }) {
+  router.get('/reservations', buildQuery(next), { preserveScroll: true })
+}
+
+// « Afficher plus ancien » : partial reload, seules les listes et la fenêtre
+// repartent du serveur (#1069).
+const loadingOlder = ref(false)
+function loadOlder() {
+  router.get('/reservations', buildQuery({ since: props.olderSince }), {
+    only: ['reservations', 'calendarEntries', 'since', 'olderSince', 'hasOlderReservations'],
+    preserveScroll: true,
+    preserveState: true,
+    onStart: () => (loadingOlder.value = true),
+    onFinish: () => (loadingOlder.value = false),
+  })
 }
 </script>
 
@@ -144,12 +168,21 @@ function applyFilters(next: { boatId?: string | number; type?: string | number }
       </div>
     </div>
 
-    <div class="mt-6">
+    <ReservationsWindowBar
+      class="mt-6"
+      :since="since"
+      :has-older="hasOlderReservations"
+      :loading="loadingOlder"
+      @load-older="loadOlder"
+    />
+
+    <div class="mt-4">
       <ReservationTimeline
         v-if="viewMode === 'timeline'"
         :calendar-entries="calendarEntries"
         :boats="boats"
         :selected-boat-id="selectedBoatId"
+        :since="since"
       />
       <FleetReservationList
         v-else

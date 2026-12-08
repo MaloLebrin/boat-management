@@ -13,6 +13,8 @@ const props = defineProps<{
   calendarEntries: FleetBoatCalendarEntry[]
   boats: FleetBoatOption[]
   selectedBoatId: number | null
+  /** Borne de la fenêtre chargée (#1069), `YYYY-MM-DD`. */
+  since?: string
 }>()
 
 const { t } = useT()
@@ -58,6 +60,10 @@ const monthEnd = computed(
   () =>
     `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(daysInMonth.value).padStart(2, '0')}`
 )
+
+// Mois entièrement antérieur à la fenêtre chargée (#1069) : la frise y serait
+// vide à tort, on le signale (le bouton « Afficher plus ancien » est au-dessus).
+const beforeWindow = computed(() => !!props.since && monthEnd.value < props.since)
 </script>
 
 <template>
@@ -133,6 +139,9 @@ const monthEnd = computed(
     </BaseEmptyState>
 
     <template v-else>
+      <p v-if="beforeWindow" class="mb-2 text-xs text-warning" data-testid="timeline-before-window">
+        {{ t('reservations.fleet.window.beforeWindow') }}
+      </p>
       <p
         v-if="isScrollable"
         class="mb-2 flex items-center gap-1.5 text-xs text-fg-muted"

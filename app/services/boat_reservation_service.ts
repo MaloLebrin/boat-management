@@ -18,8 +18,8 @@ import type User from '#models/user'
 import type {
   CreateReservationPayload,
   FleetBoatOption,
+  FleetReservationsFilters,
   ReservationStatus,
-  ReservationType,
   UpdateReservationPayload,
 } from '#shared/types/reservation'
 import { toUtcFromLocalInput } from '#shared/helpers/date'
@@ -48,6 +48,11 @@ import { assertBoatInUserOrg } from '#utils/boat_utils'
  * new reservation instead of reactivating). Staying on the same status is a
  * no-op and always allowed.
  */
+/** Minuit UTC du jour `since` (`YYYY-MM-DD`), en ISO pour la requête. */
+function sinceInstant(since: string): string {
+  return DateTime.fromISO(since, { zone: 'utc' }).startOf('day').toISO()!
+}
+
 const ALLOWED_RESERVATION_TRANSITIONS: Record<ReservationStatus, ReservationStatus[]> = {
   option: ['confirmed', 'cancelled'],
   confirmed: ['cancelled'],
@@ -79,27 +84,47 @@ export default class BoatReservationService {
     return boats.map((b) => ({ id: b.id, name: b.name }))
   }
 
-  async listForOrg(
-    user: User,
-    boatIdFilter?: number | null,
-    typeFilter?: ReservationType | null
-  ): Promise<BoatReservation[]> {
+  /**
+   * Réservations de l'organisation pour la page flotte, bornées par une
+   * fenêtre (#1069) : seules celles qui se terminent à partir de `since`
+   * (`YYYY-MM-DD`, minuit UTC) sont chargées. Deux requêtes, quel que soit le
+   * nombre de lignes (réservations + préchargement des bateaux).
+   */
+  async listForOrg(user: User, filters: FleetReservationsFilters): Promise<BoatReservation[]> {
     if (user.organizationId === null) return []
 
     const query = BoatReservation.query()
       .where('organizationId', user.organizationId)
+      .where('endsAt', '>=', sinceInstant(filters.since))
       .preload('boat', (q) => q.select(['id', 'name']))
       .orderBy('starts_at', 'asc')
 
-    if (boatIdFilter) {
-      query.where('boatId', boatIdFilter)
-    }
-
-    if (typeFilter) {
-      query.where('type', typeFilter)
-    }
-
+    this.applyFleetFilters(query, filters)
     return query
+  }
+
+  /**
+   * Indique s'il reste des réservations avant la fenêtre — pilote l'affichage
+   * du bouton « Afficher plus ancien ». Une seule requête `LIMIT 1`.
+   */
+  async hasOlderForOrg(user: User, filters: FleetReservationsFilters): Promise<boolean> {
+    if (user.organizationId === null) return false
+
+    const query = BoatReservation.query()
+      .select('id')
+      .where('organizationId', user.organizationId)
+      .where('endsAt', '<', sinceInstant(filters.since))
+
+    this.applyFleetFilters(query, filters)
+    return (await query.first()) !== null
+  }
+
+  private applyFleetFilters(
+    query: ReturnType<typeof BoatReservation.query>,
+    filters: FleetReservationsFilters
+  ): void {
+    if (filters.boatId) query.where('boatId', filters.boatId)
+    if (filters.type) query.where('type', filters.type)
   }
 
   /**
