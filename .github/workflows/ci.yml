@@ -171,6 +171,16 @@ jobs:
           # process, sans coût de rapport par shard. Le job `coverage-backend`
           # fusionne les dumps de tous les shards et applique les seuils.
           NODE_V8_COVERAGE: ${{ github.workspace }}/coverage/backend/tmp
+      # Node nomme ses dumps `coverage-<pid>-<horodatage>-<n>.json` : deux runners
+      # peuvent produire le même nom, et `merge-multiple` écraserait l'un par
+      # l'autre (couverture en baisse, faux rouge). Le préfixe du shard l'exclut.
+      - name: Préfixe des dumps par shard
+        env:
+          SHARD: ${{ matrix.shard.name }}
+        run: |
+          for f in coverage/backend/tmp/*.json; do
+            mv "$f" "coverage/backend/tmp/${SHARD}-$(basename "$f")"
+          done
       - name: Dump de couverture du shard
         uses: actions/upload-artifact@v4
         with:
@@ -235,7 +245,7 @@ jobs:
             exit 1
           fi
           if [ "${{ needs.coverage-backend.result }}" != "success" ]; then
-            echo "Backend coverage below its thresholds (see coverage-backend)."
+            echo "coverage-backend failed (thresholds or report): see its logs and job summary."
             exit 1
           fi
 

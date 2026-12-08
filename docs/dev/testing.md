@@ -215,19 +215,33 @@ pnpm vitest --merge-reports --coverage
 **aucun** test qui le nomme. Le seuil empêche le recul, il ne remplace pas les tests directs des
 calculs sensibles (devis, tarifs, états des lieux).
 
+**Lancer la couverture sur une partie des tests.** Les seuils portent sur la suite entière :
+`pnpm test:inertia:coverage tests/inertia/foo.spec.ts` échoue forcément sous les seuils
+globaux. Pour lire la couverture d'un sous-ensemble, neutraliser les seuils le temps du run :
+`pnpm vitest run --coverage --coverage.thresholds.lines=0 --coverage.thresholds.statements=0
+--coverage.thresholds.functions=0 --coverage.thresholds.branches=0 tests/inertia/foo.spec.ts`
+(les seuils par dossier s'appliquent encore : lire le rapport, ignorer l'échec). Côté backend,
+`pnpm exec c8 node ace test unit --files=…` produit le rapport sans lancer le contrôle des
+seuils, que seul `pnpm test:coverage` enchaîne.
+
+**Arrondi.** `check_backend_coverage.mjs` arrondit par défaut au centième (93,03 % là où c8
+affiche 93,04 %) : une valeur juste sous un seuil ne passe jamais à l'arrondi près.
+
 **Rapports.** Le résumé de chaque job affiche le tableau mesuré/seuil ; le rapport HTML est
 publié en artefact (`coverage-backend-html`, `coverage-frontend-html`, 14 jours).
 
 ### Règle du plancher
 
 Les seuils ont été posés le 2026-12-08 **juste sous** la couverture mesurée sur `main` après
-#1070 (marge de 1 à 2 points, pour absorber l'écart de mesure V8 d'une version de Node à
-l'autre). Le tableau ne montre que les lignes ; les quatre métriques et leurs seuils sont dans
+#1070 (marge de 1 à 2 points). Côté backend, la référence est la mesure du job
+`coverage-backend` (shards fusionnés, Node 24), pas un run local : les fonctions y comptent
+environ 1 point de moins (90,2 % contre 91,1 % en local non shardé). Relever un seuil backend
+se fait donc d'après le résumé de ce job. Le tableau ne montre que les lignes ; les quatre métriques et leurs seuils sont dans
 les deux fichiers de configuration.
 
 | Périmètre             | Lignes mesurées | Seuil lignes |
 | --------------------- | --------------: | -----------: |
-| Backend global        |          93,2 % |         92 % |
+| Backend global        |          93,3 % |         92 % |
 | `app/services`        |          93,0 % |         92 % |
 | `app/policies`        |           100 % |         98 % |
 | Frontend global       |          70,2 % |         69 % |

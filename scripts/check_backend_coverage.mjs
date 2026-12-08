@@ -23,18 +23,19 @@ import { pathToFileURL } from 'node:url'
 export const METRICS = ['lines', 'statements', 'functions', 'branches']
 
 /**
- * Mesuré sur `main` le 2026-12-08 (après #1070), lignes / instructions /
- * fonctions / branches :
- *   global        93,21 / 93,21 / 91,06 / 87,08
- *   app/services  93,04 / 93,04 / 94,21 / 86,56
+ * Mesuré par le job `coverage-backend` de la CI (fusion des shards, Node 24) le
+ * 2026-12-08, `main` après #1070 — lignes / instructions / fonctions / branches :
+ *   global        93,26 / 93,26 / 90,22 / 87,25
+ *   app/services  93,04 / 93,04 / 93,89 / 86,70
  *   app/policies  100 partout
- * Seuil = mesure moins ~1 point (écart de mesure V8 d'une version de Node à
- * l'autre), arrondi par défaut. `app/policies` garde 2 points : 85 fonctions,
- * une seule non appelée en coûte 1,2.
+ * La mesure de référence est celle de la CI : un run local non shardé (Node 22)
+ * compte ~1 point de fonctions de plus (91,06 % au global).
+ * Seuil = mesure moins ~1 point, arrondi par défaut. `app/policies` garde
+ * 2 points : 85 fonctions, une seule non appelée en coûte 1,2.
  */
 export const THRESHOLDS = {
-  'global': { lines: 92, statements: 92, functions: 90, branches: 86 },
-  'app/services': { lines: 92, statements: 92, functions: 93, branches: 85 },
+  'global': { lines: 92, statements: 92, functions: 89, branches: 86 },
+  'app/services': { lines: 92, statements: 92, functions: 92, branches: 85 },
   'app/policies': { lines: 98, statements: 98, functions: 98, branches: 98 },
 }
 
@@ -111,6 +112,11 @@ export function toMarkdown(rows) {
       `| ${r.name} | ${r.metric} | ${r.actual} % | ${r.min ?? '—'} % | ${r.ok ? '✅' : '❌'} |`
     )
   }
+  lines.push(
+    '',
+    '_Mesuré arrondi **par défaut** au centième : peut afficher 0,01 point de moins que le résumé ' +
+      'de c8 (arrondi au plus proche). Voulu : une valeur juste sous un seuil ne passe pas._'
+  )
   return lines.join('\n') + '\n'
 }
 
