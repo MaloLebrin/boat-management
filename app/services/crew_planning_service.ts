@@ -568,7 +568,10 @@ export default class CrewPlanningService {
    * l'organisation, reçoit bateau, client et horaires. `reminder_sent_at`
    * garantit un seul rappel, même si le scan tourne plusieurs fois.
    */
-  async sendDayBeforeReminders(now: DateTime = DateTime.now()): Promise<number> {
+  async sendDayBeforeReminders(
+    now: DateTime = DateTime.now(),
+    organizationId?: number
+  ): Promise<number> {
     const tomorrow = now.plus({ days: 1 })
     const assignments = await BoatReservationCrewMember.query()
       .whereNull('reminderSentAt')
@@ -577,6 +580,9 @@ export default class CrewPlanningService {
           .whereIn('status', ACTIVE_STATUSES)
           .where('startsAt', '>=', tomorrow.startOf('day').toISO()!)
           .where('startsAt', '<=', tomorrow.endOf('day').toISO()!)
+          .if(organizationId !== undefined, (scoped) =>
+            scoped.where('organizationId', organizationId!)
+          )
       )
       .preload('reservation', (q) => q.preload('boat', (b) => b.select('id', 'name')))
       .preload('crewMember')

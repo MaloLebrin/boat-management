@@ -1,6 +1,9 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import GenerateAiSuggestions from '#jobs/generate_ai_suggestions'
+import GenerateAiSuggestionsForOrg from '#jobs/generate_ai_suggestions_for_org'
+import OrganizationJobFanOutService from '#services/organization_job_fan_out_service'
+import { OrganizationFactory } from '#database/factories/organization_factory'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
 
 /**
@@ -15,6 +18,10 @@ import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_serv
  * Le contenu des suggestions appartient à `AiProactiveSuggestionService`
  * (`tests/integration/services/ai_proactive_suggestion_service.spec.ts`). Ce qui
  * n'était couvert nulle part, c'est que le cron l'appelle.
+ *
+ * Depuis #1068, le cron distribue un `GenerateAiSuggestionsForOrg` par
+ * organisation (`organization_fan_out.spec.ts`) : c'est ce job unitaire qui
+ * appelle le service, pour sa seule organisation.
  */
 
 test.group('GenerateAiSuggestions (cron 05:00)', (group) => {
@@ -23,13 +30,17 @@ test.group('GenerateAiSuggestions (cron 05:00)', (group) => {
   })
 
   test('the job reaches the proactive suggestion service', async ({ assert }) => {
-    let runs = 0
+    const org = await OrganizationFactory.create()
+    const runs: Array<number | undefined> = []
     app.container.swap(
       AiProactiveSuggestionService,
       () =>
         ({
-          async run() {
-            runs++
+          async organizationIds() {
+            return [org.id]
+          },
+          async run(organizationId?: number) {
+            runs.push(organizationId)
             return { created: 0, skipped: 0 }
           },
         }) as unknown as AiProactiveSuggestionService
@@ -38,13 +49,13 @@ test.group('GenerateAiSuggestions (cron 05:00)', (group) => {
     const job = await app.container.make(GenerateAiSuggestions)
     await job.execute()
 
-    assert.equal(runs, 1, 'le cron n’a pas appelé son service')
+    assert.deepEqual(runs, [org.id], 'le cron n’a pas appelé son service pour l’organisation')
   })
 
   test('a failing service surfaces instead of being swallowed', async ({ assert }) => {
-    // `execute()` n'attrape rien : l'erreur remonte à la file, qui rejouera
-    // (`maxRetries: 1`) puis appellera `failed()`. Un `try/catch` ajouté ici
-    // rendrait un échec de génération indiscernable d'un succès.
+    // Le job unitaire n'attrape rien : l'erreur remonte à la file, qui
+    // rejouera (`maxRetries: 1`) puis appellera `failed()`. Un `try/catch`
+    // ajouté ici rendrait un échec de génération indiscernable d'un succès.
     app.container.swap(
       AiProactiveSuggestionService,
       () =>
@@ -55,7 +66,20 @@ test.group('GenerateAiSuggestions (cron 05:00)', (group) => {
         }) as unknown as AiProactiveSuggestionService
     )
 
-    const job = await app.container.make(GenerateAiSuggestions)
+    const org = await OrganizationFactory.create()
+    const fanOut = await app.container.make(OrganizationJobFanOutService)
+    const day = fanOut.today()
+    const payload = {
+      organizationId: org.id,
+      day,
+      dedupKey: fanOut.dedupKey('generate_ai_suggestions', org.id, day),
+    }
+    class TestJob extends GenerateAiSuggestionsForOrg {
+      get payload() {
+        return payload
+      }
+    }
+    const job = new TestJob(await app.container.make(AiProactiveSuggestionService), fanOut)
 
     await assert.rejects(() => job.execute(), 'Mistral indisponible')
   })

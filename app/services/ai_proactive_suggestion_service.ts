@@ -63,7 +63,21 @@ export default class AiProactiveSuggestionService {
     private notificationService: NotificationService
   ) {}
 
-  async run(): Promise<ProactiveRunResult> {
+  /** Organisations candidates, une par job unitaire (#1068) : toutes, hors démo. */
+  async organizationIds(): Promise<number[]> {
+    const organizations = await Organization.query()
+      .whereNot('slug', DEMO_ORG_SLUG)
+      .select('id')
+      .orderBy('id')
+    return organizations.map((organization) => organization.id)
+  }
+
+  /**
+   * @param organizationId limite le run à une organisation (job unitaire du
+   * fan-out, #1068). Le plafond {@link MAX_GENERATIONS_PER_RUN} vaut alors
+   * pour cette seule organisation.
+   */
+  async run(organizationId?: number): Promise<ProactiveRunResult> {
     const result: ProactiveRunResult = {
       generated: 0,
       skippedRecent: 0,
@@ -72,7 +86,10 @@ export default class AiProactiveSuggestionService {
     }
     const regeneratedBoats = new Map<number, RegeneratedBoat>()
 
-    const organizations = await Organization.query().whereNot('slug', DEMO_ORG_SLUG).orderBy('id')
+    const organizations = await Organization.query()
+      .whereNot('slug', DEMO_ORG_SLUG)
+      .if(organizationId !== undefined, (query) => query.where('id', organizationId!))
+      .orderBy('id')
 
     for (const org of organizations) {
       if (result.generated >= MAX_GENERATIONS_PER_RUN) break

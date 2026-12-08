@@ -153,11 +153,30 @@ export default class MooringContractService {
    * sa propre transaction, verrouillée — deux passages concurrents ne
    * facturent pas deux fois la même échéance. Renvoie le nombre de factures.
    */
-  async invoiceDueContracts(today: string, i18n: I18n): Promise<number> {
+  /**
+   * Organisations dont au moins un contrat arrive à échéance (#1068) : une
+   * facturation par organisation, dans son propre job.
+   */
+  async dueOrganizationIds(today: string): Promise<number[]> {
+    const rows = await MooringContract.query()
+      .where('status', 'active')
+      .whereNotNull('nextInvoiceOn')
+      .where('nextInvoiceOn', '<=', today)
+      .distinct('organizationId')
+      .orderBy('organizationId', 'asc')
+    return rows.map((row) => row.organizationId)
+  }
+
+  /**
+   * @param organizationId limite la facturation à une organisation (job
+   * unitaire du fan-out, #1068) ; sans lui, tous les contrats.
+   */
+  async invoiceDueContracts(today: string, i18n: I18n, organizationId?: number): Promise<number> {
     const due = await MooringContract.query()
       .where('status', 'active')
       .whereNotNull('nextInvoiceOn')
       .where('nextInvoiceOn', '<=', today)
+      .if(organizationId !== undefined, (query) => query.where('organizationId', organizationId!))
       .select('id')
 
     let created = 0

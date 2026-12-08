@@ -1,15 +1,18 @@
+import GenerateAiSuggestionsForOrg from '#jobs/generate_ai_suggestions_for_org'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
+import OrganizationJobFanOutService from '#services/organization_job_fan_out_service'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
 
 /**
- * Génération planifiée des suggestions IA (bateaux + moteurs).
+ * Génération planifiée des suggestions IA — distribution (#1068) : un
+ * `GenerateAiSuggestionsForOrg` par organisation hors démo, clé
+ * `generate_ai_suggestions:org:<id>:<jour>`.
  *
- * `maxRetries: 1` : un retry re-brûlerait des tokens pour les scopes déjà
- * générés — la résilience est le try/catch par entité du service, pas la
- * relance du job.
+ * Ce job n'appelle pas Mistral : le rejouer ne brûle aucun token, et ne
+ * relance que les organisations pas encore distribuées ce jour-là.
  */
 @inject()
 export default class GenerateAiSuggestions extends Job<Record<string, never>> {
@@ -18,14 +21,25 @@ export default class GenerateAiSuggestions extends Job<Record<string, never>> {
     maxRetries: 1,
   }
 
-  constructor(private proactiveSuggestionService: AiProactiveSuggestionService) {
+  constructor(
+    private proactiveSuggestionService: AiProactiveSuggestionService,
+    private fanOutService: OrganizationJobFanOutService
+  ) {
     super()
   }
 
   async execute() {
-    logger.info('GenerateAiSuggestions: starting run')
-    const result = await this.proactiveSuggestionService.run()
-    logger.info(result, 'GenerateAiSuggestions: run complete')
+    const result = await this.fanOutService.dispatch({
+      jobKey: 'generate_ai_suggestions',
+      jobName: 'GenerateAiSuggestionsForOrg',
+      queue: GenerateAiSuggestionsForOrg.options.queue ?? 'ai',
+      day: this.fanOutService.today(),
+      organizationIds: await this.proactiveSuggestionService.organizationIds(),
+      dispatch: async (payload) => {
+        await GenerateAiSuggestionsForOrg.dispatch(payload)
+      },
+    })
+    logger.info(result, 'GenerateAiSuggestions: organizations dispatched')
   }
 
   async failed(error: Error) {
