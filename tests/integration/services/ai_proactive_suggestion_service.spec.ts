@@ -11,9 +11,9 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
-import { type AiChatMessage } from '#services/ai_service'
+import type { AiModelMessage } from '#shared/types/ai'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
-import { restoreAiService, swapAiService, type FakeAiCall } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
 
 /**
  * Fixture standard : org `pro` + admin (locale fr) + bateau + moteur.
@@ -49,8 +49,8 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
   let calls: FakeAiCall[] = []
 
   group.each.setup(() => {
-    calls = swapAiService('[{"text":"Suggestion planifiée"}]')
-    return () => restoreAiService()
+    calls = swapFakeAiProvider('[{"text":"Suggestion planifiée"}]')
+    return () => restoreFakeAiProvider()
   })
 
   test('a first run creates org-owned analyses (userId NULL) for boat and engine, and notifies admins', async ({

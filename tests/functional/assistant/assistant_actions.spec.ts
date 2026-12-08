@@ -3,7 +3,7 @@ import { truncateDb } from '#tests/utils/db'
 import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import AiAssistantConversation from '#models/ai_assistant_conversation'
-import AiService from '#services/ai_service'
+import AiProviderRegistry from '#services/ai/ai_provider_registry'
 import AuditLog from '#models/audit_log'
 import BoatEngine from '#models/boat_engine'
 import BoatEnginePart from '#models/boat_engine_part'
@@ -71,7 +71,7 @@ async function makeConversationWithPending(
 test.group('Assistant FleetAi actions (functional)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    app.container.restore(AiService)
+    app.container.restore(AiProviderRegistry)
   })
 
   test('confirm executes the stored proposal: task, audit log, card', async ({
@@ -230,7 +230,7 @@ test.group('Assistant FleetAi actions (functional)', (group) => {
 test.group('Assistant FleetAi actions — kinds de l’agent actionnable', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    app.container.restore(AiService)
+    app.container.restore(AiProviderRegistry)
   })
 
   function confirm(client: import('@japa/api-client').ApiClient, token: string, user: unknown) {

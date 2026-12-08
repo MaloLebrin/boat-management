@@ -1,10 +1,18 @@
 import app from '@adonisjs/core/services/app'
-import AiService, { type AiChatMessage } from '#services/ai_service'
+import AiProviderRegistry from '#services/ai/ai_provider_registry'
 import { CloudinaryService, type CloudinaryUploadResult } from '#services/cloudinary_service'
 import StripeService from '#services/stripe_service'
 import SubscriptionService from '#services/subscription_service'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
-import type { AiChatOptions, AiProvider, AiToolCall, AiToolDefinition } from '#shared/types/ai'
+import type {
+  AiModelMessage,
+  AiModelReply,
+  AiProvider,
+  AiProviderAdapter,
+  AiProviderRequest,
+  AiToolCall,
+  AiToolDefinition,
+} from '#shared/types/ai'
 import type Stripe from 'stripe'
 
 /**
@@ -189,19 +197,27 @@ export interface FakeAiTurn {
   error?: Error
 }
 
-/** Un appel capturé à `AiService.chat`, options incluses. */
+/**
+ * Un appel reçu par le faux adaptateur, tel que la passerelle l'a résolu :
+ * fournisseur, modèle, clé BYOK (`null` = clé de l'app), délai de la feature.
+ */
 export interface FakeAiCall {
-  messages: AiChatMessage[]
-  provider: AiProvider | null
-  model: string | null
+  messages: AiModelMessage[]
+  provider: AiProvider
+  model: string
   apiKey: string | null
+  /** `null` quand aucun outil n'est proposé au modèle. */
   tools: AiToolDefinition[] | null
-  timeoutMs: number | null
+  timeoutMs: number
 }
 
 /**
- * Remplace `AiService` par un fake qui capture chaque appel (messages,
- * fournisseur, modèle, clé BYOK, outils proposés) et répond selon `script`.
+ * Remplace les quatre adaptateurs de fournisseurs par un faux `AiProviderAdapter`
+ * (#1064) qui capture chaque appel et répond selon `script`.
+ *
+ * Le remplacement se fait **sous** la passerelle : `AiGateway` reste la
+ * vraie. Un test exerce donc la résolution de clé BYOK, le quota, le délai et
+ * l'émargement réels — seul l'appel réseau au fournisseur est simulé.
  *
  * `script` est une file de réponses (#642) : chaque appel consomme la
  * suivante, la dernière est répétée — ce qui simule « appel d'outil puis
@@ -209,7 +225,7 @@ export interface FakeAiCall {
  *
  * Retourne le tableau (vivant) des appels : `calls[0].messages[1].content`.
  */
-export function swapAiService(
+export function swapFakeAiProvider(
   script: string | Array<string | FakeAiTurn> = '',
   tokensUsed = 42
 ): FakeAiCall[] {
@@ -218,35 +234,37 @@ export function swapAiService(
   )
   const calls: FakeAiCall[] = []
 
+  const adapterFor = (name: AiProvider): AiProviderAdapter => ({
+    name,
+    chat: async (request: AiProviderRequest): Promise<AiModelReply> => {
+      calls.push({
+        messages: request.messages,
+        provider: name,
+        model: request.model,
+        apiKey: request.apiKey,
+        tools: request.tools.length > 0 ? request.tools : null,
+        timeoutMs: request.timeoutMs,
+      })
+      const turn = turns[Math.min(calls.length - 1, turns.length - 1)]
+      if (turn.error) throw turn.error
+      return {
+        content: turn.content ?? '',
+        toolCalls: turn.toolCalls ?? [],
+        tokensUsed: turn.tokensUsed ?? tokensUsed,
+      }
+    },
+  })
+
   app.container.swap(
-    AiService,
-    () =>
-      ({
-        chat: async (messages: AiChatMessage[], options: AiChatOptions = {}) => {
-          calls.push({
-            messages,
-            provider: options.provider ?? null,
-            model: options.model ?? null,
-            apiKey: options.apiKey ?? null,
-            tools: options.tools ?? null,
-            timeoutMs: options.timeoutMs ?? null,
-          })
-          const turn = turns[Math.min(calls.length - 1, turns.length - 1)]
-          if (turn.error) throw turn.error
-          return {
-            content: turn.content ?? '',
-            toolCalls: turn.toolCalls ?? [],
-            tokensUsed: turn.tokensUsed ?? tokensUsed,
-          }
-        },
-      }) as unknown as AiService
+    AiProviderRegistry,
+    () => ({ get: adapterFor }) as unknown as AiProviderRegistry
   )
 
   return calls
 }
 
-export function restoreAiService(): void {
-  app.container.restore(AiService)
+export function restoreFakeAiProvider(): void {
+  app.container.restore(AiProviderRegistry)
 }
 
 // ── Stripe ──────────────────────────────────────────────────────────────────

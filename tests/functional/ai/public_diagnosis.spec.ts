@@ -7,7 +7,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import { createAdminUser } from '#tests/functional/helpers'
 import { PUBLIC_DIAGNOSIS_SESSION_KEY } from '#shared/types/public_diagnosis'
 import type { AiChatMessage as StoredChatMessage } from '#shared/types/ai'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 import { AiProviderTimeoutError } from '#exceptions/ai_errors'
 import { AI_CHAT_TIMEOUT_MS } from '#shared/constants/ai'
 
@@ -30,7 +30,7 @@ function startForm(message = 'Engine starts then stalls after 30 seconds') {
 test.group('Public AI diagnosis chat (functional, #602)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('the marketing page renders for anonymous visitors in both locales', async ({
@@ -55,7 +55,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
     assert,
     client,
   }) => {
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client.post('/diagnosis-ai/conversations').form(startForm()).redirects(0)
 
@@ -87,7 +87,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
     assert,
     client,
   }) => {
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/diagnosis-ai/conversations')
@@ -115,7 +115,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
       ],
       tokensUsed: 42,
     })
-    swapAiService(DIAGNOSIS_RESPONSE, 58)
+    swapFakeAiProvider(DIAGNOSIS_RESPONSE, 58)
 
     const response = await client
       .post(`/diagnosis-ai/conversations/${conversation.token}/messages`)
@@ -144,7 +144,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
       result: { summary: 'Fuel', causes: ['Vent'], nextStep: 'Check bulb' },
       tokensUsed: 42,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`/diagnosis-ai/conversations/${conversation.token}/messages`)
@@ -170,7 +170,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
       messages: [{ role: 'user', content: 'Engine stalls' }],
       tokensUsed: 42,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`/diagnosis-ai/conversations/${conversation.token}/messages`)
@@ -186,7 +186,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
     const user = await UserFactory.with('organization', 1, (org) =>
       org.merge({ plan: 'starter' })
     ).create()
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     // 1re conversation : autorisée bien que canUseAI = false sur starter
     const first = await client
@@ -242,7 +242,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
         tokensUsed: 10,
       })
     }
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/diagnosis-ai/conversations')
@@ -265,7 +265,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/diagnosis-ai/conversations')
@@ -283,7 +283,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
   })
 
   test('an invalid Mistral response persists nothing', async ({ assert, client }) => {
-    swapAiService('sorry, I cannot help with that')
+    swapFakeAiProvider('sorry, I cannot help with that')
 
     const response = await client.post('/diagnosis-ai/conversations').form(startForm()).redirects(0)
 
@@ -299,7 +299,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
     assert,
     client,
   }) => {
-    const calls = swapAiService([{ error: new AiProviderTimeoutError(AI_CHAT_TIMEOUT_MS) }])
+    const calls = swapFakeAiProvider([{ error: new AiProviderTimeoutError(AI_CHAT_TIMEOUT_MS) }])
 
     const response = await client.post('/diagnosis-ai/conversations').form(startForm()).redirects(0)
 
@@ -308,13 +308,13 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
       'error',
       'The AI assistant is taking too long to answer. Please try again in a moment.'
     )
-    // Pas de délai explicite : un tour de chat prend le défaut d'AiService (30 s).
-    assert.isNull(calls[0].timeoutMs)
+    // Un tour de chat prend le délai de sa feature (30 s), posé par la passerelle.
+    assert.equal(calls[0].timeoutMs, AI_CHAT_TIMEOUT_MS)
     assert.lengthOf(await AiDiagnosisConversation.all(), 0)
   })
 
   test('validation rejects an oversized message before any AI call', async ({ assert, client }) => {
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post('/diagnosis-ai/conversations')
@@ -342,7 +342,7 @@ test.group('Public AI diagnosis chat (functional, #602)', (group) => {
       messages,
       tokensUsed: 42,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`/diagnosis-ai/conversations/${conversation.token}/messages`)

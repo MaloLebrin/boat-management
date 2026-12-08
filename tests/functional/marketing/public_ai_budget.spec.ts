@@ -13,7 +13,7 @@ import {
   PUBLIC_AI_GLOBAL_CLIENT_KEY,
   PUBLIC_AI_GLOBAL_SURFACE,
 } from '#shared/constants/public_ai_budget'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 /**
  * Bornes de coût de la surface IA publique (#762).
@@ -59,11 +59,11 @@ async function drainGlobalBudget(tokens = PUBLIC_AI_DAILY_TOKEN_BUDGET) {
 test.group('Surface IA publique — bornes de coût (#762)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('le plafond par IP survit à un vidage de cookies', async ({ assert, client }) => {
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     // Chaque requête part avec une session vierge (le client Japa isole les
     // sessions) : c'est exactement ce que fait un visiteur qui vide ses
@@ -95,7 +95,7 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
     assert,
     client,
   }) => {
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     for (let i = 0; i < PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY; i++) {
       await client.post('/diagnosis-ai/conversations').form(startForm()).redirects(0)
@@ -106,7 +106,7 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
 
     // La recherche de pièce a son propre compteur : le diagnostic épuisé ne la
     // ferme pas. Ce sont deux tunnels d'acquisition distincts.
-    swapAiService(PART_QUESTION_RESPONSE)
+    swapFakeAiProvider(PART_QUESTION_RESPONSE)
     const parts = await client
       .post('/parts-ai/conversations')
       .form({ message: 'I need a water pump impeller', brand: 'Yamaha' })
@@ -121,7 +121,7 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
     assert,
     client,
   }) => {
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
     await drainGlobalBudget()
 
     const expected =
@@ -150,7 +150,7 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
     assert,
     client,
   }) => {
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client.post('/diagnosis-ai/conversations').form(startForm()).redirects(0)
     response.assertStatus(302)
@@ -178,7 +178,7 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
     assert,
     client,
   }) => {
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     const started = await client.post('/diagnosis-ai/conversations').form(startForm()).redirects(0)
     started.assertStatus(302)

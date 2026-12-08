@@ -1,11 +1,13 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
-import AiService from '#services/ai_service'
+import AiProviderRegistry from '#services/ai/ai_provider_registry'
+import MistralProvider from '#services/ai/providers/mistral_provider'
+import { AI_PROVIDERS, type AiProviderRequest } from '#shared/types/ai'
 import { CloudinaryService } from '#services/cloudinary_service'
 import {
-  restoreAiService,
+  restoreFakeAiProvider,
   restoreCloudinary,
-  swapAiService,
+  swapFakeAiProvider,
   swapFakeCloudinary,
 } from '#tests/support/fakes'
 
@@ -78,24 +80,39 @@ test.group('tests/support/fakes — swapFakeCloudinary', (group) => {
   })
 })
 
-test.group('tests/support/fakes — swapAiService', (group) => {
-  group.each.teardown(() => restoreAiService())
+test.group('tests/support/fakes — swapFakeAiProvider', (group) => {
+  group.each.teardown(() => restoreFakeAiProvider())
 
-  test('captures every call with its options and plays the script in order', async ({ assert }) => {
-    const calls = swapAiService(
+  function request(content: string, overrides: Partial<AiProviderRequest> = {}): AiProviderRequest {
+    return {
+      messages: [{ role: 'user', content }],
+      model: 'mistral-small-latest',
+      apiKey: null,
+      tools: [],
+      timeoutMs: 30_000,
+      signal: new AbortController().signal,
+      ...overrides,
+    }
+  }
+
+  test('captures every call as resolved by the gateway and plays the script in order', async ({
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider(
       ['first', { content: 'second', toolCalls: [{ id: 't1', name: 'lookup', arguments: {} }] }],
       7
     )
-    const service = await app.container.make(AiService)
+    const registry = await app.container.make(AiProviderRegistry)
 
-    const one = await service.chat([{ role: 'user', content: 'hello' }], {
-      provider: 'anthropic',
-      model: 'claude',
-      apiKey: 'sk-test',
-      tools: [{ name: 'lookup', description: 'd', parameters: {} }],
-    })
-    const two = await service.chat([{ role: 'user', content: 'again' }])
-    const three = await service.chat([{ role: 'user', content: 'and again' }])
+    const one = await registry.get('anthropic').chat(
+      request('hello', {
+        model: 'claude',
+        apiKey: 'sk-test',
+        tools: [{ name: 'lookup', description: 'd', parameters: {} }],
+      })
+    )
+    const two = await registry.get('mistral').chat(request('again'))
+    const three = await registry.get('mistral').chat(request('and again'))
 
     assert.equal(one.content, 'first')
     assert.deepEqual(one.toolCalls, [])
@@ -111,27 +128,50 @@ test.group('tests/support/fakes — swapAiService', (group) => {
     assert.equal(calls[0].model, 'claude')
     assert.equal(calls[0].apiKey, 'sk-test')
     assert.equal(calls[0].tools?.[0].name, 'lookup')
-    assert.isNull(calls[1].provider)
+    assert.equal(calls[0].timeoutMs, 30_000)
+    assert.equal(calls[1].provider, 'mistral')
+    assert.isNull(calls[1].apiKey)
     assert.isNull(calls[1].tools)
   })
 
-  test('a plain string script is a single tool-less turn', async ({ assert }) => {
-    swapAiService('only answer')
-    const service = await app.container.make(AiService)
+  test('the fake adapter answers under the name it was asked for', async ({ assert }) => {
+    swapFakeAiProvider('x')
+    const registry = await app.container.make(AiProviderRegistry)
 
-    const result = await service.chat([{ role: 'user', content: 'q' }])
+    assert.equal(registry.get('google').name, 'google')
+    assert.equal(registry.get('openai').name, 'openai')
+  })
+
+  test('a plain string script is a single tool-less turn', async ({ assert }) => {
+    swapFakeAiProvider('only answer')
+    const registry = await app.container.make(AiProviderRegistry)
+
+    const result = await registry.get('mistral').chat(request('q'))
 
     assert.equal(result.content, 'only answer')
     assert.deepEqual(result.toolCalls, [])
     assert.equal(result.tokensUsed, 42)
   })
 
-  test('restoreAiService() puts the real service back', async ({ assert }) => {
-    swapAiService('x')
-    assert.notInstanceOf(await app.container.make(AiService), AiService)
+  test('a scripted error is thrown in place of a reply', async ({ assert }) => {
+    swapFakeAiProvider([{ error: new Error('provider down') }])
+    const registry = await app.container.make(AiProviderRegistry)
 
-    restoreAiService()
+    await assert.rejects(() => registry.get('mistral').chat(request('q')), 'provider down')
+  })
 
-    assert.instanceOf(await app.container.make(AiService), AiService)
+  test('restoreFakeAiProvider() puts the real adapters back', async ({ assert }) => {
+    swapFakeAiProvider('x')
+    assert.notInstanceOf(await app.container.make(AiProviderRegistry), AiProviderRegistry)
+
+    restoreFakeAiProvider()
+
+    const registry = await app.container.make(AiProviderRegistry)
+    assert.instanceOf(registry, AiProviderRegistry)
+    assert.instanceOf(registry.get('mistral'), MistralProvider)
+    assert.deepEqual(
+      AI_PROVIDERS.map((name) => registry.get(name).name),
+      [...AI_PROVIDERS]
+    )
   })
 })

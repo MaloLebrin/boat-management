@@ -28,7 +28,7 @@ test.group('AI providers taxonomy', () => {
   test('modelBelongsToProvider rejects a model from another provider', ({ assert }) => {
     assert.isTrue(modelBelongsToProvider('claude-opus-5', 'anthropic'))
     // Un `aiModelOverride` Claude hérité ne doit jamais partir chez Mistral :
-    // AiService retombe alors sur le défaut du fournisseur de l'appel.
+    // AiGateway retombe alors sur le défaut du fournisseur de l'appel.
     assert.isFalse(modelBelongsToProvider('claude-opus-5', 'mistral'))
     assert.isFalse(modelBelongsToProvider('mistral-large-latest', 'openai'))
   })

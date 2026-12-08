@@ -77,14 +77,68 @@ AiAnalysisService.generateFleetAnalysis(
      │    ? `${orgSystemPrompt}\n\n${systemPrompt}`
      │    : systemPrompt
      ▼
-AiService.chat(messages, { model: orgModelOverride })
-     │  provider = 'mistral' (défaut — pas de BYOK hors assistant)
-     │  model = orgModelOverride s'il appartient au provider, sinon défaut (env AI_MODEL)
+AiGateway.run(org, 'fleet_analysis', messages, { model: orgModelOverride })
+     │  1. qui paie    : clé Mistral de l'app (BYOK réservé au copilote, cf. §2.3)
+     │  2. quota       : réservation sur le quota mensuel de tokens
+     │  3. modèle      : orgModelOverride s'il appartient au fournisseur, sinon défaut (env AI_MODEL)
+     │  4. délai       : AI_FEATURE_TIMEOUT_MS['fleet_analysis']
      ▼
-Mistral API
+MistralProvider.chat(request)  →  Mistral API
+     │
+     ▼  usage émargé, réservation rendue
 ```
 
-**Résolution du modèle** : un `aiModelOverride` étranger au fournisseur de l'appel (ex. `claude-sonnet-5` alors que l'appel part chez Mistral) est **ignoré** — `AiService` retombe sur le défaut du fournisseur. C'est ce qui permet à une org de configurer un modèle Claude pour son assistant (BYOK multi-fournisseurs) sans casser les analyses/suggestions qui restent sur la clé Mistral de l'app.
+**Résolution du modèle** : un `aiModelOverride` étranger au fournisseur de l'appel (ex. `claude-sonnet-5` alors que l'appel part chez Mistral) est **ignoré** — `AiGateway` retombe sur le défaut du fournisseur. C'est ce qui permet à une org de configurer un modèle Claude pour son assistant (BYOK multi-fournisseurs) sans casser les analyses/suggestions qui restent sur la clé Mistral de l'app.
+
+### 2.3 Passerelle IA (`AiGateway`, #1064)
+
+Tout appel à un modèle passe par `app/services/ai/ai_gateway.ts`. Avant elle, chaque feature recopiait « contrôle de quota → `chat` → `recordUsage` » (six fichiers), et `ai_service.ts` mélangeait les quatre fournisseurs dans une classe.
+
+```
+app/services/ai/
+  ai_gateway.ts            run() / session() / hasCapacity() — clé, quota, délai, usage
+  ai_provider_registry.ts  annuaire des adaptateurs (remplacé par un faux en test)
+  provider_support.ts      runWithTimeout, sdkClientOptions, dialecte « function calling »
+  providers/
+    mistral_provider.ts    seul fichier qui importe @mistralai/mistralai — clé d'app ou BYOK
+    anthropic_provider.ts  BYOK uniquement
+    openai_provider.ts     BYOK uniquement
+    google_provider.ts     BYOK uniquement
+```
+
+**Contrat d'un fournisseur** — `AiProviderAdapter` (`shared/types/ai.ts`) : `{ name, chat(request): Promise<AiModelReply> }`. La requête arrive entièrement résolue (modèle, clé ou `null`, outils, délai, signal d'annulation) : un adaptateur ne fait que traduire le fil neutre vers son SDK. Il ne connaît ni l'organisation, ni le quota. L'audit A-07 appelait cette interface `AiProvider` ; ce nom désigne déjà l'identifiant du fournisseur (`'mistral' | 'anthropic' | …`), partagé avec le frontend, d'où le suffixe `Adapter`.
+
+**Deux formes d'appel :**
+
+| Méthode                                   | Usage                                                           | Émargement                                     |
+| ----------------------------------------- | --------------------------------------------------------------- | ---------------------------------------------- |
+| `run(payer, feature, messages, options?)` | un appel (analyses, queue)                                      | dès la réponse du modèle                       |
+| `session(payer, feature, fn)`             | plusieurs appels sous un seul contrôle (chats, boucle d'outils) | à la sortie de `fn`, qu'elle aboutisse ou lève |
+| `hasCapacity(org, feature)`               | filtre des traitements par lots, lecture seule                  | —                                              |
+
+**Qui paie** (`AiPayer`) : une `Organization` (cas courant — quota mensuel, ou clé BYOK), `{ kind: 'public', surface, ip }` pour un visiteur anonyme (budget quotidien global, #762), `{ kind: 'unmetered' }` pour un compte `starter` sur un outil public.
+
+Les payeurs `public` et `unmetered` ne sont admis que sur les deux outils publics (`AI_FEATURE_PAYERS`), sinon `AiPayerNotAllowedError`. Une session est close à sa sortie : `chat` lève ensuite `AiSessionClosedError`.
+
+**Features** : `AI_FEATURES` (`shared/types/ai.ts`) — `fleet_analysis`, `boat_suggestions`, `engine_suggestions`, `engine_diagnosis`, `assistant`, `spare_part_chat`, `public_diagnosis`, `public_part_search`, `queue_chat`. La feature décide du délai (`AI_FEATURE_TIMEOUT_MS`) et de l'ouverture au BYOK (`AI_FEATURES_WITH_BYOK`).
+
+**Ajouter une feature IA** : l'ajouter à `AI_FEATURES` et `AI_FEATURE_TIMEOUT_MS`, puis appeler `aiGateway.run` ou `aiGateway.session`. Rien d'autre : le quota, la clé, le délai et l'usage suivent, et le test de quota par feature la couvre d'office.
+
+#### BYOK : limité au copilote, et pourquoi
+
+La passerelle sait router **n'importe quelle** feature sur la clé de l'organisation ; `AI_FEATURES_WITH_BYOK` (`shared/constants/ai.ts`) ne contient pourtant que `assistant`. C'est un choix produit, pas une contrainte technique :
+
+- **facturation** — les réglages IA disent à l'admin que sa clé sert au copilote (`settings.ai.apiKeys.description`, `settings.ai.activeProvider.description`). L'étendre ferait porter les analyses, les diagnostics et le job quotidien de suggestions sur son compte fournisseur sans qu'il l'ait décidé ;
+- **qualité** — les prompts d'analyse, de diagnostic et de recherche de pièces sont calibrés sur Mistral, et leurs sorties JSON sont analysées sans relance corrective (seul le copilote en a une) ;
+- **outils publics** — un anonyme ou un `starter` n'a pas de clé d'organisation.
+
+Ouvrir une feature tient en une ligne (l'ajouter à `AI_FEATURES_WITH_BYOK`), plus la mise à jour des deux textes des réglages IA et de l'entrée `settings-ai-byok` de la base de connaissance du copilote. Le test `ai_gateway.spec.ts` vérifie les deux côtés : une feature ouverte part sur la clé de l'org hors quota, une feature fermée reste sur la clé de l'app et le quota s'applique.
+
+**Garde-fous** : `tests/unit/hygiene/ai_gateway_only.spec.ts` relit `app/` et échoue si un fichier hors de `app/services/ai/` importe un SDK de fournisseur, un adaptateur ou l'annuaire, réserve ou émarge des tokens, ou résout une clé BYOK ; il vérifie aussi que chaque feature déclarée a un site d'appel. `tests/integration/services/ai_gateway.spec.ts` exerce la vraie passerelle pour **chaque** feature (quota épuisé → refus avant tout appel ; sous le quota → usage émargé, réservation rendue).
+
+**En test** : `swapFakeAiProvider(script, tokensUsed)` (`tests/support/fakes.ts`) remplace l'annuaire par un faux `AiProviderAdapter`. La passerelle reste la vraie : un test fonctionnel exerce donc le quota, la résolution de clé et l'émargement réels, seul l'appel réseau est simulé. Il remplace `swapAiService`, qui court-circuitait toute la façade.
+
+**Erreurs** : inchangées — `QuotaExceededError('ai_tokens')`, `PublicAiDailyBudgetExhaustedError`, `AiProviderTimeoutError`, `AiProviderKeyMissingError`. Elles ne sont pas encore des `DomainError` (#1061).
 
 **Ordre du prompt système** : le prompt de l'organisation est préfixé **avant** le prompt interne. Cela permet à l'organisation de poser son contexte métier en premier, les instructions de format restant en second.
 
@@ -99,12 +153,14 @@ La locale utilisée est celle de la requête (`i18n.locale`, donc profil > cooki
 | Fichier                                                                                                                                                | Rôle                                                                                            |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
 | [`shared/types/plan.ts`](../../shared/types/plan.ts)                                                                                                   | `canCustomizeAI: boolean` dans `PlanQuotas` + `PLAN_LIMITS`                                     |
-| [`shared/types/ai.ts`](../../shared/types/ai.ts)                                                                                                       | `AI_PROVIDERS`, `AI_MODELS_BY_PROVIDER`, `ALL_AI_MODELS`, `AiChatOptions`                       |
+| [`shared/types/ai.ts`](../../shared/types/ai.ts)                                                                                                       | `AI_PROVIDERS`, `AI_MODELS_BY_PROVIDER`, `AI_FEATURES`, `AiProviderAdapter`, `AiPayer`          |
+| [`shared/constants/ai.ts`](../../shared/constants/ai.ts)                                                                                               | `AI_FEATURE_TIMEOUT_MS`, `AI_FEATURES_WITH_BYOK`                                                |
 | [`database/migrations/1790000000000_add_ai_settings_to_organizations.ts`](../../database/migrations/1790000000000_add_ai_settings_to_organizations.ts) | Colonnes `ai_system_prompt` + `ai_model_override`                                               |
 | [`database/schema.ts`](../../database/schema.ts)                                                                                                       | `OrganizationSchema` — colonnes déclarées                                                       |
 | [`app/models/organization.ts`](../../app/models/organization.ts)                                                                                       | Modèle Lucid (hérite du schema)                                                                 |
 | [`app/validators/user.ts`](../../app/validators/user.ts)                                                                                               | `updateAiSettingsValidator`                                                                     |
-| [`app/services/ai_service.ts`](../../app/services/ai_service.ts)                                                                                       | `chat(messages, options)` — un adaptateur par fournisseur (Mistral/Anthropic/OpenAI/Google)     |
+| [`app/services/ai/ai_gateway.ts`](../../app/services/ai/ai_gateway.ts)                                                                                 | Passerelle unique : clé, quota, délai, usage (#1064)                                            |
+| [`app/services/ai/providers/`](../../app/services/ai/providers/)                                                                                       | Un adaptateur par fournisseur (Mistral/Anthropic/OpenAI/Google)                                 |
 | [`app/services/organization_ai_key_service.ts`](../../app/services/organization_ai_key_service.ts)                                                     | Clés BYOK par fournisseur + fournisseur actif                                                   |
 | [`app/services/ai_analysis_service.ts`](../../app/services/ai_analysis_service.ts)                                                                     | `generateFleetAnalysis(..., locale, orgSystemPrompt?, orgModelOverride?)`                       |
 | [`app/services/ai_prompt_service.ts`](../../app/services/ai_prompt_service.ts)                                                                         | Prompts localisés (#460) : `buildSystemPrompt`, `buildFleetUserMessage`, `buildBoatUserMessage` |
@@ -205,7 +261,7 @@ Définis dans `shared/types/ai.ts` (source de vérité) — `AI_MODELS_BY_PROVID
 
 Le select de la page settings ne propose que les modèles du **fournisseur actif** de l'org (`organizations.ai_provider`, `null` = Mistral). Le modèle par défaut sans override : env `AI_MODEL` pour Mistral (défaut `mistral-small-latest`), `DEFAULT_AI_MODEL_BY_PROVIDER` pour les autres. Les clés i18n des labels sont **sanitizées** (`gpt-5.1` → `settings.ai.models.gpt-5-1` via `aiModelI18nKey` — un point casserait la résolution par chemin).
 
-Les fournisseurs non-Mistral n'existent qu'en **BYOK** : la clé API de l'org (table `organization_ai_keys`, une ligne par couple org/fournisseur, chiffrée) est consommée **uniquement par le copilote FleetAi** — cf. changelog `2026-09-06-0110-byok-multi-fournisseurs-ia.md`.
+Les fournisseurs non-Mistral n'existent qu'en **BYOK** : la clé API de l'org (table `organization_ai_keys`, une ligne par couple org/fournisseur, chiffrée) est consommée **uniquement par le copilote FleetAi** — limite voulue et motivée au §2.3 (`AI_FEATURES_WITH_BYOK`), cf. changelog `2026-09-06-0110-byok-multi-fournisseurs-ia.md`.
 
 La clé est chiffrée au repos avec `ENCRYPTION_KEY` (encrypteur `data`, via `DataEncryptionService`), **pas** avec `APP_KEY` — les deux tournent indépendamment, procédure dans `docs/dev/encryption-keys.md` (#786). Une clé indéchiffrable ramène l'org au défaut de l'app (clé Mistral + quota) mais émet `AiKeyUndecryptable`, journalisé en `error` avec `event: "ai_key_undecryptable"`.
 
@@ -274,7 +330,7 @@ L'override de l'organisation prend la priorité sur `AI_MODEL` mais ne remplace 
 
 ### Fine-tuning Mistral
 
-La colonne `ai_model_override` accepte n'importe quel identifiant de modèle (varchar 100). Un modèle fine-tuné Mistral peut être référencé directement via cet identifiant sans modifier le code — il suffit de l'ajouter à `AI_MODELS_BY_PROVIDER.mistral` dans `shared/types/ai.ts` : le validateur (`ALL_AI_MODELS`) et la résolution de modèle de `AiService` suivent automatiquement.
+La colonne `ai_model_override` accepte n'importe quel identifiant de modèle (varchar 100). Un modèle fine-tuné Mistral peut être référencé directement via cet identifiant sans modifier le code — il suffit de l'ajouter à `AI_MODELS_BY_PROVIDER.mistral` dans `shared/types/ai.ts` : le validateur (`ALL_AI_MODELS`) et la résolution de modèle de `AiGateway` suivent automatiquement.
 
 Procédure Mistral fine-tuning :
 

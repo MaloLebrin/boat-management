@@ -1,7 +1,5 @@
-import { AI_ANALYSIS_TIMEOUT_MS } from '#shared/constants/ai'
 import AiAnalysis from '#models/ai_analysis'
-import AiService from '#services/ai_service'
-import AiTokenQuotaService from '#services/ai_token_quota_service'
+import AiGateway from '#services/ai/ai_gateway'
 import {
   buildBoatUserMessage,
   buildFleetUserMessage,
@@ -31,10 +29,8 @@ import { isEngineFamily } from '#shared/types/engine_catalog'
 
 @inject()
 export default class AiAnalysisService {
-  constructor(
-    private aiService: AiService,
-    private aiTokenQuotaService: AiTokenQuotaService
-  ) {}
+  constructor(private aiGateway: AiGateway) {}
+
   /**
    * Get the latest fleet analysis for a user, in the locale they are browsing in.
    *
@@ -131,35 +127,33 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    return this.aiTokenQuotaService.withReservedTokens(org, async () => {
-      const userMessage = buildFleetUserMessage(input, locale)
-      const systemPrompt = buildSystemPrompt(locale)
-      const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const userMessage = buildFleetUserMessage(input, locale)
+    const systemPrompt = buildSystemPrompt(locale)
+    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-      const { content: rawResponse, tokensUsed } = await this.aiService.chat(
-        [
-          { role: 'system', content: systemContent },
-          { role: 'user', content: userMessage },
-        ],
-        { model: orgModelOverride, timeoutMs: AI_ANALYSIS_TIMEOUT_MS }
-      )
+    const { content: rawResponse } = await this.aiGateway.run(
+      org,
+      'fleet_analysis',
+      [
+        { role: 'system', content: systemContent },
+        { role: 'user', content: userMessage },
+      ],
+      { model: orgModelOverride }
+    )
 
-      await this.aiTokenQuotaService.recordUsage(org, tokensUsed)
+    const suggestions = this.#parseResponse(rawResponse)
 
-      const suggestions = this.#parseResponse(rawResponse)
-
-      await AiAnalysis.create({
-        userId,
-        organizationId: org.id,
-        boatId: null,
-        kind: 'fleet_analysis',
-        locale,
-        responseText: JSON.stringify(suggestions),
-        createdAt: DateTime.now(),
-      })
-
-      return suggestions
+    await AiAnalysis.create({
+      userId,
+      organizationId: org.id,
+      boatId: null,
+      kind: 'fleet_analysis',
+      locale,
+      responseText: JSON.stringify(suggestions),
+      createdAt: DateTime.now(),
     })
+
+    return suggestions
   }
 
   /**
@@ -176,42 +170,39 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    return this.aiTokenQuotaService.withReservedTokens(org, async () => {
-      const userMessage = buildBoatUserMessage(input, locale)
-      const systemPrompt = buildSystemPrompt(locale)
-      const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const userMessage = buildBoatUserMessage(input, locale)
+    const systemPrompt = buildSystemPrompt(locale)
+    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-      const { content: rawResponse, tokensUsed } = await this.aiService.chat(
-        [
-          { role: 'system', content: systemContent },
-          { role: 'user', content: userMessage },
-        ],
-        { model: orgModelOverride, timeoutMs: AI_ANALYSIS_TIMEOUT_MS }
-      )
+    const { content: rawResponse } = await this.aiGateway.run(
+      org,
+      'boat_suggestions',
+      [
+        { role: 'system', content: systemContent },
+        { role: 'user', content: userMessage },
+      ],
+      { model: orgModelOverride }
+    )
 
-      await this.aiTokenQuotaService.recordUsage(org, tokensUsed)
+    const suggestions = this.#parseResponse(rawResponse)
 
-      const suggestions = this.#parseResponse(rawResponse)
-
-      await AiAnalysis.create({
-        userId,
-        organizationId: org.id,
-        boatId,
-        kind: 'boat_suggestions',
-        locale,
-        responseText: JSON.stringify(suggestions),
-        contextHash: computeContextHash(input),
-        createdAt: DateTime.now(),
-      })
-
-      return suggestions
+    await AiAnalysis.create({
+      userId,
+      organizationId: org.id,
+      boatId,
+      kind: 'boat_suggestions',
+      locale,
+      responseText: JSON.stringify(suggestions),
+      contextHash: computeContextHash(input),
+      createdAt: DateTime.now(),
     })
+
+    return suggestions
   }
 
   /**
    * Suggestions de maintenance d'un moteur — même cycle que
-   * `generateBoatSuggestions` (verrou d'org → quota → appel → parse →
-   * persistance), scopé `boatEngineId` avec `kind: 'engine_suggestions'`.
+   * `generateBoatSuggestions` (passerelle IA → parse → persistance), scopé `boatEngineId` avec `kind: 'engine_suggestions'`.
    */
   async generateEngineSuggestions(
     userId: number | null,
@@ -223,37 +214,35 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    return this.aiTokenQuotaService.withReservedTokens(org, async () => {
-      const userMessage = buildEngineSuggestionsUserMessage(input, locale)
-      const systemPrompt = buildSystemPrompt(locale)
-      const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const userMessage = buildEngineSuggestionsUserMessage(input, locale)
+    const systemPrompt = buildSystemPrompt(locale)
+    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-      const { content: rawResponse, tokensUsed } = await this.aiService.chat(
-        [
-          { role: 'system', content: systemContent },
-          { role: 'user', content: userMessage },
-        ],
-        { model: orgModelOverride, timeoutMs: AI_ANALYSIS_TIMEOUT_MS }
-      )
+    const { content: rawResponse } = await this.aiGateway.run(
+      org,
+      'engine_suggestions',
+      [
+        { role: 'system', content: systemContent },
+        { role: 'user', content: userMessage },
+      ],
+      { model: orgModelOverride }
+    )
 
-      await this.aiTokenQuotaService.recordUsage(org, tokensUsed)
+    const suggestions = this.#parseResponse(rawResponse)
 
-      const suggestions = this.#parseResponse(rawResponse)
-
-      await AiAnalysis.create({
-        userId,
-        organizationId: org.id,
-        boatId,
-        boatEngineId: engineId,
-        kind: 'engine_suggestions',
-        locale,
-        responseText: JSON.stringify(suggestions),
-        contextHash: computeContextHash(input),
-        createdAt: DateTime.now(),
-      })
-
-      return suggestions
+    await AiAnalysis.create({
+      userId,
+      organizationId: org.id,
+      boatId,
+      boatEngineId: engineId,
+      kind: 'engine_suggestions',
+      locale,
+      responseText: JSON.stringify(suggestions),
+      contextHash: computeContextHash(input),
+      createdAt: DateTime.now(),
     })
+
+    return suggestions
   }
 
   /**
@@ -303,40 +292,38 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<EngineDiagnosisResult> {
-    return this.aiTokenQuotaService.withReservedTokens(org, async () => {
-      // La famille du moteur cadre le prompt et restreint les fiches
-      // recommandables (#576) : un diesel ne doit pas être diagnostiqué en 2T.
-      const family = isEngineFamily(input.engine.family) ? input.engine.family : null
+    // La famille du moteur cadre le prompt et restreint les fiches
+    // recommandables (#576) : un diesel ne doit pas être diagnostiqué en 2T.
+    const family = isEngineFamily(input.engine.family) ? input.engine.family : null
 
-      const userMessage = buildEngineDiagnosisUserMessage(input, locale)
-      const systemPrompt = buildEngineDiagnosisSystemPrompt(locale, family)
-      const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const userMessage = buildEngineDiagnosisUserMessage(input, locale)
+    const systemPrompt = buildEngineDiagnosisSystemPrompt(locale, family)
+    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-      const { content: rawResponse, tokensUsed } = await this.aiService.chat(
-        [
-          { role: 'system', content: systemContent },
-          { role: 'user', content: userMessage },
-        ],
-        { model: orgModelOverride, timeoutMs: AI_ANALYSIS_TIMEOUT_MS }
-      )
+    const { content: rawResponse } = await this.aiGateway.run(
+      org,
+      'engine_diagnosis',
+      [
+        { role: 'system', content: systemContent },
+        { role: 'user', content: userMessage },
+      ],
+      { model: orgModelOverride }
+    )
 
-      await this.aiTokenQuotaService.recordUsage(org, tokensUsed)
+    const result = parseEngineDiagnosisResponse(rawResponse, family)
 
-      const result = parseEngineDiagnosisResponse(rawResponse, family)
-
-      await AiAnalysis.create({
-        userId,
-        organizationId: org.id,
-        boatId,
-        boatEngineId: engineId,
-        kind: 'engine_diagnosis',
-        locale,
-        responseText: JSON.stringify(result),
-        createdAt: DateTime.now(),
-      })
-
-      return result
+    await AiAnalysis.create({
+      userId,
+      organizationId: org.id,
+      boatId,
+      boatEngineId: engineId,
+      kind: 'engine_diagnosis',
+      locale,
+      responseText: JSON.stringify(result),
+      createdAt: DateTime.now(),
     })
+
+    return result
   }
 
   #parseResponse(raw: string): AiSuggestion[] {

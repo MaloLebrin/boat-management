@@ -14,7 +14,7 @@ import { createAdminUser } from '#tests/functional/helpers'
 import { YAMAHA_REFERENCE_PATTERN } from '#shared/helpers/spare_parts'
 import type { AiChatMessage as StoredChatMessage } from '#shared/types/ai'
 import type { PartSearchContext } from '#shared/types/spare_part_chat'
-import { restoreAiService, swapAiService } from '#tests/support/fakes'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 import { assertPageContract } from '#tests/support/inertia_page'
 
 const QUESTION_RESPONSE = JSON.stringify({
@@ -127,7 +127,7 @@ const ENGINE_CONTEXT: PartSearchContext = {
 test.group('Spare part AI chat (functional, #634)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => {
-    restoreAiService()
+    restoreFakeAiProvider()
   })
 
   test('the chat page renders for a pro plan with no conversation yet', async ({
@@ -167,7 +167,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       role: 'admin',
     })
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const page = await client.get(chatUrl(boat.id, engine.id)).loginAs(user).redirects(0)
     page.assertStatus(302)
@@ -194,7 +194,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     const { model } = await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -234,7 +234,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!, { model: 'XZ-99' })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -265,7 +265,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       brand: 'Marque inconnue',
       model: 'XYZ-1',
     })
-    swapAiService(QUESTION_RESPONSE)
+    swapFakeAiProvider(QUESTION_RESPONSE)
 
     await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -303,7 +303,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       ],
       tokensUsed: 42,
     })
-    swapAiService(ENGINE_IDENTIFIED_RESPONSE, 58)
+    swapFakeAiProvider(ENGINE_IDENTIFIED_RESPONSE, 58)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations/${conversation.token}/messages`)
@@ -342,7 +342,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       messages: [{ role: 'user', content: 'I need an impeller' }],
       tokensUsed: 42,
     })
-    swapAiService(ENGINE_UNKNOWN_RESPONSE)
+    swapFakeAiProvider(ENGINE_UNKNOWN_RESPONSE)
 
     await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations/${conversation.token}/messages`)
@@ -364,7 +364,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    swapAiService(PART_IMPELLER_RESPONSE, 58)
+    swapFakeAiProvider(PART_IMPELLER_RESPONSE, 58)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -392,7 +392,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    swapAiService(PART_NO_REFERENCE_RESPONSE)
+    swapFakeAiProvider(PART_NO_REFERENCE_RESPONSE)
 
     await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -414,7 +414,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    swapAiService(PART_NO_MATCH_RESPONSE)
+    swapFakeAiProvider(PART_NO_MATCH_RESPONSE)
 
     await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -433,7 +433,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    swapAiService(PART_OUTSIDE_CATALOG_RESPONSE)
+    swapFakeAiProvider(PART_OUTSIDE_CATALOG_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -466,7 +466,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       result: { partKey: 'lower-unit.impeller', reference: null },
       tokensUsed: 42,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations/${conversation.token}/messages`)
@@ -507,7 +507,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       messages: nineTurns,
       tokensUsed: 42,
     })
-    const calls = swapAiService(PART_NO_MATCH_RESPONSE)
+    const calls = swapFakeAiProvider(PART_NO_MATCH_RESPONSE)
 
     // 10e message utilisateur : l'instruction de clôture force une sortie `part`.
     const tenth = await client
@@ -549,7 +549,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       messages,
       tokensUsed: 42,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations/${conversation.token}/messages`)
@@ -591,7 +591,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       organizationId: owner.organizationId!,
       role: 'admin',
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations/${conversation.token}/messages`)
@@ -616,7 +616,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
       month: DateTime.now().toFormat('yyyy-MM'),
       tokensUsed: 1_000_000,
     })
-    const calls = swapAiService(QUESTION_RESPONSE)
+    const calls = swapFakeAiProvider(QUESTION_RESPONSE)
 
     const response = await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)
@@ -637,7 +637,7 @@ test.group('Spare part AI chat (functional, #634)', (group) => {
     await seedCatalog()
     const user = await createAdminUser()
     const { boat, engine } = await makeBoatAndEngine(user.organizationId!)
-    swapAiService(QUESTION_RESPONSE, 77)
+    swapFakeAiProvider(QUESTION_RESPONSE, 77)
 
     await client
       .post(`${chatUrl(boat.id, engine.id)}/conversations`)

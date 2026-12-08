@@ -5,8 +5,9 @@ import {
   DiagnosisQuotaExhaustedError,
 } from '#exceptions/public_diagnosis_errors'
 import AiDiagnosisConversation from '#models/ai_diagnosis_conversation'
+import type Organization from '#models/organization'
 import type User from '#models/user'
-import AiService from '#services/ai_service'
+import AiGateway from '#services/ai/ai_gateway'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import PublicAiBudgetService from '#services/public_ai_budget_service'
 import {
@@ -15,7 +16,7 @@ import {
   buildPublicDiagnosisSystemPrompt,
   parsePublicDiagnosisReply,
 } from '#services/public_diagnosis_prompt_service'
-import type { AiChatMessage, AiSuggestionLocale } from '#shared/types/ai'
+import type { AiChatMessage, AiGatewaySession, AiPayer, AiSuggestionLocale } from '#shared/types/ai'
 import { PLAN_LIMITS } from '#shared/types/plan'
 import {
   PUBLIC_DIAGNOSIS_LIFETIME_LIMIT,
@@ -39,8 +40,10 @@ import { randomBytes } from 'node:crypto'
  * - plan sans IA (`starter`) : même plafond, compté en base sur
  *   `organization_id` (la ligne de conversation EST le compteur) ;
  * - plan avec IA (`pro`/`enterprise`) : aucun plafond de conversations, le
- *   cycle de quota tokens existant s'applique (pattern
- *   `AiAnalysisService.generateEngineDiagnosis`).
+ *   quota mensuel de tokens s'applique.
+ *
+ * Budget de tokens, quota et émargement sont l'affaire de `AiGateway`
+ * (#1064) : ce service ne garde que les plafonds de **conversations**.
  *
  * L'appel Mistral est synchrone dans la requête HTTP : le job `RunAiChat` ne
  * persiste pas sa réponse et un chat ne peut pas attendre un reload de queue.
@@ -48,7 +51,7 @@ import { randomBytes } from 'node:crypto'
 @inject()
 export default class PublicDiagnosisService {
   constructor(
-    private aiService: AiService,
+    private aiGateway: AiGateway,
     private aiTokenQuotaService: AiTokenQuotaService,
     private publicAiBudgetService: PublicAiBudgetService
   ) {}
@@ -103,19 +106,20 @@ export default class PublicDiagnosisService {
     ip: string
   ): Promise<AiDiagnosisConversation> {
     if (user === null) {
-      // Budget global d'abord : un refus de budget dit autre chose qu'un
-      // refus de plafond personnel, et le visiteur mérite le bon message.
-      await this.publicAiBudgetService.assertDailyBudgetAvailable()
-
-      // Le compteur de session reste comme confort d'UX ; celui d'en dessous,
-      // persistant et par IP, est le garde-fou (#762).
-      if (sessionTokens.length >= PUBLIC_DIAGNOSIS_LIFETIME_LIMIT) {
-        throw new DiagnosisQuotaExhaustedError()
-      }
-      if (!(await this.publicAiBudgetService.reserveConversation('diagnosis', ip))) {
-        throw new DiagnosisQuotaExhaustedError()
-      }
-      return this.#createConversation(null, input, locale, ip)
+      // Budget global d'abord — la passerelle le contrôle à l'ouverture de la
+      // session : un refus de budget dit autre chose qu'un refus de plafond
+      // personnel, et le visiteur mérite le bon message.
+      return this.aiGateway.session(this.#payerFor(null, ip), 'public_diagnosis', async (ai) => {
+        // Le compteur de session reste comme confort d'UX ; celui d'en
+        // dessous, persistant et par IP, est le garde-fou (#762).
+        if (sessionTokens.length >= PUBLIC_DIAGNOSIS_LIFETIME_LIMIT) {
+          throw new DiagnosisQuotaExhaustedError()
+        }
+        if (!(await this.publicAiBudgetService.reserveConversation('diagnosis', ip))) {
+          throw new DiagnosisQuotaExhaustedError()
+        }
+        return this.#createConversation(null, input, locale, ai)
+      })
     }
 
     await this.#loadOrganization(user)
@@ -128,13 +132,15 @@ export default class PublicDiagnosisService {
         if (used >= PUBLIC_DIAGNOSIS_LIFETIME_LIMIT) {
           throw new DiagnosisQuotaExhaustedError()
         }
-        return this.#createConversation(user, input, locale, ip)
+        return this.aiGateway.session(this.#payerFor(user, ip), 'public_diagnosis', (ai) =>
+          this.#createConversation(user, input, locale, ai)
+        )
       })
     }
 
-    return this.aiTokenQuotaService.withReservedTokens(user.organization, async () => {
-      return this.#createConversation(user, input, locale, ip)
-    })
+    return this.aiGateway.session(this.#payerFor(user, ip), 'public_diagnosis', (ai) =>
+      this.#createConversation(user, input, locale, ai)
+    )
   }
 
   /**
@@ -160,29 +166,34 @@ export default class PublicDiagnosisService {
       throw new DiagnosisMaxMessagesReachedError()
     }
 
-    if (user !== null) {
-      await this.#loadOrganization(user)
-      if (this.#hasAiPlan(user)) {
-        return this.aiTokenQuotaService.withReservedTokens(user.organization, async () => {
-          return this.#exchange(conversation, message, user, ip)
-        })
-      }
-    } else {
-      // Chaque tour est un appel Mistral de plus : le budget se vérifie à
-      // chaque message, pas seulement à l'ouverture (#762). Le plafond de
-      // conversations, lui, ne compte que les ouvertures — le nombre de tours
-      // est déjà borné par `PUBLIC_DIAGNOSIS_MAX_USER_MESSAGES`.
-      await this.publicAiBudgetService.assertDailyBudgetAvailable()
-    }
+    if (user !== null) await this.#loadOrganization(user)
 
-    return this.#exchange(conversation, message, user, ip)
+    // Chaque tour est un appel de plus : la passerelle recontrôle à chaque
+    // message le quota de l'org ou, pour un anonyme, le budget public (#762).
+    // Le plafond de conversations, lui, ne compte que les ouvertures.
+    return this.aiGateway.session(this.#payerFor(user, ip), 'public_diagnosis', (ai) =>
+      this.#exchange(conversation, message, ai)
+    )
+  }
+
+  /**
+   * Qui paie l'appel : le quota mensuel de l'org pour un plan avec IA, le
+   * budget public pour un anonyme (#762), personne pour un `starter`
+   * connecté — il est identifié, son plafond de conversations est compté en
+   * base et ses tokens restent tracés sur la conversation.
+   * `user.organization` doit être chargée.
+   */
+  #payerFor(user: User | null, ip: string): AiPayer<Organization> {
+    if (user === null) return { kind: 'public', surface: 'diagnosis', ip }
+    if (this.#hasAiPlan(user)) return { kind: 'organization', organization: user.organization }
+    return { kind: 'unmetered' }
   }
 
   async #createConversation(
     user: User | null,
     input: PublicDiagnosisStartInput,
     locale: AiSuggestionLocale,
-    ip: string
+    ai: AiGatewaySession
   ): Promise<AiDiagnosisConversation> {
     const conversation = new AiDiagnosisConversation()
     conversation.token = randomBytes(6).toString('hex')
@@ -199,7 +210,7 @@ export default class PublicDiagnosisService {
     conversation.result = null
     conversation.tokensUsed = 0
 
-    return this.#exchange(conversation, input.message, user, ip)
+    return this.#exchange(conversation, input.message, ai)
   }
 
   /**
@@ -210,17 +221,14 @@ export default class PublicDiagnosisService {
   async #exchange(
     conversation: AiDiagnosisConversation,
     userMessage: string,
-    user: User | null,
-    ip: string
+    ai: AiGatewaySession
   ): Promise<AiDiagnosisConversation> {
     const pendingMessages: AiChatMessage[] = [
       ...conversation.messages,
       { role: 'user', content: userMessage },
     ]
 
-    const { content, tokensUsed } = await this.aiService.chat(
-      this.#toAiMessages(conversation, pendingMessages)
-    )
+    const { content, tokensUsed } = await ai.chat(this.#toAiMessages(conversation, pendingMessages))
 
     const reply = parsePublicDiagnosisReply(content)
 
@@ -237,20 +245,6 @@ export default class PublicDiagnosisService {
     }
     conversation.tokensUsed += tokensUsed
     await conversation.save()
-
-    // Suivi des coûts : les tokens des plans avec IA émargent au quota
-    // mensuel existant ; ceux des anonymes émargent au budget public (#762) ;
-    // ceux d'un `starter` connecté restent tracés sur la conversation
-    // (`tokensUsed`) sans compteur d'org — il est identifié et son plafond de
-    // conversations est compté en base.
-    if (user !== null && this.#hasAiPlan(user)) {
-      await this.aiTokenQuotaService.recordUsage(user.organization, tokensUsed)
-    } else if (user === null) {
-      // Les tokens des anonymes n'apparaissaient nulle part : `ai_token_usages`
-      // ne compte que les organisations (#762). Sans mesure, on ne savait pas
-      // ce que la surface publique coûtait.
-      await this.publicAiBudgetService.recordTokens('diagnosis', ip, tokensUsed)
-    }
 
     return conversation
   }

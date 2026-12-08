@@ -7,20 +7,20 @@ import {
 } from '#shared/constants/ai'
 import {
   parseFunctionDialectToolCalls,
-  parseGoogleToolCalls,
   parseToolArguments,
   runWithTimeout,
   sdkClientOptions,
-  toAnthropicPayload,
-  toAnthropicTools,
   toFunctionDialectTools,
+} from '#services/ai/provider_support'
+import { toAnthropicPayload, toAnthropicTools } from '#services/ai/providers/anthropic_provider'
+import {
+  parseGoogleToolCalls,
   toGoogleContents,
   toGoogleTools,
-  toMistralMessages,
-  toOpenAiMessages,
-  type AiChatMessage,
-} from '#services/ai_service'
-import type { AiToolDefinition } from '#shared/types/ai'
+} from '#services/ai/providers/google_provider'
+import { toMistralMessages } from '#services/ai/providers/mistral_provider'
+import { toOpenAiMessages } from '#services/ai/providers/openai_provider'
+import type { AiModelMessage, AiToolDefinition } from '#shared/types/ai'
 
 const TOOLS: AiToolDefinition[] = [
   {
@@ -30,7 +30,7 @@ const TOOLS: AiToolDefinition[] = [
   },
 ]
 
-const TOOL_THREAD: AiChatMessage[] = [
+const TOOL_THREAD: AiModelMessage[] = [
   { role: 'system', content: 'Vous êtes le copilote.' },
   { role: 'user', content: 'Combien de bateaux ?' },
   {
@@ -41,7 +41,7 @@ const TOOL_THREAD: AiChatMessage[] = [
   { role: 'tool', content: '{"total":2}', toolCallId: 'call_1' },
 ]
 
-test.group('AiService — parseToolArguments', () => {
+test.group('Adaptateurs IA — parseToolArguments', () => {
   test('parse une string JSON et garde un objet tel quel', ({ assert }) => {
     assert.deepEqual(parseToolArguments('{"boatId":22}'), { boatId: 22 })
     assert.deepEqual(parseToolArguments({ boatId: 22 }), { boatId: 22 })
@@ -55,7 +55,7 @@ test.group('AiService — parseToolArguments', () => {
   })
 })
 
-test.group('AiService — dialecte function (Mistral / OpenAI)', () => {
+test.group('Adaptateurs IA — dialecte function (Mistral / OpenAI)', () => {
   test('traduit les définitions en tools de type function', ({ assert }) => {
     const tools = toFunctionDialectTools(TOOLS)
     assert.deepEqual(tools, [
@@ -126,7 +126,7 @@ test.group('AiService — dialecte function (Mistral / OpenAI)', () => {
   })
 })
 
-test.group('AiService — Anthropic', () => {
+test.group('Adaptateurs IA — Anthropic', () => {
   test('traduit les définitions en tools avec input_schema', ({ assert }) => {
     assert.deepEqual(toAnthropicTools(TOOLS), [
       {
@@ -189,7 +189,7 @@ test.group('AiService — Anthropic', () => {
   })
 })
 
-test.group('AiService — Google', () => {
+test.group('Adaptateurs IA — Google', () => {
   test('traduit les définitions en functionDeclarations', ({ assert }) => {
     assert.deepEqual(toGoogleTools(TOOLS), [
       {
@@ -242,7 +242,7 @@ test.group('AiService — Google', () => {
   })
 })
 
-test.group('AiService — délai des appels fournisseur (#853)', () => {
+test.group('Adaptateurs IA — délai des appels fournisseur (#853)', () => {
   test('un fournisseur qui ne répond jamais lève AiProviderTimeoutError et annule le signal', async ({
     assert,
   }) => {

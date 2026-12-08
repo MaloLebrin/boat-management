@@ -20,7 +20,7 @@ const NO_RESERVATION: AiTokenReservation = { amount: 0, release: async () => {} 
  * Dimensionnée petit devant le seul plafond existant (1 000 000 pour le plan
  * `pro`) : elle borne la course sans amputer le budget visible, et un
  * processus qui meurt en plein appel ne fuit que ce montant — voir
- * `reserveTokens`.
+ * `reserveTokens`. Seule `AiGateway` réserve et émarge (#1064).
  */
 export const AI_CALL_TOKEN_RESERVATION = 4_000
 
@@ -108,20 +108,6 @@ export default class AiTokenQuotaService {
   }
 
   /**
-   * Réserve, exécute, relâche. C'est la forme que prennent tous les appels
-   * IA émargés au quota : elle remplace le couple `withOrgLock` +
-   * `getUsage` + `assertCanUseTokens` qui les précédait.
-   */
-  async withReservedTokens<T>(org: Organization, fn: () => Promise<T>): Promise<T> {
-    const reservation = await this.reserveTokens(org)
-    try {
-      return await fn()
-    } finally {
-      await reservation.release()
-    }
-  }
-
-  /**
    * Sérialisation par organisation **au sein d'un processus**, pour les
    * invariants qui ne passent pas par le compteur de tokens — aujourd'hui le
    * seul plafond de conversations à vie du plan starter.
@@ -171,16 +157,15 @@ export default class AiTokenQuotaService {
     return row ? Number(row.tokensUsed) : 0
   }
 
-  assertCanUseTokens(org: Organization, currentUsage: number): void {
+  /**
+   * Reste-t-il du quota ce mois-ci ? Lecture seule, sans réservation : c'est
+   * un filtre pour les traitements par lots (`AiGateway.hasCapacity`), pas le
+   * contrôle opposable — celui-ci est `reserveTokens`.
+   */
+  async hasRemainingTokens(org: Organization): Promise<boolean> {
     const limit = PLAN_LIMITS[org.plan].aiTokensPerMonth
-    if (limit === null) return
-    if (currentUsage >= limit) {
-      throw new QuotaExceededError('ai_tokens', {
-        limit,
-        current: currentUsage,
-        upgradeTo: getUpgradeTier(org.plan),
-      })
-    }
+    if (limit === null) return true
+    return (await this.getUsage(org.id)) < limit
   }
 
   async recordUsage(org: Organization, tokensUsed: number): Promise<void> {

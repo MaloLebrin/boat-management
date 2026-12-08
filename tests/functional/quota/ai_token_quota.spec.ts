@@ -29,25 +29,40 @@ test.group('AiTokenQuota (functional)', (group) => {
     assert.equal(usage, 42000)
   })
 
-  test('assertCanUseTokens does not throw when under limit', async ({ assert }) => {
+  test('hasRemainingTokens is true under the limit', async ({ assert }) => {
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const svc = await app.container.make(AiTokenQuotaService)
+    await AiTokenUsage.create({
+      organizationId: org.id,
+      month: svc.currentMonthKey(),
+      tokensUsed: 500_000,
+    })
 
-    assert.doesNotThrow(() => svc.assertCanUseTokens(org, 500_000))
+    assert.isTrue(await svc.hasRemainingTokens(org))
   })
 
-  test('assertCanUseTokens throws QuotaExceededError when at limit', async ({ assert }) => {
+  test('hasRemainingTokens is false once the limit is reached', async ({ assert }) => {
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const svc = await app.container.make(AiTokenQuotaService)
+    await AiTokenUsage.create({
+      organizationId: org.id,
+      month: svc.currentMonthKey(),
+      tokensUsed: 1_000_000,
+    })
 
-    assert.throws(() => svc.assertCanUseTokens(org, 1_000_000), 'Quota exceeded: ai_tokens')
+    assert.isFalse(await svc.hasRemainingTokens(org))
   })
 
-  test('assertCanUseTokens does not throw for enterprise (unlimited)', async ({ assert }) => {
+  test('hasRemainingTokens is always true for enterprise (unlimited)', async ({ assert }) => {
     const org = await OrganizationFactory.merge({ plan: 'enterprise' }).create()
     const svc = await app.container.make(AiTokenQuotaService)
+    await AiTokenUsage.create({
+      organizationId: org.id,
+      month: svc.currentMonthKey(),
+      tokensUsed: 5_000_000,
+    })
 
-    assert.doesNotThrow(() => svc.assertCanUseTokens(org, 5_000_000))
+    assert.isTrue(await svc.hasRemainingTokens(org))
   })
 
   test('recordUsage creates a new row on first call', async ({ assert }) => {
@@ -206,25 +221,6 @@ test.group('AiTokenQuota (functional)', (group) => {
         .first(),
       'aucune ligne ne doit être créée pour un plan illimité'
     )
-  })
-
-  test('withReservedTokens relâche même quand l’appel lève', async ({ assert }) => {
-    const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
-    const svc = await app.container.make(AiTokenQuotaService)
-
-    await assert.rejects(
-      () =>
-        svc.withReservedTokens(org, async () => {
-          throw new Error('appel IA en échec')
-        }),
-      'appel IA en échec'
-    )
-
-    const row = await AiTokenUsage.query()
-      .where('organizationId', org.id)
-      .where('month', svc.currentMonthKey())
-      .firstOrFail()
-    assert.equal(Number(row.reservedTokens), 0)
   })
 
   test('clearReservations rattrape une réservation orpheline', async ({ assert }) => {
