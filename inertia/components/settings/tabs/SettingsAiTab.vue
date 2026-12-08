@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { usePage } from '@inertiajs/vue3'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import AiActiveProviderCard from '~/components/settings/ai/AiActiveProviderCard.vue'
 import AiCustomizationCard from '~/components/settings/ai/AiCustomizationCard.vue'
 import AiProviderKeyCard from '~/components/settings/ai/AiProviderKeyCard.vue'
 import { useT } from '~/composables/use_t'
 import { AI_PROVIDERS, type AiProvider } from '#shared/types/ai'
-import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
+import { PLAN_LIMITS } from '#shared/types/plan'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 const { t } = useT()
-const page = usePage()
+const shared = useSharedProps()
 
 defineProps<{
   aiSystemPrompt: string | null
@@ -22,7 +22,7 @@ defineProps<{
 // La page s'ouvre dès `canUseAI` (clés API BYOK) ; prompt/modèle restent
 // réservés à `canCustomizeAI` — le backend garde le même partage.
 const canCustomizeAI = computed(() => {
-  const plan = (page.props.currentPlan as PlanTier | undefined) ?? 'starter'
+  const plan = shared.value.currentPlan ?? 'starter'
   return PLAN_LIMITS[plan].canCustomizeAI
 })
 </script>

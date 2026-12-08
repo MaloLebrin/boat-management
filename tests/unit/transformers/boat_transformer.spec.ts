@@ -433,6 +433,17 @@ test.group('toShowShellProps — squelette de la fiche', () => {
     assert.equal(result.boat.engines[0]!.manufacturedAt, '2020-01-01')
   })
 
+  test('le moteur porte son cycle 2T/4T et sa clé Signal K (#1062)', ({ assert }) => {
+    // Le suffixe « 2T » / « 4T » des libellés moteur (clôture de trajet, tâches)
+    // lit `strokeType` : la fiche bateau ne l'envoyait pas.
+    const engine = makeEngine({ strokeType: '2_stroke', instrumentKey: 'port' })
+    const boat = makeBoat({ engines: [engine] as unknown as Boat['engines'] })
+    const [mapped] = toShowShellProps(boat, makeShellContext()).boat.engines
+
+    assert.strictEqual(mapped!.strokeType, '2_stroke')
+    assert.strictEqual(mapped!.instrumentKey, 'port')
+  })
+
   test('engine with null manufacturedAt maps to null', ({ assert }) => {
     const engine = makeEngine({ manufacturedAt: null })
     const boat = makeBoat({ engines: [engine] as unknown as Boat['engines'] })
@@ -624,6 +635,18 @@ test.group('toMaintenanceEventRows / toMaintenanceTaskRows / toMaintenanceSheetR
 
     assert.lengthOf(rows, 1)
     assert.equal(rows[0]!.dueAt, '2026-12-01')
+  })
+
+  test("une tâche née d'un incident garde son boatIncidentId (#1062)", ({ assert }) => {
+    // L'onglet Incidents compte les tâches de suivi d'un incident par ce champ :
+    // absent du squelette, il valait `undefined` et le compteur ignorait les tâches.
+    const [fromIncident, standalone] = toMaintenanceTaskRows([
+      makeMaintenanceTask({ id: 1, boatIncidentId: 42 }),
+      makeMaintenanceTask({ id: 2, boatIncidentId: null }),
+    ])
+
+    assert.strictEqual(fromIncident!.boatIncidentId, 42)
+    assert.isNull(standalone!.boatIncidentId)
   })
 
   test('maintenance sheets are mapped', ({ assert }) => {

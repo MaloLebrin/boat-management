@@ -1,15 +1,14 @@
-import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import pushConfig from '#config/push'
 import type { HealthReport } from '#shared/types/health'
 
-let vapidMissingWarned = false
-
 /**
  * Rapport de `/up`. Seule la base fait échouer la probe : des clés VAPID
  * absentes désactivent le push, elles ne rendent pas l'app incapable de
- * servir (#865). Un 503 recyclerait le conteneur.
+ * servir (#865). Un 503 recyclerait le conteneur. En production, le cas ne se
+ * présente plus : le démarrage échoue sans la paire VAPID (#1072). `missing`
+ * ne se voit donc qu'en local et en test.
  */
 export function buildHealthReport(databaseOk: boolean, vapidEnabled: boolean): HealthReport {
   return {
@@ -30,8 +29,6 @@ export function buildHealthReport(databaseOk: boolean, vapidEnabled: boolean): H
  */
 export default class HealthService {
   async check(): Promise<HealthReport> {
-    this.warnIfVapidMissingInProduction()
-
     try {
       await db.rawQuery('select 1')
 
@@ -41,12 +38,5 @@ export default class HealthService {
 
       return buildHealthReport(false, pushConfig.enabled)
     }
-  }
-
-  private warnIfVapidMissingInProduction() {
-    if (!app.inProduction || pushConfig.enabled || vapidMissingWarned) return
-
-    vapidMissingWarned = true
-    logger.warn('Web Push désactivé : VAPID_PUBLIC_KEY et VAPID_PRIVATE_KEY manquent en production')
   }
 }

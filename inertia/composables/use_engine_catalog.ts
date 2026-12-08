@@ -1,6 +1,10 @@
 import { usePage } from '@inertiajs/vue3'
 import { computed, type ComputedRef } from 'vue'
-import type { EngineBrandOption, EngineModelOption } from '../../shared/types/engine_catalog'
+import type {
+  EngineBrandOption,
+  EngineCatalogFormProps,
+  EngineModelOption,
+} from '../../shared/types/engine_catalog'
 
 interface UseEngineCatalogReturn {
   brands: ComputedRef<EngineBrandOption[]>
@@ -23,16 +27,11 @@ interface UseEngineCatalogReturn {
  * parfaitement valide.
  */
 export function useEngineCatalog(): UseEngineCatalogReturn {
-  const page = usePage()
-  const props = () => page.props as Record<string, unknown>
+  const page = usePage<Partial<EngineCatalogFormProps>>()
 
   return {
-    brands: computed(() => (props().engineBrands as EngineBrandOption[] | undefined) ?? []),
-    catalogModels: computed(
-      () => (props().engineCatalogModels as EngineModelOption[] | undefined) ?? []
-    ),
-    catalogBrandId: computed(
-      () => (props().engineCatalogBrandId as number | null | undefined) ?? null
-    ),
+    brands: computed(() => page.props.engineBrands ?? []),
+    catalogModels: computed(() => page.props.engineCatalogModels ?? []),
+    catalogBrandId: computed(() => page.props.engineCatalogBrandId ?? null),
   }
 }

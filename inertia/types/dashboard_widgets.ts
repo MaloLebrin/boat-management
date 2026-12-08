@@ -22,7 +22,8 @@ import type { DashboardFleetMargin } from '#shared/types/reporting'
 import type { DashboardCrewCertifications } from '#shared/types/crew'
 import type { BoatTaskEquipment } from '#shared/types/maintenance'
 import type { QuotaUsage } from '#shared/types/plan'
-import type { AiSuggestion, NavigationLogPortOption } from '~/types/boat_show'
+import type { NavigationLogPortOption } from '~/types/boat_show'
+import type { AiSuggestion } from '#shared/types/ai'
 
 /**
  * Données consommées par les cartes du tableau de bord : le sac que la page

@@ -1,13 +1,11 @@
 import { computed } from 'vue'
-import { usePage } from '@inertiajs/vue3'
-import type { Capability, PermissionsSharedProps } from '#shared/types/permissions'
+import type { Capability } from '#shared/types/permissions'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 export function usePermissions() {
-  const page = usePage()
+  const shared = useSharedProps()
 
-  const permissions = computed(
-    () => (page.props.permissions as PermissionsSharedProps | undefined) ?? null
-  )
+  const permissions = computed(() => shared.value.permissions ?? null)
   const role = computed(() => permissions.value?.role ?? null)
   const capabilitySet = computed(() => new Set(permissions.value?.capabilities ?? []))
 

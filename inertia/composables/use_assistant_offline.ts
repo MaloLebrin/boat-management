@@ -1,4 +1,5 @@
 import { router, usePage } from '@inertiajs/vue3'
+import { useSharedProps } from '~/composables/use_shared_props'
 import { computed, ref } from 'vue'
 import { toast } from 'vue-sonner'
 import { connectivityState } from '~/composables/use_connectivity'
@@ -100,6 +101,7 @@ export function resetAssistantOffline() {
 export function useAssistantOffline() {
   const { t, locale } = useT()
   const page = usePage()
+  const shared = useSharedProps()
   const panel = useAssistantPanel()
   const connectivity = connectivityState()
   const boatAnswer = useOfflineBoatAnswer()
@@ -230,9 +232,7 @@ export function useAssistantOffline() {
         onSuccess: () => {
           settled = true
           removePending(question.id)
-          const flash = (page.props as Record<string, unknown>).flash as
-            | Record<string, unknown>
-            | undefined
+          const flash = shared.value.flash
           isDraining = false
           // Refus rendu en flash (quota épuisé…) : déjà affiché par les toasts
           // flash. La question est retirée pour ne pas la reposer à chaque probe.

@@ -4,7 +4,7 @@ import { computed, ref } from 'vue'
 import BaseDropdown from '~/components/base/BaseDropdown.vue'
 import PassagePreparationModal from '~/components/boats/show/PassagePreparationModal.vue'
 import { useT } from '~/composables/use_t'
-import type { BoatShowEngine } from '~/types/boat_show'
+import type { BoatShowEngineSummary } from '~/types/boat_show'
 
 const props = defineProps<{
   boatId: number
@@ -15,7 +15,7 @@ const props = defineProps<{
   canCreateIncidents?: boolean
   canExport: boolean
   /** Moteurs du bateau, pour pré-charger leur diagnostic de panne (#981). */
-  engines?: BoatShowEngine[]
+  engines?: BoatShowEngineSummary[]
 }>()
 
 const emit = defineEmits<{

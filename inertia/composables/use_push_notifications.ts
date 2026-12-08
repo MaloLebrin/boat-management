@@ -1,4 +1,5 @@
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
+import { useSharedProps } from '~/composables/use_shared_props'
 import { ref } from 'vue'
 
 /**
@@ -47,7 +48,7 @@ async function refreshSubscriptionState() {
 }
 
 export function usePushNotifications() {
-  const page = usePage()
+  const shared = useSharedProps()
   const isSupported = isPushSupported()
 
   if (!stateInitialized && isSupported) {
@@ -57,7 +58,7 @@ export function usePushNotifications() {
 
   /** À appeler depuis un gestionnaire de clic uniquement (exigence navigateur). */
   async function subscribe(): Promise<boolean> {
-    const vapidPublicKey = page.props.vapidPublicKey as string | undefined
+    const vapidPublicKey = shared.value.vapidPublicKey
     if (!isSupported || !vapidPublicKey || isBusy.value) return false
     isBusy.value = true
 

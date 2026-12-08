@@ -12,7 +12,7 @@ export interface PricingSeasonRow {
   updatedAt: string | null
 }
 
-export interface BoatOption {
+export interface PricingSeasonBoatOption {
   id: number
   name: string
 }

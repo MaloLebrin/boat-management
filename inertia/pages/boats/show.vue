@@ -14,28 +14,23 @@ import NavigationActiveCard from '~/components/boats/show/tabs/NavigationActiveC
 import { useBoatShowTabs } from '~/composables/use_boat_show_tabs'
 import { usePlan } from '~/composables/use_plan'
 import { useT } from '~/composables/use_t'
+import type { AiSuggestion } from '#shared/types/ai'
+import type { BoatBatteryRow, BoatTankRow } from '#shared/types/boat'
 import type {
-  AiSuggestion,
-  BoatBatteryRow,
   BoatCreateIntent,
-  BoatDocumentRow,
-  BoatEquipmentActionRow,
-  BoatIncidentRow,
-  BoatPositionHistoryRow,
-  BoatShowDetail,
+  BoatMaintenanceEventRow,
   BoatShowMappingProposals,
-  BoatTankRow,
-  FuelLogRow,
-  MaintenanceEventRow,
+  BoatShowShellProps,
   MaintenanceSheetRow,
   MaintenanceTaskRow,
-  NavigationLogPortOption,
-  NavigationLogRow,
-} from '~/types/boat_show'
-import type { BoatPricingRow } from '../../../shared/types/boat_pricing'
-import type { SafetyComplianceReport } from '../../../shared/types/safety'
-import type { CrewMemberOption } from '../../../shared/types/crew'
-import type { InstrumentsTabProps } from '../../../shared/types/instruments'
+} from '#shared/types/boat_show'
+import type { BoatDocumentRow } from '#shared/types/boat_document'
+import type { BoatEquipmentActionRow } from '#shared/types/equipment_action'
+import type { BoatIncidentRow } from '#shared/types/incident'
+import type { FuelLogRow } from '#shared/types/fuel_log'
+import type { NavigationLogPortOption, NavigationLogRow } from '#shared/types/navigation_log'
+import type { CrewMemberOption } from '#shared/types/crew'
+import type { InstrumentsTabProps } from '#shared/types/instruments'
 import { boatCategoryLabel, propulsionLabel } from '~/utils/boat_enum_labels'
 
 const { t } = useT()
@@ -45,12 +40,12 @@ const { effectiveQuotas } = usePlan()
 // serveur (#463) : elles valent `undefined` le temps que leur groupe arrive,
 // et l'onglet concerné affiche un skeleton en attendant.
 const props = defineProps<{
-  boat: BoatShowDetail
+  boat: BoatShowShellProps['boat']
   /** Batteries du bateau (#1037). */
   batteries: BoatBatteryRow[]
   /** Cuves du bateau (#1037). */
   tanks: BoatTankRow[]
-  maintenanceEvents?: MaintenanceEventRow[]
+  maintenanceEvents?: BoatMaintenanceEventRow[]
   maintenanceTasks?: MaintenanceTaskRow[]
   maintenanceSheets?: MaintenanceSheetRow[]
   boatDocuments?: BoatDocumentRow[]
@@ -66,8 +61,8 @@ const props = defineProps<{
   crewMemberOptions?: CrewMemberOption[]
   aiSuggestions?: AiSuggestion[] | null
   initialTab?: string | null
-  positionHistory: BoatPositionHistoryRow[]
-  latestGpsPosition: BoatPositionHistoryRow | null
+  positionHistory: BoatShowShellProps['positionHistory']
+  latestGpsPosition: BoatShowShellProps['latestGpsPosition']
   canManageMaintenance: boolean
   canManageEquipment: boolean
   canManageDocuments: boolean
@@ -82,7 +77,7 @@ const props = defineProps<{
   canUpdateNavigationLogs: boolean
   canDeleteNavigationLogs: boolean
   canExport: boolean
-  pricing: BoatPricingRow | null
+  pricing: BoatShowShellProps['pricing']
   pricingEnabled: boolean
   canManagePricing: boolean
   /**
@@ -91,7 +86,7 @@ const props = defineProps<{
    */
   homePortId: number | null
   /** Rapport de conformité Division 240 (#582) — calculé côté serveur. */
-  safetyCompliance: SafetyComplianceReport
+  safetyCompliance: BoatShowShellProps['safetyCompliance']
   /** Disponibilité (#870) : statut, motif et fenêtres d'indisponibilité. */
   availability: BoatAvailabilitySummary
   statusHistory: BoatStatusChangeRow[]

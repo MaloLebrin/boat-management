@@ -420,7 +420,7 @@ export type AssistantAiReply =
  * `boatName`/`engineLabel` sont dénormalisés pour l'affichage de la carte de
  * confirmation — la validation a déjà prouvé leur appartenance à l'org.
  */
-export interface AssistantTaskProposal {
+export type AssistantTaskProposal = {
   boatId: number
   boatName: string
   engineLabel: string | null
@@ -435,17 +435,17 @@ export interface AssistantTaskProposal {
 }
 
 /**
- * Actions validées stockées dans `pending_action` — une interface par `kind`,
+ * Actions validées stockées dans `pending_action` — un type par `kind`,
  * ids prouvés org + dénormalisations d'affichage (`boatName`, `engineLabel`…)
  * pour la carte de confirmation. Les blobs antérieurs à l'agent actionnable
  * n'ont pas de champ `kind` : le modèle Lucid les enveloppe en `create_task`
  * à la lecture (aucune migration).
  */
-export interface AssistantTaskAction extends AssistantTaskProposal {
+export type AssistantTaskAction = AssistantTaskProposal & {
   kind: 'create_task'
 }
 
-export interface AssistantEngineHoursAction {
+export type AssistantEngineHoursAction = {
   kind: 'add_engine_hours'
   boatId: number
   boatName: string
@@ -456,7 +456,7 @@ export interface AssistantEngineHoursAction {
   currentHours: number | null
 }
 
-export interface AssistantStartTripAction {
+export type AssistantStartTripAction = {
   kind: 'start_trip'
   boatId: number
   boatName: string
@@ -469,7 +469,7 @@ export interface AssistantStartTripAction {
   notes: string | null
 }
 
-export interface AssistantCloseTripAction {
+export type AssistantCloseTripAction = {
   kind: 'close_trip'
   boatId: number
   boatName: string
@@ -488,7 +488,7 @@ export interface AssistantCloseTripAction {
   notes: string | null
 }
 
-export interface AssistantFuelLogAction {
+export type AssistantFuelLogAction = {
   kind: 'log_fuel'
   boatId: number
   boatName: string
@@ -503,7 +503,7 @@ export interface AssistantFuelLogAction {
   notes: string | null
 }
 
-export interface AssistantIncidentAction {
+export type AssistantIncidentAction = {
   kind: 'report_incident'
   boatId: number
   boatName: string
@@ -518,7 +518,7 @@ export interface AssistantIncidentAction {
   engineLabel: string | null
 }
 
-export interface AssistantReservationAction {
+export type AssistantReservationAction = {
   kind: 'create_reservation'
   boatId: number
   boatName: string
@@ -535,7 +535,7 @@ export interface AssistantReservationAction {
   notes: string | null
 }
 
-export interface AssistantClientAction {
+export type AssistantClientAction = {
   kind: 'create_client'
   firstName: string
   lastName: string
@@ -544,7 +544,7 @@ export interface AssistantClientAction {
   notes: string | null
 }
 
-export interface AssistantPartStockAction {
+export type AssistantPartStockAction = {
   kind: 'set_part_stock'
   boatId: number
   boatName: string
@@ -641,7 +641,7 @@ export interface AssistantActionOutcome {
 }
 
 /** Message du fil — `card` porte les blocs structurés (créations, handoffs). */
-export interface AssistantMessage {
+export type AssistantMessage = {
   role: 'user' | 'assistant'
   content: string
   card?: AssistantMessageCard
@@ -656,7 +656,7 @@ export interface AssistantMessage {
  * panneau, avertissement au-delà de 80 %. `limit` null = illimité. Le
  * `tokensUsed` de la conversation, lui, reste privé (règle du transformer).
  */
-export interface AssistantAiUsageProps {
+export type AssistantAiUsageProps = {
   used: number
   limit: number | null
 }
@@ -672,19 +672,29 @@ export const ASSISTANT_MAX_STARTERS = 3
  * courante et l'état de la flotte, rendue par `t(i18nKey, params)` — un clic
  * envoie le libellé rendu comme message utilisateur. Texte 100 % i18n.
  */
-export interface AssistantStarterProps {
+export type AssistantStarterProps = {
   id: string
   i18nKey: string
   params: Record<string, string>
 }
 
 /** Conversation envoyée au panneau (prop partagée `assistantConversation`). */
-export interface AssistantConversationProps {
+export type AssistantConversationProps = {
   token: string
   status: AssistantStatus
   messages: AssistantMessage[]
   pendingAction: AssistantPendingAction | null
   userMessagesCount: number
+}
+
+/**
+ * Prop partagée « optional » `assistantConversation` (#642) : enveloppée dans
+ * un objet, le serializer Inertia refusant une prop résolue à `null`.
+ */
+export type AssistantConversationSharedProps = {
+  conversation: AssistantConversationProps | null
+  aiUsage: AssistantAiUsageProps | null
+  starters: AssistantStarterProps[]
 }
 
 /** Roster flotte servi au prompt ET à la validation des ids rendus par le modèle. */

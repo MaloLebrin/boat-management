@@ -1,10 +1,5 @@
-import { usePage } from '@inertiajs/vue3'
 import { computed, type ComputedRef } from 'vue'
-
-interface FlashMessages {
-  success?: string
-  error?: string
-}
+import { useSharedProps } from '~/composables/use_shared_props'
 
 interface UseFlashReturn {
   successMessage: ComputedRef<string | null>
@@ -12,15 +7,10 @@ interface UseFlashReturn {
 }
 
 export function useFlash(): UseFlashReturn {
-  const page = usePage()
+  const shared = useSharedProps()
 
-  const flash = computed(() => {
-    const props = page.props as Record<string, unknown>
-    return (props.flash as FlashMessages | undefined) ?? {}
-  })
-
-  const successMessage = computed(() => flash.value.success ?? null)
-  const errorMessage = computed(() => flash.value.error ?? null)
+  const successMessage = computed(() => shared.value.flash?.success ?? null)
+  const errorMessage = computed(() => shared.value.flash?.error ?? null)
 
   return {
     successMessage,

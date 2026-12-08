@@ -15,7 +15,7 @@ import { usePermissions } from '~/composables/use_permissions'
 import { useT } from '~/composables/use_t'
 import type { ClientOption } from '../../../../../shared/types/client'
 import type { HarbourOfficeData } from '../../../../../shared/types/marina'
-import type { BoatOption, PortShowDetail } from '~/types/port'
+import type { PortBoatOption, PortShowDetail } from '~/types/port'
 
 /**
  * Capitainerie (#891) : occupation, arrivées/départs du jour, escales
@@ -23,7 +23,7 @@ import type { BoatOption, PortShowDetail } from '~/types/port'
  */
 const props = defineProps<{
   port: PortShowDetail
-  boats: BoatOption[]
+  boats: PortBoatOption[]
   clients: ClientOption[]
   harbour: HarbourOfficeData
 }>()

@@ -246,7 +246,7 @@ export const ADDON_QUOTA_INCREMENTS: Record<
 }
 
 /** Add-on actif d'une organisation avec sa quantité et son origine, pour l'affichage in-app. */
-export interface ActiveAddonInfo {
+export type ActiveAddonInfo = {
   addon: PlanAddon
   quantity: number
   source: ModuleSource

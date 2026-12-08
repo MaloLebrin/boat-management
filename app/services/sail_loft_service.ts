@@ -2,7 +2,11 @@ import SailLoft from '#models/sail_loft'
 import { normalizeCatalogText } from '#shared/helpers/boat_catalog'
 import { catalogTokenNgrams } from '#shared/helpers/engine_catalog'
 import { escapeLike } from '#shared/helpers/query'
-import type { ListSailLoftsOptions, SailLoftOption } from '#shared/types/sail_loft'
+import type {
+  ListSailLoftsOptions,
+  SailLoftFormProps,
+  SailLoftOption,
+} from '#shared/types/sail_loft'
 import { sailLoftCache } from '#utils/catalog_caches'
 import { inject } from '@adonisjs/core'
 
@@ -53,7 +57,9 @@ export default class SailLoftService {
    * À l'édition d'une voile sans `sailLoftId`, on rapproche le `sailmaker` déjà
    * saisi pour présélectionner la voilerie dès l'ouverture du formulaire.
    */
-  async formProps(sail?: { sailLoftId: number | null; sailmaker: string | null } | null) {
+  async formProps(
+    sail?: { sailLoftId: number | null; sailmaker: string | null } | null
+  ): Promise<SailLoftFormProps> {
     const sailLofts = await this.listLofts()
 
     if (sail?.sailLoftId) {

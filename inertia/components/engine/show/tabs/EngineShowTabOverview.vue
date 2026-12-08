@@ -5,7 +5,7 @@ import EngineHoursQuickAddForm from '~/components/boats/engine/EngineHoursQuickA
 import EngineAiSuggestionsPanel from '~/components/engine/show/EngineAiSuggestionsPanel.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
-import type { BoatShowEngine, MaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
+import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 
 const { t } = useT()
 const { formatDateLong } = useDateFormat()
@@ -14,7 +14,7 @@ defineProps<{
   boatId: number
   engine: BoatShowEngine
   overdueTask: MaintenanceTaskRow | undefined
-  recentEvents: MaintenanceEventRow[]
+  recentEvents: BoatMaintenanceEventRow[]
   hoursSinceLastMaint: number | null
   nearestThreshold: number | null
   hoursProgress: number

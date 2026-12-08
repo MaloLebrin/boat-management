@@ -12,14 +12,14 @@ import { todayDateInputValue } from '~/utils/local_datetime'
 import { MOORING_CONTRACT_PERIODICITIES } from '../../../../shared/constants/marina'
 import type { ClientOption } from '../../../../shared/types/client'
 import type { MooringContractPeriodicity } from '../../../../shared/types/marina'
-import type { BoatOption } from '~/types/port'
+import type { PortBoatOption } from '~/types/port'
 
 /** Nouveau contrat d'amarrage (#891) — les factures suivent seules, en brouillon. */
 const props = defineProps<{
   open: boolean
   portId: number
   spots: PortSpotOption[]
-  boats: BoatOption[]
+  boats: PortBoatOption[]
   clients: ClientOption[]
 }>()
 

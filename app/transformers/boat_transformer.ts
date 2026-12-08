@@ -18,16 +18,37 @@ import type {
 import { incidentTargetRefOf } from '#shared/helpers/incident_target'
 import type { SheetType } from '#shared/types/maintenance'
 import type { BoatPricingRow } from '#shared/types/boat_pricing'
-import type { EngineFuel } from '#shared/constants/boats/boat_form_options'
+import type { EngineFuel, NavigationCategory } from '#shared/constants/boats/boat_form_options'
 import type { FuelLogRow } from '#shared/types/fuel_log'
 import type {
   NavigationLogEntryRow,
   NavigationLogEntrySource,
   NavigationLogRow,
 } from '#shared/types/navigation_log'
-import type { BoatOwnerBoatSummary } from '#shared/types/boat'
+import type {
+  BoatEditPayload,
+  BoatOwnerBoatSummary,
+  GenericEquipmentCategory,
+} from '#shared/types/boat'
 import type { BoatCategory } from '#shared/types/boat_catalog'
-import type { SafetyComplianceReport } from '#shared/types/safety'
+import type { EngineStrokeType } from '#shared/types/engine_catalog'
+import type { ArmamentZone, SafetyComplianceReport } from '#shared/types/safety'
+import type {
+  BoatComponentStatus,
+  BoatMaintenanceEventRow,
+  BoatPositionHistoryRow,
+  BoatShowDetail,
+  BoatShowEngineSummary,
+  BoatShowGenericEquipment,
+  BoatShowRig,
+  BoatShowSafetyEquipment,
+  BoatShowSail,
+  BoatShowShellProps,
+  BoatShowSpot,
+  MaintenanceSheetRow,
+  MaintenanceTaskRow,
+  MediaRow,
+} from '#shared/types/boat_show'
 import { toBoatEquipmentActionRow } from '#transformers/boat_equipment_action_transformer'
 import { toMaintenanceTaskWorkOrder } from '#transformers/maintenance_transformer'
 
@@ -94,7 +115,7 @@ export function toBoatOwnerSummary(boat: Boat): BoatOwnerBoatSummary {
   }
 }
 
-export function toEditForm(boat: Boat) {
+export function toEditForm(boat: Boat): BoatEditPayload {
   return {
     id: boat.id,
     name: boat.name,
@@ -111,8 +132,9 @@ export function toEditForm(boat: Boat) {
     model: boat.model,
     manufacturedAt: boat.manufacturedAt ? boat.manufacturedAt.toISODate() : null,
     homePort: boat.homePort,
-    navigationCategory: boat.navigationCategory,
-    armamentZone: boat.armamentZone,
+    // Colonnes texte contraintes côté base : le schéma généré les type `string`.
+    navigationCategory: boat.navigationCategory as NavigationCategory | null,
+    armamentZone: boat.armamentZone as ArmamentZone | null,
     hullIdentificationNumber: boat.hullIdentificationNumber,
     francisationNumber: boat.francisationNumber,
     flagCountry: boat.flagCountry,
@@ -123,7 +145,7 @@ export function toEditForm(boat: Boat) {
   }
 }
 
-export function toShowShellProps(boat: Boat, ctx: BoatShowShellContext) {
+export function toShowShellProps(boat: Boat, ctx: BoatShowShellContext): BoatShowShellProps {
   const positionHistory = ctx.positionHistory.map(toPositionHistoryEntry)
   // `kind === 'position'` : depuis #722 un séjour à quai ouvert cohabite avec
   // les points de position, et ne doit pas être pris pour le dernier point.
@@ -157,15 +179,15 @@ export function toShowShellProps(boat: Boat, ctx: BoatShowShellContext) {
   }
 }
 
-export function toMaintenanceEventRows(events: BoatMaintenanceEvent[]) {
+export function toMaintenanceEventRows(events: BoatMaintenanceEvent[]): BoatMaintenanceEventRow[] {
   return events.map(toMaintenanceEvent)
 }
 
-export function toMaintenanceTaskRows(tasks: BoatMaintenanceTask[]) {
+export function toMaintenanceTaskRows(tasks: BoatMaintenanceTask[]): MaintenanceTaskRow[] {
   return tasks.map(toMaintenanceTask)
 }
 
-export function toMaintenanceSheetRows(sheets: BoatMaintenanceSheet[]) {
+export function toMaintenanceSheetRows(sheets: BoatMaintenanceSheet[]): MaintenanceSheetRow[] {
   return sheets.map(toMaintenanceSheet)
 }
 
@@ -260,7 +282,7 @@ function toFuelLog(log: BoatFuelLog): FuelLogRow {
 function toBoatDetail(
   boat: Boat,
   ctx: Pick<BoatShowShellContext, 'positionHistory' | 'boatMedia'>
-) {
+): BoatShowDetail {
   return {
     id: boat.id,
     name: boat.name,
@@ -296,7 +318,7 @@ function toBoatDetail(
   }
 }
 
-function toSpot(spot: NonNullable<Boat['spot']>) {
+function toSpot(spot: NonNullable<Boat['spot']>): BoatShowSpot {
   return {
     id: spot.id,
     name: spot.name,
@@ -308,7 +330,7 @@ function toSpot(spot: NonNullable<Boat['spot']>) {
   }
 }
 
-function toPositionHistoryEntry(h: BoatPositionHistory) {
+function toPositionHistoryEntry(h: BoatPositionHistory): BoatPositionHistoryRow {
   return {
     id: h.id,
     kind: h.kind,
@@ -325,11 +347,13 @@ function toPositionHistoryEntry(h: BoatPositionHistory) {
   }
 }
 
-function toEngine(e: Boat['engines'][number]) {
+function toEngine(e: Boat['engines'][number]): BoatShowEngineSummary {
   return {
     id: e.id,
     kind: e.kind,
     fuel: e.fuel,
+    // Cycle 2T/4T : suffixe des libellés moteur (trajets, tâches) — #1062.
+    strokeType: e.strokeType as EngineStrokeType | null,
     // Famille de motorisation (#574) — moteur et transmission.
     family: e.family,
     brand: e.brand,
@@ -340,11 +364,11 @@ function toEngine(e: Boat['engines'][number]) {
     hours: e.hours,
     // Synchro des heures par les instruments (#991) : prérempli à la clôture d'un trajet.
     instrumentKey: e.instrumentKey,
-    status: e.status,
+    status: e.status as BoatComponentStatus,
   }
 }
 
-function toSail(s: Boat['sails'][number]) {
+function toSail(s: Boat['sails'][number]): BoatShowSail {
   return {
     id: s.id,
     sailType: s.sailType,
@@ -352,24 +376,24 @@ function toSail(s: Boat['sails'][number]) {
     areaM2: s.areaM2,
     material: s.material,
     reefPoints: s.reefPoints,
-    status: s.status,
+    status: s.status as BoatComponentStatus,
     sailmaker: s.sailmaker,
     sailLoftId: s.sailLoftId,
   }
 }
 
-function toRig(rig: NonNullable<Boat['rig']>) {
+function toRig(rig: NonNullable<Boat['rig']>): BoatShowRig {
   return {
     id: rig.id,
     rigType: rig.rigType,
     manufacturedAt: rig.manufacturedAt ? rig.manufacturedAt.toISODate() : null,
     mastCount: rig.mastCount,
     spreaders: rig.spreaders,
-    status: rig.status,
+    status: rig.status as BoatComponentStatus,
   }
 }
 
-function toMedia(m: Media) {
+function toMedia(m: Media): MediaRow {
   return {
     id: m.id,
     kind: m.kind as 'photo' | 'document',
@@ -384,7 +408,7 @@ function toMedia(m: Media) {
   }
 }
 
-function toSafetyEquipmentItem(item: Boat['safetyEquipment'][number]) {
+function toSafetyEquipmentItem(item: Boat['safetyEquipment'][number]): BoatShowSafetyEquipment {
   return {
     id: item.id,
     equipmentType: item.equipmentType,
@@ -395,10 +419,10 @@ function toSafetyEquipmentItem(item: Boat['safetyEquipment'][number]) {
   }
 }
 
-function toGenericEquipmentItem(item: Boat['genericEquipment'][number]) {
+function toGenericEquipmentItem(item: Boat['genericEquipment'][number]): BoatShowGenericEquipment {
   return {
     id: item.id,
-    category: item.category,
+    category: item.category as GenericEquipmentCategory,
     name: item.name,
     brand: item.brand,
     model: item.model,
@@ -411,7 +435,7 @@ function toGenericEquipmentItem(item: Boat['genericEquipment'][number]) {
   }
 }
 
-function toMaintenanceEvent(ev: BoatMaintenanceEvent) {
+function toMaintenanceEvent(ev: BoatMaintenanceEvent): BoatMaintenanceEventRow {
   return {
     id: ev.id,
     subject: ev.subject,
@@ -432,7 +456,7 @@ function toMaintenanceEvent(ev: BoatMaintenanceEvent) {
   }
 }
 
-function toMaintenanceTask(t: BoatMaintenanceTask) {
+function toMaintenanceTask(t: BoatMaintenanceTask): MaintenanceTaskRow {
   return {
     id: t.id,
     subject: t.subject,
@@ -449,6 +473,9 @@ function toMaintenanceTask(t: BoatMaintenanceTask) {
     recurrenceIntervalMonths: t.recurrenceIntervalMonths,
     recurrenceIntervalEngineHours: t.recurrenceIntervalEngineHours,
     postponedCount: t.postponedCount ?? 0,
+    // Incident à l'origine de la tâche (#815) : compté par l'onglet Incidents
+    // dans les suivis d'un incident. Oublié ici jusqu'à #1062, qui l'a révélé.
+    boatIncidentId: t.boatIncidentId,
     ...toMaintenanceTaskWorkOrder(t),
   }
 }
@@ -517,7 +544,7 @@ export function toIncident(i: BoatIncident, photosCount?: number): BoatIncidentR
   }
 }
 
-function toMaintenanceSheet(s: BoatMaintenanceSheet) {
+function toMaintenanceSheet(s: BoatMaintenanceSheet): MaintenanceSheetRow {
   return {
     id: s.id,
     type: s.type as SheetType,

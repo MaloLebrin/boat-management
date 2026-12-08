@@ -1,7 +1,6 @@
 import { ORGANIZATION_DELETION_GRACE_DAYS } from '#shared/constants/account_deletion'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { NextFn } from '@adonisjs/core/types/http'
-import type { JSONDataTypes } from '@adonisjs/core/types/transformers'
 import { inject } from '@adonisjs/core'
 import UserTransformer from '#transformers/user_transformer'
 import BaseInertiaMiddleware from '@adonisjs/inertia/inertia_middleware'
@@ -29,7 +28,7 @@ import AssistantStarterService from '#services/assistant_starter_service'
 import { toAssistantConversationProps } from '#transformers/assistant_transformer'
 import type {
   AssistantAiUsageProps,
-  AssistantConversationProps,
+  AssistantConversationSharedProps,
   AssistantStarterProps,
 } from '#shared/types/assistant'
 import type User from '#models/user'
@@ -157,13 +156,13 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
      */
     const { session, auth, i18n } = ctx as Partial<HttpContext>
 
-    const error = session?.flashMessages.get('error') as string
+    const error = session?.flashMessages.get('error') as string | undefined
     // Cible facultative d'un CTA sur le toast d'erreur (upsell quota, issue #418).
     const errorAction = session?.flashMessages.get('errorAction') as string | undefined
-    const success = session?.flashMessages.get('success') as string
+    const success = session?.flashMessages.get('success') as string | undefined
     // Cible d'un POST sur le toast de succès (annuler une mise en corbeille, #858).
     const successAction = session?.flashMessages.get('successAction') as string | undefined
-    const info = session?.flashMessages.get('info') as string
+    const info = session?.flashMessages.get('info') as string | undefined
 
     // Protocole de la file hors-ligne (#490, #622) : `drainQueue` lit ces
     // marqueurs dans `page.props.flash` pour distinguer un rejeu accepté d'un
@@ -267,16 +266,16 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // (le front retombe sur l'euro).
       organizationCurrency: ctx.inertia.always(auth?.user?.organization?.currency ?? undefined),
       activeModules: ctx.inertia.always(activeModules),
-      activeAddons: ctx.inertia.always(activeAddons as unknown as JSONDataTypes),
+      activeAddons: ctx.inertia.always(activeAddons),
       branding: ctx.inertia.always(branding),
-      notifications: ctx.inertia.always(notifications as unknown as JSONDataTypes),
+      notifications: ctx.inertia.always(notifications),
       // Clé publique VAPID (#497) — en shared prop plutôt qu'en VITE_* : une
       // rotation de clés ne demande pas de rebuild du front. Absente si le
       // push n'est pas configuré.
       vapidPublicKey: ctx.inertia.always(
         pushConfig.enabled ? pushConfig.vapidPublicKey : undefined
       ),
-      permissions: ctx.inertia.always(permissions as unknown as JSONDataTypes),
+      permissions: ctx.inertia.always(permissions),
       // Conversation du copilote FleetAi : prop « optional » — évaluée
       // uniquement quand le panneau la demande via un partial reload
       // (`only: ['assistantConversation']`), zéro coût sur les pages normales.
@@ -305,16 +304,12 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
                 ctx.request.url().split('?')[0]
               )
             : []
-        const props: {
-          conversation: AssistantConversationProps | null
-          aiUsage: AssistantAiUsageProps | null
-          starters: AssistantStarterProps[]
-        } = {
+        const props: AssistantConversationSharedProps = {
           conversation: conversation ? toAssistantConversationProps(conversation) : null,
           aiUsage,
           starters,
         }
-        return props as unknown as JSONDataTypes
+        return props
       }),
     }
   }

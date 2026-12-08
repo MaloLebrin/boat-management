@@ -3,6 +3,7 @@ import type { BoatCategory } from '#shared/types/boat_catalog'
 import type { ArmamentZone } from '#shared/types/safety'
 import type { BoatStatus } from '#shared/types/boat_status'
 import type { BatteryChemistry, TankType } from '#shared/constants/tanks'
+import type { NavigationCategory } from '#shared/constants/boats/boat_form_options'
 
 export type BoatPositionSource = 'manual' | 'ais' | 'gps'
 
@@ -315,4 +316,36 @@ export interface BoatTankRow {
   capacityL: number | null
   lowLevelPct: number | null
   instrumentKey: string | null
+}
+
+/**
+ * Coque du bateau telle que la sert le formulaire d'édition (`boats/edit`,
+ * #1062) : type de retour de `toEditForm`. Moteurs, voiles et gréement se
+ * gèrent depuis la fiche, pas ici.
+ */
+export type BoatEditPayload = {
+  id: number
+  name: string
+  registrationNumber: string | null
+  category: BoatCategory | null
+  manufacturedAt: string | null
+  propulsionType: string | null
+  lengthM: number | null
+  beamM: number | null
+  draftM: number | null
+  mastHeightM: number | null
+  hullMaterial: string | null
+  yearBuilt: number | null
+  manufacturer: string | null
+  model: string | null
+  homePort: string | null
+  navigationCategory: NavigationCategory | null
+  armamentZone: ArmamentZone | null
+  hullIdentificationNumber: string | null
+  francisationNumber: string | null
+  flagCountry: string | null
+  maxPersons: number | null
+  mmsi: string | null
+  imoNumber: string | null
+  spotId: number | null
 }

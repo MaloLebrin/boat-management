@@ -12,7 +12,7 @@ import { usePermissions } from '~/composables/use_permissions'
 import { useT } from '~/composables/use_t'
 import { notify } from '~/utils/native_dialog'
 import { routes } from '~/utils/routes'
-import type { BoatOption, SpotRow } from '~/types/port'
+import type { PortBoatOption, SpotRow } from '~/types/port'
 import { useRowDeleteConfirmation } from '~/composables/use_row_delete_confirmation'
 
 const props = defineProps<{
@@ -20,7 +20,7 @@ const props = defineProps<{
   pontoonId?: number | null
   mouillageId?: number | null
   spots: SpotRow[]
-  boats: BoatOption[]
+  boats: PortBoatOption[]
 }>()
 
 const { t } = useT()

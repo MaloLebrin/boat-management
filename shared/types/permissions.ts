@@ -196,7 +196,7 @@ export const ROLE_PERMISSIONS: Record<OrgRole, ReadonlySet<Capability>> = {
   boat_owner: new Set(BOAT_OWNER_CAPABILITIES),
 }
 
-export interface PermissionsSharedProps {
+export type PermissionsSharedProps = {
   role: OrgRole | null
   capabilities: Capability[]
 }
