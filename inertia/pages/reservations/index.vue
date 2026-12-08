@@ -190,6 +190,8 @@ function loadOlder() {
         :boats="boats"
         :selected-boat-id="selectedBoatId"
         :can-create-quote="canCreateQuote"
+        :since="since"
+        :has-older="hasOlderReservations"
       />
     </div>
 

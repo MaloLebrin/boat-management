@@ -27,7 +27,7 @@
       "since": "Réservations affichées à partir du {date}",
       "loadOlder": "Afficher plus ancien",
       "noOlder": "Aucune réservation plus ancienne",
-      "beforeWindow": "Ce mois précède la période chargée : utilisez « Afficher plus ancien » pour voir ses réservations."
+      "beforeWindow": "La période chargée commence le {date} : utilisez « Afficher plus ancien » pour voir les réservations antérieures de ce mois."
     }
   },
   "status": {
@@ -77,7 +77,8 @@
   "empty": {
     "title": "Aucune réservation",
     "description": "Créez votre première réservation pour ce bateau.",
-    "fleetDescription": "Aucune réservation dans votre flotte."
+    "fleetDescription": "Aucune réservation dans votre flotte.",
+    "fleetWindowDescription": "Aucune réservation depuis le {date}. Utilisez « Afficher plus ancien » pour voir les précédentes."
   },
   "view": {
     "list": "Liste",

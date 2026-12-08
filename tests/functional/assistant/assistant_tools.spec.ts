@@ -6,6 +6,9 @@ import AssistantToolsService from '#services/assistant_tools_service'
 import { ASSISTANT_NAV_TARGETS } from '#shared/types/assistant'
 import OrganizationMembership from '#models/organization_membership'
 import { BoatFactory } from '#database/factories/boat_factory'
+import BoatReservation from '#models/boat_reservation'
+import { DateTime } from 'luxon'
+import { defaultFleetReservationsSince } from '#shared/helpers/fleet_reservations_window'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import {
@@ -132,6 +135,40 @@ test.group('Assistant FleetAi — registre d’outils (functional)', (group) => 
       })
     ) as { error?: string }
     assert.equal(result.error, 'Not allowed for your role')
+  })
+
+  test('list_commercial borne les réservations et remonte le temps avec since (#1069)', async ({
+    assert,
+  }) => {
+    const user = await createCharterAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const old = DateTime.now().minus({ years: 2 })
+    await BoatReservation.create({
+      boatId: boat.id,
+      organizationId: user.organizationId!,
+      status: 'confirmed',
+      startsAt: old,
+      endsAt: old.plus({ days: 7 }),
+      clientName: 'Old client',
+    })
+    const service = await makeService()
+    const list = async (args: Record<string, unknown>) =>
+      JSON.parse(
+        await service.run(user, { id: 'c1', name: 'list_commercial', arguments: args })
+      ) as { since: string; total: number }
+
+    const recent = await list({ kind: 'reservations' })
+    assert.equal(recent.since, defaultFleetReservationsSince())
+    assert.equal(recent.total, 0)
+
+    const since = old.minus({ months: 1 }).toISODate()!
+    const history = await list({ kind: 'reservations', since })
+    assert.equal(history.since, since)
+    assert.equal(history.total, 1)
+
+    // Une borne invalide retombe sur la fenêtre par défaut.
+    const invalid = await list({ kind: 'reservations', since: '0000-01-01' })
+    assert.equal(invalid.since, defaultFleetReservationsSince())
   })
 
   test('un nom d’outil inconnu renvoie la liste des noms valides', async ({ assert }) => {

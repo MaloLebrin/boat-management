@@ -31,7 +31,10 @@ import {
   type AssistantToolSpec,
 } from '#shared/types/assistant_tools'
 import { PLAN_LIMITS } from '#shared/types/plan'
-import { defaultFleetReservationsSince } from '#shared/helpers/fleet_reservations_window'
+import {
+  defaultFleetReservationsSince,
+  parseFleetReservationsSince,
+} from '#shared/helpers/fleet_reservations_window'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 
@@ -581,13 +584,18 @@ export default class AssistantToolsService {
       {
         name: 'list_commercial',
         description:
-          'Commercial data. kind=reservations: boat reservations ending within the last 6 months or later (field since). kind=clients: CRM clients. kind=invoices: quotes and invoices. Availability depends on the plan modules.',
+          'Commercial data. kind=reservations: boat reservations ending on or after `since` (YYYY-MM-DD; default: the 1st of the month six months ago, echoed in the result). kind=clients: CRM clients. kind=invoices: quotes and invoices. Availability depends on the plan modules.',
         parameters: {
           type: 'object',
           properties: {
             kind: { type: 'string', enum: ['reservations', 'clients', 'invoices'] },
             search: { type: 'string', description: 'clients/invoices — free-text search' },
             boatId: { type: 'number', description: 'reservations — filter on one boat' },
+            since: {
+              type: 'string',
+              description:
+                'reservations — YYYY-MM-DD lower bound on the end date, to look further back in history',
+            },
           },
           required: ['kind'],
         },
@@ -602,8 +610,8 @@ export default class AssistantToolsService {
             if (!quotas.canManageReservations) {
               return { error: 'Reservations are not available on your plan' }
             }
-            // Même fenêtre que la page flotte (#1069) : pas de chargement de tout l'historique.
-            const since = defaultFleetReservationsSince()
+            // Même fenêtre que la page flotte (#1069) ; `since` permet de remonter le temps.
+            const since = parseFleetReservationsSince(args.since) ?? defaultFleetReservationsSince()
             const rows = await this.reservationService.listForOrg(user, {
               boatId: toInt(args.boatId),
               since,

@@ -1,4 +1,5 @@
 import {
+  FLEET_RESERVATIONS_MIN_SINCE,
   FLEET_RESERVATIONS_OLDER_STEP_MONTHS,
   FLEET_RESERVATIONS_WINDOW_MONTHS,
 } from '../constants/fleet_reservations.js'
@@ -19,22 +20,27 @@ export function defaultFleetReservationsSince(now: Date = new Date()): string {
   return firstOfMonthBefore(now, FLEET_RESERVATIONS_WINDOW_MONTHS)
 }
 
-/** Borne du clic « Afficher plus ancien » : recule d'un pas depuis `since`. */
+/**
+ * Borne du clic « Afficher plus ancien » : recule d'un pas depuis `since`,
+ * sans descendre sous `FLEET_RESERVATIONS_MIN_SINCE`.
+ */
 export function olderFleetReservationsSince(since: string): string {
   const parsed = parseFleetReservationsSince(since)
   const from = parsed ? new Date(`${parsed}T00:00:00Z`) : new Date()
-  return firstOfMonthBefore(from, FLEET_RESERVATIONS_OLDER_STEP_MONTHS)
+  const older = firstOfMonthBefore(from, FLEET_RESERVATIONS_OLDER_STEP_MONTHS)
+  return older < FLEET_RESERVATIONS_MIN_SINCE ? FLEET_RESERVATIONS_MIN_SINCE : older
 }
 
 /**
- * Lit le paramètre `since` de l'URL : un `YYYY-MM-DD` réel, sinon `null`
+ * Lit le paramètre `since` de l'URL : un `YYYY-MM-DD` réel, à partir de
+ * `FLEET_RESERVATIONS_MIN_SINCE`, sinon `null`
  * (l'appelant retombe alors sur la fenêtre par défaut, comme pour un filtre
  * bricolé dans l'URL).
  */
 export function parseFleetReservationsSince(raw: unknown): string | null {
   if (typeof raw !== 'string') return null
   const match = ISO_DAY.exec(raw)
-  if (!match) return null
+  if (!match || raw < FLEET_RESERVATIONS_MIN_SINCE) return null
   const date = new Date(`${raw}T00:00:00Z`)
   if (Number.isNaN(date.getTime()) || toIsoDay(date) !== raw) return null
   return raw

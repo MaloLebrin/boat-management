@@ -24,4 +24,16 @@ test.group('fleet reservations window (#1069)', () => {
     assert.isNull(parseFleetReservationsSince(undefined))
     assert.isNull(parseFleetReservationsSince(['2025-01-01']))
   })
+
+  test('years before 1970 are refused (Postgres year 0, Date.UTC 0-99)', ({ assert }) => {
+    assert.isNull(parseFleetReservationsSince('0000-01-01'))
+    assert.isNull(parseFleetReservationsSince('0050-06-01'))
+    assert.isNull(parseFleetReservationsSince('1969-12-31'))
+    assert.equal(parseFleetReservationsSince('1970-01-01'), '1970-01-01')
+  })
+
+  test('"show older" never goes below the oldest accepted bound', ({ assert }) => {
+    assert.equal(olderFleetReservationsSince('1970-03-01'), '1970-01-01')
+    assert.equal(olderFleetReservationsSince('1970-01-01'), '1970-01-01')
+  })
 })

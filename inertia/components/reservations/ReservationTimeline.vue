@@ -5,6 +5,7 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import BaseEmptyState from '~/components/base/BaseEmptyState.vue'
 import ReservationCreateButton from '~/components/reservations/ReservationCreateButton.vue'
 import ReservationTimelineRow from '~/components/reservations/ReservationTimelineRow.vue'
+import { useDateFormat } from '~/composables/use_date_format'
 import { useMonthNav } from '~/composables/use_month_nav'
 import { useT } from '~/composables/use_t'
 import type { FleetBoatCalendarEntry, FleetBoatOption } from '~/types/reservation'
@@ -18,6 +19,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { formatDateLong } = useDateFormat()
 const { currentYear, currentMonth, prevMonth, nextMonth, monthLabel, daysInMonth, isToday } =
   useMonthNav()
 
@@ -61,9 +63,10 @@ const monthEnd = computed(
     `${currentYear.value}-${String(currentMonth.value + 1).padStart(2, '0')}-${String(daysInMonth.value).padStart(2, '0')}`
 )
 
-// Mois entièrement antérieur à la fenêtre chargée (#1069) : la frise y serait
-// vide à tort, on le signale (le bouton « Afficher plus ancien » est au-dessus).
-const beforeWindow = computed(() => !!props.since && monthEnd.value < props.since)
+// Mois qui commence avant la fenêtre chargée (#1069), en tout ou en partie :
+// la frise y serait incomplète, on le signale (le bouton « Afficher plus
+// ancien » est au-dessus).
+const beforeWindow = computed(() => !!props.since && monthStart.value < props.since)
 </script>
 
 <template>
@@ -140,7 +143,7 @@ const beforeWindow = computed(() => !!props.since && monthEnd.value < props.sinc
 
     <template v-else>
       <p v-if="beforeWindow" class="mb-2 text-xs text-warning" data-testid="timeline-before-window">
-        {{ t('reservations.fleet.window.beforeWindow') }}
+        {{ t('reservations.fleet.window.beforeWindow', { date: formatDateLong(since) }) }}
       </p>
       <p
         v-if="isScrollable"

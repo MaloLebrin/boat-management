@@ -87,11 +87,34 @@ test.group('Fleet reservations — date window (functional)', (group) => {
   test('an invalid "since" falls back to the default window', async ({ client, assert }) => {
     const user = await createCharterAdminUser()
 
-    const response = await client.get('/reservations?since=2025-02-30').loginAs(user).withInertia()
-    const props = response.inertiaProps as WindowProps
+    for (const since of ['2025-02-30', '0000-01-01', '0050-06-01']) {
+      const response = await client.get(`/reservations?since=${since}`).loginAs(user).withInertia()
+      response.assertStatus(200)
+      const props = response.inertiaProps as WindowProps
 
-    assert.equal(props.since, defaultFleetReservationsSince())
-    assert.isFalse(props.hasOlderReservations)
+      assert.equal(props.since, defaultFleetReservationsSince(), since)
+      assert.isFalse(props.hasOlderReservations)
+    }
+  })
+
+  test('a reservation ending on the "since" day in a UTC+ timezone stays loaded', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createCharterAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    // Fin le 1er juin à 00:30 heure de Paris, soit le 31 mai à 22:30 UTC.
+    await BoatReservation.create({
+      boatId: boat.id,
+      organizationId: user.organizationId!,
+      status: 'confirmed',
+      startsAt: DateTime.fromISO('2025-05-25T10:00:00Z'),
+      endsAt: DateTime.fromISO('2025-05-31T22:30:00Z'),
+      clientName: 'Paris client',
+    })
+
+    const response = await client.get('/reservations?since=2025-06-01').loginAs(user).withInertia()
+    assert.lengthOf((response.inertiaProps as WindowProps).reservations, 1)
   })
 
   test('the page load issues the same number of queries whatever the row count', async ({

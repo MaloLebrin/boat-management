@@ -48,15 +48,21 @@ import { assertBoatInUserOrg } from '#utils/boat_utils'
  * new reservation instead of reactivating). Staying on the same status is a
  * no-op and always allowed.
  */
-/** Minuit UTC du jour `since` (`YYYY-MM-DD`), en ISO pour la requête. */
-function sinceInstant(since: string): string {
-  return DateTime.fromISO(since, { zone: 'utc' }).startOf('day').toISO()!
-}
-
 const ALLOWED_RESERVATION_TRANSITIONS: Record<ReservationStatus, ReservationStatus[]> = {
   option: ['confirmed', 'cancelled'],
   confirmed: ['cancelled'],
   cancelled: [],
+}
+
+/**
+ * Instant de coupure de la fenêtre `since` (`YYYY-MM-DD`). L'app ne connaît pas
+ * le fuseau de l'organisation : on part de minuit UTC la veille, ce qui couvre
+ * tous les fuseaux (UTC-12 à UTC+14) — une réservation qui se termine le jour
+ * `since` en heure locale n'est jamais coupée. Le jour de marge est sans effet
+ * sur l'affichage, la frise et la liste n'en montrent que plus.
+ */
+function sinceInstant(since: string): string {
+  return DateTime.fromISO(since, { zone: 'utc' }).minus({ days: 1 }).toISO()!
 }
 
 @inject()

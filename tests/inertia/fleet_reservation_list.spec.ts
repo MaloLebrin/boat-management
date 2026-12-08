@@ -13,7 +13,10 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 }))
 
 vi.mock('~/composables/use_date_format', () => ({
-  useDateFormat: () => ({ formatDate: (s: string) => s.slice(0, 10) }),
+  useDateFormat: () => ({
+    formatDate: (s: string) => s.slice(0, 10),
+    formatDateLong: (s: string) => s.slice(0, 10),
+  }),
 }))
 
 vi.mock('~/components/reservations/ReservationStatusBadge.vue', () => ({
@@ -51,6 +54,27 @@ const boats = [
 ]
 
 describe('FleetReservationList', () => {
+  test('empty window with older reservations points to "show older" (#1069)', () => {
+    const wrapper = mount(FleetReservationList, {
+      props: { reservations: [], boats, selectedBoatId: null, since: '2026-06-01', hasOlder: true },
+    })
+    expect(wrapper.text()).toContain('reservations.empty.fleetWindowDescription')
+    expect(wrapper.text()).not.toContain('reservations.empty.fleetDescription')
+  })
+
+  test('empty fleet without older reservations keeps the plain empty state', () => {
+    const wrapper = mount(FleetReservationList, {
+      props: {
+        reservations: [],
+        boats,
+        selectedBoatId: null,
+        since: '2026-06-01',
+        hasOlder: false,
+      },
+    })
+    expect(wrapper.text()).toContain('reservations.empty.fleetDescription')
+  })
+
   test('hides table when reservations list is empty', () => {
     const wrapper = mount(FleetReservationList, {
       props: { reservations: [], boats, selectedBoatId: null },

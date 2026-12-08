@@ -18,10 +18,13 @@ defineProps<{
   boats: FleetBoatOption[]
   selectedBoatId: number | null
   canCreateQuote?: boolean
+  /** Fenêtre de dates (#1069) : borne chargée et présence de réservations antérieures. */
+  since?: string
+  hasOlder?: boolean
 }>()
 
 const { t } = useT()
-const { formatDate } = useDateFormat()
+const { formatDate, formatDateLong } = useDateFormat()
 
 function createQuote(reservationId: number) {
   router.post(`/invoices/from-reservation/${reservationId}`, {}, { preserveScroll: true })
@@ -33,7 +36,11 @@ function createQuote(reservationId: number) {
     <BaseEmptyState
       v-if="reservations.length === 0"
       :title="t('reservations.empty.title')"
-      :description="t('reservations.empty.fleetDescription')"
+      :description="
+        hasOlder && since
+          ? t('reservations.empty.fleetWindowDescription', { date: formatDateLong(since) })
+          : t('reservations.empty.fleetDescription')
+      "
     >
       <template #action>
         <ReservationCreateButton :boats="boats" :selected-boat-id="selectedBoatId" />
