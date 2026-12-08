@@ -14,15 +14,19 @@ sur `main`. Le `Dockerfile` est multi-stage : build complet (Vite + SSR) puis
 image de runtime avec Ghostscript (compression PDF) et `node bin/server.js`
 comme `CMD`.
 
-Sur une PR qui touche `Dockerfile`, `.dockerignore`, `pnpm-lock.yaml`,
+Sur une PR qui touche `Dockerfile`, `.dockerignore`, `package.json`, `pnpm-lock.yaml`,
 `pnpm-workspace.yaml`, `patches/**`, `docker/**` ou `docker.yml` lui-même, le
 même workflow lance un job `build-check` : l'image est construite **sans login
 ni push** (#1071). Un Dockerfile cassé se voit donc avant le merge, et plus
 seulement sur `main`. Ce job relit le cache GHA de `main` sans y écrire.
 
-La publication sur `main` n'est jamais annulée par une poussée suivante : CI
-et `docker.yml` y déclarent une `concurrency` sans `cancel-in-progress`, les
-runs se suivent en file. Seuls les runs de PR obsolètes sont annulés.
+Sur `main`, aucun CI n'est annulé : chaque run a son propre groupe de
+`concurrency` (le SHA), donc chaque commit a son CI et déclenche `docker.yml`.
+Dans `docker.yml`, les publications de `main` se font l'une après l'autre : un
+build en cours n'est jamais interrompu et `:latest` ne recule pas. GitHub ne
+garde cependant qu'un run **en attente** par groupe. Si plusieurs merges
+s'enchaînent pendant un build, seul le plus récent est publié, et les
+`:<sha>` intermédiaires manquent. Seuls les runs de PR obsolètes sont annulés.
 
 Le build Adonis produit un `ace.js` dans `build/` : toutes les commandes
 (`migration:run`, `queue:work`) s'exécutent depuis le `WORKDIR /app` de l'image.

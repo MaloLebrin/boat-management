@@ -150,7 +150,7 @@ pnpm test:inertia --shard=1/3   # rejouer un shard précis
 ```
 
 **Couverture et shards.** Un shard ne voit qu'un tiers des fichiers : un seuil de couverture
-posé par shard serait faux. Pour une couverture globale, chaque shard sort un rapport `blob`
+posé shard par shard serait faux. Pour une couverture globale, chaque shard sort un rapport `blob`
 (`vitest run --shard=i/3 --coverage --reporter=blob`, téléversé en artefact) et un job unique
 les fusionne (`vitest --merge-reports --coverage`) avant d'appliquer le seuil.
 
@@ -158,7 +158,14 @@ les fusionne (`vitest --merge-reports --coverage`) avant d'appliquer le seuil.
 `concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: … }` : une nouvelle poussée
 sur une PR annule le pipeline précédent de la même branche. Jamais sur `main` — l'image GHCR
 est construite par `docker.yml` sur `workflow_run` d'un CI **vert** de `main`, et un run
-annulé n'en produirait aucune. Les runs de `main` se suivent donc en file.
+annulé n'en produirait aucune. Sur `main`, le groupe porte donc le SHA
+(`ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}`) : chaque run a son
+propre groupe et tourne en parallèle des autres, comme avant. Un groupe commun avec
+`cancel-in-progress: false` **ne suffit pas** : il protège le run en cours, mais GitHub ne
+garde qu'un run en attente par groupe et annule le précédent.
+
+Les jobs d'agrégation (`test-backend`, `test-frontend`) portent `if: ${{ !cancelled() }}`
+et pas `always()` : un run annulé les saute au lieu de les faire échouer.
 
 **`timeout-minutes` sur chaque job.** Sans lui, un job bloqué (Postgres qui ne répond plus,
 navigateur Playwright figé) consomme jusqu'aux 6 h par défaut. Les valeurs valent environ trois

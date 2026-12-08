@@ -8,9 +8,11 @@ on:
 # Une nouvelle poussée sur une PR annule le pipeline précédent de la même ref
 # (#1071). Jamais sur `main` : `docker.yml` construit et publie l'image sur
 # `workflow_run` d'un CI vert de `main` — un run annulé n'en produirait aucune.
-# Les runs de `main` se suivent donc en file, sans s'interrompre.
+# Sur `main`, le groupe porte le SHA : chaque run a le sien. Un groupe commun
+# ne suffirait pas — `cancel-in-progress: false` protège le run en cours, mais
+# GitHub ne garde qu'un run en attente par groupe et annule le précédent.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}
   cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
@@ -171,7 +173,9 @@ jobs:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     needs: [test-backend-matrix, test-backend-shards]
-    if: always()
+    # `!cancelled()` plutôt que `always()` : un run annulé (nouvelle poussée)
+    # saute l'agrégation au lieu de la faire échouer sur `cancelled`.
+    if: ${{ !cancelled() }}
     steps:
       - name: Check backend shard results
         run: |
@@ -287,6 +291,8 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
+        # Changer le découpage = changer cette liste ET le `/3` du nom et de
+        # `--shard` ci-dessous : la matrice ne peut pas dériver d'une variable.
         shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
@@ -308,7 +314,7 @@ jobs:
     timeout-minutes: 5
     runs-on: ubuntu-latest
     needs: [test-frontend-shards]
-    if: always()
+    if: ${{ !cancelled() }}
     steps:
       - name: Check frontend shard results
         env:

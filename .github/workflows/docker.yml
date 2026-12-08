@@ -12,14 +12,19 @@ on:
     paths:
       - Dockerfile
       - .dockerignore
+      # `packageManager` y fixe la version de pnpm que `corepack` installe.
+      - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
       - patches/**
       - docker/**
       - .github/workflows/docker.yml
 
-# Sur une PR, une nouvelle poussée annule le build précédent. La publication
-# (`workflow_run` de `main`) n'est jamais annulée : les runs se suivent en file.
+# Sur une PR, une nouvelle poussée annule le build précédent. Sur `main`, un
+# build en cours n'est jamais interrompu et les publications se font dans
+# l'ordre, donc `:latest` ne recule jamais. Contrepartie : GitHub ne garde qu'un
+# run en attente par groupe ; si plusieurs merges s'enchaînent pendant un build,
+# seul le plus récent est publié et les `:<sha>` intermédiaires manquent.
 concurrency:
   group: docker-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
