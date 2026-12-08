@@ -1,6 +1,19 @@
 import { configApp } from '@adonisjs/eslint-config'
 import prettierConfig from 'eslint-config-prettier'
 import pluginVue from 'eslint-plugin-vue'
+import {
+  COMPOSABLE_FILES,
+  COMPOSABLE_MAX_LINES,
+  COMPOSABLE_MAX_LINES_EXCEPTIONS,
+  MAX_LINES_COUNTING,
+  VUE_MAX_LINES,
+  VUE_MAX_LINES_EXCEPTIONS,
+} from './eslint_max_lines.js'
+
+const MAX_LINES_EXCEPTIONS = Object.entries({
+  ...VUE_MAX_LINES_EXCEPTIONS,
+  ...COMPOSABLE_MAX_LINES_EXCEPTIONS,
+})
 
 const adonisConfig = configApp()
 const tsParser = adonisConfig.find((c) => c.languageOptions?.parser)?.languageOptions?.parser
@@ -22,10 +35,26 @@ export default [
   {
     files: ['**/*.vue'],
     rules: {
-      'max-lines': ['warn', { max: 250, skipBlankLines: true, skipComments: true }],
+      'max-lines': ['error', { max: VUE_MAX_LINES, ...MAX_LINES_COUNTING }],
       'vue/multi-word-component-names': 'off',
     },
   },
+  {
+    files: COMPOSABLE_FILES,
+    rules: {
+      'max-lines': ['error', { max: COMPOSABLE_MAX_LINES, ...MAX_LINES_COUNTING }],
+    },
+  },
+  /**
+   * Exceptions figées (#1065) : fichiers qui dépassaient déjà quand la règle
+   * est devenue bloquante, chacun plafonné à sa taille de ce jour-là. Cliquet —
+   * on retire un fichier ou on baisse son plafond, jamais l'inverse ; voir
+   * `eslint_max_lines.js`.
+   */
+  ...MAX_LINES_EXCEPTIONS.map(([file, max]) => ({
+    files: [file],
+    rules: { 'max-lines': ['error', { max, ...MAX_LINES_COUNTING }] },
+  })),
   {
     files: ['inertia/**/*.vue'],
     rules: {

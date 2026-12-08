@@ -161,6 +161,10 @@
   },
   "prettier": "@adonisjs/prettier-config",
   "lint-staged": {
-    "*.{ts,js,vue,json,css,edge,md}": "prettier --write"
+    "*.{ts,js,vue}": [
+      "prettier --write",
+      "eslint --no-warn-ignored"
+    ],
+    "*.{json,css,edge,md}": "prettier --write"
   }
 }
