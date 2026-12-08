@@ -147,13 +147,6 @@ export default class MooringContractService {
   }
 
   /**
-   * Émet les factures échues de tous les contrats actifs (job quotidien).
-   * Une facture par période, en brouillon, rattrapage borné : un contrat
-   * démarré il y a trois mois reçoit ses trois mensualités. Chaque période est
-   * sa propre transaction, verrouillée — deux passages concurrents ne
-   * facturent pas deux fois la même échéance. Renvoie le nombre de factures.
-   */
-  /**
    * Organisations dont au moins un contrat arrive à échéance (#1068) : une
    * facturation par organisation, dans son propre job.
    */
@@ -168,6 +161,12 @@ export default class MooringContractService {
   }
 
   /**
+   * Émet les factures échues des contrats actifs (job quotidien).
+   * Une facture par période, en brouillon, rattrapage borné : un contrat
+   * démarré il y a trois mois reçoit ses trois mensualités. Chaque période est
+   * sa propre transaction, verrouillée — deux passages concurrents ne
+   * facturent pas deux fois la même échéance. Renvoie le nombre de factures.
+   *
    * @param organizationId limite la facturation à une organisation (job
    * unitaire du fan-out, #1068) ; sans lui, tous les contrats.
    */

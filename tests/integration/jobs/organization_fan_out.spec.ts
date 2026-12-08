@@ -12,6 +12,9 @@ import MooringContractService from '#services/mooring_contract_service'
 import NotificationScanService from '#services/notification_scan_service'
 import OrganizationJobFanOutService from '#services/organization_job_fan_out_service'
 import { OrganizationFactory } from '#database/factories/organization_factory'
+import { OrganizationFanOutIncompleteError } from '#exceptions/queue_errors'
+import QueueDedupService from '#services/queue_dedup_service'
+import { DateTime } from 'luxon'
 
 /**
  * Fan-out par organisation des jobs quotidiens (#1068).
@@ -22,8 +25,9 @@ import { OrganizationFactory } from '#database/factories/organization_factory'
  *
  * 1. une organisation en échec n'empêche pas les autres d'être traitées — et
  *    son échec reste visible sur sa clé (`failed`) ;
- * 2. un second lancement le même jour ne refait rien : aucun appel au service,
- *    aucune clé nouvelle.
+ * 2. un second lancement le même jour ne refait rien pour les organisations
+ *    déjà traitées : aucun appel au service, aucune clé nouvelle. Seule une
+ *    organisation en échec est reprise.
  *
  * La file est `sync` en test : `dispatch` exécute le job unitaire sur place,
  * retries compris, puis appelle `failed()`. C'est le chemin réel du job, pas
@@ -142,21 +146,108 @@ test.group('Daily jobs fan out per organization (#1068)', (group) => {
   test('{$self} — a second dispatch the same day does nothing')
     .with(KINDS)
     .run(async ({ assert }, kind) => {
-      const [broken, healthy] = await OrganizationFactory.createMany(2)
-      const s = await scenario(kind, [broken.id, healthy.id], broken.id)
+      const [first, second] = await OrganizationFactory.createMany(2)
+      // Aucune organisation en échec : tout est traité au premier passage.
+      const s = await scenario(kind, [first.id, second.id], -1)
 
       await s.dispatcher.execute()
-      const callsAfterFirst = s.calls.length
+      assert.sameMembers(s.calls, [first.id, second.id])
       const keysAfterFirst = await QueueDedupKey.query().where('key', 'like', `${s.jobKey}:%`)
 
       await s.dispatcher.execute()
 
-      // Ni l'organisation traitée, ni celle en échec ne repassent : la
-      // seconde a ses propres retries, pas ceux d'un nouveau lancement.
-      assert.lengthOf(s.calls, callsAfterFirst)
+      assert.lengthOf(s.calls, 2, 'le second lancement a rappelé le service')
       const keysAfterSecond = await QueueDedupKey.query().where('key', 'like', `${s.jobKey}:%`)
       assert.lengthOf(keysAfterSecond, keysAfterFirst.length)
     })
+
+  test('{$self} — a second dispatch retries only the organization that failed')
+    .with(KINDS)
+    .run(async ({ assert }, kind) => {
+      const [broken, healthy] = await OrganizationFactory.createMany(2)
+      const s = await scenario(kind, [broken.id, healthy.id], broken.id)
+
+      await s.dispatcher.execute()
+      const healthyCalls = s.calls.filter((id) => id === healthy.id).length
+      const brokenCalls = s.calls.filter((id) => id === broken.id).length
+
+      // Relance manuelle après correction : l'organisation saine ne repasse
+      // pas, celle en échec est reprise (avec ses retries).
+      await s.dispatcher.execute()
+
+      assert.equal(s.calls.filter((id) => id === healthy.id).length, healthyCalls)
+      assert.isAbove(s.calls.filter((id) => id === broken.id).length, brokenCalls)
+    })
+})
+
+test.group('Organization fan-out — enqueue failures and purge (#1068)', () => {
+  test('a refused enqueue fails the dispatch after the loop, and its retry only resends that organization', async ({
+    assert,
+  }) => {
+    const [first, refused, last] = await OrganizationFactory.createMany(3)
+    const fanOut = await app.container.make(OrganizationJobFanOutService)
+    const sent: number[] = []
+    let queueDown = true
+    const options = {
+      jobKey: 'fanout_refused',
+      jobName: 'ScanFleetNotificationsForOrg',
+      queue: 'default',
+      day: fanOut.today(),
+      organizationIds: [first.id, refused.id, last.id],
+      dispatch: async (payload: { organizationId: number }) => {
+        if (queueDown && payload.organizationId === refused.id) throw new Error('queue down')
+        sent.push(payload.organizationId)
+      },
+    }
+
+    await assert.rejects(() => fanOut.dispatch(options), OrganizationFanOutIncompleteError)
+    // Les organisations après celle refusée ont bien été mises en file.
+    assert.deepEqual(sent, [first.id, last.id])
+
+    queueDown = false
+    const retry = await fanOut.dispatch(options)
+
+    assert.deepEqual(sent, [first.id, last.id, refused.id])
+    assert.include(retry, { enqueued: 1, skipped: 2, failed: 0 })
+  })
+
+  test('settled keys of past days are purged, recent and pending ones are kept', async ({
+    assert,
+  }) => {
+    const fanOut = await app.container.make(OrganizationJobFanOutService)
+    const dedup = await app.container.make(QueueDedupService)
+    const noop = async () => {}
+    const make = (suffix: string) =>
+      dedup.enqueueUnique({
+        key: `fanout_purge:org:${suffix}`,
+        jobName: 'Test',
+        queue: 'default',
+        payload: {},
+        dispatch: noop,
+      })
+    await make('1:old-completed')
+    await make('2:old-pending')
+    await make('3:recent-completed')
+    await dedup.markCompleted('fanout_purge:org:1:old-completed')
+    await dedup.markCompleted('fanout_purge:org:3:recent-completed')
+    await QueueDedupKey.query()
+      .whereIn('key', ['fanout_purge:org:1:old-completed', 'fanout_purge:org:2:old-pending'])
+      .update({ updatedAt: DateTime.now().minus({ days: 40 }) })
+
+    const result = await fanOut.dispatch({
+      jobKey: 'fanout_purge',
+      jobName: 'Test',
+      queue: 'default',
+      day: fanOut.today(),
+      organizationIds: [],
+      dispatch: noop,
+    })
+
+    assert.equal(result.purged, 1)
+    assert.isNull(await QueueDedupKey.find('fanout_purge:org:1:old-completed'))
+    assert.isNotNull(await QueueDedupKey.find('fanout_purge:org:2:old-pending'))
+    assert.isNotNull(await QueueDedupKey.find('fanout_purge:org:3:recent-completed'))
+  })
 })
 
 test.group('Organization unit jobs (#1068)', (group) => {
@@ -164,37 +255,95 @@ test.group('Organization unit jobs (#1068)', (group) => {
     app.container.restore(NotificationScanService)
   })
 
-  test('a unit job already completed is not run again when delivered twice', async ({ assert }) => {
-    const org = await OrganizationFactory.create()
-    const runs: number[] = []
+  /** Double du scan qui enregistre ses appels (organisation, instant de référence). */
+  function recordScans() {
+    const runs: Array<{ organizationId: number; now: DateTime }> = []
     app.container.swap(
       NotificationScanService,
       () =>
         ({
-          async run(organizationId: number) {
-            runs.push(organizationId)
+          async run(organizationId: number, now: DateTime) {
+            runs.push({ organizationId, now })
             return { created: 0 }
           },
         }) as unknown as NotificationScanService
     )
+    return runs
+  }
+
+  async function enqueueScan(organizationId: number, day: string) {
     const fanOut = await app.container.make(OrganizationJobFanOutService)
-    const day = fanOut.today()
-    const dedupKey = fanOut.dedupKey('scan_fleet_notifications', org.id, day)
     await fanOut.dispatch({
       jobKey: 'scan_fleet_notifications',
       jobName: 'ScanFleetNotificationsForOrg',
       queue: 'default',
       day,
-      organizationIds: [org.id],
+      organizationIds: [organizationId],
       dispatch: async (payload) => {
         await ScanFleetNotificationsForOrg.dispatch(payload)
       },
     })
+    return fanOut.dedupKey('scan_fleet_notifications', organizationId, day)
+  }
+
+  test('a unit job already completed is not run again when delivered twice', async ({ assert }) => {
+    const org = await OrganizationFactory.create()
+    const runs = recordScans()
+    const fanOut = await app.container.make(OrganizationJobFanOutService)
+    const day = fanOut.today()
+    const dedupKey = await enqueueScan(org.id, day)
 
     // Livraison en double du même job (redémarrage d'un worker…).
     await ScanFleetNotificationsForOrg.dispatch({ organizationId: org.id, day, dedupKey })
 
-    assert.deepEqual(runs, [org.id])
+    assert.deepEqual(
+      runs.map((r) => r.organizationId),
+      [org.id]
+    )
+  })
+
+  test('a unit job delivered while its twin is running does not run', async ({ assert }) => {
+    const org = await OrganizationFactory.create()
+    const runs = recordScans()
+    const fanOut = await app.container.make(OrganizationJobFanOutService)
+    const dedup = await app.container.make(QueueDedupService)
+    const day = fanOut.today()
+    const dedupKey = fanOut.dedupKey('scan_fleet_notifications', org.id, day)
+    await dedup.enqueueUnique({
+      key: dedupKey,
+      jobName: 'ScanFleetNotificationsForOrg',
+      queue: 'default',
+      payload: {},
+      dispatch: async () => {},
+    })
+    // Le premier exemplaire a réservé la clé et tourne encore.
+    assert.isTrue(await dedup.claimRun(dedupKey, 60))
+
+    await ScanFleetNotificationsForOrg.dispatch({ organizationId: org.id, day, dedupKey })
+    assert.lengthOf(runs, 0)
+
+    // Une clé `running` restée en plan (worker tombé) se reprend.
+    await QueueDedupKey.query()
+      .where('key', dedupKey)
+      .update({ updatedAt: DateTime.now().minus({ hours: 7 }) })
+    await ScanFleetNotificationsForOrg.dispatch({ organizationId: org.id, day, dedupKey })
+    assert.lengthOf(runs, 1)
+  })
+
+  test('a scan replayed after its day keeps the reference time of that day', async ({ assert }) => {
+    const org = await OrganizationFactory.create()
+    const runs = recordScans()
+    const fanOut = await app.container.make(OrganizationJobFanOutService)
+    const yesterday = DateTime.now().setZone('Europe/Paris').minus({ days: 1 }).toISODate()!
+
+    await enqueueScan(org.id, yesterday)
+
+    assert.lengthOf(runs, 1)
+    const reference = runs[0].now.setZone('Europe/Paris')
+    assert.equal(reference.toISODate(), yesterday)
+    assert.equal(reference.hour, 7)
+    // Le jour même, c'est l'instant présent.
+    assert.isBelow(Math.abs(fanOut.referenceTime(fanOut.today(), 7).diffNow().as('seconds')), 5)
   })
 
   test('each unit job hands its organization to its service', async ({ assert, cleanup }) => {
@@ -245,5 +394,12 @@ test.group('Organization unit jobs (#1068)', (group) => {
 
     // La facturation garde le jour de la distribution, même rejouée plus tard.
     assert.deepEqual(seen, [`ai:${org.id}`, `mooring:${org.id}:${day}`])
+  })
+
+  test('AI organization jobs run on their own sequential queue', ({ assert }) => {
+    // `ai` sert l'assistant : les suggestions planifiées n'y prennent pas de
+    // place. La concurrence 1 de `ai_batch` est vérifiée par
+    // `tests/unit/hygiene/queues_served.spec.ts`.
+    assert.equal(GenerateAiSuggestionsForOrg.options.queue, 'ai_batch')
   })
 })

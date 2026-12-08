@@ -111,6 +111,19 @@ services:
       DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: 120000
     command: ['node', 'ace', 'queue:work', '--queue=ai']
 
+  # Queue `ai_batch` (#1068) : les suggestions IA planifiées, un job par
+  # organisation. Concurrence 1 : les organisations passent une à une, sans
+  # solliciter Mistral en parallèle ni occuper les places de l'assistant (`ai`).
+  worker-ai-batch:
+    <<: *app
+    environment:
+      NODE_ENV: production
+      DB_HOST: postgres
+      HOST: 0.0.0.0
+      DB_STATEMENT_TIMEOUT_MS: 300000
+      DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: 120000
+    command: ['node', 'ace', 'queue:work', '--queue=ai_batch', '--concurrency=1']
+
   # Sauvegardes PostgreSQL (#847) — procédure complète : docs/dev/runbook.md.
   # Dump quotidien compressé dans le volume `pg_backups`, rotation
   # 7 jours / 4 semaines / 6 mois (dossiers daily/, weekly/, monthly/).

@@ -3,6 +3,7 @@ import app from '@adonisjs/core/services/app'
 import GenerateAiSuggestions from '#jobs/generate_ai_suggestions'
 import GenerateAiSuggestionsForOrg from '#jobs/generate_ai_suggestions_for_org'
 import OrganizationJobFanOutService from '#services/organization_job_fan_out_service'
+import QueueDedupService from '#services/queue_dedup_service'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
 
@@ -74,6 +75,15 @@ test.group('GenerateAiSuggestions (cron 05:00)', (group) => {
       day,
       dedupKey: fanOut.dedupKey('generate_ai_suggestions', org.id, day),
     }
+    // La clé est réservée par la distribution avant que le job ne tourne.
+    const dedup = await app.container.make(QueueDedupService)
+    await dedup.enqueueUnique({
+      key: payload.dedupKey,
+      jobName: 'GenerateAiSuggestionsForOrg',
+      queue: 'ai_batch',
+      payload,
+      dispatch: async () => {},
+    })
     class TestJob extends GenerateAiSuggestionsForOrg {
       get payload() {
         return payload

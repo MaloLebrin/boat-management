@@ -10,7 +10,7 @@ import type { JobOptions } from '@adonisjs/queue/types'
  * Scan de flotte quotidien — distribution (#1068) : un
  * `ScanFleetNotificationsForOrg` par organisation, clé
  * `scan_fleet_notifications:org:<id>:<jour>`. Rejouer ce job ne relance que
- * les organisations pas encore distribuées ce jour-là.
+ * les organisations pas encore distribuées ce jour-là, ou en échec.
  */
 @inject()
 export default class ScanFleetNotifications extends Job<Record<string, never>> {

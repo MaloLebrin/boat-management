@@ -14,10 +14,14 @@ export interface OrganizationJobPayload {
 export interface OrganizationFanOutResult {
   /** Jobs unitaires mis en file. */
   enqueued: number
-  /** Organisations déjà distribuées ce jour-là : rien n'est relancé. */
+  /** Organisations en échec ce jour-là, remises en file par ce lancement. */
+  requeued: number
+  /** Organisations déjà en file, en cours ou traitées ce jour-là : rien n'est relancé. */
   skipped: number
-  /** Mises en file refusées (file injoignable) : la clé est libérée. */
+  /** Mises en file refusées (file injoignable) : le job de distribution échoue et sera rejoué. */
   failed: number
+  /** Clés de jours passés supprimées. */
+  purged: number
 }
 
 export interface OrganizationFanOutOptions {

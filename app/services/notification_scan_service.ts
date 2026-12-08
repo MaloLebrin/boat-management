@@ -108,21 +108,23 @@ export default class NotificationScanService {
   /**
    * @param organizationId limite le scan à une organisation (job unitaire du
    * fan-out, #1068) ; sans lui, toute la flotte.
+   * @param now instant de référence (« aujourd'hui », « demain ») : celui du
+   * jour de distribution pour un job unitaire rejoué après minuit.
    */
-  async run(organizationId?: number): Promise<{ created: number }> {
+  async run(organizationId?: number, now: DateTime = DateTime.now()): Promise<{ created: number }> {
     // Les scans sont indépendants → en parallèle.
     const scanned = await Promise.all([
-      this.scanMaintenance(organizationId),
-      this.scanDocuments(organizationId),
-      this.scanSafetyEquipment(organizationId),
-      this.scanReservationPayments(organizationId),
-      this.scanReservationsStartingTomorrow(organizationId),
+      this.scanMaintenance(now, organizationId),
+      this.scanDocuments(now, organizationId),
+      this.scanSafetyEquipment(now, organizationId),
+      this.scanReservationPayments(now, organizationId),
+      this.scanReservationsStartingTomorrow(now, organizationId),
     ])
     const groups = scanned.flat()
     // Rappels J-1 des équipiers embarqués demain (#883), par affectation.
     const crewCreated =
-      (await this.notifyCrewCertifications(organizationId)) +
-      (await this.crewPlanningService.sendDayBeforeReminders(DateTime.now(), organizationId))
+      (await this.notifyCrewCertifications(now, organizationId)) +
+      (await this.crewPlanningService.sendDayBeforeReminders(now, organizationId))
 
     if (groups.length === 0) return { created: crewCreated }
 
@@ -194,8 +196,8 @@ export default class NotificationScanService {
    * l'organisation. Une échéance n'alerte qu'une fois par fenêtre (60, 30,
    * 7 jours) ; une certification échue, une fois par mois.
    */
-  private async notifyCrewCertifications(organizationId?: number): Promise<number> {
-    const groups = await this.scanCrewCertifications(organizationId)
+  private async notifyCrewCertifications(now: DateTime, organizationId?: number): Promise<number> {
+    const groups = await this.scanCrewCertifications(now, organizationId)
     if (groups.length === 0) return 0
 
     const orgIds = [...new Set(groups.map((group) => group.organizationId))]
@@ -266,8 +268,11 @@ export default class NotificationScanService {
     return results.filter((notification) => notification !== null).length
   }
 
-  private async scanCrewCertifications(organizationId?: number): Promise<CrewCertificationGroup[]> {
-    const horizon = DateTime.now().startOf('day').plus({ days: CREW_CERT_EXPIRING_SOON_DAYS })
+  private async scanCrewCertifications(
+    now: DateTime,
+    organizationId?: number
+  ): Promise<CrewCertificationGroup[]> {
+    const horizon = now.startOf('day').plus({ days: CREW_CERT_EXPIRING_SOON_DAYS })
     const certifications = await CrewCertification.query()
       .whereNotNull('expires_at')
       .where('expires_at', '<=', horizon.toISODate()!)
@@ -313,8 +318,8 @@ export default class NotificationScanService {
     }))
   }
 
-  private async scanMaintenance(organizationId?: number): Promise<ScanGroup[]> {
-    const today = DateTime.now().startOf('day')
+  private async scanMaintenance(now: DateTime, organizationId?: number): Promise<ScanGroup[]> {
+    const today = now.startOf('day')
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [overdue, dueSoon] = await Promise.all([
@@ -370,8 +375,8 @@ export default class NotificationScanService {
     )
   }
 
-  private async scanDocuments(organizationId?: number): Promise<ScanGroup[]> {
-    const today = DateTime.now().startOf('day')
+  private async scanDocuments(now: DateTime, organizationId?: number): Promise<ScanGroup[]> {
+    const today = now.startOf('day')
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [expired, expiringSoon] = await Promise.all([
@@ -428,8 +433,8 @@ export default class NotificationScanService {
    * `NotificationType` ne distingue pas les deux, et l'action attendue — ouvrir
    * la fiche bateau — est la même.
    */
-  private async scanSafetyEquipment(organizationId?: number): Promise<ScanGroup[]> {
-    const today = DateTime.now().startOf('day')
+  private async scanSafetyEquipment(now: DateTime, organizationId?: number): Promise<ScanGroup[]> {
+    const today = now.startOf('day')
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [expired, expiringSoon, undated] = await Promise.all([
@@ -486,8 +491,10 @@ export default class NotificationScanService {
    * celle du badge de la liste (`paymentAttention`), pour que la notification
    * et l'écran disent la même chose.
    */
-  private async scanReservationPayments(organizationId?: number): Promise<ScanGroup[]> {
-    const now = DateTime.now()
+  private async scanReservationPayments(
+    now: DateTime,
+    organizationId?: number
+  ): Promise<ScanGroup[]> {
     const reservations = await BoatReservation.query()
       .where('status', 'confirmed')
       .whereIn('paymentStatus', ['unpaid', 'deposit_paid'])
@@ -549,8 +556,11 @@ export default class NotificationScanService {
    * Le scan est quotidien : une demi-journée d'anti-doublon couvre un second
    * passage le même jour sans masquer le départ du surlendemain.
    */
-  private async scanReservationsStartingTomorrow(organizationId?: number): Promise<ScanGroup[]> {
-    const tomorrow = DateTime.now().setZone('Europe/Paris').plus({ days: 1 }).startOf('day')
+  private async scanReservationsStartingTomorrow(
+    now: DateTime,
+    organizationId?: number
+  ): Promise<ScanGroup[]> {
+    const tomorrow = now.setZone('Europe/Paris').plus({ days: 1 }).startOf('day')
     const reservations = await BoatReservation.query()
       .where('status', 'confirmed')
       .where('startsAt', '>=', tomorrow.toUTC().toISO()!)

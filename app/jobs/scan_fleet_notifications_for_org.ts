@@ -6,7 +6,15 @@ import logger from '@adonisjs/core/services/logger'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
 
-/** Scan de flotte d'une seule organisation (#1068), lancé par `ScanFleetNotifications`. */
+/** Heure du cron (`start/scheduler.ts`), pour un job rejoué un autre jour que le sien. */
+const CRON_HOUR = 7
+
+/**
+ * Scan de flotte d'une seule organisation (#1068), lancé par
+ * `ScanFleetNotifications`. Le scan se fait au jour de la distribution
+ * (`payload.day`) : rejoué après minuit, il annonce toujours les départs du
+ * lendemain de **ce** jour-là.
+ */
 @inject()
 export default class ScanFleetNotificationsForOrg extends Job<OrganizationJobPayload> {
   static options: JobOptions = {
@@ -22,9 +30,12 @@ export default class ScanFleetNotificationsForOrg extends Job<OrganizationJobPay
   }
 
   async execute() {
-    const { organizationId, dedupKey } = this.payload
+    const { organizationId, day, dedupKey } = this.payload
     const result = await this.fanOutService.run(dedupKey, () =>
-      this.notificationScanService.run(organizationId)
+      this.notificationScanService.run(
+        organizationId,
+        this.fanOutService.referenceTime(day, CRON_HOUR)
+      )
     )
     logger.info({ organizationId, result }, 'ScanFleetNotificationsForOrg: run complete')
   }

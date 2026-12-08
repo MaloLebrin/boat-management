@@ -8,11 +8,13 @@ import type { JobOptions } from '@adonisjs/queue/types'
 
 /**
  * Génération planifiée des suggestions IA — distribution (#1068) : un
- * `GenerateAiSuggestionsForOrg` par organisation hors démo, clé
+ * `GenerateAiSuggestionsForOrg` par organisation éligible (hors démo, IA au
+ * plan, quota restant), clé
  * `generate_ai_suggestions:org:<id>:<jour>`.
  *
  * Ce job n'appelle pas Mistral : le rejouer ne brûle aucun token, et ne
- * relance que les organisations pas encore distribuées ce jour-là.
+ * relance que les organisations pas encore distribuées ce jour-là (ou en
+ * échec).
  */
 @inject()
 export default class GenerateAiSuggestions extends Job<Record<string, never>> {
@@ -32,7 +34,7 @@ export default class GenerateAiSuggestions extends Job<Record<string, never>> {
     const result = await this.fanOutService.dispatch({
       jobKey: 'generate_ai_suggestions',
       jobName: 'GenerateAiSuggestionsForOrg',
-      queue: GenerateAiSuggestionsForOrg.options.queue ?? 'ai',
+      queue: GenerateAiSuggestionsForOrg.options.queue ?? 'ai_batch',
       day: this.fanOutService.today(),
       organizationIds: await this.proactiveSuggestionService.organizationIds(),
       dispatch: async (payload) => {
