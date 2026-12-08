@@ -11,9 +11,16 @@ import { BoatMaintenanceTaskFactory } from '#database/factories/boat_maintenance
 import BoatTrashService from '#services/boat_trash_service'
 import DashboardService from '#services/dashboard_service'
 import { createAdminUser, createMemberUser } from '#tests/functional/helpers'
+import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 
 test.group('Boat trash (#858)', (group) => {
   group.each.setup(() => truncateDb())
+  // La suppression définitive vide le dossier Cloudinary du bateau (#1070 :
+  // aucun appel réseau en test).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test('DELETE hides the boat everywhere but keeps its engine', async ({ client, assert }) => {
     const user = await createAdminUser()
