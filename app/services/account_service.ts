@@ -431,6 +431,9 @@ export default class AccountService {
       await trx.from('user_sessions').where('user_id', user.id).delete()
       await trx.from('remember_me_tokens').where('tokenable_id', user.id).delete()
       await trx.from('two_factor_recovery_codes').where('user_id', user.id).delete()
+      // Identités SSO (#874) : elles portent l'ancienne adresse et le lien
+      // `(provider, subject)` ; les garder bloquerait un retour par SSO.
+      await trx.from('user_sso_identities').where('user_id', user.id).delete()
       await trx.from('pending_imports').where('user_id', user.id).delete()
       await trx.from('boat_owners').where('user_id', user.id).delete()
       await trx.from('password_reset_tokens').where('email', formerEmail).delete()

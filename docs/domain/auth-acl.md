@@ -299,7 +299,9 @@ Plan **Entreprise** uniquement (`PLAN_LIMITS.enterprise.canUseSso`,
 voir `docs/dev/sso.md`. Un fournisseur sans sa paire de clés n'a ni bouton ni
 route utilisable.
 
-**Routes** (groupe `guest()`, throttle `loginThrottle`) :
+**Routes** (groupe `guest()` ; le callback a son propre limiteur
+`ssoCallbackThrottle`, 60/min par IP, distinct de `login_ip` — un bureau
+derrière une seule IP ne doit pas être plafonné à 5 connexions par minute) :
 
 - `GET /auth/sso/:provider/redirect` (`sso.redirect`) — pose le cookie `state`
   chiffré et redirige vers l'IdP ;
@@ -311,7 +313,11 @@ route utilisable.
 1. **state** : un retour sans cookie ou dont le `state` diffère est refusé
    (`SsoStateMismatchError`) **avant** l'échange du code ;
 2. **e-mail vérifié par l'IdP** obligatoire, même pour une identité déjà liée
-   (`SsoEmailNotVerifiedError`). Google : `email_verified`. Microsoft : la
+   (`SsoEmailNotVerifiedError`). Google : `email_verified` **et** autorité de
+   Google sur l'adresse — `gmail.com`/`googlemail.com`, ou `hd` (domaine
+   Workspace) égal au domaine de l'adresse ; une adresse d'entreprise
+   rattachée à un compte Google grand public n'est jamais tenue pour vérifiée
+   (`isGoogleEmailAuthoritative`). Microsoft : la
    revendication `email` est modifiable par l'admin du locataire (« nOAuth ») ;
    elle n'est tenue pour vérifiée qu'avec `xms_edov` ou pour un compte
    personnel (`app/utils/microsoft_id_token.ts`) ;
@@ -323,10 +329,18 @@ route utilisable.
 5. sinon **inscription par domaine** : organisation dont `sso_domain` = domaine
    de l'adresse et `sso_auto_signup` = vrai → compte `member`, adresse
    vérifiée, mot de passe aléatoire inconnu (« mot de passe oublié » pour en
-   choisir un), `OrganizationMemberJoined` dispatché ;
+   choisir un), `OrganizationMemberJoined` dispatché. Le quota de membres est
+   relu dans la transaction, sous verrou de la ligne `organizations` ;
 6. l'organisation doit avoir `canUseSso` à chaque connexion
    (`SsoPlanNotAllowedError`) : repasser en Pro coupe le SSO, le mot de passe
    reste.
+
+Deux retours concurrents (double clic, deux onglets) : le second bute sur un
+index unique, `resolveUser` rejoue une fois et trouve ce que le premier a
+écrit — pas de 500.
+
+Purge du compte (#886) : `AccountService.anonymize` supprime les lignes
+`user_sso_identities` (ancienne adresse, lien `(provider, subject)`).
 
 Puis : 2FA FleetAi active → `/login/2fa` comme une connexion par mot de passe ;
 sinon `SessionLoginService.complete` (registre des sessions, audit `login`,
@@ -340,7 +354,10 @@ reviennent sur `/login` **sans recopier** `code`/`state` (option
 `organization.manage`) : `domain` + `autoSignup`. Refus : plan non Entreprise,
 messagerie grand public (`SSO_PUBLIC_EMAIL_DOMAINS`), domaine différent de
 celui de l'adresse **confirmée** de l'administrateur (preuve de contrôle à
-défaut de vérification DNS), domaine déjà pris (index unique).
+défaut de vérification DNS), domaine déjà pris (index unique, y compris en cas
+de course : `SsoDomainTakenError`). Ces contrôles ne jouent que si le domaine
+**change** : un admin d'un autre domaine peut couper l'inscription par domaine
+sans retirer le domaine.
 
 **Audit** : `auth.sso_login` (métadonnée `provider`, `resolution`),
 `auth.sso_linked`, `auth.sso_signup`, `sso.config_changed` (avant/après).

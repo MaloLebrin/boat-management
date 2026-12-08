@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { Form } from '@adonisjs/inertia/vue'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
@@ -19,6 +19,14 @@ const props = defineProps<{ sso: OrganizationSsoSettings; canManage: boolean }>(
 
 const { t } = useT()
 const autoSignup = ref(props.sso.autoSignup)
+// Après enregistrement, la page reste montée : on reprend la valeur du serveur
+// (ex. inscription coupée quand le domaine est retiré).
+watch(
+  () => props.sso.autoSignup,
+  (value) => {
+    autoSignup.value = value
+  }
+)
 const providerList = computed(() =>
   props.sso.providers.map((provider) => t(`auth.login.sso.${provider}`)).join(', ')
 )

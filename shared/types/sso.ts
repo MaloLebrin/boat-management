@@ -38,6 +38,8 @@ export interface SsoDriverUser {
   name: string | null
   email: string | null
   emailVerificationState: 'verified' | 'unverified' | 'unsupported'
+  /** Charge utile brute de l'IdP (Google : `hd`, domaine Workspace). */
+  original?: unknown
 }
 
 export interface SsoCallbackDriver {
@@ -49,6 +51,12 @@ export interface SsoCallbackDriver {
 
 /** Ce qu'a produit la résolution du compte au retour de l'IdP. */
 export type SsoResolution = 'existing_identity' | 'linked_by_email' | 'created_by_domain'
+
+/** Résultat de `SsoService.resolveUser` : le compte et la façon dont il a été trouvé. */
+export interface SsoUserResolution<TUser> {
+  user: TUser
+  resolution: SsoResolution
+}
 
 /** Props de la page `/login` (#874) : fournisseurs dont les clés sont posées. */
 export interface LoginPageProps {

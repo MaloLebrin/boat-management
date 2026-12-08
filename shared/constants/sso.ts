@@ -2,27 +2,74 @@
  * Messageries grand public (#874) : aucune organisation ne peut s'approprier
  * leur domaine pour l'inscription SSO — sinon déclarer `gmail.com` ferait
  * entrer n'importe quel compte Google dans l'organisation.
+ *
+ * Liste de repli, jamais exhaustive : la vraie garde est la vérification DNS
+ * du domaine (TXT), prévue dans une étape ultérieure de #874.
  */
 export const SSO_PUBLIC_EMAIL_DOMAINS: readonly string[] = [
   'gmail.com',
   'googlemail.com',
   'outlook.com',
   'outlook.fr',
+  'outlook.de',
+  'outlook.es',
+  'outlook.it',
+  'outlook.be',
+  'outlook.co.uk',
   'hotmail.com',
   'hotmail.fr',
+  'hotmail.co.uk',
+  'hotmail.de',
+  'hotmail.es',
+  'hotmail.it',
+  'hotmail.be',
   'live.com',
   'live.fr',
+  'live.co.uk',
+  'live.de',
+  'live.be',
   'msn.com',
+  'passport.com',
   'yahoo.com',
   'yahoo.fr',
+  'yahoo.co.uk',
+  'yahoo.de',
+  'yahoo.es',
+  'yahoo.it',
+  'yahoo.be',
+  'ymail.com',
+  'rocketmail.com',
   'icloud.com',
   'me.com',
   'mac.com',
   'aol.com',
+  'aol.fr',
+  'aim.com',
   'proton.me',
   'protonmail.com',
+  'protonmail.ch',
+  'pm.me',
   'gmx.com',
   'gmx.fr',
+  'gmx.de',
+  'gmx.net',
+  'gmx.at',
+  'gmx.ch',
+  'web.de',
+  't-online.de',
+  'freenet.de',
+  'mail.com',
+  'email.com',
+  'mail.ru',
+  'yandex.com',
+  'yandex.ru',
+  'zoho.com',
+  'zohomail.com',
+  'tutanota.com',
+  'tutanota.de',
+  'tuta.io',
+  'fastmail.com',
+  'hey.com',
   'laposte.net',
   'orange.fr',
   'wanadoo.fr',
@@ -30,6 +77,17 @@ export const SSO_PUBLIC_EMAIL_DOMAINS: readonly string[] = [
   'sfr.fr',
   'neuf.fr',
   'bbox.fr',
+  'numericable.fr',
+  'club-internet.fr',
+  'aliceadsl.fr',
+  'libero.it',
+  'virgilio.it',
+  'skynet.be',
+  'telenet.be',
+  'bluewin.ch',
+  'qq.com',
+  '163.com',
+  '126.com',
 ]
 
 /** Domaine e-mail, sans `@` : au moins un point, labels DNS valides. */
@@ -50,4 +108,19 @@ export function emailDomain(email: string): string | null {
 
 export function isPublicEmailDomain(domain: string): boolean {
   return SSO_PUBLIC_EMAIL_DOMAINS.includes(normalizeSsoDomain(domain))
+}
+
+/** Domaines dont Google est le fournisseur de messagerie (comptes grand public). */
+export const GOOGLE_CONSUMER_EMAIL_DOMAINS: readonly string[] = ['gmail.com', 'googlemail.com']
+
+/**
+ * Google ne fait autorité sur une adresse que pour ses propres domaines ou
+ * quand le compte appartient au domaine Workspace (`hd`) de l'adresse
+ * (recommandation Google « Sign in with Google », #874).
+ */
+export function isGoogleEmailAuthoritative(email: string, hostedDomain: string | null): boolean {
+  const domain = emailDomain(email)
+  if (domain === null) return false
+  if (GOOGLE_CONSUMER_EMAIL_DOMAINS.includes(domain)) return true
+  return hostedDomain !== null && normalizeSsoDomain(hostedDomain) === domain
 }

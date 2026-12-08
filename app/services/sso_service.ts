@@ -21,7 +21,12 @@ import {
   SsoSignupQuotaError,
   SsoStateMismatchError,
 } from '#exceptions/sso_errors'
-import { emailDomain, isPublicEmailDomain, normalizeSsoDomain } from '#shared/constants/sso'
+import {
+  emailDomain,
+  isGoogleEmailAuthoritative,
+  isPublicEmailDomain,
+  normalizeSsoDomain,
+} from '#shared/constants/sso'
 import {
   SSO_PROVIDERS,
   isSsoProvider,
@@ -31,13 +36,26 @@ import {
   type SsoProfile,
   type SsoProvider,
   type SsoResolution,
+  type SsoUserResolution,
 } from '#shared/types/sso'
 import env from '#start/env'
+import { PLAN_LIMITS } from '#shared/types/plan'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { randomBytes } from 'node:crypto'
+
+/** Violation d'unicité PostgreSQL (requêtes concurrentes). */
+function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === '23505'
+}
+
+/** Domaine Workspace (`hd`) d'un profil Google, si l'IdP le fournit. */
+function googleHostedDomain(original: unknown): string | null {
+  const hd = (original as { hd?: unknown } | null | undefined)?.hd
+  return typeof hd === 'string' && hd.length > 0 ? hd : null
+}
 
 /**
  * SSO OIDC « Google / Microsoft » (#874, étape 1).
@@ -107,11 +125,19 @@ export default class SsoService {
     }
 
     const email = raw.email ? raw.email.trim().toLowerCase() : null
+    let emailVerified = email !== null && raw.emailVerificationState === 'verified'
+    // Google n'est autoritaire que sur gmail.com et sur les domaines Workspace
+    // (`hd`). Pour une adresse tierce rattachée à un compte Google grand public,
+    // `email_verified` ne dit que « vérifiée à la création » : un ancien salarié
+    // garderait l'accès après la fermeture de sa boîte.
+    if (emailVerified && provider === 'google') {
+      emailVerified = isGoogleEmailAuthoritative(email!, googleHostedDomain(raw.original))
+    }
     return {
       provider,
       subject: String(raw.id),
       email,
-      emailVerified: email !== null && raw.emailVerificationState === 'verified',
+      emailVerified,
       name: raw.name ? raw.name.trim() || null : null,
     }
   }
@@ -120,7 +146,19 @@ export default class SsoService {
    * Retrouve, lie ou crée le compte du profil. Lève une `DomainError` dès
    * qu'une règle n'est pas remplie ; rien n'est écrit dans ce cas.
    */
-  async resolveUser(profile: SsoProfile): Promise<{ user: User; resolution: SsoResolution }> {
+  async resolveUser(profile: SsoProfile): Promise<SsoUserResolution<User>> {
+    try {
+      return await this.#resolve(profile)
+    } catch (error) {
+      // Deux retours concurrents (double clic, deux onglets) : le second bute
+      // sur un index unique. On rejoue une fois — il trouve alors l'identité
+      // ou le compte que le premier vient d'écrire.
+      if (!isUniqueViolation(error)) throw error
+      return this.#resolve(profile)
+    }
+  }
+
+  async #resolve(profile: SsoProfile): Promise<SsoUserResolution<User>> {
     if (!profile.emailVerified || profile.email === null) throw new SsoEmailNotVerifiedError()
     const email = profile.email
 
@@ -180,9 +218,21 @@ export default class SsoService {
       : null
     if (!organization) throw new SsoAccountNotFoundError()
     if (!this.quotaService.canUseSso(organization)) throw new SsoPlanNotAllowedError()
-    if (!(await this.quotaService.canAddMember(organization))) throw new SsoSignupQuotaError()
 
     const { user, membership } = await db.transaction(async (trx) => {
+      // Quota relu sous verrou de la ligne `organizations` : deux premières
+      // connexions simultanées ne peuvent pas dépasser le plafond de membres.
+      await trx.from('organizations').where('id', organization.id).forUpdate().first()
+      const maxMembers = PLAN_LIMITS[organization.plan].maxMembers
+      if (maxMembers !== null) {
+        const row = await trx
+          .from('organization_memberships')
+          .where('organization_id', organization.id)
+          .count('* as total')
+          .first()
+        if (Number(row?.total ?? 0) >= maxMembers) throw new SsoSignupQuotaError()
+      }
+
       const created = await User.create(
         {
           email,
@@ -263,7 +313,9 @@ export default class SsoService {
     const domain = input.domain ? normalizeSsoDomain(input.domain) : null
     if (input.autoSignup && domain === null) throw new SsoAutoSignupWithoutDomainError()
 
-    if (domain !== null) {
+    // Domaine inchangé : rien à reprouver — un second admin d'un autre domaine
+    // doit pouvoir couper l'inscription par domaine sans le retirer.
+    if (domain !== null && domain !== organization.ssoDomain) {
       if (isPublicEmailDomain(domain)) throw new SsoPublicDomainError()
       if (actor.emailVerifiedAt === null || emailDomain(actor.email) !== domain) {
         throw new SsoDomainNotOwnedError()
@@ -278,7 +330,13 @@ export default class SsoService {
     const before = { domain: organization.ssoDomain, autoSignup: organization.ssoAutoSignup }
     organization.ssoDomain = domain
     organization.ssoAutoSignup = domain !== null && input.autoSignup
-    await organization.save()
+    try {
+      await organization.save()
+    } catch (error) {
+      // Domaine réservé entre la vérification et l'écriture (index unique).
+      if (isUniqueViolation(error)) throw new SsoDomainTakenError()
+      throw error
+    }
 
     await this.auditLogService.log({
       organizationId: organization.id,

@@ -6,6 +6,7 @@ import {
   loginThrottle,
   resetPasswordThrottle,
   signupThrottle,
+  ssoCallbackThrottle,
   twoFactorChallengeThrottle,
 } from '#start/limiter'
 import { controllers } from '#generated/controllers'
@@ -35,17 +36,17 @@ router
       .use(twoFactorChallengeThrottle)
 
     // SSO OIDC Google / Microsoft (#874) : `guest()` — un compte déjà connecté
-    // n'a rien à lier ici. Le callback est throttlé comme le POST /login.
+    // n'a rien à lier ici. Seul le callback est throttlé, par un compteur
+    // distinct de celui du POST /login (bureaux derrière une même IP).
     router
       .get('auth/sso/:provider/redirect', [SsoController, 'redirect'])
       .where('provider', SSO_PROVIDER_MATCHER)
       .as('sso.redirect')
-      .use(loginThrottle)
     router
       .get('auth/sso/:provider/callback', [SsoController, 'callback'])
       .where('provider', SSO_PROVIDER_MATCHER)
       .as('sso.callback')
-      .use(loginThrottle)
+      .use(ssoCallbackThrottle)
 
     router.get('forgot-password', [controllers.PasswordReset, 'create']).as('password.forgot')
     router.post('forgot-password', [controllers.PasswordReset, 'store']).use(forgotPasswordThrottle)

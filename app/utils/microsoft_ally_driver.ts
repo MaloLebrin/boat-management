@@ -67,7 +67,8 @@ export class MicrosoftDriver extends Oauth2Driver<MicrosoftToken, MicrosoftScope
       token: token.token,
       type: 'bearer',
       idToken,
-      expiresIn: typeof raw.expires_in === 'number' ? raw.expires_in : undefined,
+      // `@poppinss/oauth-client` a déjà sorti `expires_in` en `expiresIn`.
+      expiresIn: token.expiresIn,
     }
   }
 

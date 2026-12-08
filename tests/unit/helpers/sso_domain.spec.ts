@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import {
   SSO_DOMAIN_PATTERN,
   emailDomain,
+  isGoogleEmailAuthoritative,
   isPublicEmailDomain,
   normalizeSsoDomain,
 } from '#shared/constants/sso'
@@ -29,5 +30,17 @@ test.group('Domaines SSO (#874)', () => {
     assert.notMatch('localhost', SSO_DOMAIN_PATTERN)
     assert.notMatch('-bad.fr', SSO_DOMAIN_PATTERN)
     assert.notMatch('a b.fr', SSO_DOMAIN_PATTERN)
+  })
+  test('Google ne fait autorité que sur gmail.com ou le domaine Workspace (hd)', ({ assert }) => {
+    assert.isTrue(isGoogleEmailAuthoritative('marin@gmail.com', null))
+    assert.isTrue(isGoogleEmailAuthoritative('marin@port-exemple.fr', 'Port-Exemple.fr'))
+    assert.isFalse(isGoogleEmailAuthoritative('marin@port-exemple.fr', null))
+    assert.isFalse(isGoogleEmailAuthoritative('marin@port-exemple.fr', 'autre.example'))
+  })
+
+  test('la liste couvre les grandes messageries européennes', ({ assert }) => {
+    for (const domain of ['yahoo.co.uk', 'hotmail.co.uk', 'web.de', 'gmx.net', 'zoho.com']) {
+      assert.isTrue(isPublicEmailDomain(domain), domain)
+    }
   })
 })

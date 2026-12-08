@@ -8,6 +8,8 @@ import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
 import UserSsoIdentity from '#models/user_sso_identity'
+import { UserFactory } from '#database/factories/user_factory'
+import AccountService from '#services/account_service'
 import SsoDriverResolver from '#services/sso_driver_resolver'
 import { TWO_FACTOR_CHALLENGE_PATH } from '#shared/constants/two_factor'
 import type { SsoCallbackDriver, SsoDriverUser } from '#shared/types/sso'
@@ -48,6 +50,8 @@ function swapDriver(profile: Partial<SsoDriverUser> = {}, stateMismatch = false)
       name: 'Marin Dupont',
       email: 'marin@port-exemple.fr',
       emailVerificationState: 'verified',
+      // Compte Google Workspace du domaine : Google fait autorité sur l'adresse.
+      original: { hd: 'port-exemple.fr' },
       ...profile,
     },
     stateMismatch,
@@ -257,6 +261,62 @@ test.group('SSO — résolution du compte (driver simulé)', (group) => {
     assert.isNull(user.lastLoginAt)
   })
 
+  test('Google grand public sur une adresse d’entreprise (sans hd) : pas de liaison', async ({
+    client,
+    assert,
+  }) => {
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    // Ancien salarié : compte Google grand public créé avec l'adresse pro,
+    // `email_verified` toujours vrai, mais Google n'est pas autoritaire.
+    swapDriver({ original: {} })
+
+    const response = await callback(client)
+
+    response.assertFlashMessage('error', flash('emailNotVerified'))
+    assert.lengthOf(await UserSsoIdentity.all(), 0)
+    await user.refresh()
+    assert.isNull(user.lastLoginAt)
+  })
+
+  test('Google : un hd d’un autre domaine ne vaut pas vérification', async ({ client, assert }) => {
+    await enterpriseUser('marin@port-exemple.fr')
+    swapDriver({ original: { hd: 'autre.example' } })
+
+    const response = await callback(client)
+
+    response.assertFlashMessage('error', flash('emailNotVerified'))
+    assert.lengthOf(await UserSsoIdentity.all(), 0)
+  })
+
+  test('Google : une adresse gmail.com vérifiée est liée', async ({ client, assert }) => {
+    const user = await enterpriseUser('marin@gmail.com')
+    swapDriver({ email: 'marin@gmail.com', original: {} })
+
+    const response = await callback(client)
+
+    response.assertHeader('location', '/dashboard')
+    const identity = await UserSsoIdentity.findByOrFail('userId', user.id)
+    assert.equal(identity.provider, 'google')
+  })
+
+  test('retour en double : le second trouve l’identité créée, pas d’erreur 500', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await enterpriseUser('admin@port-exemple.fr')
+    await Organization.query()
+      .where('id', admin.organizationId!)
+      .update({ ssoDomain: 'port-exemple.fr', ssoAutoSignup: true })
+    swapDriver({ email: 'nouveau@port-exemple.fr' })
+
+    const [first, second] = await Promise.all([callback(client), callback(client)])
+
+    first.assertHeader('location', '/dashboard')
+    second.assertHeader('location', '/dashboard')
+    assert.lengthOf(await User.query().where('email', 'nouveau@port-exemple.fr'), 1)
+    assert.lengthOf(await UserSsoIdentity.all(), 1)
+  })
+
   test('compte FleetAi dont l’adresse n’est pas confirmée : pas de liaison', async ({
     client,
     assert,
@@ -272,7 +332,7 @@ test.group('SSO — résolution du compte (driver simulé)', (group) => {
 
   test('plan non Entreprise : refusé, rien n’est lié', async ({ client, assert }) => {
     const user = await createAdminUser('pro')
-    swapDriver({ email: user.email })
+    swapDriver({ email: user.email, original: { hd: 'example.com' } })
 
     const response = await callback(client)
 
@@ -302,7 +362,7 @@ test.group('SSO — résolution du compte (driver simulé)', (group) => {
   })
 
   test('compte inconnu sans inscription par domaine : refusé', async ({ client, assert }) => {
-    swapDriver({ email: 'inconnu@ailleurs.example' })
+    swapDriver({ email: 'inconnu@ailleurs.example', original: { hd: 'ailleurs.example' } })
 
     const response = await callback(client)
 
@@ -405,6 +465,36 @@ test.group('SSO — réglages de l’organisation', (group) => {
     assert.equal(audit.userId, admin.id)
   })
 
+  test('un admin d’un autre domaine coupe l’inscription sans retirer le domaine', async ({
+    client,
+    assert,
+  }) => {
+    const owner = await enterpriseAdmin()
+    await Organization.query()
+      .where('id', owner.organizationId!)
+      .update({ ssoDomain: 'port-exemple.fr', ssoAutoSignup: true })
+    const other = await UserFactory.merge({
+      organizationId: owner.organizationId!,
+      email: 'bob@groupe-exemple.fr',
+    }).create()
+    await OrganizationMembership.create({
+      userId: other.id,
+      organizationId: owner.organizationId!,
+      role: 'admin',
+    })
+
+    const response = await client
+      .put('/settings/org/sso')
+      .loginAs(other)
+      .form({ domain: 'port-exemple.fr' })
+      .redirects(0)
+
+    response.assertFlashMessage('success', flash('settingsSaved'))
+    const org = await Organization.findOrFail(owner.organizationId!)
+    assert.equal(org.ssoDomain, 'port-exemple.fr')
+    assert.isFalse(org.ssoAutoSignup)
+  })
+
   test('plan Pro : refusé', async ({ client, assert }) => {
     const admin = await createAdminUser('pro')
 
@@ -493,5 +583,26 @@ test.group('SSO — réglages de l’organisation', (group) => {
   test('la page /login liste les fournisseurs configurés', async ({ client, assert }) => {
     const page = await client.get('/login').withInertia()
     assert.deepEqual(page.inertiaProps.ssoProviders, ['google', 'microsoft'])
+  })
+})
+
+test.group('SSO — purge du compte', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('l’anonymisation supprime les identités SSO (ancienne adresse comprise)', async ({
+    assert,
+  }) => {
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    await UserSsoIdentity.create({
+      userId: user.id,
+      provider: 'google',
+      subject: 'google-subject-1',
+      email: 'marin@port-exemple.fr',
+    })
+
+    const service = await app.container.make(AccountService)
+    await service.anonymize(user)
+
+    assert.lengthOf(await UserSsoIdentity.all(), 0)
   })
 })

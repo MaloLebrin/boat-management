@@ -79,6 +79,19 @@ describe('SsoSettingsCard', () => {
     w.unmount()
   })
 
+  test('reprend la valeur du serveur après enregistrement', async () => {
+    const w = mountWithStubs(SsoSettingsCard, {
+      props: { sso: settings({ autoSignup: true }), canManage: true } as Record<string, unknown>,
+    })
+    const checkbox = () => w.find('input[name="autoSignup"]').element as HTMLInputElement
+    expect(checkbox().checked).toBe(true)
+
+    await w.setProps({ sso: settings({ domain: null, autoSignup: false }) })
+
+    expect(checkbox().checked).toBe(false)
+    w.unmount()
+  })
+
   test('hors Entreprise, la carte présente l’offre sans formulaire', () => {
     const w = mountWithStubs(SsoSettingsCard, {
       props: { sso: settings({ available: false }), canManage: true } as Record<string, unknown>,
