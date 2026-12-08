@@ -1,0 +1,139 @@
+{
+  "prefix": "marketing.guide.",
+  "content": {
+    "meta": {
+      "title": { "$t": "meta_title", "with": ["year"] },
+      "description": "meta_description"
+    },
+    "guide": {
+      "hero": {
+        "eyebrow": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle",
+        "ctaLabel": "hero_cta"
+      },
+      "stats": [
+        {
+          "value": "stats_1_value",
+          "label": "stats_1_label"
+        },
+        {
+          "value": "stats_2_value",
+          "label": "stats_2_label"
+        },
+        {
+          "value": "stats_3_value",
+          "label": "stats_3_label"
+        }
+      ],
+      "costs": {
+        "eyebrow": "costs_eyebrow",
+        "title": "costs_title",
+        "titleHighlight": "costs_title_highlight",
+        "items": [
+          {
+            "title": "cost_1_title",
+            "desc": "cost_1_desc"
+          },
+          {
+            "title": "cost_2_title",
+            "desc": "cost_2_desc"
+          },
+          {
+            "title": "cost_3_title",
+            "desc": "cost_3_desc"
+          },
+          {
+            "title": "cost_4_title",
+            "desc": "cost_4_desc"
+          }
+        ]
+      },
+      "table": {
+        "eyebrow": "table_eyebrow",
+        "title": "table_title",
+        "colType": "table_col_type",
+        "colLength": "table_col_length",
+        "colBudget": "table_col_budget",
+        "colNote": "table_col_note",
+        "rows": [
+          {
+            "type": "table_row_1_type",
+            "length": "table_row_1_length",
+            "budget": "table_row_1_budget",
+            "note": "table_row_1_note"
+          },
+          {
+            "type": "table_row_2_type",
+            "length": "table_row_2_length",
+            "budget": "table_row_2_budget",
+            "note": "table_row_2_note"
+          },
+          {
+            "type": "table_row_3_type",
+            "length": "table_row_3_length",
+            "budget": "table_row_3_budget",
+            "note": "table_row_3_note"
+          },
+          {
+            "type": "table_row_4_type",
+            "length": "table_row_4_length",
+            "budget": "table_row_4_budget",
+            "note": "table_row_4_note"
+          }
+        ],
+        "ctaLabel": "cta_button"
+      },
+      "cta": {
+        "eyebrow": "cta_eyebrow",
+        "title": "cta_title",
+        "subtitle": "cta_subtitle",
+        "button": "cta_button"
+      },
+      "regulation": {
+        "eyebrow": "regulation_eyebrow",
+        "title": "regulation_title",
+        "body": "regulation_body"
+      },
+      "faq": {
+        "eyebrow": "faq_eyebrow",
+        "title": "faq_title",
+        "titleHighlight": "faq_title_highlight",
+        "items": [
+          {
+            "q": "faq_q1",
+            "a": "faq_a1"
+          },
+          {
+            "q": "faq_q2",
+            "a": "faq_a2"
+          },
+          {
+            "q": "faq_q3",
+            "a": "faq_a3"
+          },
+          {
+            "q": "faq_q4",
+            "a": "faq_a4"
+          },
+          {
+            "q": "faq_q5",
+            "a": "faq_a5"
+          },
+          {
+            "q": "faq_q6",
+            "a": "faq_a6"
+          }
+        ]
+      },
+      "finalCta": {
+        "title": "final_cta_title",
+        "titleHighlight": "final_cta_highlight",
+        "subtitle": "final_cta_subtitle",
+        "primaryCta": "final_cta_primary",
+        "secondaryCta": "final_cta_secondary"
+      }
+    }
+  }
+}

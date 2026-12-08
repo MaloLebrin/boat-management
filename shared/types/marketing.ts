@@ -318,3 +318,60 @@ export interface MarketingI18n {
   t: MarketingTranslate
   locale: string
 }
+
+/**
+ * Contenu déclaratif des pages marketing statiques (#1067), lu dans
+ * `resources/content/marketing/<page>.json` par `MarketingContentService`.
+ *
+ * Une chaîne est une clé i18n relative au `prefix` du document ; tout le reste
+ * passe par une directive, un objet dont la première clé commence par `$` :
+ *
+ * - `{ "$t": "clé", "with": ["diagnosis"] }` — clé relative avec paramètres ICU ;
+ * - `{ "$key": "marketing.x.y", "with": [...] }` — clé absolue ;
+ * - `{ "$lit": "📅" }` — valeur littérale (icône, ton, URL fixe) ;
+ * - `{ "$ref": "planPrices.pro.monthly" }` — valeur calculée (barème, chemins localisés) ;
+ * - `$quota`, `$flagRow`, `$audit` — cellules du comparatif tarifaire ;
+ * - `$legal` — ligne des mentions légales, valeur tirée de `config/legal.ts` ;
+ * - `$tel`, `$mailto` — lien construit sur un libellé traduit ;
+ * - `$contactSubjects` — options du sujet de contact (`CONTACT_SUBJECTS`).
+ *
+ * Booléens, nombres et `null` sont recopiés tels quels.
+ */
+export type MarketingContentNode =
+  | string
+  | number
+  | boolean
+  | null
+  | MarketingContentNode[]
+  // `undefined` : TypeScript complète les objets d'un tableau JSON hétérogène
+  // par des champs optionnels `?: undefined` ; le JSON n'en contient jamais.
+  | { [key: string]: MarketingContentNode | undefined }
+
+/** Jeux de paramètres ICU disponibles pour `with` (barème, quota de diagnostic, année). */
+export type MarketingParamSet = 'pricing' | 'diagnosis' | 'year'
+
+export interface MarketingContentDocument {
+  /** Préfixe des clés i18n relatives (`marketing.pricing2.`). */
+  prefix: string
+  /** Jeux de paramètres passés à **toute** clé relative de la page. */
+  with?: string[]
+  content: MarketingContentNode
+}
+
+/** Props résolues d'une page marketing : du JSON pur, prêt pour Inertia. */
+export type MarketingContentValue =
+  | string
+  | number
+  | boolean
+  | null
+  | MarketingContentValue[]
+  | { [key: string]: MarketingContentValue }
+
+/** Locale et jeux de paramètres d'un rendu de page. */
+export interface MarketingRenderOptions {
+  /**
+   * Locale passée au barème (`copyParams`) : la page tarifs lit celle de la
+   * requête, la home et l'aide la locale normalisée.
+   */
+  pricingLocale?: string
+}

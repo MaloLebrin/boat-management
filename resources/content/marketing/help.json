@@ -1,0 +1,155 @@
+{
+  "prefix": "marketing.help.",
+  "content": {
+    "t": {
+      "meta": {
+        "title": "meta_title",
+        "description": "meta_description"
+      },
+      "hero": {
+        "eyebrow": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle"
+      },
+      "channels": [
+        {
+          "title": "channel1_title",
+          "description": "channel1_desc",
+          "ctaLabel": "channel1_cta",
+          "href": { "$ref": "supportMailto" },
+          "external": true
+        },
+        {
+          "title": "channel2_title",
+          "description": "channel2_desc",
+          "ctaLabel": "channel2_cta",
+          "href": { "$ref": "contactFormHref" }
+        },
+        {
+          "title": "channel3_title",
+          "description": "channel3_desc",
+          "ctaLabel": "channel3_cta",
+          "href": { "$ref": "demoLoginPath" },
+          "demo": true
+        }
+      ],
+      "faq": {
+        "eyebrow": "faq_eyebrow",
+        "title": "faq_title",
+        "titleHighlight": "faq_title_highlight",
+        "groups": [
+          {
+            "title": "group_start_title",
+            "items": [
+              {
+                "q": { "$key": "marketing.home.faq.item1_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item1_a", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.home.faq.item3_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item3_a", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.home.faq.item5_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item5_a", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.home.faq.item8_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item8_a", "with": ["pricing"] }
+              }
+            ]
+          },
+          {
+            "title": "group_billing_title",
+            "items": [
+              {
+                "q": { "$key": "marketing.pricing2.faq_q1", "with": ["pricing"] },
+                "a": { "$key": "marketing.pricing2.faq_a1", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.home.faq.item4_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item4_a", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.pricing2.faq_q3", "with": ["pricing"] },
+                "a": { "$key": "marketing.pricing2.faq_a3", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.pricing2.faq_q5", "with": ["pricing"] },
+                "a": { "$key": "marketing.pricing2.faq_a5", "with": ["pricing"] }
+              }
+            ]
+          },
+          {
+            "title": "group_security_title",
+            "items": [
+              {
+                "q": "security_q1",
+                "a": "security_a1"
+              },
+              {
+                "q": "security_q2",
+                "a": "security_a2"
+              },
+              {
+                "q": { "$key": "marketing.home.faq.item6_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item6_a", "with": ["pricing"] }
+              },
+              {
+                "q": { "$key": "marketing.home.faq.item7_q", "with": ["pricing"] },
+                "a": { "$key": "marketing.home.faq.item7_a", "with": ["pricing"] }
+              }
+            ]
+          }
+        ]
+      },
+      "resources": {
+        "eyebrow": "resources_eyebrow",
+        "title": "resources_title",
+        "subtitle": "resources_subtitle",
+        "linkLabel": { "$key": "marketing.features.shared.cross_link_label" },
+        "items": [
+          {
+            "title": { "$key": "marketing.features.shared.cards.guide_title" },
+            "description": { "$key": "marketing.features.shared.cards.guide_desc" },
+            "href": { "$ref": "paths.guide" }
+          },
+          {
+            "title": { "$key": "marketing.features.shared.cards.simulator_title" },
+            "description": { "$key": "marketing.features.shared.cards.simulator_desc" },
+            "href": { "$ref": "paths.simulator" }
+          },
+          {
+            "title": { "$key": "marketing.features.shared.cards.diagnosis_title" },
+            "description": { "$key": "marketing.features.shared.cards.diagnosis_desc" },
+            "href": { "$ref": "paths.diagnosisAi" }
+          },
+          {
+            "title": { "$key": "marketing.features.shared.cards.parts_title" },
+            "description": { "$key": "marketing.features.shared.cards.parts_desc" },
+            "href": { "$ref": "paths.partsAi" }
+          },
+          {
+            "title": { "$key": "marketing.features.shared.cards.installSignalK_title" },
+            "description": { "$key": "marketing.features.shared.cards.installSignalK_desc" },
+            "href": { "$ref": "paths.installSignalK" }
+          }
+        ]
+      },
+      "finalCta": {
+        "title": "final_title",
+        "titleHighlight": "final_highlight",
+        "subtitle": "final_subtitle",
+        "primaryCta": {
+          "label": "final_primary",
+          "href": { "$ref": "contactFormHref" }
+        },
+        "secondaryCta": {
+          "label": "final_secondary",
+          "href": { "$lit": "/signup" }
+        }
+      }
+    }
+  }
+}

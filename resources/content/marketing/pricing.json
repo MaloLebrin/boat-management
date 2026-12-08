@@ -1,0 +1,509 @@
+{
+  "prefix": "marketing.pricing2.",
+  "with": ["pricing"],
+  "content": {
+    "meta": {
+      "title": "meta_title",
+      "description": "meta_description"
+    },
+    "pricing": {
+      "hero": {
+        "eyebrowLabel": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle",
+        "monthlyLabel": "billing_monthly",
+        "annualLabel": "billing_annual",
+        "annualBadge": "billing_annual_badge"
+      },
+      "tierFeaturedBadge": "tier_featured_badge",
+      "billedAnnuallyNote": "config_billed_annually",
+      "tierFreeLabel": "table_plan_starter_price",
+      "tiers": [
+        {
+          "name": "tier_starter_name",
+          "tag": "tier_starter_tag",
+          "price": { "$ref": "planPrices.starter.monthly" },
+          "pricePer": "tier_price_per",
+          "sub": "tier_starter_sub",
+          "feats": [
+            ["tier_starter_feat1"],
+            ["tier_starter_feat2"],
+            ["tier_starter_feat3", "tier_starter_feat3_sub"],
+            ["tier_starter_feat5"],
+            ["tier_starter_feat6", "tier_starter_feat6_sub"],
+            [{ "$t": "tier_starter_feat7", "with": ["diagnosis"] }, "tier_starter_feat7_sub"]
+          ],
+          "cta": "tier_starter_cta",
+          "ctaVariant": { "$lit": "outline" }
+        },
+        {
+          "name": "tier_pro_name",
+          "tag": "tier_pro_tag",
+          "price": { "$ref": "planPrices.pro.monthly" },
+          "pricePer": "tier_price_per",
+          "priceAnnual": { "$ref": "planPrices.pro.annualMonthly" },
+          "priceAnnualPer": "tier_price_per",
+          "sub": "tier_pro_sub",
+          "featured": true,
+          "feats": [
+            ["tier_pro_feat1"],
+            ["tier_pro_feat2", "tier_pro_feat2_sub"],
+            ["tier_pro_feat3", "tier_pro_feat3_sub"],
+            ["tier_pro_feat4"],
+            ["tier_pro_feat5", "tier_pro_feat5_sub"],
+            ["tier_pro_feat6"],
+            ["tier_pro_feat7"],
+            ["tier_pro_feat8"],
+            ["tier_pro_feat9", "tier_pro_feat9_sub"]
+          ],
+          "cta": "tier_pro_cta",
+          "ctaVariant": { "$lit": "primary" }
+        },
+        {
+          "name": "tier_enterprise_name",
+          "tag": "tier_enterprise_tag",
+          "price": { "$ref": "planPrices.enterprise.monthly" },
+          "pricePer": "tier_price_per",
+          "priceAnnual": { "$ref": "planPrices.enterprise.annualMonthly" },
+          "priceAnnualPer": "tier_price_per",
+          "sub": "tier_enterprise_sub",
+          "feats": [
+            ["tier_enterprise_feat1"],
+            ["tier_enterprise_feat2", "tier_enterprise_feat2_sub"],
+            ["tier_enterprise_feat4"],
+            ["tier_enterprise_feat5", "tier_enterprise_feat5_sub"],
+            ["tier_enterprise_feat6", "tier_enterprise_feat6_sub"],
+            ["tier_enterprise_feat7"],
+            ["tier_enterprise_feat8"]
+          ],
+          "cta": "tier_enterprise_cta",
+          "ctaVariant": { "$lit": "secondary" }
+        }
+      ],
+      "reassurance": [
+        {
+          "icon": { "$lit": "✓" },
+          "label": "reassurance_1"
+        },
+        {
+          "icon": { "$lit": "✓" },
+          "label": "reassurance_2"
+        },
+        {
+          "icon": { "$lit": "✓" },
+          "label": "reassurance_3"
+        },
+        {
+          "icon": { "$lit": "✓" },
+          "label": "reassurance_4"
+        },
+        {
+          "icon": { "$lit": "✓" },
+          "label": "reassurance_5"
+        }
+      ],
+      "roi": {
+        "eyebrow": "roi_eyebrow",
+        "title": "roi_title",
+        "titleHighlight": "roi_title_highlight",
+        "subtitle": "roi_subtitle",
+        "profileLabel": "roi_profile_label",
+        "boatsLabel": "roi_boats_label",
+        "hourlyLabel": "roi_hourly_label",
+        "studyNote": "roi_study_note",
+        "savingsLabel": "roi_savings_label",
+        "perMonthLabel": "roi_per_month",
+        "timeLabel": "roi_time_label",
+        "maintLabel": "roi_maint_label",
+        "fleetideLabel": "roi_fleetide_label",
+        "fleetCostLabel": "roi_fleet_cost_label",
+        "roiLabel": "roi_roi_label",
+        "ctaLabel": "roi_cta",
+        "profiles": {
+          "loueurs": {
+            "label": "roi_profile_loueurs",
+            "emoji": { "$lit": "⛵" }
+          },
+          "ecoles": {
+            "label": "roi_profile_ecoles",
+            "emoji": { "$lit": "🎓" }
+          },
+          "marinas": {
+            "label": "roi_profile_marinas",
+            "emoji": { "$lit": "🏗" }
+          },
+          "armateurs": {
+            "label": "roi_profile_armateurs",
+            "emoji": { "$lit": "⚓" }
+          }
+        }
+      },
+      "testimonials": {
+        "eyebrow": "testi_eyebrow",
+        "title": "testi_title",
+        "titleHighlight": "testi_title_highlight",
+        "items": [
+          {
+            "stat": "testi_1_stat",
+            "statLabel": "testi_1_stat_label",
+            "quote": "testi_1_quote",
+            "name": "testi_1_name",
+            "org": "testi_1_org",
+            "role": "testi_1_role",
+            "plan": "testi_1_plan"
+          },
+          {
+            "stat": "testi_2_stat",
+            "statLabel": "testi_2_stat_label",
+            "quote": "testi_2_quote",
+            "name": "testi_2_name",
+            "org": "testi_2_org",
+            "role": "testi_2_role",
+            "plan": "testi_2_plan"
+          },
+          {
+            "stat": "testi_3_stat",
+            "statLabel": "testi_3_stat_label",
+            "quote": "testi_3_quote",
+            "name": "testi_3_name",
+            "org": "testi_3_org",
+            "role": "testi_3_role",
+            "plan": "testi_3_plan"
+          }
+        ]
+      },
+      "configurator": {
+        "eyebrow": "config_eyebrow",
+        "title": "config_title",
+        "titleHighlight": "config_title_highlight",
+        "subtitle": "config_subtitle",
+        "baseName": "config_base_name",
+        "baseDesc": "config_base_desc",
+        "basePriceMonthly": { "$ref": "planPrices.pro.monthly" },
+        "basePriceAnnual": { "$ref": "planPrices.pro.annualMonthly" },
+        "modulesLabel": "config_modules_label",
+        "perMonth": "config_per_month",
+        "perYear": "config_per_year",
+        "totalLabel": "config_total_label",
+        "annualSaveLabel": "config_annual_save",
+        "billedAnnuallyNote": "config_billed_annually",
+        "ctaLabel": "config_cta",
+        "ctaHref": { "$lit": "/signup" },
+        "modules": [
+          {
+            "key": { "$lit": "charter" },
+            "icon": { "$lit": "📅" },
+            "name": "modules_charter_name",
+            "desc": "modules_charter_desc",
+            "priceMonthly": { "$ref": "modulePrices.charter.monthly" },
+            "priceAnnual": { "$ref": "modulePrices.charter.annualMonthly" },
+            "features": ["config_charter_feat1", "config_charter_feat2"]
+          },
+          {
+            "key": { "$lit": "crm_invoicing" },
+            "icon": { "$lit": "🧾" },
+            "name": "modules_crm_name",
+            "desc": "modules_crm_desc",
+            "priceMonthly": { "$ref": "modulePrices.crm_invoicing.monthly" },
+            "priceAnnual": { "$ref": "modulePrices.crm_invoicing.annualMonthly" },
+            "features": ["config_crm_feat1", "config_crm_feat2"]
+          }
+        ],
+        "enterprise": {
+          "name": "config_enterprise_name",
+          "priceMonthly": { "$ref": "planPrices.enterprise.monthly" },
+          "priceAnnual": { "$ref": "planPrices.enterprise.annualMonthly" },
+          "note": "config_enterprise_note",
+          "ctaLabel": "config_enterprise_cta"
+        },
+        "extraBoats": {
+          "name": "config_extra_boats_name",
+          "desc": "config_extra_boats_desc",
+          "priceMonthly": { "$ref": "addonPrices.extra_boats.monthly" },
+          "priceAnnual": { "$ref": "addonPrices.extra_boats.annualMonthly" },
+          "perBoatLabel": "config_per_boat",
+          "decrementLabel": "config_extra_boats_decrement",
+          "incrementLabel": "config_extra_boats_increment"
+        }
+      },
+      "detailedTable": {
+        "eyebrow": "table_eyebrow",
+        "title": "table_title",
+        "titleHighlight": "table_title_highlight",
+        "subtitle": "table_subtitle",
+        "expandAll": "table_expand_all",
+        "collapseAll": "table_collapse_all",
+        "addonLabel": "table_addon_badge",
+        "billedAnnuallyNote": "config_billed_annually",
+        "planHeaders": [
+          {
+            "name": "table_plan_starter",
+            "price": "table_plan_starter_price",
+            "cta": "table_plan_starter_cta"
+          },
+          {
+            "name": "table_plan_pro",
+            "priceMonthly": { "$ref": "planPrices.pro.monthly" },
+            "priceAnnual": { "$ref": "planPrices.pro.annualMonthly" },
+            "pricePer": "tier_price_per",
+            "cta": "table_plan_pro_cta"
+          },
+          {
+            "name": "table_plan_enterprise",
+            "priceMonthly": { "$ref": "planPrices.enterprise.monthly" },
+            "priceAnnual": { "$ref": "planPrices.enterprise.annualMonthly" },
+            "pricePer": "tier_price_per",
+            "cta": "table_plan_enterprise_cta"
+          }
+        ],
+        "groups": [
+          {
+            "title": "table_g1",
+            "rows": [
+              [
+                "table_g1_r1",
+                {
+                  "$quota": "starter.maxBoats",
+                  "bounded": "table_g1_r1_s",
+                  "unlimited": "table_g1_r1_e"
+                },
+                {
+                  "$quota": "pro.maxBoats",
+                  "bounded": "table_g1_r1_p",
+                  "unlimited": "table_g1_r1_e"
+                },
+                {
+                  "$quota": "enterprise.maxBoats",
+                  "bounded": "table_g1_r1_p",
+                  "unlimited": "table_g1_r1_e"
+                }
+              ],
+              [
+                "table_g1_r2",
+                {
+                  "$quota": "starter.maxMembers",
+                  "bounded": "table_g1_r2_s",
+                  "unlimited": "table_g1_r2_e"
+                },
+                {
+                  "$quota": "pro.maxMembers",
+                  "bounded": "table_g1_r2_p",
+                  "unlimited": "table_g1_r2_e"
+                },
+                {
+                  "$quota": "enterprise.maxMembers",
+                  "bounded": "table_g1_r2_p",
+                  "unlimited": "table_g1_r2_e"
+                }
+              ],
+              ["table_g1_r4", true, true, true],
+              { "$flagRow": "canWhiteLabel", "label": "table_g1_r6" }
+            ]
+          },
+          {
+            "title": "table_g2",
+            "rows": [
+              ["table_g2_r1", true, true, true],
+              ["table_g2_r2", false, true, true],
+              ["table_g2_r3", false, true, true],
+              { "$flagRow": "canGroupTasks", "label": "table_g2_r4" },
+              ["table_g2_r5", true, true, true],
+              ["table_g2_r6", false, true, true],
+              { "$flagRow": "canManageInventory", "label": "table_g2_r7" },
+              { "$flagRow": "canManagePorts", "label": "table_g2_r8" },
+              { "$flagRow": "canConnectInstruments", "label": "table_g2_r9" }
+            ]
+          },
+          {
+            "title": "table_g3",
+            "rows": [
+              ["table_g3_r2", false, "table_g3_r2_p", "table_g3_r2_e"],
+              [
+                "table_g3_r3",
+                { "$audit": "starter" },
+                { "$audit": "pro" },
+                { "$audit": "enterprise" }
+              ],
+              ["table_g3_r5", true, true, true]
+            ]
+          },
+          {
+            "title": "table_g4",
+            "rows": [
+              { "$flagRow": "canUseAI", "label": "table_g4_r1" },
+              { "$flagRow": "canUseAI", "label": "table_g4_r2" },
+              { "$flagRow": "canUseAI", "label": "table_g4_r3" },
+              { "$flagRow": "canUseAI", "label": "table_g4_r4" },
+              { "$flagRow": "canCustomizeAI", "label": "table_g4_r5" },
+              ["table_g4_r6", false, "table_g4_r6_p", "table_g4_r6_e"],
+              [
+                "table_g4_r7",
+                { "$t": "table_g4_r7_s", "with": ["diagnosis"] },
+                "table_g4_r7_p",
+                "table_g4_r7_p"
+              ]
+            ]
+          },
+          {
+            "title": "table_g5",
+            "rows": [
+              [
+                "table_g5_r1",
+                {
+                  "$quota": "starter.storageGb",
+                  "bounded": "table_g5_r1_gb",
+                  "unlimited": "table_g5_r1_e"
+                },
+                {
+                  "$quota": "pro.storageGb",
+                  "bounded": "table_g5_r1_gb",
+                  "unlimited": "table_g5_r1_e"
+                },
+                {
+                  "$quota": "enterprise.storageGb",
+                  "bounded": "table_g5_r1_gb",
+                  "unlimited": "table_g5_r1_e"
+                }
+              ],
+              ["table_g5_r3", false, true, true],
+              { "$flagRow": "canExport", "label": "table_g5_r4" },
+              { "$flagRow": "canImport", "label": "table_g5_r5" },
+              { "$flagRow": "canImportExpenses", "label": "table_g5_r6" },
+              { "$flagRow": "canViewReports", "label": "table_g5_r7" }
+            ]
+          },
+          {
+            "title": "table_g8",
+            "rows": [
+              ["table_g8_r1", "table_g8_r1_s", "table_g8_r1_p", "table_g8_r1_e"],
+              ["table_g8_r2", false, true, true],
+              ["table_g8_r3", false, false, true],
+              ["table_g8_r4", false, false, true],
+              ["table_g8_r5", false, "table_g8_r5_p", "table_g8_r5_e"],
+              ["table_g8_r7", "table_g8_r7_s", "table_g8_r7_p", "table_g8_r7_e"]
+            ]
+          },
+          {
+            "title": "table_modules_group",
+            "rows": [
+              ["table_modules_pricing", false, { "$lit": "addon" }, true],
+              ["table_modules_clients", false, { "$lit": "addon" }, true],
+              ["table_modules_invoices", false, { "$lit": "addon" }, true]
+            ]
+          }
+        ]
+      },
+      "extras": {
+        "eyebrow": "extras_eyebrow",
+        "title": "extras_title",
+        "subtitle": "extras_subtitle",
+        "items": [
+          {
+            "icon": { "$lit": "⚓" },
+            "title": "extras_1_title",
+            "sub": "extras_1_sub",
+            "price": "extras_1_price",
+            "priceSub": "extras_1_price_sub",
+            "tone": { "$lit": "mint" }
+          },
+          {
+            "icon": { "$lit": "🚀" },
+            "title": "extras_2_title",
+            "sub": "extras_2_sub",
+            "price": "extras_2_price",
+            "priceSub": "extras_2_price_sub",
+            "tone": { "$lit": "coral" }
+          },
+          {
+            "icon": { "$lit": "🔗" },
+            "title": "extras_4_title",
+            "sub": "extras_4_sub",
+            "price": "extras_4_price",
+            "priceSub": "extras_4_price_sub",
+            "tone": { "$lit": "bone" }
+          }
+        ]
+      },
+      "modules": {
+        "eyebrow": "modules_eyebrow",
+        "title": "modules_title",
+        "subtitle": "modules_subtitle",
+        "note": "modules_note",
+        "pricePer": "modules_price_per",
+        "includedLabel": "modules_included",
+        "items": [
+          {
+            "icon": { "$lit": "📅" },
+            "name": "modules_charter_name",
+            "desc": "modules_charter_desc",
+            "price": { "$ref": "modulePrices.charter.monthly" }
+          },
+          {
+            "icon": { "$lit": "🧾" },
+            "name": "modules_crm_name",
+            "desc": "modules_crm_desc",
+            "price": { "$ref": "modulePrices.crm_invoicing.monthly" }
+          }
+        ]
+      },
+      "faq": {
+        "eyebrow": "faq_eyebrow",
+        "title": "faq_title",
+        "titleHighlight": "faq_title_highlight",
+        "subtitle": "faq_subtitle",
+        "ctaLabel": "faq_cta",
+        "items": [
+          {
+            "q": "faq_q1",
+            "a": "faq_a1"
+          },
+          {
+            "q": "faq_q2",
+            "a": "faq_a2"
+          },
+          {
+            "q": "faq_q3",
+            "a": "faq_a3"
+          },
+          {
+            "q": "faq_q4",
+            "a": "faq_a4"
+          },
+          {
+            "q": "faq_q5",
+            "a": "faq_a5"
+          },
+          {
+            "q": "faq_q6",
+            "a": "faq_a6"
+          },
+          {
+            "q": "faq_q7",
+            "a": { "$t": "faq_a7", "with": ["diagnosis"] }
+          },
+          {
+            "q": "faq_q8",
+            "a": "faq_a8"
+          },
+          {
+            "q": "faq_q9",
+            "a": { "$t": "faq_a9", "with": ["diagnosis"] }
+          },
+          {
+            "q": "faq_q10",
+            "a": "faq_a10"
+          }
+        ]
+      },
+      "finalCta": {
+        "title": "final_cta_title",
+        "titleHighlight": "final_cta_highlight",
+        "subtitle": "final_cta_subtitle",
+        "primaryCta": "final_cta_primary",
+        "secondaryCta": "final_cta_secondary",
+        "demoLoginPath": { "$ref": "demoLoginPath" }
+      }
+    }
+  }
+}

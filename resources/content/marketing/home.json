@@ -1,0 +1,574 @@
+{
+  "prefix": "marketing.",
+  "content": {
+    "brand": {
+      "name": "brand.name",
+      "tagline": "brand.tagline"
+    },
+    "meta": {
+      "title": "home.meta_title",
+      "description": "home.meta_description"
+    },
+    "home": {
+      "hero": {
+        "cta": {
+          "primary": "home.hero.cta_primary",
+          "secondary": "home.hero.cta_secondary"
+        },
+        "caption": "home.hero.caption",
+        "announcement": {
+          "label": "home.hero.announcement_label",
+          "href": { "$ref": "paths.diagnosisAi" }
+        },
+        "content": {
+          "loueurs": {
+            "title": "home.hero.loueurs_title",
+            "titleHighlight": "home.hero.loueurs_highlight",
+            "subtitle": "home.hero.loueurs_subtitle"
+          },
+          "ecoles": {
+            "title": "home.hero.ecoles_title",
+            "titleHighlight": "home.hero.ecoles_highlight",
+            "subtitle": "home.hero.ecoles_subtitle"
+          },
+          "marinas": {
+            "title": "home.hero.marinas_title",
+            "titleHighlight": "home.hero.marinas_highlight",
+            "subtitle": "home.hero.marinas_subtitle"
+          }
+        }
+      },
+      "socialProof": {
+        "eyebrow": "home.social_proof.eyebrow",
+        "logos": [
+          "home.social_proof.logo1",
+          "home.social_proof.logo2",
+          "home.social_proof.logo3",
+          "home.social_proof.logo4",
+          "home.social_proof.logo5",
+          "home.social_proof.logo6",
+          "home.social_proof.logo7",
+          "home.social_proof.logo8"
+        ]
+      },
+      "problem": {
+        "title": "home.problem.title",
+        "titleHighlight": "home.problem.title_highlight",
+        "items": [
+          {
+            "number": "home.problem.item1_number",
+            "label": "home.problem.item1_label",
+            "title": "home.problem.item1_title",
+            "stat": "home.problem.item1_stat",
+            "statSub": "home.problem.item1_stat_sub",
+            "body": "home.problem.item1_body"
+          },
+          {
+            "number": "home.problem.item2_number",
+            "label": "home.problem.item2_label",
+            "title": "home.problem.item2_title",
+            "stat": "home.problem.item2_stat",
+            "statSub": "home.problem.item2_stat_sub",
+            "body": "home.problem.item2_body"
+          },
+          {
+            "number": "home.problem.item3_number",
+            "label": "home.problem.item3_label",
+            "title": "home.problem.item3_title",
+            "stat": "home.problem.item3_stat",
+            "statSub": "home.problem.item3_stat_sub",
+            "body": "home.problem.item3_body"
+          }
+        ]
+      },
+      "pillars": {
+        "title": "home.pillars.title",
+        "titleHighlight": "home.pillars.title_highlight",
+        "items": [
+          {
+            "number": "home.pillars.item1_number",
+            "title": "home.pillars.item1_title",
+            "description": "home.pillars.item1_description"
+          },
+          {
+            "number": "home.pillars.item2_number",
+            "title": "home.pillars.item2_title",
+            "description": "home.pillars.item2_description"
+          },
+          {
+            "number": "home.pillars.item3_number",
+            "title": "home.pillars.item3_title",
+            "description": "home.pillars.item3_description",
+            "isAi": true
+          }
+        ]
+      },
+      "modularOffer": {
+        "eyebrow": "home.modularOffer.eyebrow",
+        "title": "home.modularOffer.title",
+        "titleHighlight": "home.modularOffer.title_highlight",
+        "subtitle": "home.modularOffer.subtitle",
+        "baseName": "home.modularOffer.base_name",
+        "baseDesc": "home.modularOffer.base_desc",
+        "basePrice": { "$ref": "planPrices.pro.monthly" },
+        "pricePer": "home.modularOffer.price_per",
+        "modulesLabel": "home.modularOffer.modules_label",
+        "note": "home.modularOffer.note",
+        "ctaLabel": "home.modularOffer.cta",
+        "ctaHref": { "$ref": "paths.pricing" },
+        "modules": [
+          {
+            "icon": { "$lit": "📅" },
+            "name": "home.modularOffer.charter_name",
+            "desc": "home.modularOffer.charter_desc",
+            "price": { "$ref": "modulePrices.charter.monthly" }
+          },
+          {
+            "icon": { "$lit": "🧾" },
+            "name": "home.modularOffer.crm_name",
+            "desc": "home.modularOffer.crm_desc",
+            "price": { "$ref": "modulePrices.crm_invoicing.monthly" }
+          }
+        ]
+      },
+      "features": [
+        {
+          "eyebrow": "home.features.item1_eyebrow",
+          "title": "home.features.item1_title",
+          "titleHighlight": "home.features.item1_highlight",
+          "body": "home.features.item1_body",
+          "bullets": [
+            "home.features.item1_bullet1",
+            "home.features.item1_bullet2",
+            "home.features.item1_bullet3",
+            "home.features.item1_bullet4"
+          ]
+        },
+        {
+          "eyebrow": "home.features.item2_eyebrow",
+          "title": "home.features.item2_title",
+          "titleHighlight": "home.features.item2_highlight",
+          "body": "home.features.item2_body",
+          "bullets": [
+            "home.features.item2_bullet1",
+            "home.features.item2_bullet2",
+            "home.features.item2_bullet3",
+            "home.features.item2_bullet4"
+          ]
+        },
+        {
+          "eyebrow": "home.features.item3_eyebrow",
+          "title": "home.features.item3_title",
+          "titleHighlight": "home.features.item3_highlight",
+          "body": "home.features.item3_body",
+          "bullets": [
+            "home.features.item3_bullet1",
+            "home.features.item3_bullet2",
+            "home.features.item3_bullet3",
+            "home.features.item3_bullet4"
+          ]
+        },
+        {
+          "eyebrow": "home.features.item4_eyebrow",
+          "title": "home.features.item4_title",
+          "titleHighlight": "home.features.item4_highlight",
+          "body": "home.features.item4_body",
+          "bullets": [
+            "home.features.item4_bullet1",
+            "home.features.item4_bullet2",
+            "home.features.item4_bullet3",
+            "home.features.item4_bullet4"
+          ]
+        }
+      ],
+      "personas": {
+        "title": "home.personas.title",
+        "subtitle": "home.personas.subtitle",
+        "ctaLabel": "home.personas.cta_label",
+        "items": [
+          {
+            "key": { "$lit": "loueurs" },
+            "icon": { "$lit": "⛵" },
+            "tabLabel": "home.personas.item1_tab",
+            "title": "home.personas.item1_title",
+            "subtitle": "home.personas.item1_subtitle",
+            "bullets": [
+              "home.personas.item1_bullet1",
+              "home.personas.item1_bullet2",
+              "home.personas.item1_bullet3"
+            ],
+            "quote": {
+              "text": "home.personas.item1_quote",
+              "author": "home.personas.item1_quote_author",
+              "role": "home.personas.item1_quote_role"
+            },
+            "stat": {
+              "value": "home.personas.item1_stat_value",
+              "label": "home.personas.item1_stat_label"
+            }
+          },
+          {
+            "key": { "$lit": "ecoles" },
+            "icon": { "$lit": "🎓" },
+            "tabLabel": "home.personas.item2_tab",
+            "title": "home.personas.item2_title",
+            "subtitle": "home.personas.item2_subtitle",
+            "bullets": [
+              "home.personas.item2_bullet1",
+              "home.personas.item2_bullet2",
+              "home.personas.item2_bullet3"
+            ],
+            "quote": {
+              "text": "home.personas.item2_quote",
+              "author": "home.personas.item2_quote_author",
+              "role": "home.personas.item2_quote_role"
+            },
+            "stat": {
+              "value": "home.personas.item2_stat_value",
+              "label": "home.personas.item2_stat_label"
+            }
+          },
+          {
+            "key": { "$lit": "marinas" },
+            "icon": { "$lit": "🏗" },
+            "tabLabel": "home.personas.item3_tab",
+            "title": "home.personas.item3_title",
+            "subtitle": "home.personas.item3_subtitle",
+            "bullets": [
+              "home.personas.item3_bullet1",
+              "home.personas.item3_bullet2",
+              "home.personas.item3_bullet3"
+            ],
+            "quote": {
+              "text": "home.personas.item3_quote",
+              "author": "home.personas.item3_quote_author",
+              "role": "home.personas.item3_quote_role"
+            },
+            "stat": {
+              "value": "home.personas.item3_stat_value",
+              "label": "home.personas.item3_stat_label"
+            }
+          },
+          {
+            "key": { "$lit": "armateurs" },
+            "icon": { "$lit": "⚓" },
+            "tabLabel": "home.personas.item4_tab",
+            "title": "home.personas.item4_title",
+            "subtitle": "home.personas.item4_subtitle",
+            "bullets": [
+              "home.personas.item4_bullet1",
+              "home.personas.item4_bullet2",
+              "home.personas.item4_bullet3"
+            ],
+            "quote": {
+              "text": "home.personas.item4_quote",
+              "author": "home.personas.item4_quote_author",
+              "role": "home.personas.item4_quote_role"
+            },
+            "stat": {
+              "value": "home.personas.item4_stat_value",
+              "label": "home.personas.item4_stat_label"
+            }
+          }
+        ]
+      },
+      "statsBand": [
+        {
+          "value": "home.stats_band.item1_value",
+          "label": "home.stats_band.item1_label"
+        },
+        {
+          "value": "home.stats_band.item2_value",
+          "label": "home.stats_band.item2_label"
+        },
+        {
+          "value": "home.stats_band.item3_value",
+          "label": "home.stats_band.item3_label"
+        },
+        {
+          "value": "home.stats_band.item4_value",
+          "label": "home.stats_band.item4_label"
+        }
+      ],
+      "comparison": {
+        "title": "home.comparison.title",
+        "subtitle": "home.comparison.subtitle",
+        "cols": {
+          "feature": "home.comparison.col_feature",
+          "excel": "home.comparison.col_excel",
+          "paper": "home.comparison.col_paper",
+          "fleetai": "home.comparison.col_fleetai"
+        },
+        "rows": [
+          {
+            "feature": "home.comparison.row1_feature",
+            "excel": "home.comparison.row1_excel",
+            "paper": "home.comparison.row1_paper",
+            "fleetai": "home.comparison.row1_fleetai"
+          },
+          {
+            "feature": "home.comparison.row2_feature",
+            "excel": "home.comparison.row2_excel",
+            "paper": "home.comparison.row2_paper",
+            "fleetai": "home.comparison.row2_fleetai"
+          },
+          {
+            "feature": "home.comparison.row3_feature",
+            "excel": "home.comparison.row3_excel",
+            "paper": "home.comparison.row3_paper",
+            "fleetai": "home.comparison.row3_fleetai"
+          },
+          {
+            "feature": "home.comparison.row4_feature",
+            "excel": "home.comparison.row4_excel",
+            "paper": "home.comparison.row4_paper",
+            "fleetai": "home.comparison.row4_fleetai"
+          },
+          {
+            "feature": "home.comparison.row5_feature",
+            "excel": "home.comparison.row5_excel",
+            "paper": "home.comparison.row5_paper",
+            "fleetai": "home.comparison.row5_fleetai"
+          },
+          {
+            "feature": "home.comparison.row6_feature",
+            "excel": "home.comparison.row6_excel",
+            "paper": "home.comparison.row6_paper",
+            "fleetai": "home.comparison.row6_fleetai"
+          },
+          {
+            "feature": "home.comparison.row7_feature",
+            "excel": "home.comparison.row7_excel",
+            "paper": "home.comparison.row7_paper",
+            "fleetai": "home.comparison.row7_fleetai"
+          },
+          {
+            "feature": "home.comparison.row8_feature",
+            "excel": "home.comparison.row8_excel",
+            "paper": "home.comparison.row8_paper",
+            "fleetai": "home.comparison.row8_fleetai"
+          },
+          {
+            "feature": "home.comparison.row9_feature",
+            "excel": "home.comparison.row9_excel",
+            "paper": "home.comparison.row9_paper",
+            "fleetai": "home.comparison.row9_fleetai"
+          }
+        ]
+      },
+      "testimonials": {
+        "title": "home.testimonials.title",
+        "items": [
+          {
+            "quote": "home.testimonials.item1_quote",
+            "author": "home.testimonials.item1_author",
+            "role": "home.testimonials.item1_role",
+            "featured": true
+          },
+          {
+            "quote": "home.testimonials.item2_quote",
+            "author": "home.testimonials.item2_author",
+            "role": "home.testimonials.item2_role"
+          },
+          {
+            "quote": "home.testimonials.item3_quote",
+            "author": "home.testimonials.item3_author",
+            "role": "home.testimonials.item3_role"
+          },
+          {
+            "quote": "home.testimonials.item4_quote",
+            "author": "home.testimonials.item4_author",
+            "role": "home.testimonials.item4_role"
+          }
+        ]
+      },
+      "security": {
+        "title": "home.security.title",
+        "subtitle": "home.security.subtitle",
+        "items": [
+          {
+            "icon": { "$lit": "🇪🇺" },
+            "title": "home.security.item1_title",
+            "description": "home.security.item1_description"
+          },
+          {
+            "icon": { "$lit": "🔒" },
+            "title": "home.security.item2_title",
+            "description": "home.security.item2_description"
+          },
+          {
+            "icon": { "$lit": "📋" },
+            "title": "home.security.item3_title",
+            "description": "home.security.item3_description"
+          },
+          {
+            "icon": { "$lit": "🛡" },
+            "title": "home.security.item4_title",
+            "description": "home.security.item4_description"
+          },
+          {
+            "icon": { "$lit": "💾" },
+            "title": "home.security.item5_title",
+            "description": "home.security.item5_description"
+          }
+        ]
+      },
+      "faq": {
+        "title": "home.faq.title",
+        "subtitle": "home.faq.subtitle",
+        "cta": {
+          "label": "home.faq.cta_label",
+          "href": "home.faq.cta_href"
+        },
+        "items": [
+          {
+            "q": "home.faq.item1_q",
+            "a": "home.faq.item1_a"
+          },
+          {
+            "q": "home.faq.item2_q",
+            "a": "home.faq.item2_a"
+          },
+          {
+            "q": "home.faq.item3_q",
+            "a": "home.faq.item3_a"
+          },
+          {
+            "q": { "$t": "home.faq.item4_q", "with": ["pricing"] },
+            "a": { "$t": "home.faq.item4_a", "with": ["pricing"] }
+          },
+          {
+            "q": "home.faq.item5_q",
+            "a": "home.faq.item5_a"
+          },
+          {
+            "q": "home.faq.item6_q",
+            "a": "home.faq.item6_a"
+          },
+          {
+            "q": "home.faq.item7_q",
+            "a": "home.faq.item7_a"
+          },
+          {
+            "q": "home.faq.item8_q",
+            "a": "home.faq.item8_a"
+          },
+          {
+            "q": "home.faq.item9_q",
+            "a": { "$t": "home.faq.item9_a", "with": ["diagnosis"] }
+          }
+        ]
+      },
+      "diagnosis": {
+        "eyebrow": "home.diagnosis.eyebrow",
+        "title": "home.diagnosis.title",
+        "titleHighlight": "home.diagnosis.title_highlight",
+        "subtitle": "home.diagnosis.subtitle",
+        "items": ["home.diagnosis.item1", "home.diagnosis.item2", "home.diagnosis.item3"],
+        "ctaLabel": "home.diagnosis.cta_label",
+        "ctaHref": { "$ref": "paths.diagnosisAi" },
+        "note": { "$t": "home.diagnosis.note", "with": ["diagnosis"] },
+        "disclaimer": "home.diagnosis.disclaimer"
+      },
+      "demo": {
+        "eyebrow": "home.demo.eyebrow",
+        "title": "home.demo.title",
+        "titleHighlight": "home.demo.title_highlight",
+        "subtitle": "home.demo.subtitle",
+        "items": ["home.demo.item1", "home.demo.item2", "home.demo.item3", "home.demo.item4"],
+        "ctaLabel": "home.demo.cta_label",
+        "ctaHref": "home.demo.cta_href",
+        "secondaryLabel": "home.demo.secondary_label",
+        "noCommitment": "home.demo.no_commitment",
+        "tryDemoLabel": "home.demo.try_demo_label",
+        "tryDemoSubtitle": "home.demo.try_demo_subtitle",
+        "demoLoginPath": { "$ref": "demoLoginPath" }
+      },
+      "finalCta": {
+        "title": "home.final_cta.title",
+        "titleHighlight": "home.final_cta.title_highlight",
+        "subtitle": "home.final_cta.subtitle",
+        "primaryCta": "home.final_cta.primary_cta",
+        "secondaryCta": "home.final_cta.secondary_cta"
+      },
+      "caseStudy": {
+        "title": "home.case_study.title",
+        "subtitle": "home.case_study.subtitle",
+        "company": "home.case_study.company",
+        "challengeLabel": "home.case_study.challenge_label",
+        "challenge": "home.case_study.challenge",
+        "solutionLabel": "home.case_study.solution_label",
+        "solution": "home.case_study.solution",
+        "resultsLabel": "home.case_study.results_label",
+        "results": [
+          "home.case_study.result1",
+          "home.case_study.result2",
+          "home.case_study.result3"
+        ],
+        "metrics": [
+          {
+            "value": "home.case_study.metric1_value",
+            "label": "home.case_study.metric1_label"
+          },
+          {
+            "value": "home.case_study.metric2_value",
+            "label": "home.case_study.metric2_label"
+          },
+          {
+            "value": "home.case_study.metric3_value",
+            "label": "home.case_study.metric3_label"
+          }
+        ],
+        "cta": {
+          "text": "home.case_study.cta_text",
+          "href": "home.case_study.cta_href"
+        }
+      },
+      "howItWorks": {
+        "title": "home.how_it_works.title",
+        "subtitle": "home.how_it_works.subtitle",
+        "items": [
+          {
+            "step": "home.how_it_works.item1_step",
+            "title": "home.how_it_works.item1_title",
+            "description": "home.how_it_works.item1_description",
+            "detail": "home.how_it_works.item1_detail"
+          },
+          {
+            "step": "home.how_it_works.item2_step",
+            "title": "home.how_it_works.item2_title",
+            "description": "home.how_it_works.item2_description",
+            "detail": "home.how_it_works.item2_detail"
+          },
+          {
+            "step": "home.how_it_works.item3_step",
+            "title": "home.how_it_works.item3_title",
+            "description": "home.how_it_works.item3_description",
+            "detail": "home.how_it_works.item3_detail"
+          }
+        ],
+        "timeline": {
+          "title": "home.how_it_works.timeline_title",
+          "items": [
+            {
+              "day": "home.how_it_works.timeline_item1_day",
+              "label": "home.how_it_works.timeline_item1_label"
+            },
+            {
+              "day": "home.how_it_works.timeline_item2_day",
+              "label": "home.how_it_works.timeline_item2_label"
+            },
+            {
+              "day": "home.how_it_works.timeline_item3_day",
+              "label": "home.how_it_works.timeline_item3_label"
+            }
+          ]
+        }
+      },
+      "preview": {
+        "title": "home.preview.title",
+        "subtitle": "home.preview.subtitle"
+      }
+    }
+  }
+}

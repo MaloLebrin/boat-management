@@ -1,0 +1,71 @@
+{
+  "prefix": "marketing.privacy.",
+  "content": {
+    "meta": {
+      "title": "meta_title",
+      "description": "meta_description"
+    },
+    "privacy": {
+      "hero": {
+        "eyebrow": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle",
+        "updatedLabel": "updated_label",
+        "updatedDate": "updated_date"
+      },
+      "sections": [
+        {
+          "title": "s1_title",
+          "body": "s1_body"
+        },
+        {
+          "title": "s2_title",
+          "body": "s2_body",
+          "bullets": ["s2_b1", "s2_b2", "s2_b3", "s2_b4"]
+        },
+        {
+          "title": "s3_title",
+          "body": "s3_body",
+          "bullets": ["s3_b1", "s3_b2", "s3_b3", "s3_b4"]
+        },
+        {
+          "title": "s4_title",
+          "body": "s4_body"
+        },
+        {
+          "title": "s5_title",
+          "body": "s5_body",
+          "bullets": ["s5_b1", "s5_b2", "s5_b3", "s5_b4"]
+        },
+        {
+          "title": "s6_title",
+          "body": "s6_body",
+          "bullets": ["s6_b1", "s6_b2", "s6_b3", "s6_b4", "s6_b5", "s6_b6"]
+        },
+        {
+          "title": "s7_title",
+          "body": "s7_body"
+        },
+        {
+          "title": "s8_title",
+          "body": "s8_body",
+          "bullets": ["s8_b1", "s8_b2", "s8_b3", "s8_b4", "s8_b5"]
+        },
+        {
+          "title": "s9_title",
+          "body": "s9_body"
+        },
+        {
+          "title": "s10_title",
+          "body": "s10_body"
+        }
+      ],
+      "contact": {
+        "title": "contact_title",
+        "body": "contact_body",
+        "email": "contact_email"
+      }
+    }
+  }
+}
