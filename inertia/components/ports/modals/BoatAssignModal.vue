@@ -5,12 +5,12 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BaseRadioList from '~/components/base/BaseRadioList.vue'
 import { useT } from '~/composables/use_t'
-import type { BoatOption, SpotBoatRow } from '~/types/port'
+import type { PortBoatOption, SpotBoatRow } from '~/types/port'
 
 const props = defineProps<{
   open: boolean
   spot: { id: number; name: string; boat: SpotBoatRow | null } | null
-  boats: BoatOption[]
+  boats: PortBoatOption[]
 }>()
 
 const emit = defineEmits<{

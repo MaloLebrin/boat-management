@@ -49,6 +49,7 @@ export const ENGINE_KIND_OPTIONS = [
   { value: 'hybrid', label: 'Hybrid' },
   { value: 'other', label: 'Other' },
 ] as const
+export type EngineKind = (typeof ENGINE_KIND_OPTIONS)[number]['value']
 
 /**
  * Familles de motorisation (#574) — moteur **et** transmission, `boat_engines.family`.
@@ -120,6 +121,7 @@ export const SAIL_TYPE_OPTIONS = [
   { value: 'storm_jib', label: 'Storm jib' },
   { value: 'other', label: 'Other' },
 ] as const
+export type SailType = (typeof SAIL_TYPE_OPTIONS)[number]['value']
 
 export const RIG_TYPE_OPTIONS = [
   { value: 'sloop', label: 'Sloop' },
@@ -130,6 +132,7 @@ export const RIG_TYPE_OPTIONS = [
   { value: 'cat_rig', label: 'Cat rig' },
   { value: 'other', label: 'Other' },
 ] as const
+export type RigType = (typeof RIG_TYPE_OPTIONS)[number]['value']
 
 export const NAVIGATION_CATEGORY_OPTIONS = [
   { value: 'A', label: 'A' },
@@ -137,6 +140,7 @@ export const NAVIGATION_CATEGORY_OPTIONS = [
   { value: 'C', label: 'C' },
   { value: 'D', label: 'D' },
 ] as const
+export type NavigationCategory = (typeof NAVIGATION_CATEGORY_OPTIONS)[number]['value']
 
 export const SAFETY_EQUIPMENT_TYPE_OPTIONS = [
   { value: 'life_jacket', label: 'Life jacket' },

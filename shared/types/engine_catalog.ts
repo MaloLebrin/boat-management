@@ -230,3 +230,14 @@ export interface ListEngineModelsOptions {
   q?: string | null
   limit?: number
 }
+
+/**
+ * Props de page du formulaire moteur (#573), servies par
+ * `EngineCatalogService.formProps` et lues par `useEngineCatalog()` (#1062).
+ * `type` et non `interface` : Inertia exige une signature d'index implicite.
+ */
+export type EngineCatalogFormProps = {
+  engineBrands: EngineBrandOption[]
+  engineCatalogBrandId: number | null
+  engineCatalogModels: EngineModelOption[]
+}

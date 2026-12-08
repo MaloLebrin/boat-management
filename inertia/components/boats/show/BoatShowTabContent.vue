@@ -18,7 +18,6 @@ import BoatShowTabSheets from '~/components/boats/show/tabs/BoatShowTabSheets.vu
 import BoatShowTabSpecs from '~/components/boats/show/tabs/BoatShowTabSpecs.vue'
 import BoatShowTabTasks from '~/components/boats/show/tabs/BoatShowTabTasks.vue'
 import type {
-  AiSuggestion,
   BoatBatteryRow,
   BoatCreateIntent,
   BoatDocumentRow,
@@ -29,12 +28,13 @@ import type {
   BoatShowMappingProposals,
   BoatTankRow,
   FuelLogRow,
-  MaintenanceEventRow,
+  BoatMaintenanceEventRow,
   MaintenanceSheetRow,
   MaintenanceTaskRow,
   NavigationLogPortOption,
   NavigationLogRow,
 } from '~/types/boat_show'
+import type { AiSuggestion } from '#shared/types/ai'
 import type { BoatShowTabKey } from '~/composables/use_boat_show_tabs'
 import { isTabDataReady } from '~/utils/boat_show_tab_data'
 import type { BoatPricingRow } from '../../../../shared/types/boat_pricing'
@@ -52,7 +52,7 @@ const props = defineProps<{
   batteries: BoatBatteryRow[]
   /** Cuves du bateau (#1037). */
   tanks: BoatTankRow[]
-  maintenanceEvents?: MaintenanceEventRow[]
+  maintenanceEvents?: BoatMaintenanceEventRow[]
   maintenanceTasks?: MaintenanceTaskRow[]
   maintenanceSheets?: MaintenanceSheetRow[]
   boatDocuments?: BoatDocumentRow[]

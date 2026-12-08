@@ -32,7 +32,7 @@ import type {
 } from '#shared/types/instruments'
 import type {
   BoatBatteryRow,
-  BoatShowEngine,
+  BoatShowEngineSummary,
   BoatShowMappingProposals,
   BoatTankRow,
 } from '~/types/boat_show'
@@ -41,7 +41,7 @@ const props = defineProps<{
   boatId: number
   instruments: InstrumentsTabProps
   /** Moteurs du bateau : l'assistant d'installation y relie les identifiants Signal K (#1023). */
-  engines?: BoatShowEngine[]
+  engines?: BoatShowEngineSummary[]
   /** Propositions de rattachement des équipements (#1037) — prop différée groupe `instruments`. */
   mappingProposals?: BoatShowMappingProposals
   /** Noms FleetAi des jauges batterie et cuve (#1037). */

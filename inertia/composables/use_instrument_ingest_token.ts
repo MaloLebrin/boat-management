@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/vue3'
 import { computed, ref, type ComputedRef } from 'vue'
+import { sharedPropsOf, useSharedProps } from '~/composables/use_shared_props'
 
 interface KeptToken {
   path: string
@@ -23,10 +24,7 @@ function listen() {
   if (listening || typeof window === 'undefined' || typeof router?.on !== 'function') return
   listening = true
   router.on('success', (event) => {
-    const flash = (event.detail.page.props as Record<string, unknown>).flash as
-      | { instrumentIngestToken?: string }
-      | undefined
-    const token = flash?.instrumentIngestToken
+    const token = sharedPropsOf(event.detail.page).flash?.instrumentIngestToken
     if (token) kept.value = { path: pathOf(event.detail.page.url), token }
   })
 }
@@ -40,11 +38,10 @@ function listen() {
 export function useInstrumentIngestToken(): ComputedRef<string | null> {
   listen()
   const page = usePage()
+  const shared = useSharedProps()
   return computed(() => {
-    const flash = (page.props as Record<string, unknown>).flash as
-      | { instrumentIngestToken?: string }
-      | undefined
-    if (flash?.instrumentIngestToken) return flash.instrumentIngestToken
+    const token = shared.value.flash?.instrumentIngestToken
+    if (token) return token
     const current = kept.value
     return current && current.path === pathOf(page.url ?? '') ? current.token : null
   })

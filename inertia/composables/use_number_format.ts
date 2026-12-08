@@ -1,5 +1,5 @@
 import { computed } from 'vue'
-import { usePage } from '@inertiajs/vue3'
+import { useSharedProps } from '~/composables/use_shared_props'
 import { useT } from '~/composables/use_t'
 import {
   currencyOptions as buildCurrencyOptions,
@@ -17,12 +17,10 @@ import {
 // `organizationCurrency`, EUR on public pages and for legacy orgs).
 export function useNumberFormat() {
   const { locale } = useT()
-  const page = usePage()
+  const shared = useSharedProps()
 
   /** Devise de travail de l'organisation — défaut des montants sans devise propre. */
-  const organizationCurrency = computed(() =>
-    toCurrencyCode((page.props as Record<string, unknown>).organizationCurrency)
-  )
+  const organizationCurrency = computed(() => toCurrencyCode(shared.value.organizationCurrency))
 
   /** Options `<BaseSelect>` des devises, libellées dans la locale de l'app. */
   const currencyOptions = computed(() => buildCurrencyOptions(locale.value))

@@ -10,6 +10,9 @@ export type PortAggRow = { port_id: number; count: string }
  */
 export type PortNameOption = { id: number; name: string }
 
+/** Bateau proposé dans les modales d'un port (affectation, séjour, contrat de mouillage). */
+export type PortBoatOption = { id: number; name: string }
+
 export type PortPayload = {
   name: string
   city?: string | null

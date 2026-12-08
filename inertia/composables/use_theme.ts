@@ -1,4 +1,4 @@
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import {
   DEFAULT_THEME_PREFERENCE,
@@ -6,6 +6,7 @@ import {
   type ResolvedTheme,
   type ThemePreference,
 } from '#shared/types/theme'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 const DARK_QUERY = '(prefers-color-scheme: dark)'
 
@@ -32,10 +33,10 @@ function applyTheme(theme: ResolvedTheme) {
  * de son OS pendant la session.
  */
 export function useTheme() {
-  const page = usePage()
+  const shared = useSharedProps()
 
   const preference = computed<ThemePreference>(() => {
-    const value = (page.props as any).theme
+    const value = shared.value.theme
     return isThemePreference(value) ? value : DEFAULT_THEME_PREFERENCE
   })
 
@@ -53,7 +54,7 @@ export function useTheme() {
     // Route authentifiée quand c'est possible (persiste en base), route
     // publique sinon — le switcher est aussi présent sur le marketing et le
     // login. Visite Inertia dans les deux cas : jamais de fetch/CSRF manuel.
-    const isAuthenticated = Boolean((page.props as any).user)
+    const isAuthenticated = Boolean(shared.value.user)
     if (isAuthenticated) {
       router.put('/settings/theme', { theme: next }, { preserveScroll: true, preserveState: true })
     } else {

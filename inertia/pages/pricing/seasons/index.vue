@@ -13,13 +13,13 @@ import { useT } from '~/composables/use_t'
 import { useRowDeleteConfirmation } from '~/composables/use_row_delete_confirmation'
 import type {
   PricingSeasonRow,
-  BoatOption,
+  PricingSeasonBoatOption,
   PricingSeasonListFilters,
 } from '../../../../shared/types/pricing_season'
 
 const props = defineProps<{
   seasons: PricingSeasonRow[]
-  boatOptions: BoatOption[]
+  boatOptions: PricingSeasonBoatOption[]
   filters: PricingSeasonListFilters
   canDelete: boolean
 }>()

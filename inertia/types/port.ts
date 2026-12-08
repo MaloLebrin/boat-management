@@ -1,6 +1,6 @@
 import type { PortSpotRow } from '#shared/types/port'
 
-export type BoatOption = { id: number; name: string }
+export type { PortBoatOption } from '#shared/types/port'
 
 export type PortListItem = {
   id: number

@@ -5,6 +5,7 @@ import { catalogTokenNgrams } from '#shared/helpers/engine_catalog'
 import { escapeLike } from '#shared/helpers/query'
 import type {
   EquipmentBrandOption,
+  EquipmentCatalogFormProps,
   EquipmentModelOption,
   ListEquipmentBrandsOptions,
   ListEquipmentModelsOptions,
@@ -117,7 +118,10 @@ export default class EquipmentCatalogService {
    * déjà saisie sur l'équipement, pour que la liste des modèles soit utile dès
    * l'ouverture du formulaire, sans aller-retour supplémentaire.
    */
-  async formProps(rawBrandId: unknown, freeTextBrand?: string | null) {
+  async formProps(
+    rawBrandId: unknown,
+    freeTextBrand?: string | null
+  ): Promise<EquipmentCatalogFormProps> {
     const brands = await this.listBrands()
 
     const requestedId = Number(rawBrandId)

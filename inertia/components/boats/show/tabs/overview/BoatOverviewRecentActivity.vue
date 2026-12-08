@@ -4,9 +4,9 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import { subjectLabel } from '~/components/boats/maintenance/utils'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
-import type { MaintenanceEventRow } from '~/types/boat_show'
+import type { BoatMaintenanceEventRow } from '~/types/boat_show'
 
-defineProps<{ recentEvents: MaintenanceEventRow[] }>()
+defineProps<{ recentEvents: BoatMaintenanceEventRow[] }>()
 const emit = defineEmits<{ 'go-to-tab': [tab: string] }>()
 const { t } = useT()
 const { formatDate } = useDateFormat()

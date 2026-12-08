@@ -2,7 +2,7 @@ import { normalizeHelpText } from '#shared/helpers/product_help_search'
 import type { FuelLogRow } from '#shared/types/fuel_log'
 import type { BoatIncidentRow } from '#shared/types/incident'
 import type { NavigationLogRow } from '#shared/types/navigation_log'
-import type { BoatShowEngine, MaintenanceTaskRow } from '~/types/boat_show'
+import type { BoatShowEngineSummary, MaintenanceTaskRow } from '~/types/boat_show'
 
 /**
  * Contexte du bateau pour l'assistant hors-ligne (#982, épic #949).
@@ -124,7 +124,7 @@ export interface OfflineBoatSnapshot {
   boatName: string
   /** Date du document de la fiche : celle des moteurs. */
   cachedAt: Date | null
-  engines: BoatShowEngine[]
+  engines: BoatShowEngineSummary[]
   /** Props différées (#463) : absentes si leur groupe n'a pas été mis en cache. */
   maintenanceTasks: OfflineSection<MaintenanceTaskRow[]> | null
   fuelLogs: OfflineSection<FuelLogRow[]> | null
@@ -152,7 +152,7 @@ export function upcomingTasks(tasks: readonly MaintenanceTaskRow[]): Maintenance
 }
 
 /** Moteurs encore en service : un moteur retiré n'a plus d'heures à lire. */
-export function activeEngines(engines: readonly BoatShowEngine[]): BoatShowEngine[] {
+export function activeEngines(engines: readonly BoatShowEngineSummary[]): BoatShowEngineSummary[] {
   return engines.filter((engine) => engine.status !== 'retired')
 }
 

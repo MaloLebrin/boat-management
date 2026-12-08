@@ -85,3 +85,13 @@ export interface ListEquipmentModelsOptions {
   q?: string | null
   limit?: number
 }
+
+/**
+ * Props de page du formulaire d'équipement générique (#577), servies par
+ * `EquipmentCatalogService.formProps` et lues par `useEquipmentCatalog()` (#1062).
+ */
+export type EquipmentCatalogFormProps = {
+  equipmentBrands: EquipmentBrandOption[]
+  equipmentCatalogBrandId: number | null
+  equipmentCatalogModels: EquipmentModelOption[]
+}

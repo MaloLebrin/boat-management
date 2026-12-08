@@ -7,11 +7,14 @@ import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseSegmentedControl from '~/components/base/BaseSegmentedControl.vue'
 import { useSingleBoat } from '~/composables/use_single_boat'
 import { useT } from '~/composables/use_t'
-import type { PricingSeasonRow, BoatOption } from '../../../shared/types/pricing_season'
+import type {
+  PricingSeasonRow,
+  PricingSeasonBoatOption,
+} from '../../../shared/types/pricing_season'
 
 const props = defineProps<{
   season?: PricingSeasonRow | null
-  boatOptions: BoatOption[]
+  boatOptions: PricingSeasonBoatOption[]
 }>()
 
 const emit = defineEmits<{

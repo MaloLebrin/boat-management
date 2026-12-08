@@ -63,7 +63,7 @@ export type NotificationType =
 
 export type NotificationSeverity = 'info' | 'success' | 'warning' | 'error'
 
-export interface NotificationForFront {
+export type NotificationForFront = {
   id: number
   type: NotificationType
   severity: NotificationSeverity
@@ -76,7 +76,7 @@ export interface NotificationForFront {
   createdAt: string
 }
 
-export interface NotificationsSharedProps {
+export type NotificationsSharedProps = {
   unreadCount: number
   recent: NotificationForFront[]
 }

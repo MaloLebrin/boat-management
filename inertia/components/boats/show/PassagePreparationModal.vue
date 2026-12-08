@@ -13,7 +13,7 @@ import {
 } from '~/composables/use_passage_preparation'
 import { usePlan } from '~/composables/use_plan'
 import { useT } from '~/composables/use_t'
-import type { BoatShowEngine } from '~/types/boat_show'
+import type { BoatShowEngineSummary } from '~/types/boat_show'
 import { engineDisplayTitle } from '~/utils/boat_enum_labels'
 
 /**
@@ -24,7 +24,7 @@ const props = withDefaults(
   defineProps<{
     boatId: number
     /** Moteurs du bateau : leurs checklists de diagnostic sont pré-chargées (#981). */
-    engines?: BoatShowEngine[]
+    engines?: BoatShowEngineSummary[]
   }>(),
   { engines: () => [] }
 )

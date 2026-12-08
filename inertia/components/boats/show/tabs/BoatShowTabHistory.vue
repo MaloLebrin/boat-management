@@ -10,12 +10,12 @@ import { subjectLabel, targetDescription } from '~/components/boats/maintenance/
 import BoatMaintenanceEventModal from '~/components/boats/show/modals/BoatMaintenanceEventModal.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
-import type { BoatCreateIntent, BoatShowDetail, MaintenanceEventRow } from '~/types/boat_show'
+import type { BoatCreateIntent, BoatShowDetail, BoatMaintenanceEventRow } from '~/types/boat_show'
 
 const props = withDefaults(
   defineProps<{
     boat: BoatShowDetail
-    maintenanceEvents: MaintenanceEventRow[]
+    maintenanceEvents: BoatMaintenanceEventRow[]
     canManageMaintenance: boolean
     canExport: boolean
     createIntent?: BoatCreateIntent
@@ -66,7 +66,7 @@ const filteredEvents = computed(() => {
 })
 
 const filteredEventsByMonth = computed(() => {
-  const groups: Record<string, MaintenanceEventRow[]> = {}
+  const groups: Record<string, BoatMaintenanceEventRow[]> = {}
   for (const ev of filteredEvents.value) {
     const monthKey = ev.performedAt.slice(0, 7)
     if (!groups[monthKey]) groups[monthKey] = []
@@ -92,7 +92,7 @@ function toggleEventDetails(eventId: number) {
   expandedEventId.value = expandedEventId.value === eventId ? null : eventId
 }
 
-function getSubjectLink(ev: MaintenanceEventRow): string {
+function getSubjectLink(ev: BoatMaintenanceEventRow): string {
   if (ev.subject === 'engine' && ev.boatEngineId) {
     return `/boats/${props.boat.id}/engines/${ev.boatEngineId}`
   }

@@ -1,4 +1,5 @@
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
+import { useSharedProps } from '~/composables/use_shared_props'
 import { openDB } from 'idb'
 import { ref } from 'vue'
 import { toast } from 'vue-sonner'
@@ -359,7 +360,7 @@ async function dependentsOf(
 
 export function useOfflineQueue() {
   const { t } = useT()
-  const page = usePage()
+  const shared = useSharedProps()
 
   /** `false` quand IndexedDB est absent : la saisie n'a pas été gardée. */
   async function enqueue(action: Omit<QueuedAction, 'id' | 'createdAt'>): Promise<boolean> {
@@ -391,7 +392,7 @@ export function useOfflineQueue() {
   }
 
   function isAuthenticated(): boolean {
-    return Boolean((page.props as Record<string, unknown>).user)
+    return Boolean(shared.value.user)
   }
 
   /**
@@ -492,11 +493,9 @@ export function useOfflineQueue() {
           return
         }
 
-        const flash = (page.props as Record<string, unknown>).flash as
-          | Record<string, unknown>
-          | undefined
+        const flash = shared.value.flash
         if (flash?.conflictData && flash?.conflictType === action.type) {
-          const serverData = JSON.parse(flash.conflictData as string) as Record<string, unknown>
+          const serverData = JSON.parse(flash.conflictData) as Record<string, unknown>
           conflicts.value = [...conflicts.value, { action, serverData }]
           report.conflicted += 1
           isSyncing.value = false

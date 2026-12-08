@@ -12,7 +12,7 @@ import type { PortSpotOption } from '~/composables/use_marina'
 import { useT } from '~/composables/use_t'
 import { todayDateInputValue } from '~/utils/local_datetime'
 import type { ClientOption } from '../../../../shared/types/client'
-import type { BoatOption } from '~/types/port'
+import type { PortBoatOption } from '~/types/port'
 
 /**
  * Nouvelle escale (#891) : un bateau de la flotte, ou un visiteur décrit en
@@ -22,7 +22,7 @@ const props = defineProps<{
   open: boolean
   portId: number
   spots: PortSpotOption[]
-  boats: BoatOption[]
+  boats: PortBoatOption[]
   clients: ClientOption[]
 }>()
 

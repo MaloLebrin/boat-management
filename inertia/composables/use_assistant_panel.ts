@@ -1,12 +1,13 @@
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { computed, getCurrentInstance, onMounted, ref, watch } from 'vue'
-import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
+import { PLAN_LIMITS } from '#shared/types/plan'
 import type {
   AssistantAiUsageProps,
   AssistantConversationProps,
   AssistantStarterProps,
 } from '#shared/types/assistant'
 import { createClientSingleton, isServerRender } from '~/utils/client_singleton'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 const STORAGE_KEY = 'fleetai:assistant:open'
 
@@ -49,7 +50,7 @@ function loadConversation() {
  * l'omettent ne blanchissent donc pas le panneau.
  */
 export function useAssistantPanel() {
-  const page = usePage()
+  const shared = useSharedProps()
   const { isOpen, conversation, aiUsage, starters, hasLoaded } = useAssistantPanelState()
 
   // Le serveur rend toujours le panneau fermé : relire `localStorage` dès le
@@ -69,15 +70,10 @@ export function useAssistantPanel() {
   }
 
   watch(
-    () => page.props.assistantConversation,
-    (value) => {
-      if (value === undefined) return
+    () => shared.value.assistantConversation,
+    (wrapped) => {
       // Prop enveloppée : le serializer Inertia refuse une prop résolue à `null`.
-      const wrapped = value as {
-        conversation: AssistantConversationProps | null
-        aiUsage?: AssistantAiUsageProps | null
-        starters?: AssistantStarterProps[]
-      }
+      if (wrapped === undefined) return
       conversation.value = wrapped.conversation
       aiUsage.value = wrapped.aiUsage ?? null
       starters.value = wrapped.starters ?? []
@@ -87,7 +83,7 @@ export function useAssistantPanel() {
   )
 
   const canUseAI = computed(() => {
-    const plan = (page.props.currentPlan as PlanTier | undefined) ?? 'starter'
+    const plan = shared.value.currentPlan ?? 'starter'
     return PLAN_LIMITS[plan].canUseAI
   })
 
