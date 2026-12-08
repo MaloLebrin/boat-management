@@ -5,6 +5,7 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { createAdminUser, createMechanicUser } from '#tests/functional/helpers'
 import { TOGGLE_DIAGNOSTIC_STEP_ACTION } from '#shared/constants/offline_queue'
+import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 
 async function makeEligibleEngine(boatId: number) {
   return BoatEngineFactory.merge({
@@ -22,6 +23,11 @@ async function checksFor(engineId: number) {
 
 test.group('Diagnostic checks (functional)', (group) => {
   group.each.setup(() => truncateDb())
+  // Supprimer un moteur purge ses médias chez Cloudinary (#1070 : aucun appel réseau en test).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test('PATCH toggle checked=true creates the check, idempotently', async ({ client, assert }) => {
     const user = await createAdminUser()
