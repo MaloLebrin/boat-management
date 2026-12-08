@@ -4,6 +4,8 @@ import OrganizationModule from '#models/organization_module'
 import Port from '#models/port'
 import Subscription from '#models/subscription'
 import { column, hasMany, hasOne } from '@adonisjs/lucid/orm'
+import { DbAccessTokensProvider } from '@adonisjs/auth/access_tokens'
+import { API_TOKEN_PREFIX, API_TOKEN_TYPE } from '#shared/constants/public_api'
 import type { HasMany, HasOne } from '@adonisjs/lucid/types/relations'
 import type { PlanTier } from '#shared/types/plan'
 import type { AiProvider } from '#shared/types/ai'
@@ -11,6 +13,16 @@ import type { FleetSize, OrganizationType } from '#shared/types/organization'
 import type { CurrencyCode } from '#shared/types/currency'
 
 export default class Organization extends OrganizationSchema {
+  /**
+   * Jetons de l'API publique v1 (#873) : jetons de service de l'organisation,
+   * pas d'un utilisateur. Lus par `ApiTokenService` et le middleware `apiToken`.
+   */
+  static accessTokens = DbAccessTokensProvider.forModel(Organization, {
+    type: API_TOKEN_TYPE,
+    prefix: API_TOKEN_PREFIX,
+    table: 'auth_access_tokens',
+  })
+
   @column()
   declare plan: PlanTier
 

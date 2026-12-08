@@ -1,4 +1,5 @@
 import limiter from '@adonisjs/limiter/services/main'
+import { API_RATE_LIMIT_PER_MINUTE } from '#shared/constants/public_api'
 
 /**
  * Les trois POST d'authentification ont chacun **leur** compteur (#767).
@@ -295,4 +296,18 @@ export const instrumentPairingPollThrottle = limiter.define('instrument_pairing_
     .allowRequests(120)
     .every('1 minute')
     .usingKey(`instrument_pairing_poll_${ctx.request.ip()}`)
+})
+
+/**
+ * API publique v1 (#873) : `API_RATE_LIMIT_PER_MINUTE` requêtes par jeton,
+ * après l'authentification. Ce compteur pose les en-têtes `X-RateLimit-*` que
+ * lisent les intégrations. Le compteur par IP qui le précède
+ * (`ApiV1IpThrottleMiddleware`) n'en pose pas : il s'exécute à l'extérieur et
+ * écraserait ceux-ci au retour de la requête.
+ */
+export const apiV1Throttle = limiter.define('api_v1_token', (ctx) => {
+  return limiter
+    .allowRequests(API_RATE_LIMIT_PER_MINUTE)
+    .every('1 minute')
+    .usingKey(`api_v1_token_${ctx.apiToken.identifier}`)
 })

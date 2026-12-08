@@ -555,6 +555,14 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - `/maintenance/history` : bouton « Exporter CSV » à côté du PDF, avec les filtres de l'écran.
 - `/settings/exports` (`inertia/pages/settings/exports.vue` → `components/settings/tabs/SettingsExportsTab.vue`, props `exports: DataExportRow[]`, `threshold`, `retentionDays`, servies par `DataExportsController.index`) : exports générés en arrière-plan **du demandeur** — type, période (`useDateFormat`), statut (`pending`/`ready`/`failed`), lignes, dates de création et d'expiration, bouton « Télécharger » vers le lien signé. Entrée « Exports » de `SettingsShell` conditionnée à `canExport`. La notification `export.ready` y mène.
 
+### Settings — API publique (`/settings/api`, #873)
+
+- Page : `inertia/pages/settings/api.vue` → `components/settings/tabs/SettingsApiTab.vue` (props `SettingsApiProps` : `tokens: ApiTokenRow[]`, `createdToken`, `maxTokens`, `rateLimitPerMinute`, servies par `ApiTokensController.index`).
+- `components/settings/api/SettingsApiTokenForm.vue` : nom, portées (cases à cocher), validité ; `useForm` + `form.post('/settings/api/tokens')`. Masqué au plafond de jetons actifs.
+- `components/settings/api/SettingsApiTokenList.vue` : nom, créateur, portées en badges, dernière utilisation, expiration (badge « Expiré »), bouton « Révoquer » → `BaseConfirmModal` → `router.delete`.
+- Le secret d'un jeton créé s'affiche une fois dans un `BaseAlert` avec `BaseCopyField`, puis disparaît au rechargement.
+- Entrée « API » de `SettingsShell` conditionnée à `canUseApi` (plan Entreprise) et à la capability `api.manage`.
+
 ### Settings — import / export CSV (`/settings/import`)
 
 - Page : `inertia/pages/settings/import.vue` → `components/settings/tabs/SettingsImportTab.vue` (props `boats`, `preview`, `hasPendingImport`, `canImport`, `importTypes`, `initialType`, `initialBoatId`, servies par `CsvImportController.show`), qui compose `components/settings/import/ImportExportCard.vue` (liens export) — avec une période du/au (#879) ajoutée aux quatre liens, `ImportUploadForm.vue` (bateau, type, fichier `.csv,.xlsx`) et `ImportPreviewPanel.vue` (table d'aperçu dont les colonnes suivent `preview.type`, trois statuts : `valid` mint, `invalid` coral, `duplicate` amber « Déjà présente »).

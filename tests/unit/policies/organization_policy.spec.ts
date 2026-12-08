@@ -63,6 +63,13 @@ testPolicyMatrix('OrganizationPolicy (unit)', () => new OrganizationPolicy(), [
     allowedRoles: ['admin'],
     deniedRoles: ['member', 'mechanic', 'boat_owner'],
   },
+  // Jetons de l'API publique (#873) : un jeton lit toute l'organisation.
+  {
+    name: 'manageApi',
+    capability: 'api.manage',
+    allowedRoles: ['admin'],
+    deniedRoles: ['member', 'mechanic', 'boat_owner'],
+  },
   // Facturation : personne d'autre que l'admin ne change le plan.
   {
     name: 'manageBilling',

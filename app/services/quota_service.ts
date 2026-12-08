@@ -175,6 +175,22 @@ export default class QuotaService {
     }
   }
 
+  /** API publique v1 (#873) — capacité de tier pure, Entreprise seul. */
+  canUseApi(org: Organization | null): boolean {
+    this.#assertOrganization(org)
+    return PLAN_LIMITS[org.plan].canUseApi
+  }
+
+  assertCanUseApi(org: Organization | null): void {
+    if (!this.canUseApi(org)) {
+      throw new QuotaExceededError('api', {
+        limit: null,
+        current: 0,
+        upgradeTo: getUpgradeTier(org!.plan),
+      })
+    }
+  }
+
   // Les capacités clients/pricing/invoices peuvent venir du tier OU d'un
   // module add-on (épic #327) : elles passent par les quotas effectifs.
   // Les autres checks restent tier-only tant qu'aucun module ne les accorde.
