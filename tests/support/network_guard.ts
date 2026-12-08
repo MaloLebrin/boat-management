@@ -43,6 +43,9 @@ const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '::1', '0.0.0.0', '::'
 
 /** Cibles refusées depuis le démarrage — relues par le rapport de fin de suite. */
 const blocked: string[] = []
+/** Refus provoqués exprès (spec du garde) : hors du rapport, qui ne liste que les fautes. */
+const expected: string[] = []
+let expecting = false
 
 function normalizeHost(host: string): string {
   return host
@@ -63,6 +66,10 @@ export function isAllowedHost(rawHost: string): boolean {
 }
 
 function refuse(target: string): OutboundNetworkBlockedError {
+  if (expecting) {
+    expected.push(target)
+    return new OutboundNetworkBlockedError(target)
+  }
   blocked.push(target)
   // Signalé sur le moment, à côté du test fautif — même quand le service
   // avale l'erreur et que le test reste vert.
@@ -70,9 +77,21 @@ function refuse(target: string): OutboundNetworkBlockedError {
   return new OutboundNetworkBlockedError(target)
 }
 
-/** Connexions refusées depuis l'installation du garde, dans l'ordre. */
+/** Connexions refusées sans être attendues : chacune est un fake manquant. */
 export function blockedOutboundAttempts(): readonly string[] {
   return blocked
+}
+
+/**
+ * Réservé au spec du garde : les refus provoqués pendant que l'attente est
+ * active vont dans `expectedBlockedAttempts()` et restent hors du rapport.
+ */
+export function expectBlockedConnections(enabled: boolean): void {
+  expecting = enabled
+}
+
+export function expectedBlockedAttempts(): readonly string[] {
+  return expected
 }
 
 interface ConnectTarget {

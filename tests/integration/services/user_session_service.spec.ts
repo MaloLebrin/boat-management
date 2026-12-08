@@ -166,7 +166,10 @@ test.group('UserSessionService — ouverture', () => {
   })
 
   test('le compte démo reste hors registre', async ({ assert }) => {
-    const demo = await UserFactory.merge({ email: DEMO_EMAIL }).create()
+    // Transaction globale de la suite : un autre spec a pu créer le compte démo.
+    const demo =
+      (await User.findBy('email', DEMO_EMAIL)) ??
+      (await UserFactory.merge({ email: DEMO_EMAIL }).create())
     const { ctx, store } = fakeCtx()
     const service = await makeService()
 

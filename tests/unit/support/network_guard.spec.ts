@@ -7,7 +7,8 @@ import MistralProvider from '#services/ai/providers/mistral_provider'
 import {
   OUTBOUND_NETWORK_BLOCKED,
   OutboundNetworkBlockedError,
-  blockedOutboundAttempts,
+  expectBlockedConnections,
+  expectedBlockedAttempts,
   isAllowedHost,
 } from '#tests/support/network_guard'
 
@@ -40,14 +41,18 @@ async function rejection(promise: Promise<unknown>): Promise<unknown> {
   throw new Error('la requête externe a abouti alors que le réseau est bloqué')
 }
 
-test.group('Garde réseau des tests (#1070)', () => {
+test.group('Garde réseau des tests (#1070)', (group) => {
+  // Refus voulus : ils ne doivent pas apparaître dans le rapport de fin de run.
+  group.each.setup(() => expectBlockedConnections(true))
+  group.each.teardown(() => expectBlockedConnections(false))
+
   test('fetch vers un hôte externe est refusé avec un message explicite', async ({ assert }) => {
     const error = await rejection(fetch('https://api.mistral.ai/v1/models'))
 
     assert.instanceOf(error, OutboundNetworkBlockedError)
     assert.include((error as Error).message, 'fetch https://api.mistral.ai')
     assert.include((error as Error).message, 'tests/support/fakes.ts')
-    assert.include(blockedOutboundAttempts(), 'fetch https://api.mistral.ai')
+    assert.include(expectedBlockedAttempts(), 'fetch https://api.mistral.ai')
   })
 
   test('une requête node:https est coupée avant toute connexion', async ({ assert }) => {
@@ -56,7 +61,7 @@ test.group('Garde réseau des tests (#1070)', () => {
     })
 
     assert.isTrue(blockedByGuard(error))
-    assert.include(blockedOutboundAttempts(), 'api.stripe.com:443')
+    assert.include(expectedBlockedAttempts(), 'api.stripe.com:443')
   })
 
   test('le SDK Stripe échoue sans joindre Stripe', async ({ assert }) => {
@@ -69,7 +74,7 @@ test.group('Garde réseau des tests (#1070)', () => {
   })
 
   test('un appel Mistral oublié (sans swapFakeAiProvider) échoue', async ({ assert }) => {
-    const before = blockedOutboundAttempts().length
+    const before = expectedBlockedAttempts().length
 
     const error = await rejection(
       new MistralProvider().chat({
@@ -83,7 +88,7 @@ test.group('Garde réseau des tests (#1070)', () => {
     )
 
     assert.isTrue(blockedByGuard(error), String(error))
-    assert.isAbove(blockedOutboundAttempts().length, before, 'le garde a vu passer l’appel')
+    assert.isAbove(expectedBlockedAttempts().length, before, 'le garde a vu passer l’appel')
   })
 
   test('la boucle locale reste joignable', async ({ assert, cleanup }) => {

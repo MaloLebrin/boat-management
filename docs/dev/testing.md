@@ -49,17 +49,27 @@ et il n'y a pas d'échappatoire : un service externe se remplace par un fake de
 `swapCheckoutStripeService`, `swapFakeCloudinary`…). Un nouveau service externe arrive avec son
 fake.
 
-**Un test qui avale l'erreur reste visible.** Certains services tolèrent une panne du tiers (un
-e-mail, une notification push) : le test passe, mais l'appel a quand même été tenté. En fin de
-run, le bootstrap écrit sur stderr la liste des connexions refusées :
+**Un test qui avale l'erreur reste visible.** Certains services tolèrent une panne du tiers (une
+purge de médias Cloudinary, un e-mail) : le test passe, mais l'appel a quand même été tenté.
+Chaque refus est écrit sur stderr au moment où il a lieu, à côté du test fautif, puis récapitulé
+en fin de run :
 
 ```
-[network-guard] 2 connexion(s) sortante(s) refusée(s) : fetch https://api.mistral.ai, api.stripe.com:443
+[network-guard] connexion refusée : api.cloudinary.com:443
+[network-guard] 1 connexion(s) sortante(s) refusée(s) : api.cloudinary.com:443
 ```
 
-Une ligne `[network-guard]` dans un run est un fake manquant, à ajouter.
+Une ligne `[network-guard]` dans un run est un fake manquant, à ajouter : un run propre n'en
+affiche aucune. Pour trouver le test, relancer avec `--reporters=spec` — le refus apparaît
+juste après le dernier test terminé, donc **pendant le test suivant**. Le cas typique : une
+suppression (bateau, moteur, incident, état des lieux, client) purge les médias chez Cloudinary ;
+le groupe pose alors `swapFakeCloudinary()` en `group.each.setup` et `restoreCloudinary()` en
+`group.each.teardown`.
+
 `tests/unit/support/network_guard.spec.ts` prouve le blocage par chaque chemin (fetch, `https`,
-SDK Stripe, adaptateur Mistral réel) et que la boucle locale reste ouverte.
+SDK Stripe, adaptateur Mistral réel) et que la boucle locale reste ouverte. Ses refus sont
+voulus : `expectBlockedConnections(true)` les range à part (`expectedBlockedAttempts()`), hors
+du rapport.
 
 Le spec cross-org (`tests/functional/security/cross_org_routes.spec.ts`) sonde désormais les
 routes IA (message du copilote, démarrage et message du chat pièces) avec un vrai message : le
