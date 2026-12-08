@@ -25,8 +25,10 @@ function code(file: string): string {
 }
 
 test.group('Sorties IA — schémas VineJS (hygiène)', () => {
-  test('les six modules de prompts sont dans app/ai/prompts', ({ assert }) => {
-    assert.lengthOf(promptFiles, 6)
+  test('la lecture des sources voit bien les modules de prompts', ({ assert }) => {
+    // Un test de grep qui ne lit rien passe toujours : on prouve d'abord qu'il
+    // regarde au bon endroit, sans figer le nombre de modules.
+    assert.include(promptFiles, 'assistant_prompt.ts')
   })
 
   test('plus aucun module *_prompt_service.ts dans app/services', ({ assert }) => {
@@ -42,8 +44,12 @@ test.group('Sorties IA — schémas VineJS (hygiène)', () => {
   })
 
   test('chaque module qui expose un parseur passe par #ai/llm_output', ({ assert }) => {
-    const parsers = promptFiles.filter((file) => /export async function parse\w+/.test(code(file)))
-    assert.isAtLeast(parsers.length, 5)
+    // Tout symbole exporté `parse*`, quelle que soit sa forme : fonction
+    // (async ou non), constante fléchée, ou réexport.
+    const exportsParser =
+      /export\s+(?:async\s+)?(?:function|const|let)\s+parse\w*|export\s*\{[^}]*\bparse\w*/
+    const parsers = promptFiles.filter((file) => exportsParser.test(code(file)))
+    assert.include(parsers, 'assistant_prompt.ts')
     const offenders = parsers.filter((file) => !code(file).includes("from '#ai/llm_output'"))
     assert.deepEqual(offenders, [])
   })

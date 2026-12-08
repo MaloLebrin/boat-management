@@ -1,5 +1,6 @@
 import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import vine, { errors } from '@vinejs/vine'
+import type { LlmValidator, WithNulls } from '#shared/types/ai'
 import type { SchemaTypes } from '@vinejs/vine/types'
 import { DateTime } from 'luxon'
 
@@ -14,13 +15,51 @@ import { DateTime } from 'luxon'
  * `app/validators/ai_output.ts`.
  */
 
-const JSON_OBJECT = /\{[\s\S]*\}/
-const JSON_ARRAY = /\[[\s\S]*\]/
+const CLOSERS = { '{': '}', '[': ']' } as const
 
-function parseJson(raw: string, pattern: RegExp, what: string): unknown {
+/**
+ * Fin du bloc JSON équilibré qui commence à `start`, en ignorant les
+ * délimiteurs écrits dans une chaîne — `null` si le bloc n'est jamais fermé.
+ */
+function balancedEnd(raw: string, start: number): number | null {
+  const stack: string[] = []
+  let inString = false
+  for (let i = start; i < raw.length; i++) {
+    const char = raw[i]
+    if (inString) {
+      if (char === '\\') i++
+      else if (char === '"') inString = false
+    } else if (char === '"') {
+      inString = true
+    } else if (char === '{' || char === '[') {
+      stack.push(CLOSERS[char])
+    } else if (char === '}' || char === ']') {
+      if (stack.pop() !== char) return null
+      if (stack.length === 0) return i
+    }
+  }
+  return null
+}
+
+/**
+ * Premier bloc JSON parsable ouvert par `opener`. Un modèle entoure souvent sa
+ * réponse de texte, et ce texte peut contenir lui-même des accolades
+ * (« voir {fiche} ») : on essaie chaque bloc équilibré dans l'ordre, au lieu
+ * d'aller de la première accolade à la dernière. Sans bloc parsable, le texte
+ * entier est tenté tel quel.
+ */
+function parseJson(raw: string, opener: '{' | '[', what: string): unknown {
+  for (let start = raw.indexOf(opener); start !== -1; start = raw.indexOf(opener, start + 1)) {
+    const end = balancedEnd(raw, start)
+    if (end === null) continue
+    try {
+      return JSON.parse(raw.slice(start, end + 1))
+    } catch {
+      // Bloc équilibré mais pas du JSON (« {fiche} ») : on passe au suivant.
+    }
+  }
   try {
-    const match = raw.match(pattern)
-    return JSON.parse(match ? match[0] : raw.trim())
+    return JSON.parse(raw.trim())
   } catch {
     throw new AiInvalidResponseError(`${what} is not valid JSON`)
   }
@@ -28,7 +67,7 @@ function parseJson(raw: string, pattern: RegExp, what: string): unknown {
 
 /** Premier objet JSON du texte brut ; lève si le texte n'en contient aucun. */
 export function extractLlmJsonObject(raw: string, what: string): Record<string, unknown> {
-  const parsed = parseJson(raw, JSON_OBJECT, what)
+  const parsed = parseJson(raw, '{', what)
   if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
     throw new AiInvalidResponseError(`${what} is not a JSON object`)
   }
@@ -37,15 +76,11 @@ export function extractLlmJsonObject(raw: string, what: string): Record<string, 
 
 /** Premier tableau JSON du texte brut ; lève si le texte n'en contient aucun. */
 export function extractLlmJsonArray(raw: string, what: string): unknown[] {
-  const parsed = parseJson(raw, JSON_ARRAY, what)
+  const parsed = parseJson(raw, '[', what)
   if (!Array.isArray(parsed)) {
     throw new AiInvalidResponseError(`${what} is not a JSON array`)
   }
   return parsed
-}
-
-export interface LlmValidator<T> {
-  validate(data: unknown): Promise<T>
 }
 
 /**
@@ -70,15 +105,6 @@ export async function validateLlmOutput<T>(
     }
     throw error
   }
-}
-
-/**
- * Champs optionnels ramenés à `null`. VineJS omet de sa sortie un champ
- * `optional()` absent ; les types de réponse du domaine, eux, distinguent
- * « pas renseigné » par `null`.
- */
-export type WithNulls<T> = {
-  [K in keyof T]-?: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K]
 }
 
 /**

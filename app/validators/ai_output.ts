@@ -9,11 +9,11 @@ import {
   llmOptionalText,
   llmText,
   llmTextList,
-  type LlmValidator,
 } from '#ai/llm_output'
 import { ENGINE_FUELS } from '#shared/constants/boats/boat_form_options'
 import { MAINTENANCE_SUBJECTS } from '#shared/constants/maintenance/maintenance_subjects'
-import type { AssistantActionKind, AssistantProposedAction } from '#shared/types/assistant'
+import type { LlmValidator } from '#shared/types/ai'
+import type { AssistantActionFields, AssistantActionKind } from '#shared/types/assistant'
 import { DIAGNOSTIC_SHEET_SLUGS } from '#shared/types/diagnostic'
 import { INCIDENT_TYPES } from '#shared/types/incident'
 import { RESERVATION_TYPES } from '#shared/types/reservation'
@@ -45,11 +45,6 @@ export const assistantHandoffValidator = compileLlmObject({
   boatId: llmId(),
   engineId: llmId(),
 })
-
-export type AssistantActionFields<K extends AssistantActionKind> = Omit<
-  Extract<AssistantProposedAction, { kind: K }>,
-  'kind'
->
 
 /**
  * Une action par `kind` — sans le `kind`, posé par le parseur. L'annotation

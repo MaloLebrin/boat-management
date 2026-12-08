@@ -418,3 +418,21 @@ export interface EngineSuggestionsInput {
     intervalEngineHours: number | null
   }>
 }
+
+/**
+ * Validateur d'une sortie de modèle (#1064) — ce que `validateLlmOutput`
+ * (`app/ai/llm_output.ts`) attend : un schéma VineJS compilé, ou tout objet
+ * qui en a la forme.
+ */
+export interface LlmValidator<T> {
+  validate(data: unknown): Promise<T>
+}
+
+/**
+ * Champs optionnels ramenés à `null`. VineJS omet de sa sortie un champ
+ * `optional()` absent ; les types de réponse du domaine, eux, distinguent
+ * « pas renseigné » par `null`.
+ */
+export type WithNulls<T> = {
+  [K in keyof T]-?: undefined extends T[K] ? Exclude<T[K], undefined> | null : T[K]
+}

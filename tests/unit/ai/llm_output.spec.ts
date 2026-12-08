@@ -30,8 +30,29 @@ test.group('llm_output — extraction du JSON', () => {
     assert.throws(() => extractLlmJsonObject('42', 'Reply'), AiInvalidResponseError)
   })
 
+  test('des accolades dans le texte qui suit ou précède le JSON ne le cassent pas', ({
+    assert,
+  }) => {
+    assert.deepEqual(
+      extractLlmJsonObject('{"type":"answer","message":"OK"} (voir {fiche})', 'Reply'),
+      { type: 'answer', message: 'OK' }
+    )
+    assert.deepEqual(extractLlmJsonObject('Voir {fiche} : {"a":{"b":1}}', 'Reply'), {
+      a: { b: 1 },
+    })
+  })
+
+  test('une accolade dans une chaîne JSON ne ferme pas le bloc', ({ assert }) => {
+    assert.deepEqual(extractLlmJsonObject('{"message":"un } et un \\" ici"} fin', 'Reply'), {
+      message: 'un } et un " ici',
+    })
+  })
+
   test('extrait le premier tableau entouré de texte', ({ assert }) => {
     assert.deepEqual(extractLlmJsonArray('```json\n[{"text":"a"}]\n```', 'List'), [{ text: 'a' }])
+    assert.deepEqual(extractLlmJsonArray('Voir [note] : [{"text":"a"}] [fin]', 'List'), [
+      { text: 'a' },
+    ])
     assert.throws(() => extractLlmJsonArray('{"a":1}', 'List'), AiInvalidResponseError)
   })
 })
