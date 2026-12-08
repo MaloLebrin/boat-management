@@ -10,8 +10,9 @@
 */
 
 import { Env } from '@adonisjs/core/env'
+import { assertProductionEnv } from '#start/env_production'
 
-export default await Env.create(new URL('../', import.meta.url), {
+const env = await Env.create(new URL('../', import.meta.url), {
   // Node
   NODE_ENV: Env.schema.enum(['development', 'production', 'test'] as const),
   PORT: Env.schema.number(),
@@ -49,11 +50,14 @@ export default await Env.create(new URL('../', import.meta.url), {
   ENCRYPTION_KEY: Env.schema.secret(),
   ENCRYPTION_KEY_PREVIOUS: Env.schema.secret.optional(),
 
-  // Session
+  // Session — `memory` reste accepté pour les tests, refusé en production
+  // (start/env_production.ts, #1072).
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
 
   // Queue
-  QUEUE_DRIVER: Env.schema.enum(['sync', 'database', 'redis'] as const),
+  // `redis` retiré (#1072) : aucun adaptateur Redis n'est branché dans
+  // config/queue.ts. Le remettre avec sa configuration, pas avant.
+  QUEUE_DRIVER: Env.schema.enum(['sync', 'database'] as const),
 
   // AI
   AI_PROVIDER: Env.schema.string(),
@@ -65,7 +69,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   CLOUDINARY_API_KEY: Env.schema.secret(),
   CLOUDINARY_API_SECRET: Env.schema.secret(),
 
-  // Stripe
+  // Stripe — optionnelles au boot pour test, CI et local ; la clé d'API et les
+  // deux secrets de webhook sont exigés en production (start/env_production.ts, #1072).
   STRIPE_SECRET_KEY: Env.schema.secret.optional(),
   STRIPE_WEBHOOK_SECRET: Env.schema.secret.optional(),
   // Endpoint « comptes connectés » (Stripe Connect, #876) : signé par son
@@ -89,7 +94,8 @@ export default await Env.create(new URL('../', import.meta.url), {
   // Web Push (#497, #865). Optionnels au boot : test, CI et local démarrent
   // sans clés, le push est alors désactivé (config/push.ts) et `/up` signale
   // `checks.vapid: missing` sans faire échouer la probe. Obligatoires en
-  // production — voir docs/dev/hosting.md. Générer : `npx web-push generate-vapid-keys`.
+  // production : le démarrage échoue sans la paire (start/env_production.ts,
+  // #1072) — voir docs/dev/hosting.md. Générer : `npx web-push generate-vapid-keys`.
   VAPID_PUBLIC_KEY: Env.schema.string.optional(),
   VAPID_PRIVATE_KEY: Env.schema.secret.optional(),
   VAPID_SUBJECT: Env.schema.string.optional(),
@@ -126,3 +132,17 @@ export default await Env.create(new URL('../', import.meta.url), {
   LEGAL_MEDIATOR_NAME: Env.schema.string.optional(),
   LEGAL_MEDIATOR_URL: Env.schema.string.optional(),
 })
+
+// Contrôle propre à la production (#1072) : Stripe, VAPID et driver de session.
+// Sans effet en développement et en test.
+assertProductionEnv({
+  NODE_ENV: env.get('NODE_ENV'),
+  SESSION_DRIVER: env.get('SESSION_DRIVER'),
+  STRIPE_SECRET_KEY: env.get('STRIPE_SECRET_KEY')?.release(),
+  STRIPE_WEBHOOK_SECRET: env.get('STRIPE_WEBHOOK_SECRET')?.release(),
+  STRIPE_CONNECT_WEBHOOK_SECRET: env.get('STRIPE_CONNECT_WEBHOOK_SECRET')?.release(),
+  VAPID_PUBLIC_KEY: env.get('VAPID_PUBLIC_KEY'),
+  VAPID_PRIVATE_KEY: env.get('VAPID_PRIVATE_KEY')?.release(),
+})
+
+export default env
