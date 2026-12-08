@@ -3,6 +3,9 @@ import router from '@adonisjs/core/services/router'
 import { truncateDb } from '#tests/utils/db'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { createEnterpriseAdminUser } from '#tests/functional/helpers'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
+import AiAssistantConversation from '#models/ai_assistant_conversation'
+import AiPartSearchConversation from '#models/ai_part_search_conversation'
 import {
   SENTINEL,
   markMarina,
@@ -39,18 +42,12 @@ type Verb = 'get' | 'post' | 'put' | 'patch' | 'delete'
  * telle que `router.toJSON()` la publie. Chaque entrée dit pourquoi.
  */
 const EXCLUSIONS: Record<string, string> = {
-  'POST /assistant/conversations/:token/messages':
-    'un succès fautif appellerait Mistral ; le jeton est couvert par les specs du copilote',
   'POST /assistant/conversations/:token/action/confirm':
     'jeton de conversation, pas un agrégat d’organisation ; specs assistant',
   'POST /assistant/conversations/:token/action/dismiss':
     'jeton de conversation, pas un agrégat d’organisation ; specs assistant',
   'POST /assistant/conversations/:token/archive':
     'jeton de conversation, pas un agrégat d’organisation ; specs assistant',
-  'POST /boats/:boatId/engines/:engineId/spare-parts/chat/conversations':
-    'crée une conversation et appelle Mistral',
-  'POST /boats/:boatId/engines/:engineId/spare-parts/chat/conversations/:token/messages':
-    'un succès fautif appellerait Mistral ; specs du chat pièces',
   'PUT /settings/ai/api-key/:provider':
     'le paramètre est un fournisseur, pas une ressource d’une autre organisation',
   'DELETE /settings/ai/api-key/:provider':
@@ -59,6 +56,22 @@ const EXCLUSIONS: Record<string, string> = {
     'session d’un utilisateur (UUID), pas un agrégat d’organisation ; la révocation de la session d’un autre compte est couverte par user_sessions.spec (#885)',
   'DELETE /settings/me/memberships/:organizationId':
     'ne lit que les adhésions de l’appelant ; quitter une organisation dont on n’est pas membre ne change rien (self_service_account.spec, #886)',
+}
+
+/**
+ * Corps envoyés aux routes qui en exigent un pour aller au-delà de la
+ * validation : un `{}` y serait refusé en 422 avant toute vérification
+ * d'appartenance, et la sonde ne prouverait rien. Routes IA (#1070) : un
+ * message non vide, pour qu'un cloisonnement manquant atteigne le fournisseur.
+ */
+const BODIES: Record<string, Record<string, unknown>> = {
+  'POST /assistant/conversations/:token/messages': { message: 'sonde cross-org' },
+  'POST /boats/:boatId/engines/:engineId/spare-parts/chat/conversations': {
+    message: 'sonde cross-org',
+  },
+  'POST /boats/:boatId/engines/:engineId/spare-parts/chat/conversations/:token/messages': {
+    message: 'sonde cross-org',
+  },
 }
 
 const SAFE_STATUSES = new Set([403, 404, 422])
@@ -94,6 +107,11 @@ function routeKey(method: string, pattern: string): string {
  */
 function valueFor(name: string, pattern: string, ids: CrossOrgIds): string | null {
   if (name === 'assemblySlug' || name === 'sheetSlug') return 'probe'
+  if (name === 'token') {
+    if (pattern.startsWith('/assistant/')) return ids.assistantToken
+    if (pattern.includes('/spare-parts/chat/')) return ids.partChatToken
+    return null
+  }
 
   if (name === 'id') return contextualId(pattern, ids)
   if (name === 'itemId') return itemId(pattern, ids)
@@ -219,8 +237,13 @@ function responseText(body: unknown): string {
 
 test.group('Cloisonnement — routes authentifiées cross-org (#855)', (group) => {
   group.each.setup(() => truncateDb())
+  group.each.teardown(() => restoreFakeAiProvider())
 
   test('un admin de A ne lit ni ne modifie les entités de B', async ({ client, assert }) => {
+    // Routes IA sondées (#1070) : un cloisonnement manquant appellerait le
+    // fournisseur. Le faux enregistre l'appel ; le garde réseau du bootstrap
+    // bloquerait de toute façon un vrai appel.
+    const aiCalls = swapFakeAiProvider('{"type":"answer","content":"sonde"}')
     const intruder = await createEnterpriseAdminUser()
     const victim = await createEnterpriseAdminUser()
     await markMarina(intruder)
@@ -272,7 +295,9 @@ test.group('Cloisonnement — routes authentifiées cross-org (#855)', (group) =
     const failures: string[] = []
     for (const probe of probed) {
       let request = client[probe.verb](probe.url).loginAs(intruder).redirects(0)
-      if (probe.verb !== 'get' && probe.verb !== 'delete') request = request.json({})
+      if (probe.verb !== 'get' && probe.verb !== 'delete') {
+        request = request.json(BODIES[probe.key] ?? {})
+      }
 
       const response = await request
       const status = response.status()
@@ -301,5 +326,17 @@ test.group('Cloisonnement — routes authentifiées cross-org (#855)', (group) =
     const victimClient = await victimClientUntouched(ids.clientId)
     assert.isNotNull(victimClient)
     assert.equal(victimClient!.lastName, SENTINEL)
+
+    for (const key of Object.keys(BODIES)) {
+      assert.isTrue(
+        probed.some((probe) => probe.key === key),
+        `route IA non sondée : ${key}`
+      )
+    }
+    assert.lengthOf(aiCalls, 0, 'une sonde cross-org a atteint le fournisseur IA')
+    const assistant = await AiAssistantConversation.findByOrFail('token', ids.assistantToken)
+    assert.lengthOf(assistant.messages, 1)
+    const partChat = await AiPartSearchConversation.findByOrFail('token', ids.partChatToken)
+    assert.lengthOf(partChat.messages, 1)
   }).timeout(180_000)
 })

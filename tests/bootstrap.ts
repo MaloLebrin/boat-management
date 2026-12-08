@@ -13,6 +13,14 @@ import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
 import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
 import { chromium } from 'playwright'
 import { clearProcessCaches } from '#utils/process_cache'
+import { blockedOutboundAttempts, installNetworkGuard } from '#tests/support/network_guard'
+
+/**
+ * Aucun appel réseau sortant pendant les tests (#1070) : seule la boucle
+ * locale (et l'hôte de la base) reste joignable. Un service externe se
+ * remplace par un fake — voir `tests/support/network_guard.ts`.
+ */
+installNetworkGuard()
 
 /**
  * Escape hatch for environments where the Playwright-managed Chromium download
@@ -71,7 +79,18 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
       await testUtils.db().migrate()
     },
   ],
-  teardown: [],
+  teardown: [
+    () => {
+      // Un test peut avaler l'erreur du garde (service tolérant aux pannes) :
+      // la liste reste visible en fin de run, pour qu'on ajoute le fake manquant.
+      const attempts = blockedOutboundAttempts()
+      if (attempts.length === 0) return
+      const unique = [...new Set(attempts)]
+      process.stderr.write(
+        `\n[network-guard] ${attempts.length} connexion(s) sortante(s) refusée(s) : ${unique.join(', ')}\n`
+      )
+    },
+  ],
 }
 
 /**

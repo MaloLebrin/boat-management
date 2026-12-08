@@ -53,6 +53,8 @@ import InventoryItem from '#models/inventory_item'
 import PurchaseOrder from '#models/purchase_order'
 import PurchaseOrderLine from '#models/purchase_order_line'
 import Supplier from '#models/supplier'
+import AiAssistantConversation from '#models/ai_assistant_conversation'
+import AiPartSearchConversation from '#models/ai_part_search_conversation'
 
 /**
  * Marqueur unique de l'organisation victime. Une réponse qui le contient a
@@ -109,6 +111,10 @@ export interface CrossOrgIds {
   inventoryItemId: number
   supplierId: number
   purchaseOrderId: number
+  /** Conversation du copilote de la victime (#1070) : sonde les routes IA. */
+  assistantToken: string
+  /** Conversation du chat pièces de la victime, sur son moteur (#1070). */
+  partChatToken: string
 }
 
 /**
@@ -330,6 +336,33 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     organizationId: orgId,
   }).create()
 
+  // Conversations IA de la victime (#1070) : un message posté par l'intrus ne
+  // doit ni les trouver, ni appeler le fournisseur.
+  const assistantConversation = await AiAssistantConversation.create({
+    token: 'cross-org-assistant-1070',
+    userId: user.id,
+    organizationId: orgId,
+    locale: 'fr',
+    status: 'active',
+    messages: [{ role: 'user', content: SENTINEL }],
+    pendingAction: null,
+    tokensUsed: 0,
+  })
+  const partChat = await AiPartSearchConversation.create({
+    token: 'cross-org-part-chat-1070',
+    userId: user.id,
+    organizationId: orgId,
+    boatEngineId: engine.id,
+    identifiedEngineModelId: null,
+    locale: 'fr',
+    status: 'active',
+    phase: 'part',
+    context: null,
+    messages: [{ role: 'user', content: SENTINEL }],
+    result: null,
+    tokensUsed: 0,
+  })
+
   return {
     boatId: boat.id,
     engineId: engine.id,
@@ -378,6 +411,8 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     inventoryItemId: inventoryItem.id,
     supplierId: supplier.id,
     purchaseOrderId: purchaseOrder.id,
+    assistantToken: assistantConversation.token,
+    partChatToken: partChat.token,
   }
 }
 
