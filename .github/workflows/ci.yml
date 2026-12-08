@@ -5,8 +5,17 @@ on:
     branches: [main]
   pull_request:
 
+# Une nouvelle poussée sur une PR annule le pipeline précédent de la même ref
+# (#1071). Jamais sur `main` : `docker.yml` construit et publie l'image sur
+# `workflow_run` d'un CI vert de `main` — un run annulé n'en produirait aucune.
+# Les runs de `main` se suivent donc en file, sans s'interrompre.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
 jobs:
   lint:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -37,6 +46,7 @@ jobs:
   # Sans ce job, `pnpm typecheck` n'était vérifié nulle part : le programme
   # client avait accumulé 198 erreurs sans jamais rougir une PR.
   typecheck:
+    timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -49,6 +59,7 @@ jobs:
       - run: pnpm typecheck
 
   build:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -76,6 +87,7 @@ jobs:
   # cette liste ne tournait jamais en CI sans que rien n'échoue (#687).
   test-backend-matrix:
     name: test-backend (matrice)
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     outputs:
       shards: ${{ steps.compute.outputs.shards }}
@@ -92,6 +104,7 @@ jobs:
 
   test-backend-shards:
     name: 'test-backend (${{ matrix.shard.name }})'
+    timeout-minutes: 20
     runs-on: ubuntu-latest
     needs: [test-backend-matrix]
     strategy:
@@ -155,6 +168,7 @@ jobs:
 
   test-backend:
     name: test-backend
+    timeout-minutes: 5
     runs-on: ubuntu-latest
     needs: [test-backend-matrix, test-backend-shards]
     if: always()
@@ -175,6 +189,7 @@ jobs:
   # avec scripts/db_restore.sh --check dans une base jetable. Une sauvegarde
   # jamais restaurée n'est pas une sauvegarde — voir docs/dev/runbook.md.
   backup-restore:
+    timeout-minutes: 15
     runs-on: ubuntu-latest
     services:
       postgres:
@@ -258,8 +273,21 @@ jobs:
             exit 1
           fi
 
-  test-frontend:
+  # Vitest shardé (#1071) : `--shard=i/n` répartit les fichiers de
+  # tests/inertia entre les jobs de la matrice. Le job d'agrégation
+  # `test-frontend` garde le nom du check d'avant, comme `test-backend`.
+  # Couverture : un shard ne voit qu'une partie des fichiers. Pour mesurer
+  # la couverture globale, chaque shard doit sortir un rapport `blob`
+  # (`--reporter=blob --coverage`), que le job d'agrégation fusionne avec
+  # `vitest --merge-reports --coverage` — voir docs/dev/testing.md.
+  test-frontend-shards:
+    name: 'test-frontend (${{ matrix.shard }}/3)'
+    timeout-minutes: 15
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3]
     steps:
       - uses: actions/checkout@v4
       # Pas de `version:` ici : l'action lit `packageManager` de package.json,
@@ -272,10 +300,27 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - name: Frontend tests (Vitest)
-        run: pnpm test:inertia
+      - name: 'Frontend tests (Vitest) — shard ${{ matrix.shard }}/3'
+        run: pnpm test:inertia --shard=${{ matrix.shard }}/3
+
+  test-frontend:
+    name: test-frontend
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    needs: [test-frontend-shards]
+    if: always()
+    steps:
+      - name: Check frontend shard results
+        env:
+          SHARDS_RESULT: ${{ needs.test-frontend-shards.result }}
+        run: |
+          if [ "$SHARDS_RESULT" != "success" ]; then
+            echo "One or more test-frontend shards failed ($SHARDS_RESULT)."
+            exit 1
+          fi
 
   test-e2e:
+    timeout-minutes: 25
     # Épinglé sur 24.04 : `ubuntu-latest` est passé à Ubuntu 26.04, où
     # Playwright 1.59 ne distribue pas Chromium (« Playwright does not support
     # chromium on ubuntu26.04-x64 »). Revenir à `ubuntu-latest` dès qu'une
