@@ -136,6 +136,43 @@ chemin privé de son `.spec.ts`. Deux conséquences :
 - un filtre par segment déborde : `boats/engines` matche aussi `boats/boat_engines`, et
   `dossier/*` ne couvre qu'**un seul niveau** (pas de glob récursif `**`).
 
+## CI — Vitest shardé, annulation et délais (#1071)
+
+**Vitest en 3 shards.** Le job `test-frontend-shards` lance `pnpm test:inertia --shard=i/3`
+sur une matrice `[1, 2, 3]` ; Vitest répartit lui-même les fichiers de `tests/inertia/`
+(≈ 140 fichiers par shard). Comme pour le backend, un job d'agrégation `test-frontend`
+(`needs` sur la matrice, `if: always()`) garde le nom du check d'avant : c'est lui qu'une
+protection de branche doit exiger, pas un shard. Pour changer le découpage, modifier la
+matrice **et** le `n` de `--shard` dans `.github/workflows/ci.yml`. En local :
+
+```bash
+pnpm test:inertia --shard=1/3   # rejouer un shard précis
+```
+
+**Couverture et shards.** Un shard ne voit qu'un tiers des fichiers : un seuil de couverture
+posé shard par shard serait faux. Pour une couverture globale, chaque shard sort un rapport `blob`
+(`vitest run --shard=i/3 --coverage --reporter=blob`, téléversé en artefact) et un job unique
+les fusionne (`vitest --merge-reports --coverage`) avant d'appliquer le seuil.
+
+**Annulation des runs obsolètes.** `ci.yml` déclare
+`concurrency: { group: ci-${{ github.ref }}, cancel-in-progress: … }` : une nouvelle poussée
+sur une PR annule le pipeline précédent de la même branche. Jamais sur `main` — l'image GHCR
+est construite par `docker.yml` sur `workflow_run` d'un CI **vert** de `main`, et un run
+annulé n'en produirait aucune. Sur `main`, le groupe porte donc le SHA
+(`ci-${{ github.ref == 'refs/heads/main' && github.sha || github.ref }}`) : chaque run a son
+propre groupe et tourne en parallèle des autres, comme avant. Un groupe commun avec
+`cancel-in-progress: false` **ne suffit pas** : il protège le run en cours, mais GitHub ne
+garde qu'un run en attente par groupe et annule le précédent.
+
+Les jobs d'agrégation (`test-backend`, `test-frontend`) portent `if: ${{ !cancelled() }}`
+et pas `always()` : un run annulé les saute au lieu de les faire échouer.
+
+**`timeout-minutes` sur chaque job.** Sans lui, un job bloqué (Postgres qui ne répond plus,
+navigateur Playwright figé) consomme jusqu'aux 6 h par défaut. Les valeurs valent environ trois
+fois la durée observée : 5 min pour les jobs d'agrégation et de matrice, 10 pour `lint` et
+`typecheck`, 15 pour `build`, `backup-restore` et les shards Vitest, 20 pour les shards backend,
+25 pour `test-e2e`, 30 pour les builds Docker. Un nouveau job en déclare un aussi.
+
 ## Tester l'ACL : deux niveaux, et pourquoi (#690)
 
 Une policy se teste à **deux** endroits, et confondre les deux donne des tests qui passent sans
