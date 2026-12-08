@@ -6,12 +6,12 @@ import BaseCheckbox from '~/components/base/BaseCheckbox.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { useT } from '~/composables/use_t'
-import type { BoatShowEngine } from '~/types/boat_show'
+import type { BoatShowEngineSummary } from '~/types/boat_show'
 import type { InstrumentMappingProposal } from '#shared/types/instruments'
 
 const props = defineProps<{
   boatId: number
-  engines: BoatShowEngine[]
+  engines: BoatShowEngineSummary[]
   detectedIds: string[]
   proposals: InstrumentMappingProposal[]
 }>()
@@ -82,14 +82,14 @@ function applyProposals() {
 }
 
 // Engine linking (same as before)
-function engineLabel(engine: BoatShowEngine): string {
+function engineLabel(engine: BoatShowEngineSummary): string {
   return (
     [engine.brand, engine.model].filter(Boolean).join(' ') ||
     t('instruments.setup.equipment.engineFallback', { id: engine.id })
   )
 }
 
-function linkEngine(engine: BoatShowEngine, value: string | number) {
+function linkEngine(engine: BoatShowEngineSummary, value: string | number) {
   router.patch(
     `/boats/${props.boatId}/engines/${engine.id}/instrument-key`,
     { instrumentKey: value === '' ? null : String(value) },
@@ -97,7 +97,7 @@ function linkEngine(engine: BoatShowEngine, value: string | number) {
   )
 }
 
-function engineOptionsFor(engine: BoatShowEngine) {
+function engineOptionsFor(engine: BoatShowEngineSummary) {
   const ids = new Set(props.detectedIds)
   if (engine.instrumentKey) ids.add(engine.instrumentKey)
   return [...ids].map((id) => ({ value: id, label: id }))

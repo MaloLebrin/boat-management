@@ -95,7 +95,7 @@ new QuotaExceededError(feature: QuotaFeature, limit: number | null, current: num
 
 Modale réutilisable affichée quand un quota est atteint côté frontend, avant tout appel réseau. Elle :
 
-- lit `currentPlan` via `usePage().props.currentPlan`
+- lit `currentPlan` via `useSharedProps()` (typé `PlanTier`, #1062)
 - déduit le plan cible via `getUpgradeTier()` (`shared/types/plan.ts`)
 - affiche le prix mensuel/annuel avec toggle (−20 %)
 - déclenche un checkout Stripe via `useForm().transform(...).post('/settings/billing/checkout')`
@@ -222,7 +222,7 @@ Exposé à toutes les pages via `InertiaMiddleware.share()` :
 currentPlan: ctx.inertia.always(currentPlan) // PlanTier | null
 ```
 
-`null` si l'utilisateur n'appartient à aucune organisation. Utilisable dans n'importe quel composant via `usePage().props.currentPlan`.
+Absent (`undefined`) si l'utilisateur n'appartient à aucune organisation. Utilisable dans n'importe quel composant via `useSharedProps().value.currentPlan`, typé `PlanTier | undefined` — sans cast (#1062).
 
 ---
 

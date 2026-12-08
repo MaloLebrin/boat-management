@@ -11,7 +11,7 @@ import InstrumentSetupStepPlugin from '~/components/boats/show/tabs/instruments/
 import InstrumentSetupStepper from '~/components/boats/show/tabs/instruments/setup/InstrumentSetupStepper.vue'
 import { useInstrumentSetup } from '~/composables/use_instrument_setup'
 import { useT } from '~/composables/use_t'
-import type { BoatShowEngine, BoatShowMappingProposals } from '~/types/boat_show'
+import type { BoatShowEngineSummary, BoatShowMappingProposals } from '~/types/boat_show'
 import type {
   InstrumentProbeInventory,
   InstrumentSetupHardware,
@@ -27,7 +27,7 @@ import type {
 const props = defineProps<{
   boatId: number
   instruments: InstrumentsTabProps
-  engines: BoatShowEngine[]
+  engines: BoatShowEngineSummary[]
   mappingProposals?: BoatShowMappingProposals
   streamOpen: boolean
 }>()

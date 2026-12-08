@@ -85,6 +85,14 @@ Une erreur métier qui doit finir en message pour l'utilisateur **étend `Domain
   - **ouverture en nouvel onglet** : `shouldIntercept()` d'Inertia ne regarde que les touches de modification et le bouton de la souris, **jamais `target`**. Un clic gauche sur `<Link target="_blank">` est intercepté et navigue dans le même onglet — pour un vrai nouvel onglet il faut une ancre `<a target="_blank" rel="noopener">`.
 - **`BaseButton` suit la même règle** : un `href` commençant par `/` est rendu en `<Link>`, un `href` absolu (`https:`, `mailto:`, `tel:`) ou marqué `external-href` reste une ancre brute.
 
+#### Contrat de props serveur ↔ page (#1062)
+
+`tsc -b` ne lit pas les `.vue` : rien ne vérifie qu'`inertia.render('page', props)` correspond aux `defineProps` de la page. Le contrat passe donc par des types communs.
+
+- **Props partagées** : `useSharedProps()` (`inertia/composables/use_shared_props.ts`), typé depuis `InertiaMiddleware.share()` — jamais `page.props as …`. Hors composant (écouteur `router.on`, `onSuccess`) : `sharedPropsOf(page)`. Une valeur servie par `share()` est un alias `type`, pas une `interface` (Inertia exige une signature d'index), et ne passe pas par `as unknown as JSONDataTypes`.
+- **Props de page** : le transformer déclare son type de retour, tiré de `shared/types/<domaine>.ts` ; la page importe ce même type. Une prop lue par un composable hors page : `usePage<Partial<XFormProps>>()`.
+- `inertia/types/` ne déclare plus de nouveau type : on y migre vers `shared/types`. `tests/unit/hygiene/inertia_props_contract.spec.ts` refuse un cast de `page.props` et un nom de type déjà pris dans `shared/types`.
+
 #### Mutations Inertia (obligatoire sur pages/composants Inertia)
 
 Sur tout écran rendu par Inertia (`inertia/pages/**`, `inertia/components/**`), **ne jamais** appeler `fetch` / `axios` avec `Content-Type: application/json` ni gérer le CSRF à la main (`X-XSRF-TOKEN`, lecture du cookie).

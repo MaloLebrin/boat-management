@@ -1,5 +1,5 @@
-import { usePage } from '@inertiajs/vue3'
 import { computed, type ComputedRef } from 'vue'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 interface UseCurrentUserReturn {
   /** Identifiant de l'utilisateur connecté, `null` hors session. */
@@ -8,11 +8,9 @@ interface UseCurrentUserReturn {
 
 /** Utilisateur connecté, lu sur la prop partagée `user` d'Inertia. */
 export function useCurrentUser(): UseCurrentUserReturn {
-  const page = usePage()
+  const shared = useSharedProps()
 
-  const currentUserId = computed(
-    () => (page.props.user as { id: number } | null | undefined)?.id ?? null
-  )
+  const currentUserId = computed(() => shared.value.user?.id ?? null)
 
   return { currentUserId }
 }

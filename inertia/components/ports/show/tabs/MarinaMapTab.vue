@@ -16,11 +16,11 @@ import {
 } from '~/composables/use_marina_interactions'
 import { useMarina } from '~/composables/use_marina'
 import { useT } from '~/composables/use_t'
-import type { BoatOption, PortShowDetail } from '~/types/port'
+import type { PortBoatOption, PortShowDetail } from '~/types/port'
 
 const props = defineProps<{
   port: PortShowDetail
-  boats: BoatOption[]
+  boats: PortBoatOption[]
 }>()
 
 const { t } = useT()

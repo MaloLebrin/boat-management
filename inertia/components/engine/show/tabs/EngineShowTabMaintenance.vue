@@ -8,7 +8,7 @@ import BoatTaskActions from '~/components/boats/maintenance/BoatTaskActions.vue'
 import MaintenanceTaskQuickAdd from '~/components/boats/maintenance/MaintenanceTaskQuickAdd.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
-import type { BoatShowEngine, MaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
+import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 import type { MaintenanceTaskPermissions, TaskEquipmentSource } from '#shared/types/maintenance'
 
 const { t } = useT()
@@ -17,13 +17,13 @@ const { formatDateLong, formatMonthYear } = useDateFormat()
 const props = defineProps<{
   boat: { id: number; name: string }
   engine: BoatShowEngine
-  maintenanceEvents: MaintenanceEventRow[]
+  maintenanceEvents: BoatMaintenanceEventRow[]
   openTasks: MaintenanceTaskRow[]
   sortedOpenTasks: MaintenanceTaskRow[]
   totalParts: number
   taskEquipment: TaskEquipmentSource
   taskPermissions: MaintenanceTaskPermissions
-  eventsByYearMonth: Record<string, MaintenanceEventRow[]>
+  eventsByYearMonth: Record<string, BoatMaintenanceEventRow[]>
 }>()
 
 const isTaskModalOpen = ref(false)

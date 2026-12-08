@@ -1,13 +1,13 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import UpgradePlanModal from '~/components/base/UpgradePlanModal.vue'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
-import type { AiSuggestion } from '~/types/boat_show'
+import type { AiSuggestion } from '#shared/types/ai'
 import { PLAN_LIMITS } from '../../../shared/types/plan'
-import type { PlanTier } from '../../../shared/types/plan'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 withDefaults(
   defineProps<{
@@ -20,10 +20,10 @@ withDefaults(
 
 const { t } = useT()
 const { formatDate } = useDateFormat()
-const page = usePage()
+const shared = useSharedProps()
 
 const canUseAI = computed(() => {
-  const plan = (page.props.currentPlan as PlanTier | undefined) ?? 'starter'
+  const plan = shared.value.currentPlan ?? 'starter'
   return PLAN_LIMITS[plan].canUseAI
 })
 

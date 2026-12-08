@@ -3,7 +3,7 @@ import { Link } from '@adonisjs/inertia/vue'
 import { Form } from '@adonisjs/inertia/vue'
 import BoatEquipmentEngineFields from './BoatEquipmentEngineFields.vue'
 import EngineHoursQuickAddForm from './EngineHoursQuickAddForm.vue'
-import type { BoatShowEngine } from '~/types/boat_show'
+import type { BoatShowEngineSummary } from '~/types/boat_show'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
@@ -22,7 +22,7 @@ import { equipmentStatusVariant } from '~/utils/status_variants'
 const props = withDefaults(
   defineProps<{
     boatId: number
-    engines: BoatShowEngine[]
+    engines: BoatShowEngineSummary[]
     canManage: boolean
     canAddTask?: boolean
     canReportIncident?: boolean

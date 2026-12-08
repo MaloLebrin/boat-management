@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
 import PricingSeasonsIndex from '../../inertia/pages/pricing/seasons/index.vue'
-import type { BoatOption } from '../../shared/types/pricing_season'
+import type { PricingSeasonBoatOption } from '../../shared/types/pricing_season'
 import { mountWithStubs, routerSpies } from './helpers/mount'
 
 vi.mock('@inertiajs/vue3', async () => {
@@ -16,12 +16,12 @@ vi.mock('~/composables/use_date_format', () => ({
   useDateFormat: () => ({ formatDate: (s: string) => s, formatDateTime: (s: string) => s }),
 }))
 
-const fleet: BoatOption[] = [
+const fleet: PricingSeasonBoatOption[] = [
   { id: 3, name: 'Pen Duick' },
   { id: 4, name: 'Mistral' },
 ]
 
-function mountPage(boatOptions: BoatOption[]) {
+function mountPage(boatOptions: PricingSeasonBoatOption[]) {
   return mountWithStubs(PricingSeasonsIndex, {
     props: { seasons: [], boatOptions, filters: { boatId: null }, canDelete: false },
     stubs: {

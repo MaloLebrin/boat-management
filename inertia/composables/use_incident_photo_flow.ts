@@ -7,6 +7,7 @@ import { newTempId, useOfflineQueue } from '~/composables/use_offline_queue'
 import { useT } from '~/composables/use_t'
 import { CREATE_INCIDENT_ACTION, UPDATE_INCIDENT_ACTION } from '#shared/constants/offline_queue'
 import { tzOffsetMinutes } from '~/utils/local_datetime'
+import { sharedPropsOf } from '~/composables/use_shared_props'
 
 /**
  * Charge utile acceptée par une visite Inertia. `@inertiajs/core` n'est pas une
@@ -183,7 +184,7 @@ export function useIncidentPhotoFlow(options: IncidentPhotoFlowOptions) {
     options.form.post(toValue(options.actionUrl), {
       preserveScroll: true,
       onSuccess: (page: SubmittedPage) => {
-        const flash = page.props.flash as Record<string, unknown> | undefined
+        const flash = sharedPropsOf(page).flash
         const createdId =
           flash?.createdResourceType === CREATE_INCIDENT_ACTION ? flash?.createdResourceId : null
 

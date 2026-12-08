@@ -10,11 +10,11 @@ import PontoonCard from '~/components/ports/show/PontoonCard.vue'
 import PontoonFormModal from '~/components/ports/modals/PontoonFormModal.vue'
 import SpotsManager from '~/components/ports/show/SpotsManager.vue'
 import { useT } from '~/composables/use_t'
-import type { BoatOption, PortShowDetail, PontoonRow, MouillageRow } from '~/types/port'
+import type { PortBoatOption, PortShowDetail, PontoonRow, MouillageRow } from '~/types/port'
 
 const props = defineProps<{
   port: PortShowDetail
-  boats: BoatOption[]
+  boats: PortBoatOption[]
 }>()
 
 const { t } = useT()

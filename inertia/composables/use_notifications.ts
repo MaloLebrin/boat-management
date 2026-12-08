@@ -1,6 +1,6 @@
-import { usePage } from '@inertiajs/vue3'
 import { computed, onMounted, ref, watch } from 'vue'
-import type { NotificationForFront, NotificationsSharedProps } from '#shared/types/notification'
+import type { NotificationForFront } from '#shared/types/notification'
+import { useSharedProps } from '~/composables/use_shared_props'
 import { createClientSingleton } from '~/utils/client_singleton'
 
 /**
@@ -41,18 +41,12 @@ async function resetSubscription(): Promise<void> {
 }
 
 export function useNotifications() {
-  const page = usePage()
+  const shared = useSharedProps()
   const { storedUnreadCount, storedRecent } = useNotificationsState()
 
-  const sharedProps = computed(() => {
-    const props = page.props as Record<string, unknown>
-    return (
-      (props.notifications as NotificationsSharedProps | undefined) ?? {
-        unreadCount: 0,
-        recent: [],
-      }
-    )
-  })
+  const sharedProps = computed(
+    () => shared.value.notifications ?? { unreadCount: 0, recent: [] as NotificationForFront[] }
+  )
 
   // Keep reactive state in sync with Inertia shared props on page navigations
   watch(
@@ -66,7 +60,7 @@ export function useNotifications() {
 
   // Reset subscription when user changes (logout + login without full page reload)
   watch(
-    () => (page.props as Record<string, unknown>).user as { id: number } | undefined,
+    () => shared.value.user,
     async (newUser, oldUser) => {
       if (newUser?.id !== oldUser?.id) {
         await resetSubscription()
@@ -84,7 +78,7 @@ export function useNotifications() {
     // fait expirer les tests e2e. Le badge reste alimenté par les shared props.
     if (typeof navigator !== 'undefined' && navigator.webdriver) return
 
-    const user = (page.props as Record<string, unknown>).user as { id: number } | undefined
+    const user = shared.value.user
     if (!user?.id || subscribedUserId === user.id || isSubscribing) return
 
     isSubscribing = true

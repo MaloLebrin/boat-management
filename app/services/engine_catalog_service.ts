@@ -6,6 +6,7 @@ import { escapeLike } from '#shared/helpers/query'
 import type { EnginePlateHint } from '#shared/types/spare_parts'
 import type {
   EngineBrandOption,
+  EngineCatalogFormProps,
   EngineModelOption,
   ListEngineBrandsOptions,
   ListEngineModelsOptions,
@@ -129,7 +130,10 @@ export default class EngineCatalogService {
    * déjà saisie sur le moteur, pour que la liste des modèles soit utile dès
    * l'ouverture du formulaire, sans aller-retour supplémentaire.
    */
-  async formProps(rawBrandId: unknown, freeTextBrand?: string | null) {
+  async formProps(
+    rawBrandId: unknown,
+    freeTextBrand?: string | null
+  ): Promise<EngineCatalogFormProps> {
     const brands = await this.listBrands()
 
     const requestedId = Number(rawBrandId)

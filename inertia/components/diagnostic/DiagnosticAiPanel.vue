@@ -1,13 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@adonisjs/inertia/vue'
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import BaseSkeleton from '~/components/base/BaseSkeleton.vue'
 import UpgradePlanModal from '~/components/base/UpgradePlanModal.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type { EngineDiagnosisMode, EngineDiagnosisPanelData } from '#shared/types/ai'
-import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
+import { PLAN_LIMITS } from '#shared/types/plan'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 const props = defineProps<{
   boatId: number
@@ -17,10 +18,10 @@ const props = defineProps<{
 
 const { t } = useT()
 const { formatDateTime } = useDateFormat()
-const page = usePage()
+const shared = useSharedProps()
 
 const canUseAI = computed(() => {
-  const plan = (page.props.currentPlan as PlanTier | undefined) ?? 'starter'
+  const plan = shared.value.currentPlan ?? 'starter'
   return PLAN_LIMITS[plan].canUseAI
 })
 

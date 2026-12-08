@@ -2,6 +2,7 @@ import { usePage } from '@inertiajs/vue3'
 import { computed, type ComputedRef } from 'vue'
 import type {
   EquipmentBrandOption,
+  EquipmentCatalogFormProps,
   EquipmentModelOption,
 } from '../../shared/types/equipment_catalog'
 
@@ -24,16 +25,11 @@ interface UseEquipmentCatalogReturn {
  * parfaitement valide.
  */
 export function useEquipmentCatalog(): UseEquipmentCatalogReturn {
-  const page = usePage()
-  const props = () => page.props as Record<string, unknown>
+  const page = usePage<Partial<EquipmentCatalogFormProps>>()
 
   return {
-    brands: computed(() => (props().equipmentBrands as EquipmentBrandOption[] | undefined) ?? []),
-    catalogModels: computed(
-      () => (props().equipmentCatalogModels as EquipmentModelOption[] | undefined) ?? []
-    ),
-    catalogBrandId: computed(
-      () => (props().equipmentCatalogBrandId as number | null | undefined) ?? null
-    ),
+    brands: computed(() => page.props.equipmentBrands ?? []),
+    catalogModels: computed(() => page.props.equipmentCatalogModels ?? []),
+    catalogBrandId: computed(() => page.props.equipmentCatalogBrandId ?? null),
   }
 }

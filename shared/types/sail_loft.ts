@@ -41,3 +41,12 @@ export interface ListSailLoftsOptions {
   q?: string | null
   limit?: number
 }
+
+/**
+ * Props de page du formulaire voile (#578), servies par
+ * `SailLoftService.formProps` et lues par `useSailLofts()` (#1062).
+ */
+export type SailLoftFormProps = {
+  sailLofts: SailLoftOption[]
+  sailCatalogLoftId: number | null
+}

@@ -25,7 +25,7 @@ import { useTabDeepLink } from '~/composables/use_tab_deep_link'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle, engineFuelLabel } from '~/utils/boat_enum_labels'
 import type { AiSuggestion } from '#shared/types/ai'
-import type { BoatShowEngine, MaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
+import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 import type { MaintenanceTaskPermissions, TaskEquipmentSource } from '#shared/types/maintenance'
 import { equipmentStatusVariant } from '~/utils/status_variants'
 
@@ -34,7 +34,7 @@ const { t } = useT()
 const props = defineProps<{
   boat: { id: number; name: string }
   engine: BoatShowEngine
-  maintenanceEvents: MaintenanceEventRow[]
+  maintenanceEvents: BoatMaintenanceEventRow[]
   maintenanceTasks: MaintenanceTaskRow[]
   taskEquipment: TaskEquipmentSource
   taskPermissions: MaintenanceTaskPermissions
@@ -153,7 +153,7 @@ const isOverThreshold = computed(() => {
 })
 
 const eventsByYearMonth = computed(() => {
-  const groups: Record<string, MaintenanceEventRow[]> = {}
+  const groups: Record<string, BoatMaintenanceEventRow[]> = {}
   const sorted = [...props.maintenanceEvents].sort((a, b) =>
     b.performedAt.localeCompare(a.performedAt)
   )

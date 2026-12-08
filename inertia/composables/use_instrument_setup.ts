@@ -1,6 +1,6 @@
 import { router } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
-import type { BoatShowEngine } from '~/types/boat_show'
+import type { BoatShowEngineSummary } from '~/types/boat_show'
 import {
   INSTRUMENT_SETUP_POLL_INTERVAL_MS,
   INSTRUMENT_SETUP_POLL_MAX_MS,
@@ -20,7 +20,7 @@ import type {
 export interface InstrumentSetupOptions {
   boatId: () => number
   source: () => InstrumentSourceRow | null
-  engines: () => BoatShowEngine[]
+  engines: () => BoatShowEngineSummary[]
   /** Propositions de rattachement automatique (#1037). */
   mappingProposals: () => InstrumentMappingProposal[]
   /** Chemins des dernières valeurs connues (`propulsion.<id>.…` révèle les moteurs). */

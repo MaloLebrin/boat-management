@@ -8,17 +8,13 @@ import BoatOverviewPhotoStrip from './overview/BoatOverviewPhotoStrip.vue'
 import BoatOverviewPositionCard from './overview/BoatOverviewPositionCard.vue'
 import BoatOverviewRecentActivity from './overview/BoatOverviewRecentActivity.vue'
 import BoatOverviewSpecsCard from './overview/BoatOverviewSpecsCard.vue'
-import type {
-  AiSuggestion,
-  BoatShowDetail,
-  MaintenanceEventRow,
-  MaintenanceTaskRow,
-} from '~/types/boat_show'
+import type { BoatShowDetail, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
+import type { AiSuggestion } from '#shared/types/ai'
 
 const props = defineProps<{
   boat: BoatShowDetail
   maintenanceTasks: MaintenanceTaskRow[]
-  maintenanceEvents: MaintenanceEventRow[]
+  maintenanceEvents: BoatMaintenanceEventRow[]
   canManage: boolean
   aiSuggestions: AiSuggestion[] | null
 }>()

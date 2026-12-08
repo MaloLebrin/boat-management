@@ -13,7 +13,7 @@ import type {
   PricingSeasonListFilters,
   CreatePricingSeasonPayload,
   UpdatePricingSeasonPayload,
-  BoatOption,
+  PricingSeasonBoatOption,
 } from '#shared/types/pricing_season'
 import { DateTime } from 'luxon'
 
@@ -54,7 +54,7 @@ export default class PricingSeasonService {
     return seasons.map((season) => this.#toRow(season))
   }
 
-  async listBoatOptions(org: Organization): Promise<BoatOption[]> {
+  async listBoatOptions(org: Organization): Promise<PricingSeasonBoatOption[]> {
     const boats = await Boat.query()
       .where('organizationId', org.id)
       .select(['id', 'name'])

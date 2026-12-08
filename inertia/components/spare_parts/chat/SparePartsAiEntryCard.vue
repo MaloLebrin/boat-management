@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { router, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import UpgradePlanModal from '~/components/base/UpgradePlanModal.vue'
-import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
+import { PLAN_LIMITS } from '#shared/types/plan'
 import type { SparePartsEngineRow } from '#shared/types/spare_parts'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle } from '~/utils/boat_enum_labels'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 /**
  * Carte d'entrée du chat de recherche de références (#634).
@@ -24,10 +25,10 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
-const page = usePage()
+const shared = useSharedProps()
 
 const canUseAI = computed(() => {
-  const plan = (page.props.currentPlan as PlanTier | undefined) ?? 'starter'
+  const plan = shared.value.currentPlan ?? 'starter'
   return PLAN_LIMITS[plan].canUseAI
 })
 

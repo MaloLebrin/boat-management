@@ -1,5 +1,5 @@
-import { usePage } from '@inertiajs/vue3'
 import { computed, type ComputedRef } from 'vue'
+import { useSharedProps } from '~/composables/use_shared_props'
 import type { PlanTier } from '../../shared/types/plan'
 
 interface UseBillingReturn {
@@ -11,12 +11,9 @@ interface UseBillingReturn {
 }
 
 export function useBilling(): UseBillingReturn {
-  const page = usePage()
+  const shared = useSharedProps()
 
-  const currentPlan = computed(() => {
-    const plan = (page.props as Record<string, unknown>).currentPlan as PlanTier | undefined
-    return plan ?? null
-  })
+  const currentPlan = computed(() => shared.value.currentPlan ?? null)
 
   const isStarter = computed(() => currentPlan.value === 'starter')
   const isPro = computed(() => currentPlan.value === 'pro')

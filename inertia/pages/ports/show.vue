@@ -13,14 +13,14 @@ import PortListTab from '~/components/ports/show/tabs/PortListTab.vue'
 import { useCountries } from '~/composables/use_countries'
 import { useT } from '~/composables/use_t'
 import { useDeleteConfirmation } from '~/composables/use_delete_confirmation'
-import type { BoatOption, PortShowDetail } from '~/types/port'
+import type { PortBoatOption, PortShowDetail } from '~/types/port'
 import type { ClientOption } from '../../../shared/types/client'
 import type { HarbourOfficeData } from '../../../shared/types/marina'
 import { notify } from '~/utils/native_dialog'
 
 const props = defineProps<{
   port: PortShowDetail
-  boats: BoatOption[]
+  boats: PortBoatOption[]
   harbour: HarbourOfficeData
   clients: ClientOption[]
 }>()

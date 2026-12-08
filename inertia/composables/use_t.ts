@@ -1,5 +1,5 @@
-import { usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 type Vars = Record<string, string | number>
 
@@ -32,10 +32,12 @@ function interpolate(str: string, vars?: Vars): string {
 }
 
 export function useT() {
-  const page = usePage()
+  const shared = useSharedProps()
 
-  const appT = computed(() => (page.props as any).appT as Record<string, string> | undefined)
-  const locale = computed(() => ((page.props as any).locale as string | undefined) ?? 'en')
+  // `appT` peut manquer : prop partagée simple, absente d'un rendu sans i18n
+  // (page d'erreur précoce, montage de test) — `t()` rend alors la clé.
+  const appT = computed<Record<string, string> | undefined>(() => shared.value.appT)
+  const locale = computed(() => shared.value.locale ?? 'en')
 
   function t(key: string, vars?: Vars): string {
     const raw = appT.value?.[key]

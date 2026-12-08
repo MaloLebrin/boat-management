@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { usePage, useForm } from '@inertiajs/vue3'
+import { useForm } from '@inertiajs/vue3'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import SettingsBillingIntervalToggle from '~/components/settings/SettingsBillingIntervalToggle.vue'
@@ -10,6 +10,7 @@ import { useNumberFormat } from '~/composables/use_number_format'
 import { PLAN_LIMITS, PLAN_PRICES, getUpgradeTier } from '../../../shared/types/plan'
 import type { PlanTier } from '../../../shared/types/plan'
 import type { BillingInterval } from '../../../shared/types/billing'
+import { useSharedProps } from '~/composables/use_shared_props'
 
 const props = defineProps<{
   open: boolean
@@ -20,11 +21,9 @@ const emit = defineEmits<{ 'update:open': [boolean] }>()
 
 const { t } = useT()
 const { formatPrice } = useNumberFormat()
-const page = usePage()
+const shared = useSharedProps()
 
-const currentPlan = computed<PlanTier>(
-  () => (page.props.currentPlan as PlanTier | undefined) ?? 'starter'
-)
+const currentPlan = computed<PlanTier>(() => shared.value.currentPlan ?? 'starter')
 const upgradeTier = computed(() => getUpgradeTier(currentPlan.value))
 
 const interval = ref<BillingInterval>('month')

@@ -1,6 +1,6 @@
 import { usePage } from '@inertiajs/vue3'
 import { computed, type ComputedRef } from 'vue'
-import type { SailLoftOption } from '../../shared/types/sail_loft'
+import type { SailLoftFormProps, SailLoftOption } from '../../shared/types/sail_loft'
 
 interface UseSailLoftsReturn {
   lofts: ComputedRef<SailLoftOption[]>
@@ -20,11 +20,10 @@ interface UseSailLoftsReturn {
  * parfaitement valide.
  */
 export function useSailLofts(): UseSailLoftsReturn {
-  const page = usePage()
-  const props = () => page.props as Record<string, unknown>
+  const page = usePage<Partial<SailLoftFormProps>>()
 
   return {
-    lofts: computed(() => (props().sailLofts as SailLoftOption[] | undefined) ?? []),
-    catalogLoftId: computed(() => (props().sailCatalogLoftId as number | null | undefined) ?? null),
+    lofts: computed(() => page.props.sailLofts ?? []),
+    catalogLoftId: computed(() => page.props.sailCatalogLoftId ?? null),
   }
 }
