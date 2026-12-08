@@ -24,7 +24,7 @@ import {
   buildActionLines,
   buildAssistantSystemPrompt,
   parseAssistantReply,
-} from '#services/assistant_prompt_service'
+} from '#ai/prompts/assistant_prompt'
 import type { AiSuggestionLocale } from '#shared/types/ai'
 import {
   ASSISTANT_CONVERSATION_TOKEN_BUDGET,
@@ -438,7 +438,7 @@ export default class AssistantChatService {
     locale: AiSuggestionLocale
   ): Promise<{ reply: AssistantAiReply; retryTokens: number }> {
     try {
-      return { reply: parseAssistantReply(content), retryTokens: 0 }
+      return { reply: await parseAssistantReply(content), retryTokens: 0 }
     } catch (error) {
       if (!(error instanceof AiInvalidResponseError)) throw error
     }
@@ -456,7 +456,7 @@ export default class AssistantChatService {
     )
 
     return {
-      reply: parseAssistantReply(retryResponse.content),
+      reply: await parseAssistantReply(retryResponse.content),
       retryTokens: retryResponse.tokensUsed,
     }
   }

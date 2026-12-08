@@ -149,7 +149,7 @@ Sans réseau (état de connectivité ≠ `online`, #953), Mistral ne répondrait
 ## 10. Tests
 
 - `tests/unit/services/ai_provider_adapters.spec.ts` — traduction des messages/outils par fournisseur.
-- `tests/unit/services/assistant_prompt_service.spec.ts` — prompt (lignes d'actions, sections page/playbooks), parse (`source`/`navTarget`, `propose_action` par kind, alias `propose_task`), troncature.
+- `tests/unit/ai/prompts/assistant_prompt.spec.ts` — prompt (lignes d'actions, sections page/playbooks), parse (`source`/`navTarget`, `propose_action` par kind, alias `propose_task`), troncature.
 - `tests/unit/services/assistant_playbook_service.spec.ts` — sélection déterministe, bonus de page, gating de plan, bornes de contenu.
 - `tests/unit/services/assistant_page_context_service.spec.ts` — normalisation d'URL (pure).
 - `tests/functional/assistant/assistant_tools.spec.ts` — filtrage par rôle et par plan, cloisonnement inter-org, coercion.

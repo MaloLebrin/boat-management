@@ -1,3 +1,4 @@
+import { extractLlmJsonObject, validateLlmOutput } from '#ai/llm_output'
 import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import type { AiSuggestionLocale } from '#shared/types/ai'
 import type { EngineReferencePattern } from '#shared/types/engine_catalog'
@@ -6,12 +7,17 @@ import type {
   SparePartChatAiReply,
   SparePartChatTone,
 } from '#shared/types/spare_part_chat'
+import {
+  sparePartEngineReplyValidator,
+  sparePartPartReplyValidator,
+  sparePartReplyEnvelopeValidator,
+} from '#validators/ai_output'
 
 /**
  * Prompts localisés du chat IA de recherche de références de pièces (#634).
  *
  * Builders purs (aucune dépendance Adonis), même convention que
- * `public_diagnosis_prompt_service.ts`. Le prompt système dépend de la
+ * `public_diagnosis_prompt.ts`. Le prompt système dépend de la
  * **phase** de la conversation et ne contient que le contexte de cette phase :
  * en identification, le motif de plaque et la liste des codes candidats de la
  * marque ; en choix de pièce, le vocabulaire fermé du catalogue.
@@ -235,60 +241,43 @@ export function buildPartSearchFinalTurnInstruction(
  * Un `type` étranger à la phase courante est une réponse invalide : le prompt
  * de la phase ne propose que `question` et sa sortie propre. Comme
  * `parsePublicDiagnosisReply` (#602), une réponse invalide lève
- * `AiInvalidResponseError` et rien ne doit être persisté.
+ * `AiInvalidResponseError` et rien ne doit être persisté. Forme validée par
+ * les schémas de `#validators/ai_output` (#1064).
  */
-export function parseSparePartChatReply(raw: string, phase: PartSearchPhase): SparePartChatAiReply {
-  let parsed: unknown
-  try {
-    const match = raw.match(/\{[\s\S]*\}/)
-    parsed = JSON.parse(match ? match[0] : raw.trim())
-  } catch {
-    throw new AiInvalidResponseError('Part search reply is not valid JSON')
-  }
-
-  if (typeof parsed !== 'object' || parsed === null) {
-    throw new AiInvalidResponseError('Part search reply is not a JSON object')
-  }
-
-  const candidate = parsed as Record<string, unknown>
-
-  const message = candidate.message
-  if (typeof message !== 'string' || message.trim().length === 0) {
-    throw new AiInvalidResponseError('Part search reply has no message')
-  }
+export async function parseSparePartChatReply(
+  raw: string,
+  phase: PartSearchPhase
+): Promise<SparePartChatAiReply> {
+  const what = 'Part search reply'
+  const candidate = extractLlmJsonObject(raw, what)
+  const { message } = await validateLlmOutput(sparePartReplyEnvelopeValidator, candidate, what)
 
   if (candidate.type === 'question') {
-    return { type: 'question', message: message.trim() }
+    return { type: 'question', message }
   }
 
   if (candidate.type === 'engine') {
     if (phase !== 'engine') {
       throw new AiInvalidResponseError('Part search reply type does not match the part phase')
     }
-    const { modelCode } = candidate
-    if (modelCode !== null && (typeof modelCode !== 'string' || modelCode.trim().length === 0)) {
-      throw new AiInvalidResponseError('Part search engine reply has an invalid model code')
-    }
-    return {
-      type: 'engine',
-      modelCode: typeof modelCode === 'string' ? modelCode.trim() : null,
-      message: message.trim(),
-    }
+    const { modelCode } = await validateLlmOutput(
+      sparePartEngineReplyValidator,
+      candidate,
+      'Part search engine reply'
+    )
+    return { type: 'engine', modelCode, message }
   }
 
   if (candidate.type === 'part') {
     if (phase !== 'part') {
       throw new AiInvalidResponseError('Part search reply type does not match the engine phase')
     }
-    const { partKey } = candidate
-    if (partKey !== null && (typeof partKey !== 'string' || partKey.trim().length === 0)) {
-      throw new AiInvalidResponseError('Part search part reply has an invalid part key')
-    }
-    return {
-      type: 'part',
-      partKey: typeof partKey === 'string' ? partKey.trim() : null,
-      message: message.trim(),
-    }
+    const { partKey } = await validateLlmOutput(
+      sparePartPartReplyValidator,
+      candidate,
+      'Part search part reply'
+    )
+    return { type: 'part', partKey, message }
   }
 
   throw new AiInvalidResponseError('Part search reply has an unknown type')

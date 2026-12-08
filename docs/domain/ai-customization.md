@@ -148,29 +148,70 @@ La locale utilisée est celle de la requête (`i18n.locale`, donc profil > cooki
 
 ---
 
+### 2.4 Prompts et sorties du modèle (`app/ai/`, #1064)
+
+Les modules de prompts sont des fonctions pures, pas des services : ils vivent dans `app/ai/prompts/` (alias `#ai/*`), un fichier par feature.
+
+```
+app/ai/
+  llm_output.ts                   extraction du JSON + validation VineJS → AiInvalidResponseError
+  prompts/
+    suggestions_prompt.ts         analyses flotte/bateau (#460) + parseSuggestionsResponse
+    engine_suggestions_prompt.ts  suggestions moteur
+    engine_diagnosis_prompt.ts    diagnostic de panne (#516) + parseEngineDiagnosisResponse
+    public_diagnosis_prompt.ts    diagnostic public (#602) + parsePublicDiagnosisReply
+    spare_part_chat_prompt.ts     recherche de pièces (#634) + parseSparePartChatReply
+    assistant_prompt.ts           copilote + parseAssistantReply
+app/validators/ai_output.ts       un schéma VineJS par forme de réponse
+```
+
+**Lire une réponse de modèle** : `extractLlmJsonObject` / `extractLlmJsonArray` sortent le JSON du texte brut, puis `validateLlmOutput(schéma, données, libellé)` le valide. Toute sortie non conforme lève `AiInvalidResponseError` : rien n'est persisté (invariant #602/#634). Le message nomme le champ et la règle en défaut ; il est journalisé, jamais affiché.
+
+**Briques de schéma** (`llm_output.ts`) — mêmes règles qu'avant, écrites une fois :
+
+| Brique              | Accepte                                                                         |
+| ------------------- | ------------------------------------------------------------------------------- |
+| `llmText`           | chaîne non vide après rognage                                                   |
+| `llmOptionalText`   | chaîne, `null` ou absent ; une chaîne vide devient `null`                       |
+| `llmId`             | entier strictement positif — jamais une chaîne numérique (`number({ strict })`) |
+| `llmOptionalAmount` | nombre strictement positif, décimales admises, ou `null`                        |
+| `llmIsoDate`        | date/heure que `DateTime.fromISO` accepte (pas `Date.parse`)                    |
+| `llmLenientEnum`    | vocabulaire fermé, valeur hors liste ramenée à `null` au lieu d'être fatale     |
+| `llmTextList`       | tableau dont au moins une entrée est un texte non vide (les autres ignorées)    |
+
+`compileLlmObject` ramène à `null` les champs optionnels absents, comme le veulent les types du domaine.
+
+**Ce qui reste dans le parseur** : ce qui dépend du contexte et non de la forme — dispatch par `type`, dégradation en `answer` d'une proposition incomplète (copilote), fiche hors motorisation (diagnostic), type de réponse étranger à la phase (pièces). L'appartenance des ids à l'organisation reste au service.
+
+**Suggestions** : seule sortie non fatale. Un JSON illisible donne une liste vide, une entrée non conforme est écartée.
+
+`tests/unit/hygiene/ai_output_schemas.spec.ts` refuse un `JSON.parse` dans `app/ai/prompts/` et un parseur qui ne passe pas par `#ai/llm_output`.
+
 ## 3. Fichiers clés
 
-| Fichier                                                                                                                                                | Rôle                                                                                            |
-| ------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- |
-| [`shared/types/plan.ts`](../../shared/types/plan.ts)                                                                                                   | `canCustomizeAI: boolean` dans `PlanQuotas` + `PLAN_LIMITS`                                     |
-| [`shared/types/ai.ts`](../../shared/types/ai.ts)                                                                                                       | `AI_PROVIDERS`, `AI_MODELS_BY_PROVIDER`, `AI_FEATURES`, `AiProviderAdapter`, `AiPayer`          |
-| [`shared/constants/ai.ts`](../../shared/constants/ai.ts)                                                                                               | `AI_FEATURE_TIMEOUT_MS`, `AI_FEATURES_WITH_BYOK`                                                |
-| [`database/migrations/1790000000000_add_ai_settings_to_organizations.ts`](../../database/migrations/1790000000000_add_ai_settings_to_organizations.ts) | Colonnes `ai_system_prompt` + `ai_model_override`                                               |
-| [`database/schema.ts`](../../database/schema.ts)                                                                                                       | `OrganizationSchema` — colonnes déclarées                                                       |
-| [`app/models/organization.ts`](../../app/models/organization.ts)                                                                                       | Modèle Lucid (hérite du schema)                                                                 |
-| [`app/validators/user.ts`](../../app/validators/user.ts)                                                                                               | `updateAiSettingsValidator`                                                                     |
-| [`app/services/ai/ai_gateway.ts`](../../app/services/ai/ai_gateway.ts)                                                                                 | Passerelle unique : clé, quota, délai, usage (#1064)                                            |
-| [`app/services/ai/providers/`](../../app/services/ai/providers/)                                                                                       | Un adaptateur par fournisseur (Mistral/Anthropic/OpenAI/Google)                                 |
-| [`app/services/organization_ai_key_service.ts`](../../app/services/organization_ai_key_service.ts)                                                     | Clés BYOK par fournisseur + fournisseur actif                                                   |
-| [`app/services/ai_analysis_service.ts`](../../app/services/ai_analysis_service.ts)                                                                     | `generateFleetAnalysis(..., locale, orgSystemPrompt?, orgModelOverride?)`                       |
-| [`app/services/ai_prompt_service.ts`](../../app/services/ai_prompt_service.ts)                                                                         | Prompts localisés (#460) : `buildSystemPrompt`, `buildFleetUserMessage`, `buildBoatUserMessage` |
-| [`app/controllers/ai_controller.ts`](../../app/controllers/ai_controller.ts)                                                                           | Passe `aiSystemPrompt` + `aiModelOverride` aux calls                                            |
-| [`app/controllers/settings_controller.ts`](../../app/controllers/settings_controller.ts)                                                               | `ai()` + `updateAiSettings()`                                                                   |
-| [`app/policies/organization_policy.ts`](../../app/policies/organization_policy.ts)                                                                     | `configureAI()` — retourne `false` (admins autorisés via `before()`)                            |
-| [`start/routes/settings.ts`](../../start/routes/settings.ts)                                                                                           | `GET/PUT /settings/ai`                                                                          |
-| [`inertia/pages/settings/ai.vue`](../../inertia/pages/settings/ai.vue)                                                                                 | Page Inertia                                                                                    |
-| [`inertia/components/settings/tabs/SettingsAiTab.vue`](../../inertia/components/settings/tabs/SettingsAiTab.vue)                                       | Formulaire (textarea + select modèle)                                                           |
-| [`inertia/components/settings/SettingsShell.vue`](../../inertia/components/settings/SettingsShell.vue)                                                 | Nav conditionnelle Enterprise                                                                   |
+| Fichier                                                                                                                                                | Rôle                                                                                                                        |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------------------- |
+| [`shared/types/plan.ts`](../../shared/types/plan.ts)                                                                                                   | `canCustomizeAI: boolean` dans `PlanQuotas` + `PLAN_LIMITS`                                                                 |
+| [`shared/types/ai.ts`](../../shared/types/ai.ts)                                                                                                       | `AI_PROVIDERS`, `AI_MODELS_BY_PROVIDER`, `AI_FEATURES`, `AiProviderAdapter`, `AiPayer`                                      |
+| [`shared/constants/ai.ts`](../../shared/constants/ai.ts)                                                                                               | `AI_FEATURE_TIMEOUT_MS`, `AI_FEATURES_WITH_BYOK`                                                                            |
+| [`database/migrations/1790000000000_add_ai_settings_to_organizations.ts`](../../database/migrations/1790000000000_add_ai_settings_to_organizations.ts) | Colonnes `ai_system_prompt` + `ai_model_override`                                                                           |
+| [`database/schema.ts`](../../database/schema.ts)                                                                                                       | `OrganizationSchema` — colonnes déclarées                                                                                   |
+| [`app/models/organization.ts`](../../app/models/organization.ts)                                                                                       | Modèle Lucid (hérite du schema)                                                                                             |
+| [`app/validators/user.ts`](../../app/validators/user.ts)                                                                                               | `updateAiSettingsValidator`                                                                                                 |
+| [`app/services/ai/ai_gateway.ts`](../../app/services/ai/ai_gateway.ts)                                                                                 | Passerelle unique : clé, quota, délai, usage (#1064)                                                                        |
+| [`app/services/ai/providers/`](../../app/services/ai/providers/)                                                                                       | Un adaptateur par fournisseur (Mistral/Anthropic/OpenAI/Google)                                                             |
+| [`app/services/organization_ai_key_service.ts`](../../app/services/organization_ai_key_service.ts)                                                     | Clés BYOK par fournisseur + fournisseur actif                                                                               |
+| [`app/services/ai_analysis_service.ts`](../../app/services/ai_analysis_service.ts)                                                                     | `generateFleetAnalysis(..., locale, orgSystemPrompt?, orgModelOverride?)`                                                   |
+| [`app/ai/prompts/suggestions_prompt.ts`](../../app/ai/prompts/suggestions_prompt.ts)                                                                   | Prompts localisés (#460) : `buildSystemPrompt`, `buildFleetUserMessage`, `buildBoatUserMessage`, `parseSuggestionsResponse` |
+| [`app/ai/llm_output.ts`](../../app/ai/llm_output.ts)                                                                                                   | Lecture des sorties de modèle : extraction du JSON, briques de schéma, `validateLlmOutput` (#1064)                          |
+| [`app/validators/ai_output.ts`](../../app/validators/ai_output.ts)                                                                                     | Schémas VineJS des réponses de modèle (#1064)                                                                               |
+| [`app/controllers/ai_controller.ts`](../../app/controllers/ai_controller.ts)                                                                           | Passe `aiSystemPrompt` + `aiModelOverride` aux calls                                                                        |
+| [`app/controllers/settings_controller.ts`](../../app/controllers/settings_controller.ts)                                                               | `ai()` + `updateAiSettings()`                                                                                               |
+| [`app/policies/organization_policy.ts`](../../app/policies/organization_policy.ts)                                                                     | `configureAI()` — retourne `false` (admins autorisés via `before()`)                                                        |
+| [`start/routes/settings.ts`](../../start/routes/settings.ts)                                                                                           | `GET/PUT /settings/ai`                                                                                                      |
+| [`inertia/pages/settings/ai.vue`](../../inertia/pages/settings/ai.vue)                                                                                 | Page Inertia                                                                                                                |
+| [`inertia/components/settings/tabs/SettingsAiTab.vue`](../../inertia/components/settings/tabs/SettingsAiTab.vue)                                       | Formulaire (textarea + select modèle)                                                                                       |
+| [`inertia/components/settings/SettingsShell.vue`](../../inertia/components/settings/SettingsShell.vue)                                                 | Nav conditionnelle Enterprise                                                                                               |
 
 ---
 

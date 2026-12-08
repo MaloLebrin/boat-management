@@ -31,6 +31,7 @@
     "prepare": "husky || true"
   },
   "imports": {
+    "#ai/*": "./app/ai/*.js",
     "#controllers/*": "./app/controllers/*.js",
     "#exceptions/*": "./app/exceptions/*.js",
     "#jobs/*": "./app/jobs/*.js",

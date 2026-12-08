@@ -1,16 +1,21 @@
+import { extractLlmJsonObject, toUsableTexts, validateLlmOutput } from '#ai/llm_output'
 import { AiInvalidResponseError } from '#exceptions/ai_errors'
-import { SHEET_DIGESTS } from '#services/engine_diagnosis_prompt_service'
+import { SHEET_DIGESTS } from '#ai/prompts/engine_diagnosis_prompt'
 import type { AiSuggestionLocale } from '#shared/types/ai'
 import type {
   PublicDiagnosisAiReply,
   PublicDiagnosisStartInput,
 } from '#shared/types/public_diagnosis'
+import {
+  publicDiagnosisQuestionValidator,
+  publicDiagnosisResultValidator,
+} from '#validators/ai_output'
 
 /**
  * Prompts localisés du chat IA public de diagnostic de panne (#602).
  *
  * Builders purs (aucune dépendance Adonis), même convention que
- * `engine_diagnosis_prompt_service.ts` dont le digest des fiches (#515) sert
+ * `engine_diagnosis_prompt.ts` dont le digest des fiches (#515) sert
  * de socle de connaissance. Deux différences avec le diagnostic authentifié :
  * le modèle peut poser des questions de clarification (sortie JSON discriminée
  * `question` / `diagnosis`), et il ne cite JAMAIS de slug de fiche — les
@@ -111,56 +116,28 @@ export function buildFinalTurnInstruction(locale: AiSuggestionLocale): string {
  *
  * Comme `parseEngineDiagnosisResponse` (#516) : une réponse invalide lève
  * `AiInvalidResponseError` et rien ne doit être persisté — chaque champ est
- * affiché tel quel au visiteur.
+ * affiché tel quel au visiteur. Forme validée par les schémas de
+ * `#validators/ai_output` (#1064).
  */
-export function parsePublicDiagnosisReply(raw: string): PublicDiagnosisAiReply {
-  let parsed: unknown
-  try {
-    const match = raw.match(/\{[\s\S]*\}/)
-    parsed = JSON.parse(match ? match[0] : raw.trim())
-  } catch {
-    throw new AiInvalidResponseError('Public diagnosis reply is not valid JSON')
-  }
-
-  if (typeof parsed !== 'object' || parsed === null) {
-    throw new AiInvalidResponseError('Public diagnosis reply is not a JSON object')
-  }
-
-  const candidate = parsed as Record<string, unknown>
+export async function parsePublicDiagnosisReply(raw: string): Promise<PublicDiagnosisAiReply> {
+  const candidate = extractLlmJsonObject(raw, 'Public diagnosis reply')
 
   if (candidate.type === 'question') {
-    const { message } = candidate
-    if (typeof message !== 'string' || message.trim().length === 0) {
-      throw new AiInvalidResponseError('Public diagnosis question has no message')
-    }
-    return { type: 'question', message: message.trim() }
+    const { message } = await validateLlmOutput(
+      publicDiagnosisQuestionValidator,
+      candidate,
+      'Public diagnosis question'
+    )
+    return { type: 'question', message }
   }
 
   if (candidate.type === 'diagnosis') {
-    const { summary, causes, nextStep } = candidate
-    if (typeof summary !== 'string' || summary.trim().length === 0) {
-      throw new AiInvalidResponseError('Public diagnosis reply has no summary')
-    }
-    if (typeof nextStep !== 'string' || nextStep.trim().length === 0) {
-      throw new AiInvalidResponseError('Public diagnosis reply has no next step')
-    }
-    if (!Array.isArray(causes)) {
-      throw new AiInvalidResponseError('Public diagnosis reply has no causes array')
-    }
-    const causeTexts = causes.filter(
-      (cause): cause is string => typeof cause === 'string' && cause.trim().length > 0
+    const { summary, causes, nextStep } = await validateLlmOutput(
+      publicDiagnosisResultValidator,
+      candidate,
+      'Public diagnosis reply'
     )
-    if (causeTexts.length === 0) {
-      throw new AiInvalidResponseError('Public diagnosis reply has no usable cause')
-    }
-    return {
-      type: 'diagnosis',
-      result: {
-        summary: summary.trim(),
-        causes: causeTexts.map((cause) => cause.trim()),
-        nextStep: nextStep.trim(),
-      },
-    }
+    return { type: 'diagnosis', result: { summary, causes: toUsableTexts(causes), nextStep } }
   }
 
   throw new AiInvalidResponseError('Public diagnosis reply has an unknown type')

@@ -4,14 +4,15 @@ import {
   buildBoatUserMessage,
   buildFleetUserMessage,
   buildSystemPrompt,
-} from '#services/ai_prompt_service'
-import { buildEngineSuggestionsUserMessage } from '#services/engine_suggestions_prompt_service'
+  parseSuggestionsResponse,
+} from '#ai/prompts/suggestions_prompt'
+import { buildEngineSuggestionsUserMessage } from '#ai/prompts/engine_suggestions_prompt'
 import { computeContextHash } from '#utils/context_hash'
 import {
   buildEngineDiagnosisSystemPrompt,
   buildEngineDiagnosisUserMessage,
   parseEngineDiagnosisResponse,
-} from '#services/engine_diagnosis_prompt_service'
+} from '#ai/prompts/engine_diagnosis_prompt'
 import type Organization from '#models/organization'
 import type {
   AiSuggestion,
@@ -141,7 +142,7 @@ export default class AiAnalysisService {
       { model: orgModelOverride }
     )
 
-    const suggestions = this.#parseResponse(rawResponse)
+    const suggestions = await parseSuggestionsResponse(rawResponse)
 
     await AiAnalysis.create({
       userId,
@@ -184,7 +185,7 @@ export default class AiAnalysisService {
       { model: orgModelOverride }
     )
 
-    const suggestions = this.#parseResponse(rawResponse)
+    const suggestions = await parseSuggestionsResponse(rawResponse)
 
     await AiAnalysis.create({
       userId,
@@ -228,7 +229,7 @@ export default class AiAnalysisService {
       { model: orgModelOverride }
     )
 
-    const suggestions = this.#parseResponse(rawResponse)
+    const suggestions = await parseSuggestionsResponse(rawResponse)
 
     await AiAnalysis.create({
       userId,
@@ -310,7 +311,7 @@ export default class AiAnalysisService {
       { model: orgModelOverride }
     )
 
-    const result = parseEngineDiagnosisResponse(rawResponse, family)
+    const result = await parseEngineDiagnosisResponse(rawResponse, family)
 
     await AiAnalysis.create({
       userId,
@@ -324,20 +325,5 @@ export default class AiAnalysisService {
     })
 
     return result
-  }
-
-  #parseResponse(raw: string): AiSuggestion[] {
-    try {
-      const match = raw.match(/\[[\s\S]*\]/)
-      const jsonStr = match ? match[0] : raw.trim()
-      const parsed: unknown = JSON.parse(jsonStr)
-      if (!Array.isArray(parsed)) return []
-      return parsed.filter(
-        (item): item is AiSuggestion =>
-          typeof item === 'object' && item !== null && typeof item.text === 'string'
-      )
-    } catch {
-      return []
-    }
   }
 }

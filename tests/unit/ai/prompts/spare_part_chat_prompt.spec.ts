@@ -6,7 +6,7 @@ import {
   buildPartSearchFirstMessage,
   buildPartSearchSystemPrompt,
   parseSparePartChatReply,
-} from '#services/spare_part_chat_prompt_service'
+} from '#ai/prompts/spare_part_chat_prompt'
 import { YAMAHA_REFERENCE_PATTERN } from '#shared/helpers/spare_parts'
 
 const ENGINE_INPUT = {
@@ -21,7 +21,7 @@ const PART_INPUT = {
   vocabularyLines: '- lower-unit.impeller — Impeller\n- unreferenced.spark_plug — Spark plug',
 }
 
-test.group('spare_part_chat_prompt_service — prompts (#634)', () => {
+test.group('spare_part_chat_prompt — prompts (#634)', () => {
   test('the engine prompt embeds serial, pattern, model list and the two JSON shapes', ({
     assert,
   }) => {
@@ -123,10 +123,10 @@ test.group('spare_part_chat_prompt_service — prompts (#634)', () => {
   })
 })
 
-test.group('spare_part_chat_prompt_service — parse (#634)', () => {
-  test('parses a clarifying question in both phases', ({ assert }) => {
+test.group('spare_part_chat_prompt — parse (#634)', () => {
+  test('parses a clarifying question in both phases', async ({ assert }) => {
     for (const phase of ['engine', 'part'] as const) {
-      const reply = parseSparePartChatReply(
+      const reply = await parseSparePartChatReply(
         '{"type":"question","message":"Quel est le numéro de série ?"}',
         phase
       )
@@ -134,14 +134,14 @@ test.group('spare_part_chat_prompt_service — parse (#634)', () => {
     }
   })
 
-  test('parses an engine reply in engine phase, code trimmed or null', ({ assert }) => {
-    const identified = parseSparePartChatReply(
+  test('parses an engine reply in engine phase, code trimmed or null', async ({ assert }) => {
+    const identified = await parseSparePartChatReply(
       '{"type":"engine","modelCode":" 6E0 ","message":"Modèle identifié."}',
       'engine'
     )
     assert.deepEqual(identified, { type: 'engine', modelCode: '6E0', message: 'Modèle identifié.' })
 
-    const unknown = parseSparePartChatReply(
+    const unknown = await parseSparePartChatReply(
       '{"type":"engine","modelCode":null,"message":"Je ne peux pas trancher."}',
       'engine'
     )
@@ -152,8 +152,8 @@ test.group('spare_part_chat_prompt_service — parse (#634)', () => {
     })
   })
 
-  test('parses a part reply in part phase, key trimmed or null', ({ assert }) => {
-    const matched = parseSparePartChatReply(
+  test('parses a part reply in part phase, key trimmed or null', async ({ assert }) => {
+    const matched = await parseSparePartChatReply(
       '{"type":"part","partKey":"lower-unit.impeller","message":"C\'est la turbine."}',
       'part'
     )
@@ -163,28 +163,28 @@ test.group('spare_part_chat_prompt_service — parse (#634)', () => {
       message: "C'est la turbine.",
     })
 
-    const none = parseSparePartChatReply(
+    const none = await parseSparePartChatReply(
       '{"type":"part","partKey":null,"message":"Aucune pièce ne correspond."}',
       'part'
     )
     assert.deepEqual(none, { type: 'part', partKey: null, message: 'Aucune pièce ne correspond.' })
   })
 
-  test('extracts the JSON object from surrounding chatter', ({ assert }) => {
-    const reply = parseSparePartChatReply(
+  test('extracts the JSON object from surrounding chatter', async ({ assert }) => {
+    const reply = await parseSparePartChatReply(
       'Voici ma réponse : {"type":"question","message":"Le code plaque ?"} — bonne chance !',
       'engine'
     )
     assert.equal(reply.type, 'question')
   })
 
-  test('a reply type foreign to the current phase is invalid', ({ assert }) => {
-    assert.throws(
+  test('a reply type foreign to the current phase is invalid', async ({ assert }) => {
+    await assert.rejects(
       () =>
         parseSparePartChatReply('{"type":"part","partKey":null,"message":"Hors phase."}', 'engine'),
       AiInvalidResponseError
     )
-    assert.throws(
+    await assert.rejects(
       () =>
         parseSparePartChatReply(
           '{"type":"engine","modelCode":null,"message":"Hors phase."}',
@@ -194,11 +194,15 @@ test.group('spare_part_chat_prompt_service — parse (#634)', () => {
     )
   })
 
-  test('rejects invalid JSON, missing message and unknown types', ({ assert }) => {
-    assert.throws(() => parseSparePartChatReply('je ne peux pas vous aider', 'part'))
-    assert.throws(() => parseSparePartChatReply('{"type":"question","message":"  "}', 'part'))
-    assert.throws(() => parseSparePartChatReply('{"type":"diagnosis","message":"?"}', 'part'))
-    assert.throws(() =>
+  test('rejects invalid JSON, missing message and unknown types', async ({ assert }) => {
+    await assert.rejects(() => parseSparePartChatReply('je ne peux pas vous aider', 'part'))
+    await assert.rejects(() =>
+      parseSparePartChatReply('{"type":"question","message":"  "}', 'part')
+    )
+    await assert.rejects(() =>
+      parseSparePartChatReply('{"type":"diagnosis","message":"?"}', 'part')
+    )
+    await assert.rejects(() =>
       parseSparePartChatReply('{"type":"part","partKey":42,"message":"?"}', 'part')
     )
   })

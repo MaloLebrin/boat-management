@@ -1,3 +1,4 @@
+import { extractLlmJsonObject, toUsableTexts, validateLlmOutput } from '#ai/llm_output'
 import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import type {
   AiSuggestionLocale,
@@ -5,7 +6,7 @@ import type {
   EngineDiagnosisResult,
 } from '#shared/types/ai'
 import { sheetsForEngineFamily } from '#shared/helpers/diagnostic'
-import { DIAGNOSTIC_SHEET_SLUGS, type DiagnosticSheetSlug } from '#shared/types/diagnostic'
+import { engineDiagnosisValidator } from '#validators/ai_output'
 import { isEngineFamily, type EngineFamily } from '#shared/types/engine_catalog'
 
 /**
@@ -13,7 +14,7 @@ import { isEngineFamily, type EngineFamily } from '#shared/types/engine_catalog'
  * **paramétrés par famille de motorisation** depuis #576.
  *
  * Builders purs (aucune dépendance Adonis) pour rester testables sans
- * conteneur ni base de données — même convention que `ai_prompt_service.ts`.
+ * conteneur ni base de données — même convention que `suggestions_prompt.ts`.
  *
  * Le prompt système embarque un condensé des fiches de diagnostic (#515, #576 —
  * la source de vérité du contenu) et deux garde-fous propres à ce domaine :
@@ -297,39 +298,24 @@ ${userTextBlock}`
 /**
  * Parse la réponse du modèle en `EngineDiagnosisResult`.
  *
- * Contrairement au `#parseResponse()` des suggestions (qui dégrade en liste
- * vide), une réponse invalide lève ici une `AiInvalidResponseError` : le
- * diagnostic est une réponse structurée dont chaque champ est affiché — un
- * objet partiel ou une fiche inventée ne doivent jamais être persistés.
+ * Contrairement aux suggestions (qui dégradent en liste vide), une réponse
+ * invalide lève ici une `AiInvalidResponseError` : le diagnostic est une
+ * réponse structurée dont chaque champ est affiché — un objet partiel ou une
+ * fiche inventée ne doivent jamais être persistés. Forme validée par
+ * `engineDiagnosisValidator` (#1064).
  */
-export function parseEngineDiagnosisResponse(
+export async function parseEngineDiagnosisResponse(
   raw: string,
   family: EngineFamily | null = null
-): EngineDiagnosisResult {
-  let parsed: unknown
-  try {
-    const match = raw.match(/\{[\s\S]*\}/)
-    parsed = JSON.parse(match ? match[0] : raw.trim())
-  } catch {
-    throw new AiInvalidResponseError('Engine diagnosis response is not valid JSON')
-  }
+): Promise<EngineDiagnosisResult> {
+  const what = 'Engine diagnosis response'
+  const candidate = extractLlmJsonObject(raw, what)
+  const { summary, recommendedSheet, causes, nextStep } = await validateLlmOutput(
+    engineDiagnosisValidator,
+    candidate,
+    what
+  )
 
-  if (typeof parsed !== 'object' || parsed === null) {
-    throw new AiInvalidResponseError('Engine diagnosis response is not a JSON object')
-  }
-
-  const candidate = parsed as Record<string, unknown>
-  const { summary, recommendedSheet, causes, nextStep } = candidate
-
-  if (typeof summary !== 'string' || summary.trim().length === 0) {
-    throw new AiInvalidResponseError('Engine diagnosis response has no summary')
-  }
-  if (
-    typeof recommendedSheet !== 'string' ||
-    !DIAGNOSTIC_SHEET_SLUGS.includes(recommendedSheet as DiagnosticSheetSlug)
-  ) {
-    throw new AiInvalidResponseError('Engine diagnosis response references an unknown sheet')
-  }
   // Une fiche valide dans l'absolu peut être hors sujet pour la motorisation :
   // renvoyer un diesel vers « link & sync » serait un conseil faux, pas une
   // simple imprécision. Sans famille connue on ne restreint pas (#516).
@@ -338,24 +324,6 @@ export function parseEngineDiagnosisResponse(
       'Engine diagnosis response references a sheet that does not apply to this engine family'
     )
   }
-  if (typeof nextStep !== 'string' || nextStep.trim().length === 0) {
-    throw new AiInvalidResponseError('Engine diagnosis response has no next step')
-  }
-  if (!Array.isArray(causes)) {
-    throw new AiInvalidResponseError('Engine diagnosis response has no causes array')
-  }
 
-  const causeTexts = causes.filter(
-    (cause): cause is string => typeof cause === 'string' && cause.trim().length > 0
-  )
-  if (causeTexts.length === 0) {
-    throw new AiInvalidResponseError('Engine diagnosis response has no usable cause')
-  }
-
-  return {
-    summary: summary.trim(),
-    recommendedSheet: recommendedSheet as DiagnosticSheetSlug,
-    causes: causeTexts.map((cause) => cause.trim()),
-    nextStep: nextStep.trim(),
-  }
+  return { summary, recommendedSheet, causes: toUsableTexts(causes), nextStep }
 }

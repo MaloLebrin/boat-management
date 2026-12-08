@@ -4,7 +4,7 @@ import {
   buildEngineDiagnosisSystemPrompt,
   buildEngineDiagnosisUserMessage,
   parseEngineDiagnosisResponse,
-} from '#services/engine_diagnosis_prompt_service'
+} from '#ai/prompts/engine_diagnosis_prompt'
 import { sheetsForEngineFamily } from '#shared/helpers/diagnostic'
 import type { EngineDiagnosisInput } from '#shared/types/ai'
 import type { EngineFamily } from '#shared/types/engine_catalog'
@@ -34,7 +34,7 @@ const VALID_RESPONSE = JSON.stringify({
   nextStep: 'Vérifier que la poire durcit complètement',
 })
 
-test.group('engine_diagnosis_prompt_service — system prompt (#516)', () => {
+test.group('engine_diagnosis_prompt — system prompt (#516)', () => {
   test('each locale lists every sheet slug served to the engine family (#576)', ({ assert }) => {
     const families: EngineFamily[] = [
       'outboard_2t',
@@ -120,7 +120,7 @@ test.group('engine_diagnosis_prompt_service — system prompt (#516)', () => {
   })
 })
 
-test.group('engine_diagnosis_prompt_service — user message (#516)', () => {
+test.group('engine_diagnosis_prompt — user message (#516)', () => {
   test('symptoms mode embeds the engine sheet, checked steps and the user text', ({ assert }) => {
     const message = buildEngineDiagnosisUserMessage(BASE_INPUT, 'fr')
 
@@ -197,9 +197,9 @@ test.group('engine_diagnosis_prompt_service — user message (#516)', () => {
   })
 })
 
-test.group('engine_diagnosis_prompt_service — parser (#516)', () => {
-  test('parses a valid JSON object, trimming every field', ({ assert }) => {
-    const result = parseEngineDiagnosisResponse(VALID_RESPONSE)
+test.group('engine_diagnosis_prompt — parser (#516)', () => {
+  test('parses a valid JSON object, trimming every field', async ({ assert }) => {
+    const result = await parseEngineDiagnosisResponse(VALID_RESPONSE)
 
     assert.equal(result.summary, "Panne d'alimentation probable")
     assert.equal(result.recommendedSheet, 'fuel')
@@ -207,51 +207,55 @@ test.group('engine_diagnosis_prompt_service — parser (#516)', () => {
     assert.equal(result.nextStep, 'Vérifier que la poire durcit complètement')
   })
 
-  test('extracts the JSON object out of surrounding prose', ({ assert }) => {
-    const result = parseEngineDiagnosisResponse(
+  test('extracts the JSON object out of surrounding prose', async ({ assert }) => {
+    const result = await parseEngineDiagnosisResponse(
       `Voici mon analyse :\n${VALID_RESPONSE}\nBon vent !`
     )
 
     assert.equal(result.recommendedSheet, 'fuel')
   })
 
-  test('throws AiInvalidResponseError on non-JSON content', ({ assert }) => {
-    assert.throws(() => parseEngineDiagnosisResponse('je ne sais pas'), AiInvalidResponseError)
+  test('throws AiInvalidResponseError on non-JSON content', async ({ assert }) => {
+    await assert.rejects(
+      () => parseEngineDiagnosisResponse('je ne sais pas'),
+      AiInvalidResponseError
+    )
   })
 
-  test('throws AiInvalidResponseError on an invented sheet slug', ({ assert }) => {
+  test('throws AiInvalidResponseError on an invented sheet slug', async ({ assert }) => {
     const raw = VALID_RESPONSE.replace('"fuel"', '"fiche-9"')
 
-    assert.throws(() => parseEngineDiagnosisResponse(raw), AiInvalidResponseError)
+    await assert.rejects(() => parseEngineDiagnosisResponse(raw), AiInvalidResponseError)
   })
 
-  test('rejects a sheet that does not serve the engine family (#576)', ({ assert }) => {
+  test('rejects a sheet that does not serve the engine family (#576)', async ({ assert }) => {
     // « fuel » est une fiche valide, mais c'est celle du carburateur 2 temps :
     // la recommander sur un diesel serait un conseil faux, pas une imprécision.
-    assert.throws(
+    await assert.rejects(
       () => parseEngineDiagnosisResponse(VALID_RESPONSE, 'inboard_diesel_shaft'),
       AiInvalidResponseError,
       /does not apply to this engine family/
     )
 
     const dieselResponse = VALID_RESPONSE.replace('"fuel"', '"diesel-fuel"')
-    assert.equal(
-      parseEngineDiagnosisResponse(dieselResponse, 'inboard_diesel_shaft').recommendedSheet,
-      'diesel-fuel'
-    )
+    const diesel = await parseEngineDiagnosisResponse(dieselResponse, 'inboard_diesel_shaft')
+    assert.equal(diesel.recommendedSheet, 'diesel-fuel')
   })
 
-  test('without a family every known sheet is still accepted (#516)', ({ assert }) => {
-    assert.equal(parseEngineDiagnosisResponse(VALID_RESPONSE).recommendedSheet, 'fuel')
+  test('without a family every known sheet is still accepted (#516)', async ({ assert }) => {
+    const result = await parseEngineDiagnosisResponse(VALID_RESPONSE)
+    assert.equal(result.recommendedSheet, 'fuel')
   })
 
-  test('throws AiInvalidResponseError when a required field is missing or empty', ({ assert }) => {
+  test('throws AiInvalidResponseError when a required field is missing or empty', async ({
+    assert,
+  }) => {
     const parsed = JSON.parse(VALID_RESPONSE)
 
     for (const field of ['summary', 'recommendedSheet', 'causes', 'nextStep']) {
       const rest: Record<string, unknown> = { ...parsed }
       delete rest[field]
-      assert.throws(
+      await assert.rejects(
         () => parseEngineDiagnosisResponse(JSON.stringify(rest)),
         AiInvalidResponseError,
         /Engine diagnosis response/,
@@ -259,11 +263,11 @@ test.group('engine_diagnosis_prompt_service — parser (#516)', () => {
       )
     }
 
-    assert.throws(
+    await assert.rejects(
       () => parseEngineDiagnosisResponse(JSON.stringify({ ...parsed, causes: [] })),
       AiInvalidResponseError
     )
-    assert.throws(
+    await assert.rejects(
       () => parseEngineDiagnosisResponse(JSON.stringify({ ...parsed, summary: '   ' })),
       AiInvalidResponseError
     )

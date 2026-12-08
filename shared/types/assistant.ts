@@ -385,6 +385,12 @@ export type AssistantProposedAction =
     }
   | { kind: 'set_part_stock'; boatId: number; engineId: number; partId: number; newStock: number }
 
+/** Champs d'une action du copilote, sans son `kind` — sortie de son schéma VineJS (#1064). */
+export type AssistantActionFields<K extends AssistantActionKind> = Omit<
+  Extract<AssistantProposedAction, { kind: K }>,
+  'kind'
+>
+
 /**
  * Réponse JSON discriminée attendue du modèle à chaque tour :
  * - `answer` : réponse conversationnelle appuyée sur le contexte injecté ;
