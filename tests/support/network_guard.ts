@@ -55,7 +55,8 @@ export function isAllowedHost(rawHost: string): boolean {
   const host = normalizeHost(rawHost)
   if (LOOPBACK_HOSTS.has(host)) return true
   if (host.endsWith('.localhost')) return true
-  if (host.startsWith('127.')) return true
+  // 127.0.0.0/8 en IPv4 littéral seulement : `127.evil.example` est un nom d'hôte.
+  if (/^127(?:\.\d{1,3}){3}$/.test(host)) return true
   // Lu à chaque appel : `.env.test` est chargé après l'import du bootstrap.
   const services = [process.env.DB_HOST, process.env.REDIS_HOST]
   return services.some((service) => service !== undefined && normalizeHost(service) === host)

@@ -98,11 +98,17 @@ test.group('Garde réseau des tests (#1070)', () => {
   })
 
   test('hôtes permis : boucle locale et base de test, rien d’autre', ({ assert }) => {
-    for (const host of ['localhost', '127.0.0.1', '[::1]', 'app.localhost']) {
+    for (const host of ['localhost', '127.0.0.1', '127.0.1.1', '[::1]', 'app.localhost']) {
       assert.isTrue(isAllowedHost(host), host)
     }
     if (process.env.DB_HOST) assert.isTrue(isAllowedHost(process.env.DB_HOST))
-    for (const host of ['api.mistral.ai', 'api.stripe.com', 'res.cloudinary.com', '8.8.8.8']) {
+    for (const host of [
+      'api.mistral.ai',
+      'api.stripe.com',
+      'res.cloudinary.com',
+      '8.8.8.8',
+      '127.evil.example',
+    ]) {
       assert.isFalse(isAllowedHost(host), host)
     }
   })
