@@ -339,7 +339,7 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
   // Conversations IA de la victime (#1070) : un message posté par l'intrus ne
   // doit ni les trouver, ni appeler le fournisseur.
   const assistantConversation = await AiAssistantConversation.create({
-    token: 'cross-org-assistant-1070',
+    token: 'xorg1070asst',
     userId: user.id,
     organizationId: orgId,
     locale: 'fr',
@@ -349,7 +349,7 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     tokensUsed: 0,
   })
   const partChat = await AiPartSearchConversation.create({
-    token: 'cross-org-part-chat-1070',
+    token: 'xorg1070part',
     userId: user.id,
     organizationId: orgId,
     boatEngineId: engine.id,

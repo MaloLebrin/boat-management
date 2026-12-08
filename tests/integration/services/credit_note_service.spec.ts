@@ -27,10 +27,19 @@ async function issuedInvoice(
 ): Promise<Invoice> {
   const organizationId =
     overrides.organizationId ?? (await OrganizationFactory.create().then((org) => org.id))
+  // Les états d'une fabrique s'appliquent après `merge()` : les surcharges de
+  // statut ou de nature se posent donc après la création.
   const invoice = await InvoiceFactory.apply('invoice')
     .apply('sent')
-    .merge({ organizationId, ...overrides })
+    .merge({ organizationId })
     .create()
+  if (overrides.status !== undefined || overrides.kind !== undefined) {
+    invoice.merge({
+      status: overrides.status ?? invoice.status,
+      kind: overrides.kind ?? invoice.kind,
+    })
+    await invoice.save()
+  }
   await InvoiceLineFactory.merge({ invoiceId: invoice.id, label: 'Location journée' }).create()
   return invoice
 }

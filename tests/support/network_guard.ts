@@ -64,6 +64,9 @@ export function isAllowedHost(rawHost: string): boolean {
 
 function refuse(target: string): OutboundNetworkBlockedError {
   blocked.push(target)
+  // Signalé sur le moment, à côté du test fautif — même quand le service
+  // avale l'erreur et que le test reste vert.
+  process.stderr.write(`[network-guard] connexion refusée : ${target}\n`)
   return new OutboundNetworkBlockedError(target)
 }
 

@@ -394,7 +394,10 @@ test.group('AssistantActionsService — confirmation', () => {
 test.group('AssistantActionsService — exécution', () => {
   async function run(user: User, boat: Boat | null, pending: AssistantPendingAction) {
     const actions = await service()
-    return actions.execute(user, boat, pending)
+    // Comme la confirmation réelle : le bateau est rechargé (moteurs préchargés)
+    // dans l'organisation de l'utilisateur, jamais pris tel quel.
+    const resolved = boat === null ? null : await actions.resolveBoat(user, pending)
+    return actions.execute(user, resolved, pending)
   }
 
   test('create_task crée la tâche et rend la carte historique', async ({ assert }) => {

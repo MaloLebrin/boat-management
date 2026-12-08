@@ -50,8 +50,13 @@ async function sentInvoice(
   }).create()
   const invoice = await InvoiceFactory.apply('invoice')
     .apply('sent')
-    .merge({ organizationId, clientId: client.id, clientName: 'Alice Martin', ...overrides })
+    .merge({ organizationId, clientId: client.id, clientName: 'Alice Martin' })
     .create()
+  // Les états d'une fabrique s'appliquent après `merge()` : les surcharges se
+  // posent donc après la création.
+  invoice.merge(overrides)
+  if (invoice.status === 'paid') invoice.paidAt = DateTime.now()
+  await invoice.save()
   await InvoiceLineFactory.merge({ invoiceId: invoice.id }).create()
   return invoice
 }
@@ -411,7 +416,11 @@ test.group('OnlinePaymentService — règlement par le webhook', (group) => {
     await foreignInvoice.refresh()
     assert.equal(invoice.status, 'sent')
     assert.equal(foreignInvoice.status, 'sent')
-    assert.lengthOf(await AuditLog.query().where('action', 'invoice.paid_online'), 0)
+    // Transaction globale de la suite : on ne compte que les factures de ce test.
+    const logs = await AuditLog.query()
+      .where('action', 'invoice.paid_online')
+      .whereIn('entityId', [invoice.id, foreignInvoice.id])
+    assert.lengthOf(logs, 0)
   })
 
   test('une facture annulée ou avoirée ne revit pas', async ({ assert }) => {
