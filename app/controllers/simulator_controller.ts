@@ -3,13 +3,14 @@ import type { HttpContext } from '@adonisjs/core/http'
 import { simulatorValidator } from '#validators/simulator'
 import BoatHullService from '#services/boat_hull_service'
 import QuotaService from '#services/quota_service'
-import Organization from '#models/organization'
+import OrganizationService from '#services/organization_service'
 
 @inject()
 export default class SimulatorController {
   constructor(
     private boatHullService: BoatHullService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async saveSession({ request, response, session }: HttpContext) {
@@ -23,7 +24,7 @@ export default class SimulatorController {
     if (!user.organizationId) {
       return response.redirect().toRoute('dashboard')
     }
-    const org = await Organization.findOrFail(user.organizationId)
+    const org = await this.organizationService.findOrFail(user.organizationId)
     await this.quotaService.assertCanAddBoat(org)
     const payload = await request.validateUsing(simulatorValidator)
     const boat = await this.boatHullService.createFromSimulator(user.organizationId, payload)

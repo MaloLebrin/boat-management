@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import BoatPolicy from '#policies/boat_policy'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import AiAnalysisService from '#services/ai_analysis_service'
@@ -27,14 +28,15 @@ export default class AiController {
     private boatService: BoatHullService,
     private suggestionContextService: AiSuggestionContextService,
     private quotaService: QuotaService,
-    private diagnosticService: BoatEngineDiagnosticService
+    private diagnosticService: BoatEngineDiagnosticService,
+    private organizationService: OrganizationService
   ) {}
 
   async chat({ request, response, auth, session, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)
 
     const { messages } = await request.validateUsing(aiChatValidator)
@@ -57,7 +59,7 @@ export default class AiController {
     // vérifié avant le quota pour qu'un rôle refusé ne consomme rien (#900).
     await bouncer.with(BoatPolicy).authorize('view')
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)
 
     try {
@@ -88,7 +90,7 @@ export default class AiController {
     const user = auth.getUserOrFail()
     const boatId = Number(params.id)
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)
 
     try {
@@ -137,7 +139,7 @@ export default class AiController {
     const boatId = Number(params.boatId)
     const engineId = Number(params.engineId)
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)
 
     try {
@@ -188,7 +190,7 @@ export default class AiController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)
 
     const payload = await request.validateUsing(engineDiagnosisValidator)

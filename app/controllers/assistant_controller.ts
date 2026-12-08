@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { AiInvalidResponseError, AiProviderTimeoutError } from '#exceptions/ai_errors'
 import {
   AssistantActionEntityGoneError,
@@ -55,7 +56,8 @@ export default class AssistantController {
     private actionsService: AssistantActionsService,
     private chatService: AssistantChatService,
     private quotaService: QuotaService,
-    private auditLogService: AuditLogService
+    private auditLogService: AuditLogService,
+    private organizationService: OrganizationService
   ) {}
 
   async start(ctx: HttpContext) {
@@ -65,7 +67,7 @@ export default class AssistantController {
     const payload = await request.validateUsing(assistantMessageValidator)
 
     try {
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       await this.chatService.start(user, payload.message, toAppLocale(i18n.locale), {
@@ -86,7 +88,7 @@ export default class AssistantController {
     const payload = await request.validateUsing(assistantMessageValidator)
 
     try {
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       await this.chatService.addMessage(user, String(params.token), payload.message, {
@@ -105,7 +107,7 @@ export default class AssistantController {
     const user = await auth.authenticate()
 
     try {
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       const { conversation, proposal } =
@@ -141,7 +143,7 @@ export default class AssistantController {
     const user = await auth.authenticate()
 
     try {
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       await this.chatService.dismissPendingAction(user, String(params.token))
@@ -157,7 +159,7 @@ export default class AssistantController {
     const user = await auth.authenticate()
 
     try {
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       await this.chatService.archive(user, String(params.token))

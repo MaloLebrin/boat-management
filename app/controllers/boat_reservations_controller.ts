@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import {
   ReservationConflictError,
   ReservationNotFoundError,
@@ -49,7 +50,8 @@ export default class BoatReservationsController {
     private auditLogService: AuditLogService,
     private calendarFeedService: CalendarFeedService,
     private externalCalendarService: ExternalCalendarService,
-    private publicBookingService: PublicBookingService
+    private publicBookingService: PublicBookingService,
+    private organizationService: OrganizationService
   ) {}
 
   /**
@@ -120,7 +122,7 @@ export default class BoatReservationsController {
   async index({ inertia, params, auth, bouncer, response }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const boat = await this.resolveBoat(user, Number(params.boatId), response)
     if (!boat) return

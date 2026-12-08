@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import DashboardLayoutService from '#services/dashboard_layout_service'
 import { updateDashboardLayoutValidator } from '#validators/dashboard_layout'
 import { inject } from '@adonisjs/core'
@@ -10,13 +11,16 @@ import type { HttpContext } from '@adonisjs/core/http'
  */
 @inject()
 export default class DashboardLayoutController {
-  constructor(private layoutService: DashboardLayoutService) {}
+  constructor(
+    private layoutService: DashboardLayoutService,
+    private organizationService: OrganizationService
+  ) {}
 
   async update({ request, response, session, auth, i18n }: HttpContext) {
     const user = await auth.authenticate()
     const payload = await request.validateUsing(updateDashboardLayoutValidator)
 
-    if (user.organizationId) await user.load('organization')
+    if (user.organizationId) await this.organizationService.loadForUser(user)
     const role = user.organizationId ? await user.getEffectiveRoleInOrg(user.organizationId) : null
     const availability = await this.layoutService.availabilityFor(user, role)
 

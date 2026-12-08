@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import BoatHullService from '#services/boat_hull_service'
@@ -13,13 +14,14 @@ export default class BoatPricingController {
   constructor(
     private boatService: BoatHullService,
     private pricingService: BoatPricingService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async update({ params, request, response, auth, bouncer, session, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     let boat
     try {

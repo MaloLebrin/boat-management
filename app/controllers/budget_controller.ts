@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import BoatHullService from '#services/boat_hull_service'
 import { BoatNotFoundError } from '#exceptions/boat_errors'
 import BudgetService from '#services/budget_service'
@@ -21,7 +22,8 @@ export default class BudgetController {
     private portStayService: BoatPortStayService,
     private entryService: BoatBudgetEntryService,
     private portService: PortService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async show({ params, inertia, auth, bouncer, response, request }: HttpContext) {
@@ -41,7 +43,7 @@ export default class BudgetController {
     const { year: rawYear } = await request.validateUsing(budgetYearValidator)
     const year = rawYear ?? new Date().getFullYear()
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const [
       budget,

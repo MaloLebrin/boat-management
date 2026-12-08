@@ -84,29 +84,48 @@ router
       .delete('boats/:id/owners/:userId', [BoatOwnersController, 'destroy'])
       .as('boats.owners.destroy')
 
-    router.post('boats/:boatId/engines', [controllers.BoatEquipment, 'storeEngine'])
+    // Moteurs, voiles et gréement : un controller par ressource depuis #1066.
+    // Les noms `boat_equipment.*` étaient déduits de l'ancien controller
+    // unique : on les fige ici pour qu'ils ne changent pas avec le découpage.
     router
-      .get('boats/:boatId/engines/:engineId', [controllers.BoatEquipment, 'showEngine'])
+      .post('boats/:boatId/engines', [controllers.BoatEngines, 'storeEngine'])
+      .as('boat_equipment.store_engine')
+    router
+      .get('boats/:boatId/engines/:engineId', [controllers.BoatEngines, 'showEngine'])
       .as('boats.engines.show')
-    router.get('boats/:boatId/engines/:engineId/edit', [controllers.BoatEquipment, 'editEngine'])
-    router.put('boats/:boatId/engines/:engineId', [controllers.BoatEquipment, 'updateEngine'])
-    router.patch('boats/:boatId/engines/:engineId/status', [
-      controllers.BoatEquipment,
-      'updateEngineStatus',
-    ])
-    router.patch('boats/:boatId/engines/:engineId/notes', [
-      controllers.BoatEquipment,
-      'updateEngineNotes',
-    ])
-    router.patch('boats/:boatId/engines/:engineId/hours', [
-      controllers.BoatEquipment,
-      'incrementEngineHours',
-    ])
-    router.patch('boats/:boatId/engines/:engineId/instrument-key', [
-      controllers.BoatEquipment,
-      'updateEngineInstrumentKey',
-    ])
-    router.delete('boats/:boatId/engines/:engineId', [controllers.BoatEquipment, 'destroyEngine'])
+    router
+      .get('boats/:boatId/engines/:engineId/edit', [controllers.BoatEngines, 'editEngine'])
+      .as('boat_equipment.edit_engine')
+    router
+      .put('boats/:boatId/engines/:engineId', [controllers.BoatEngines, 'updateEngine'])
+      .as('boat_equipment.update_engine')
+    router
+      .patch('boats/:boatId/engines/:engineId/status', [
+        controllers.BoatEngines,
+        'updateEngineStatus',
+      ])
+      .as('boat_equipment.update_engine_status')
+    router
+      .patch('boats/:boatId/engines/:engineId/notes', [
+        controllers.BoatEngines,
+        'updateEngineNotes',
+      ])
+      .as('boat_equipment.update_engine_notes')
+    router
+      .patch('boats/:boatId/engines/:engineId/hours', [
+        controllers.BoatEngines,
+        'incrementEngineHours',
+      ])
+      .as('boat_equipment.increment_engine_hours')
+    router
+      .patch('boats/:boatId/engines/:engineId/instrument-key', [
+        controllers.BoatEngines,
+        'updateEngineInstrumentKey',
+      ])
+      .as('boat_equipment.update_engine_instrument_key')
+    router
+      .delete('boats/:boatId/engines/:engineId', [controllers.BoatEngines, 'destroyEngine'])
+      .as('boat_equipment.destroy_engine')
 
     // Batteries et réservoirs (#1037) : écrans Inertia, tout redirige.
     router
@@ -204,13 +223,21 @@ router
       'downloadEngineMedia',
     ])
 
-    router.post('boats/:boatId/sails', [controllers.BoatEquipment, 'storeSail'])
-    router.get('boats/:boatId/sails/:sailId/edit', [controllers.BoatEquipment, 'editSail'])
     router
-      .get('boats/:boatId/sails/:sailId', [controllers.BoatEquipment, 'showSail'])
+      .post('boats/:boatId/sails', [controllers.BoatSails, 'storeSail'])
+      .as('boat_equipment.store_sail')
+    router
+      .get('boats/:boatId/sails/:sailId/edit', [controllers.BoatSails, 'editSail'])
+      .as('boat_equipment.edit_sail')
+    router
+      .get('boats/:boatId/sails/:sailId', [controllers.BoatSails, 'showSail'])
       .as('boats.sails.show')
-    router.put('boats/:boatId/sails/:sailId', [controllers.BoatEquipment, 'updateSail'])
-    router.delete('boats/:boatId/sails/:sailId', [controllers.BoatEquipment, 'destroySail'])
+    router
+      .put('boats/:boatId/sails/:sailId', [controllers.BoatSails, 'updateSail'])
+      .as('boat_equipment.update_sail')
+    router
+      .delete('boats/:boatId/sails/:sailId', [controllers.BoatSails, 'destroySail'])
+      .as('boat_equipment.destroy_sail')
 
     router
       .post('boats/:boatId/sails/:sailId/photos', [BoatEquipmentMediaController, 'store'])
@@ -222,10 +249,16 @@ router
       ])
       .as('boats.sails.photos.destroy')
 
-    router.get('boats/:boatId/rig/edit', [controllers.BoatEquipment, 'editRig'])
-    router.get('boats/:boatId/rig', [controllers.BoatEquipment, 'showRig']).as('boats.rig.show')
-    router.put('boats/:boatId/rig', [controllers.BoatEquipment, 'upsertRig'])
-    router.delete('boats/:boatId/rig', [controllers.BoatEquipment, 'destroyRig'])
+    router
+      .get('boats/:boatId/rig/edit', [controllers.BoatRig, 'editRig'])
+      .as('boat_equipment.edit_rig')
+    router.get('boats/:boatId/rig', [controllers.BoatRig, 'showRig']).as('boats.rig.show')
+    router
+      .put('boats/:boatId/rig', [controllers.BoatRig, 'upsertRig'])
+      .as('boat_equipment.upsert_rig')
+    router
+      .delete('boats/:boatId/rig', [controllers.BoatRig, 'destroyRig'])
+      .as('boat_equipment.destroy_rig')
 
     router
       .post('boats/:boatId/rig/photos', [BoatEquipmentMediaController, 'store'])

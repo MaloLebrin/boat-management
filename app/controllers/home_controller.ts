@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import InventoryService from '#services/inventory_service'
 import AiAnalysisService from '#services/ai_analysis_service'
 import BoatEnginePartService from '#services/boat_engine_part_service'
@@ -44,7 +45,8 @@ export default class HomeController {
     private reportingService: FleetReportingService,
     private crewService: CrewService,
     private pwaLaunchCounter: PwaLaunchCounterService,
-    private inventoryService: InventoryService
+    private inventoryService: InventoryService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, request, response, session, i18n }: HttpContext) {
@@ -70,7 +72,7 @@ export default class HomeController {
     // La relation `organization` n'est pas chargée à ce stade (le middleware
     // Inertia ne la charge qu'au rendu partagé) : on la charge explicitement,
     // pour les quotas comme pour les gardes de widgets (#418, #832).
-    if (user.organizationId) await user.load('organization')
+    if (user.organizationId) await this.organizationService.loadForUser(user)
 
     // Disposition personnalisée : les widgets masqués (ou indisponibles pour
     // ce rôle/plan) ne sont ni calculés ni envoyés — un defer masqué est omis,

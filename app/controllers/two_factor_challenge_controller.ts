@@ -1,4 +1,4 @@
-import User from '#models/user'
+import UserService from '#services/user_service'
 import SessionLoginService from '#services/session_login_service'
 import TwoFactorService from '#services/two_factor_service'
 import { InvalidTwoFactorCodeError } from '#exceptions/two_factor_errors'
@@ -16,7 +16,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class TwoFactorChallengeController {
   constructor(
     private twoFactorService: TwoFactorService,
-    private sessionLoginService: SessionLoginService
+    private sessionLoginService: SessionLoginService,
+    private userService: UserService
   ) {}
 
   async create({ inertia, session, response, i18n }: HttpContext) {
@@ -35,7 +36,7 @@ export default class TwoFactorChallengeController {
     }
 
     const { code } = await request.validateUsing(twoFactorCodeValidator)
-    const user = await User.find(pending.userId)
+    const user = await this.userService.find(pending.userId)
     if (!user?.hasTwoFactorEnabled) {
       // Compte supprimé ou 2FA désactivée entre-temps : on repart du mot de passe.
       clearTwoFactorChallenge(session)

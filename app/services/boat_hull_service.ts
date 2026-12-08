@@ -78,6 +78,32 @@ export default class BoatHullService {
     return boat
   }
 
+  /**
+   * Bateau de l'organisation avec ses moteurs (simulateur, #1066). Introuvable
+   * ou hors organisation : `E_ROW_NOT_FOUND`, donc 404 — comme avant le
+   * déplacement depuis le controller.
+   */
+  async getWithEnginesForOrganizationOrFail(boatId: number, organizationId: number) {
+    return await Boat.query()
+      .where('id', boatId)
+      .where('organizationId', organizationId)
+      .preload('engines')
+      .firstOrFail()
+  }
+
+  /** Moteurs et leurs pièces, pour le carnet d'entretien PDF. */
+  async loadEnginesWithParts(boat: Boat): Promise<void> {
+    await boat.load('engines', (q) => q.preload('parts'))
+  }
+
+  /**
+   * Sécurité et équipement générique, que `getForUserOrFail` ne précharge
+   * pas : la modale de tâche d'un incident en a besoin.
+   */
+  async loadSafetyAndGenericEquipment(boat: Boat): Promise<void> {
+    await Promise.all([boat.load('safetyEquipment'), boat.load('genericEquipment')])
+  }
+
   async getFullDetailForUser(user: User, boatId: number) {
     if (user.organizationId === null) throw new BoatNotFoundError()
 

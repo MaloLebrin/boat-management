@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { AiInvalidResponseError, AiProviderTimeoutError } from '#exceptions/ai_errors'
 import { QuotaExceededError, quotaFlashKey } from '#exceptions/quota_errors'
 import {
@@ -32,7 +33,8 @@ export default class SparePartChatController {
     private boatContext: BoatContextService,
     private sparePartsService: BoatEngineSparePartsService,
     private quotaService: QuotaService,
-    private chatService: SparePartChatService
+    private chatService: SparePartChatService,
+    private organizationService: OrganizationService
   ) {}
 
   async show(ctx: HttpContext) {
@@ -48,7 +50,7 @@ export default class SparePartChatController {
     try {
       const engine = await this.sparePartsService.getEligibleEngineOrFail(user, boat, engineId)
 
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       const conversation = await this.chatService.getLatestConversation(user, engine)
@@ -95,7 +97,7 @@ export default class SparePartChatController {
         Number(params.engineId)
       )
 
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       await this.chatService.start(user, engine, payload.message, toAppLocale(i18n.locale))
@@ -124,7 +126,7 @@ export default class SparePartChatController {
         Number(params.engineId)
       )
 
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       this.quotaService.assertCanUseAI(user.organization)
 
       await this.chatService.addMessage(user, engine, String(params.token), payload.message)

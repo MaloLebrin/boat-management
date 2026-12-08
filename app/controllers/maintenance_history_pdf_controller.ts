@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
 import MaintenanceHistoryPdfService from '#services/maintenance_history_pdf_service'
@@ -11,13 +12,14 @@ export default class MaintenanceHistoryPdfController {
   constructor(
     private maintenanceService: BoatMaintenanceService,
     private pdfService: MaintenanceHistoryPdfService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async download({ request, response, auth, bouncer, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     // Même garde que l'écran `/maintenance/history` qu'il imprime (#845).
     await bouncer.with(MaintenancePolicy).authorize('view')

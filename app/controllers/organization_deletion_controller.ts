@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import OrganizationDeletionService from '#services/organization_deletion_service'
 import OrganizationPolicy from '#policies/organization_policy'
 import {
@@ -16,12 +17,15 @@ import hash from '@adonisjs/core/services/hash'
  */
 @inject()
 export default class OrganizationDeletionController {
-  constructor(private deletionService: OrganizationDeletionService) {}
+  constructor(
+    private deletionService: OrganizationDeletionService,
+    private organizationService: OrganizationService
+  ) {}
 
   async destroy({ auth, bouncer, request, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageOrganization')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const { password, organizationName } = await request.validateUsing(deleteOrganizationValidator)
 
     const errors: Record<string, string[]> = {}
@@ -55,7 +59,7 @@ export default class OrganizationDeletionController {
   async cancel({ auth, bouncer, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageOrganization')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     try {
       await this.deletionService.cancel(user, user.organization)
     } catch (error) {

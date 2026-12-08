@@ -1,28 +1,26 @@
-import Boat from '#models/boat'
+import BoatListService from '#services/boat_list_service'
+import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 
+@inject()
 export default class PdfPreviewsController {
+  constructor(private boatListService: BoatListService) {}
+
   async index({ response, auth }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    const boats = user.organizationId ? await this.#loadBoats(user.organizationId) : []
+    // Même requête que l'ancien `#loadBoats` : id + nom, triés par nom.
+    const boats = await this.boatListService.listNamesForOrg(user)
     return response.header('Content-Type', 'text/html').send(this.#renderPage(boats, null))
   }
 
   async show({ params, response, auth }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    const boats = user.organizationId ? await this.#loadBoats(user.organizationId) : []
+    const boats = await this.boatListService.listNamesForOrg(user)
     return response
       .header('Content-Type', 'text/html')
       .send(this.#renderPage(boats, Number(params.id)))
-  }
-
-  async #loadBoats(organizationId: number) {
-    return Boat.query()
-      .where('organizationId', organizationId)
-      .orderBy('name', 'asc')
-      .select('id', 'name')
   }
 
   #renderPage(boats: Array<{ id: number; name: string }>, selectedId: number | null): string {

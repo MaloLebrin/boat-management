@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import OrganizationPolicy from '#policies/organization_policy'
 import BoatListService from '#services/boat_list_service'
 import { buildCsv } from '#services/csv_export_service'
@@ -25,7 +26,8 @@ export default class ReportsController {
   constructor(
     private reportingService: FleetReportingService,
     private boatListService: BoatListService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, bouncer, request, response }: HttpContext) {
@@ -36,7 +38,7 @@ export default class ReportsController {
     if (portalRedirect) return response.redirect(portalRedirect)
 
     await bouncer.with(OrganizationPolicy).authorize('viewReports')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const org = user.organization
 
     const query = await this.#query(request)
@@ -66,7 +68,7 @@ export default class ReportsController {
     const user = auth.getUserOrFail()
 
     await bouncer.with(OrganizationPolicy).authorize('viewReports')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const org = user.organization
     this.quotaService.assertCanExport(org)
     if (!this.quotaService.canViewReports(org)) return response.forbidden()

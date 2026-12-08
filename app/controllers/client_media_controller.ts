@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import ClientPolicy from '#policies/client_policy'
 import ClientService from '#services/client_service'
 import { ClientNotFoundError } from '#exceptions/client_errors'
@@ -22,7 +23,8 @@ export default class ClientMediaController {
     private clientService: ClientService,
     private mediaService: MediaService,
     private cloudinaryService: CloudinaryService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   /**
@@ -33,7 +35,7 @@ export default class ClientMediaController {
     ctx: Pick<HttpContext, 'auth' | 'session' | 'response' | 'i18n' | 'params'>
   ): Promise<{ user: User; org: Organization; client: Client } | null> {
     const user = ctx.auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       await this.quotaService.assertCanManageClients(user.organization)

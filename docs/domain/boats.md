@@ -116,7 +116,9 @@ C'est le même contrat que pour les contrôleurs « sous » un bateau
 
 ### Equipment (engines/sails/rig)
 
-Référence: `app/controllers/boat_equipment_controller.ts` et `app/services/boat_service.ts`.
+Référence: un controller par ressource depuis #1066 — `app/controllers/boat_engines_controller.ts`,
+`boat_sails_controller.ts` et `boat_rig_controller.ts` — et `app/services/boat_service.ts`. Les
+noms de route `boat_equipment.*` hérités de l'ancien controller unique sont figés par `.as()`.
 
 - **Engines**
   - `GET /engines` (`engines.index`, `start/routes/engines.ts`) — **inventaire transverse** (#598)
@@ -135,21 +137,21 @@ Référence: `app/controllers/boat_equipment_controller.ts` et `app/services/boa
     - Scoping : `boat_engines` n'a pas d'`organizationId`, le service charge d'abord les bateaux
       de l'organisation puis borne la requête par `whereIn('boatId', …)` — pas de jointure, qui
       rendrait `id`, `name` et `updated_at` ambigus dans un `ModelQueryBuilder`.
-  - `POST /boats/:boatId/engines` → `BoatEquipmentController.storeEngine`
+  - `POST /boats/:boatId/engines` → `BoatEnginesController.storeEngine`
     - Service: `BoatService.createEngine`
-  - `GET /boats/:boatId/engines/:engineId/edit` → `BoatEquipmentController.editEngine`
+  - `GET /boats/:boatId/engines/:engineId/edit` → `BoatEnginesController.editEngine`
     - Page: `inertia/pages/boats/engine_edit.vue`
-  - `PUT /boats/:boatId/engines/:engineId` → `BoatEquipmentController.updateEngine`
+  - `PUT /boats/:boatId/engines/:engineId` → `BoatEnginesController.updateEngine`
     - Service: `BoatService.updateEngine`
-  - `DELETE /boats/:boatId/engines/:engineId` → `BoatEquipmentController.destroyEngine`
+  - `DELETE /boats/:boatId/engines/:engineId` → `BoatEnginesController.destroyEngine`
     - Service: `BoatService.deleteEngine`
-- **Sails**
+- **Sails** (`BoatSailsController`)
   - `POST /boats/:boatId/sails` → `storeSail` (create)
   - `GET /boats/:boatId/sails/:sailId/edit` → `editSail`
     - Page: `inertia/pages/boats/sail_edit.vue`
   - `PUT /boats/:boatId/sails/:sailId` → `updateSail`
   - `DELETE /boats/:boatId/sails/:sailId` → `destroySail`
-- **Rig**
+- **Rig** (`BoatRigController`)
   - `GET /boats/:boatId/rig/edit` → `editRig`
     - Page: `inertia/pages/boats/rig_edit.vue`
   - `PUT /boats/:boatId/rig` → `upsertRig` (create or update)
@@ -379,7 +381,7 @@ modèles** : une voile est un produit sur mesure, le référentiel s'arrête à 
   slug/nom/alias — `elvstrom` → Elvström Sails, `p&b` → Pinnell & Bax —, puis n-grammes du plus
   long au plus court — `GV North Sails 2021` → North Sails). Renvoie `null` hors référentiel.
 - `formProps(sail?)` assemble les props Inertia (`sailLofts`, `sailCatalogLoftId`) posées par
-  `BoatShowPageService` (carte Voiles, modale d'ajout) et `BoatEquipmentController.editSail`,
+  `BoatShowPageService` (carte Voiles, modale d'ajout) et `BoatSailsController.editSail`,
   lues par `inertia/composables/use_sail_lofts.ts`. Pas de rechargement partiel — pas de modèles
   à charger derrière une voilerie.
 - **Matériau** : `boat_sails.material` est un enum `SAIL_MATERIALS` (`shared/types/boat.ts` —

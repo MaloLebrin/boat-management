@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import BoatPolicy from '#policies/boat_policy'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
@@ -46,7 +47,8 @@ export default class CsvExportController {
     private fuelLogService: BoatFuelLogService,
     private navigationLogService: NavigationLogService,
     private budgetService: BudgetService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   /**
@@ -61,7 +63,7 @@ export default class CsvExportController {
   ): Promise<{ user: User; boat: Boat } | null> {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     this.quotaService.assertCanExport(user.organization)
 

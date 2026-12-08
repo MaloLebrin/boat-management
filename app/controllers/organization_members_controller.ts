@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import AuditLogService from '#services/audit_log_service'
 import OrganizationMemberService from '#services/organization_member_service'
 import OrganizationPolicy from '#policies/organization_policy'
@@ -17,7 +18,8 @@ export default class OrganizationMembersController {
   constructor(
     private memberService: OrganizationMemberService,
     private quotaService: QuotaService,
-    private auditLogService: AuditLogService
+    private auditLogService: AuditLogService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, bouncer }: HttpContext) {
@@ -35,7 +37,7 @@ export default class OrganizationMembersController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageMembers')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       await this.quotaService.assertCanAddMember(user.organization)

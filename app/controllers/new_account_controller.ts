@@ -9,7 +9,6 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import UserSessionService from '#services/user_session_service'
 import type { SimulatorBoatInput } from '#shared/types/simulator'
-import { DateTime } from 'luxon'
 
 @inject()
 export default class NewAccountController {
@@ -35,8 +34,7 @@ export default class NewAccountController {
     await auth.use('web').login(user)
     stampAuthSession(session)
     await this.userSessionService.open({ request, session }, user, { notify: false })
-    user.lastLoginAt = DateTime.now()
-    await user.save()
+    await this.userService.recordLogin(user)
 
     await this.emailQueueService.sendWelcome({ to: user.email, name: user.fullName })
 

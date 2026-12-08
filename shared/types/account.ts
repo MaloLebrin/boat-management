@@ -1,4 +1,6 @@
 import type { OrgRole } from '#shared/types/organization'
+import type { AppLocale } from '#shared/helpers/locale_path'
+import type { ThemePreference } from '#shared/types/theme'
 
 /**
  * Gestion du compte en libre-service (#886) : export de ses données, quitter
@@ -86,4 +88,15 @@ export interface PersonalDataExport {
     media: { entityType: string; originalFilename: string; createdAt: string }[]
   }
   assistantConversations: { createdAt: string; messages: unknown }[]
+}
+
+/**
+ * Préférences personnelles modifiables depuis les réglages ou les sélecteurs
+ * de l'en-tête (`AccountService.updatePreferences`). Seules les clés présentes
+ * sont écrites.
+ */
+export interface AccountPreferencesInput {
+  fullName?: string | null
+  locale?: AppLocale
+  theme?: ThemePreference
 }

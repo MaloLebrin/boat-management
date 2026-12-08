@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import AuditLogService from '#services/audit_log_service'
 import OrganizationMemberService from '#services/organization_member_service'
 import OrganizationPolicy from '#policies/organization_policy'
@@ -9,12 +10,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class AuditLogsController {
   constructor(
     private auditLogService: AuditLogService,
-    private memberService: OrganizationMemberService
+    private memberService: OrganizationMemberService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, bouncer, request, response }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     if (!this.auditLogService.canAccessAuditLog(user.organization)) {
       return response.redirect('/settings/billing')

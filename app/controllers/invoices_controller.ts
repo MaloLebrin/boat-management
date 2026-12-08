@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import InvoiceService from '#services/invoice_service'
 import InvoicePdfService from '#services/invoice_pdf_service'
 import EmailQueueService from '#services/email_queue_service'
@@ -29,7 +30,8 @@ export default class InvoicesController {
     private reservationService: BoatReservationService,
     private quotaService: QuotaService,
     private onlinePaymentService: OnlinePaymentService,
-    private invoiceReminderService: InvoiceReminderService
+    private invoiceReminderService: InvoiceReminderService,
+    private organizationService: OrganizationService
   ) {}
 
   /**
@@ -39,7 +41,7 @@ export default class InvoicesController {
    */
   private async loadOrg(auth: HttpContext['auth']): Promise<Organization> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (user.organization === null) {
       throw new UserNotInOrganizationError()
     }
@@ -61,7 +63,7 @@ export default class InvoicesController {
     canManage: boolean
   } | null> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const org = user.organization
 
     // Utilisateur sans organisation (#279) : ce n'est pas un défaut de module —

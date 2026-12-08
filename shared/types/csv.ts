@@ -18,6 +18,18 @@ export type CsvImportType = (typeof CSV_IMPORT_TYPES)[number]
 export const PENDING_IMPORT_STATUSES = ['awaiting_confirmation', 'queued'] as const
 export type PendingImportStatus = (typeof PENDING_IMPORT_STATUSES)[number]
 
+/**
+ * Nouvelle attente d'import (#774) écrite par le `preview`
+ * (`PendingImportService.replaceForUser`). `rows` a la forme que `type`
+ * annonce.
+ */
+export interface PendingImportInput {
+  userId: number
+  boatId: number
+  type: CsvImportType
+  rows: CsvImportRows
+}
+
 export interface ProcessCsvImportPayload {
   pendingImportId: number
   dedupKey: string

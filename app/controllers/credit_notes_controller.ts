@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import {
   CannotIssueCreditNoteError,
   CreditNoteAmountError,
@@ -24,12 +25,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class CreditNotesController {
   constructor(
     private invoiceService: InvoiceService,
-    private creditNoteService: CreditNoteService
+    private creditNoteService: CreditNoteService,
+    private organizationService: OrganizationService
   ) {}
 
   private async loadOrg(auth: HttpContext['auth']): Promise<Organization> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (user.organization === null) throw new UserNotInOrganizationError()
     return user.organization
   }

@@ -30,11 +30,13 @@ import {
 import { DEMO_EMAIL } from '#shared/constants/demo'
 import type {
   AccountMembershipRow,
+  AccountPreferencesInput,
   AccountSettingsProps,
   LeaveBlockedReason,
   PersonalDataExport,
 } from '#shared/types/account'
 import { inject } from '@adonisjs/core'
+import hash from '@adonisjs/core/services/hash'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -70,6 +72,22 @@ export default class AccountService {
 
   assertNotDemo(user: Pick<User, 'email'>): void {
     if (user.email === DEMO_EMAIL) throw new DemoAccountProtectedError()
+  }
+
+  /**
+   * Profil, langue et thème (#1066) : les écritures de `SettingsController`
+   * passent par ici. Seules les clés présentes sont écrites.
+   */
+  async updatePreferences(user: User, input: AccountPreferencesInput): Promise<void> {
+    if (input.fullName !== undefined) user.fullName = input.fullName
+    if (input.locale !== undefined) user.locale = input.locale
+    if (input.theme !== undefined) user.theme = input.theme
+    await user.save()
+  }
+
+  /** Vérifie le mot de passe actuel avant un changement de mot de passe. */
+  async verifyPassword(user: User, password: string): Promise<boolean> {
+    return await hash.verify(user.password, password)
   }
 
   /** Zone « Mes organisations » et « Supprimer mon compte » de `/settings/me`. */
