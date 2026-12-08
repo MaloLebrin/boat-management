@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
-import EngineShowTabSpecs from '../../inertia/components/engine/show/tabs/EngineShowTabSpecs.vue'
+import EngineShowTabSpecs from '../../inertia/components/engines/show/tabs/EngineShowTabSpecs.vue'
 
 vi.mock('@inertiajs/vue3', () => ({
   usePage: () => ({

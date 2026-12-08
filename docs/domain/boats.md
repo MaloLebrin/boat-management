@@ -86,7 +86,7 @@ C'est le même contrat que pour les contrôleurs « sous » un bateau
   - Page: `inertia/pages/boats/show.vue`
   - Composants:
     - `inertia/components/boats/hull/BoatShowSpecsCard.vue`
-    - `inertia/components/boats/engine/BoatShowEnginesCard.vue`
+    - `inertia/components/engines/boat/BoatShowEnginesCard.vue`
     - `inertia/components/boats/sail/BoatShowSailsCard.vue`
     - `inertia/components/boats/rig/BoatShowRigCard.vue`
     - `inertia/components/boats/show/tabs/BoatShowTabTasks.vue`

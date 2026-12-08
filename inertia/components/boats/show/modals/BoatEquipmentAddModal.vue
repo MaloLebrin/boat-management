@@ -18,7 +18,7 @@ import {
 import { computed, ref, watch, type Component, type Ref } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
-import BoatEquipmentEngineFields from '~/components/boats/engine/BoatEquipmentEngineFields.vue'
+import BoatEquipmentEngineFields from '~/components/engines/boat/BoatEquipmentEngineFields.vue'
 import BoatGenericEquipmentFields from '~/components/boats/equipment/BoatGenericEquipmentFields.vue'
 import BoatEquipmentRigFields from '~/components/boats/rig/BoatEquipmentRigFields.vue'
 import BoatSafetyEquipmentFields from '~/components/boats/safety/BoatSafetyEquipmentFields.vue'

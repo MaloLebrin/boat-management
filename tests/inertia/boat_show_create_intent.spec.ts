@@ -42,7 +42,7 @@ vi.mock('~/components/boats/show/tabs/BoatShowTabOverview.vue', () => ({
 
 // Le contenu détaillé de ces cartes n'est pas le sujet du test — seul le
 // déclenchement de la modale d'ajout via createIntent nous intéresse (#365).
-vi.mock('~/components/boats/engine/BoatShowEnginesCard.vue', () => ({
+vi.mock('~/components/engines/boat/BoatShowEnginesCard.vue', () => ({
   default: { template: '<div />' },
 }))
 vi.mock('~/components/boats/sail/BoatShowSailsCard.vue', () => ({
@@ -55,7 +55,7 @@ vi.mock('~/components/boats/safety/BoatSafetyEquipmentCard.vue', () => ({
 vi.mock('~/components/boats/equipment/BoatGenericEquipmentCard.vue', () => ({
   default: { template: '<div />' },
 }))
-vi.mock('~/components/boats/equipment-actions/BoatEquipmentActionModal.vue', () => ({
+vi.mock('~/components/boats/equipment_actions/BoatEquipmentActionModal.vue', () => ({
   default: { template: '<div />' },
 }))
 vi.mock('~/components/boats/show/modals/BoatEquipmentAddModal.vue', () => ({

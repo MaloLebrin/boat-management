@@ -12,7 +12,7 @@ vi.mock('~/composables/use_t', () => ({
 }))
 
 import BaseCombobox from '../../inertia/components/base/BaseCombobox.vue'
-import BoatEngineIdentityFields from '../../inertia/components/boats/engine/BoatEngineIdentityFields.vue'
+import BoatEngineIdentityFields from '../../inertia/components/engines/boat/BoatEngineIdentityFields.vue'
 import type { EngineBrandOption, EngineModelOption } from '../../shared/types/engine_catalog'
 
 const BRANDS: EngineBrandOption[] = [

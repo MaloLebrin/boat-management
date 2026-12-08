@@ -27,7 +27,7 @@ vi.mock('~/components/base/BaseButton.vue', () => ({
   default: { template: '<button @click="$emit(\'click\')"><slot /></button>', emits: ['click'] },
 }))
 
-vi.mock('~/components/boats/engine/BoatEquipmentEngineFields.vue', () => ({
+vi.mock('~/components/engines/boat/BoatEquipmentEngineFields.vue', () => ({
   default: { template: '<div />' },
 }))
 vi.mock('~/components/boats/equipment/BoatGenericEquipmentFields.vue', () => ({

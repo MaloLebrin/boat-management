@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import EngineAiSuggestionsPanel from '../../inertia/components/engine/show/EngineAiSuggestionsPanel.vue'
+import EngineAiSuggestionsPanel from '../../inertia/components/engines/show/EngineAiSuggestionsPanel.vue'
 
 const routerPost = vi.fn()
 let currentPlan = 'pro'

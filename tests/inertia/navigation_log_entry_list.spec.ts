@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import NavigationLogEntryList from '../../inertia/components/boats/navigation-log/NavigationLogEntryList.vue'
+import NavigationLogEntryList from '../../inertia/components/boats/navigation_log/NavigationLogEntryList.vue'
 import type { NavigationLogEntryRow } from '../../shared/types/navigation_log'
 
 const mockRouterDelete = vi.hoisted(() => vi.fn())
@@ -17,7 +17,7 @@ vi.mock('~/components/base/BaseButton.vue', () => ({
   },
 }))
 
-vi.mock('~/components/boats/navigation-log/NavigationLogEntryEditForm.vue', () => ({
+vi.mock('~/components/boats/navigation_log/NavigationLogEntryEditForm.vue', () => ({
   default: { template: '<div class="edit-form-stub" />', props: ['boatId', 'logId', 'entry'] },
 }))
 

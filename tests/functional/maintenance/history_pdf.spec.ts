@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { truncateDb } from '#tests/utils/db'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
 import { BoatFactory } from '#database/factories/boat_factory'
@@ -11,7 +12,7 @@ test.group('Maintenance history PDF (functional)', (group) => {
   test('GET /maintenance/history.pdf returns PDF for Pro user', async ({ client, assert }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-05-01',
@@ -28,7 +29,7 @@ test.group('Maintenance history PDF (functional)', (group) => {
   test('GET /maintenance/history.pdf applies the current filters', async ({ client, assert }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-01-01',
@@ -57,7 +58,7 @@ test.group('Maintenance history PDF (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     // Engine without brand/model: the stored caption is the `kind` enum token,
     // which the PDF must translate instead of printing as-is.
     await svc.createForBoat(user, boat, {
@@ -79,7 +80,7 @@ test.group('Maintenance history PDF (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'engine',
       engineCaption: 'Yanmar',
@@ -101,7 +102,7 @@ test.group('Maintenance history PDF (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     for (let i = 0; i < 40; i++) {
       const day = String((i % 28) + 1).padStart(2, '0')
       await svc.createForBoat(user, boat, {

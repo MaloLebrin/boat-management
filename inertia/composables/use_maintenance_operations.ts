@@ -5,7 +5,7 @@ import type { MaintenanceSubject } from '#shared/constants/maintenance/maintenan
 import {
   findMaintenanceOperation,
   listMaintenanceOperations,
-  resolveEngineFamily,
+  resolveMaintenanceEngineFamily,
 } from '#shared/helpers/maintenance_operations'
 import type { MaintenanceEngineFamily, MaintenanceOperation } from '#shared/types/maintenance'
 
@@ -37,7 +37,7 @@ export function useMaintenanceOperations(
    */
   const engineFamilies = computed<MaintenanceEngineFamily[]>(() => {
     const families = toValue(engines)
-      .map((engine) => resolveEngineFamily(engine.kind, engine.fuel))
+      .map((engine) => resolveMaintenanceEngineFamily(engine.kind, engine.fuel))
       .filter((family): family is MaintenanceEngineFamily => family !== null)
     return [...new Set(families)]
   })

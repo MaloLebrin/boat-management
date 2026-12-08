@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import NotificationPreference from '#models/notification_preference'
 import User from '#models/user'
 import NotificationDispatcherService from '#services/notification_dispatcher_service'
@@ -19,8 +20,9 @@ const MATRIX = {
   ai: { inApp: false, push: false, email: false },
 }
 
-function unsubscribePath(userId: number) {
-  const url = new NotificationDispatcherService().unsubscribeUrl(userId, 'maintenance.overdue')
+async function unsubscribePath(userId: number) {
+  const dispatcher = await app.container.make(NotificationDispatcherService)
+  const url = dispatcher.unsubscribeUrl(userId, 'maintenance.overdue')
   return url.replace(env.get('APP_URL'), '')
 }
 
@@ -93,7 +95,7 @@ test.group('Notification preferences (#888)', () => {
       push: true,
       email: true,
     })
-    const path = unsubscribePath(admin.id)
+    const path = await unsubscribePath(admin.id)
 
     // Sans session : le lien vient d'une boîte de réception.
     const page = await client.get(path).withInertia()
@@ -118,7 +120,7 @@ test.group('Notification preferences (#888)', () => {
 
   test('a tampered unsubscribe link is refused', async ({ client }) => {
     const admin = await createAdminUser()
-    const path = unsubscribePath(admin.id)
+    const path = await unsubscribePath(admin.id)
 
     const response = await client.post(`${path.slice(0, -4)}XXXX`)
     response.assertStatus(404)

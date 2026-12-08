@@ -30,6 +30,7 @@ import type {
   DashboardUpcomingReservation,
 } from '#shared/types/dashboard'
 import { countBilledNights } from '#shared/helpers/reservation_quote'
+import { roundMoney } from '#shared/helpers/money'
 import BoatAvailabilityService from '#services/boat_availability_service'
 import BoatPricingService from '#services/boat_pricing_service'
 import ReservationQuoteService from '#services/reservation_quote_service'
@@ -199,7 +200,7 @@ export default class BoatReservationService {
     const reservedDays = reservedMs / 86_400_000
     summary.reservedBoatDays = Math.round(reservedDays * 10) / 10
     summary.occupancyRate = Math.min(100, Math.round((100 * reservedDays) / (boatCount * days)))
-    summary.confirmedRevenue = Math.round(summary.confirmedRevenue * 100) / 100
+    summary.confirmedRevenue = roundMoney(summary.confirmedRevenue)
     return summary
   }
 

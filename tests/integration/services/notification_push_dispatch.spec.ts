@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { UserFactory } from '#database/factories/user_factory'
 import SendPushNotification from '#jobs/send_push_notification'
 import Notification from '#models/notification'
@@ -28,7 +29,7 @@ test.group('NotificationService.create — dispatch push', (group) => {
       dispatched.push(payload)
     }) as typeof SendPushNotification.dispatch
 
-    const service = new NotificationService()
+    const service = await app.container.make(NotificationService)
     await service.create({
       userId: user.id,
       organizationId: user.organizationId!,
@@ -55,7 +56,7 @@ test.group('NotificationService.create — dispatch push', (group) => {
       dispatchCount++
     }) as typeof SendPushNotification.dispatch
 
-    const service = new NotificationService()
+    const service = await app.container.make(NotificationService)
     await service.create({
       userId: user.id,
       organizationId: user.organizationId!,
@@ -72,7 +73,7 @@ test.group('NotificationService.create — dispatch push', (group) => {
       throw new Error('queue down')
     }) as typeof SendPushNotification.dispatch
 
-    const service = new NotificationService()
+    const service = await app.container.make(NotificationService)
     const notification = await service.create({
       userId: user.id,
       organizationId: user.organizationId!,

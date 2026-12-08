@@ -1,17 +1,18 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import Notification from '#models/notification'
 import CrewCertification from '#models/crew_certification'
 import OrganizationMembership from '#models/organization_membership'
 import NotificationScanService from '#services/notification_scan_service'
-import NotificationService from '#services/notification_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { CrewMemberFactory } from '#database/factories/crew_member_factory'
 
-function makeService() {
-  return new NotificationScanService(new NotificationService())
+async function runScan() {
+  const service = await app.container.make(NotificationScanService)
+  return service.run()
 }
 
 const inDays = (days: number) => DateTime.now().startOf('day').plus({ days })
@@ -52,7 +53,7 @@ test.group('NotificationScanService — certifications d’équipage (#882)', (g
       { crewMemberId: jeanne.id, type: 'coastal_permit', expiresAt: null },
     ])
 
-    await makeService().run()
+    await runScan()
 
     const notifications = await crewNotifications(admin.id)
     assert.deepEqual(notifications.map((n) => n.type).sort(), [
@@ -93,7 +94,7 @@ test.group('NotificationScanService — certifications d’équipage (#882)', (g
       email: other.member.email,
     }).create()
 
-    await makeService().run()
+    await runScan()
 
     const own = await crewNotifications(member.id)
     assert.lengthOf(own, 1)
@@ -113,19 +114,19 @@ test.group('NotificationScanService — certifications d’équipage (#882)', (g
       expiresAt: inDays(40),
     })
 
-    await makeService().run()
-    await makeService().run()
+    await runScan()
+    await runScan()
     assert.lengthOf(await crewNotifications(admin.id), 1)
 
     // L'échéance entre dans la fenêtre des 30 jours : nouvelle alerte.
     cert.expiresAt = inDays(25)
     await cert.save()
-    await makeService().run()
+    await runScan()
     // Puis dans celle des 7 jours.
     cert.expiresAt = inDays(6)
     await cert.save()
-    await makeService().run()
-    await makeService().run()
+    await runScan()
+    await runScan()
 
     const notifications = await crewNotifications(admin.id)
     const keys = notifications.map((n) => n.metadata!.crewAlertKey)
@@ -138,7 +139,7 @@ test.group('NotificationScanService — certifications d’équipage (#882)', (g
     const crew = await CrewMemberFactory.merge({ organizationId: first.org.id }).create()
     await CrewCertification.create({ crewMemberId: crew.id, type: 'vhf', expiresAt: inDays(-1) })
 
-    await makeService().run()
+    await runScan()
 
     assert.lengthOf(await crewNotifications(first.admin.id), 1)
     assert.lengthOf(await crewNotifications(second.admin.id), 0)

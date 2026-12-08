@@ -1,6 +1,6 @@
 import { mount, config } from '@vue/test-utils'
 import { test, expect, vi, beforeAll, afterAll } from 'vitest'
-import BoatEquipmentActionModal from '../../inertia/components/boats/equipment-actions/BoatEquipmentActionModal.vue'
+import BoatEquipmentActionModal from '../../inertia/components/boats/equipment_actions/BoatEquipmentActionModal.vue'
 import type { BoatEquipmentActionRow } from '../../shared/types/equipment_action'
 import type { BoatShowDetail } from '../../inertia/types/boat_show'
 

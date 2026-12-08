@@ -6,7 +6,7 @@
 - **Frontend** : Vue 3 (Composition API) + Inertia.js (SSR)
 - **Base de données** : PostgreSQL via Lucid ORM (PostgreSQL aussi en test — service `postgres_test` du `docker-compose.yml`, jamais SQLite)
 - **ORM** : Lucid (migrations, seeders)
-- **Auth** : @adonisjs/auth avec bouncer + abilities pour les ACL
+- **Auth** : @adonisjs/auth ; ACL par les **policies** Bouncer (`app/policies/`) — `app/abilities/main.ts` est volontairement vide
 - **IA** : Mistral AI via `@mistralai/mistralai` + système de queue AdonisJS
 - **Tests backend** : Japa — suites `unit`, `integration`, `functional` (`pnpm test`) et `browser`/Playwright (`pnpm test:e2e`, hors `pnpm test`)
 - **Tests frontend** : Vitest + @vue/test-utils
@@ -42,7 +42,7 @@ Les PDFs uploadés sont compressés avant envoi sur Cloudinary via `app/services
 - Routes découpées par domaine dans `start/routes/` (auth.ts, boats.ts, ai.ts…)
 - Middleware dans `app/middleware/`
 - Events dans `app/events/` + Listeners dans `app/listeners/`
-- Abilities (Bouncer) dans `app/abilities/`
+- ACL : policies Bouncer dans `app/policies/` (`app/abilities/main.ts` reste vide, on n'y ajoute pas d'ability)
 - Jobs de queue dans `app/jobs/`
 - **Types des controllers/services dans `shared/types/`** : tout type utilisé dans un controller ou service doit vivre dans `shared/types/<domaine>.ts` — jamais défini inline ou dans `app/`. Le frontend importe directement ces types quand pertinent (props, composables, stores).
 - **Classes d'erreur dans `app/exceptions/`** : toute classe d'erreur métier doit vivre dans `app/exceptions/<domaine>_errors.ts` — jamais définie inline dans un controller ou service.
@@ -109,6 +109,8 @@ Sur tout écran rendu par Inertia (`inertia/pages/**`, `inertia/components/**`),
 - Validation VineJS + erreurs de session comme pour les autres formulaires Inertia
 
 **Exceptions autorisées** : endpoints dédiés API (`/api/**`, clients externes, exports) — jamais dans un composant/page Inertia si une visite `router.*` ou un `<Form>` suffit.
+
+**Exception documentée — abonnement Transmit** (`inertia/composables/use_notifications.ts`, `addCsrfHeader`) : le client `@adonisjs/transmit-client` envoie lui-même ses requêtes `POST` d'abonnement/désabonnement (`/__transmit/subscribe`), hors de toute visite Inertia ; ses hooks `beforeSubscribe` / `beforeUnsubscribe` y posent `X-XSRF-TOKEN` lu dans le cookie `XSRF-TOKEN` pour passer Shield. C'est le seul endroit autorisé à lire ce cookie ; ne pas reprendre ce motif pour une mutation métier (#1073).
 
 Références : [Inertia — Link and Form](https://docs.adonisjs.com/guides/frontend/inertia#link-and-form-components), [Manual visits](https://inertiajs.com/manual-visits).
 
@@ -188,7 +190,8 @@ app/
   validators/      # VineJS validators
   transformers/    # Formatage des données → frontend
   middleware/      # Middleware HTTP
-  abilities/       # Bouncer abilities (ACL)
+  abilities/       # Vide — l'ACL passe par app/policies/
+  policies/        # Policies Bouncer (ACL)
   jobs/            # Background jobs (queue)
   events/          # Event definitions
   listeners/       # Event listeners

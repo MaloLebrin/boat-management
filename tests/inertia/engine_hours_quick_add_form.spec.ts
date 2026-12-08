@@ -72,7 +72,7 @@ vi.mock('~/components/base/BaseModal.vue', () => ({
 
 import { router } from '@inertiajs/vue3'
 import { useOfflineQueue } from '../../inertia/composables/use_offline_queue'
-import EngineHoursQuickAddForm from '../../inertia/components/boats/engine/EngineHoursQuickAddForm.vue'
+import EngineHoursQuickAddForm from '../../inertia/components/engines/boat/EngineHoursQuickAddForm.vue'
 
 const baseProps = { boatId: 4, engineId: 11, currentHours: 120 }
 

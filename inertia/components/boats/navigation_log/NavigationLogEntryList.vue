@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
-import NavigationLogEntryEditForm from '~/components/boats/navigation-log/NavigationLogEntryEditForm.vue'
+import NavigationLogEntryEditForm from '~/components/boats/navigation_log/NavigationLogEntryEditForm.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type { NavigationLogEntryRow } from '~/types/boat_show'

@@ -13,7 +13,6 @@ import BoatIncidentService from '#services/boat_incident_service'
 import BoatMaintenanceTaskService from '#services/boat_maintenance_task_service'
 import InvoiceService from '#services/invoice_service'
 import NotificationScanService from '#services/notification_scan_service'
-import NotificationService from '#services/notification_service'
 import { truncateDb } from '#tests/utils/db'
 import { createAdminUser, createBoatOwnerUser } from '#tests/functional/helpers'
 
@@ -131,7 +130,7 @@ test.group('Owner notifications (#890)', (group) => {
       expiresAt: DateTime.now().plus({ days: 10 }),
     }).create()
 
-    const scan = new NotificationScanService(await app.container.make(NotificationService))
+    const scan = await app.container.make(NotificationScanService)
     await scan.run()
     // Anti-doublon : un second passage le même jour ne renotifie pas.
     await scan.run()

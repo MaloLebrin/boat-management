@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import AuditLog from '#models/audit_log'
@@ -6,13 +7,17 @@ import BoatPricing from '#models/boat_pricing'
 import BoatReservation from '#models/boat_reservation'
 import Notification from '#models/notification'
 import NotificationScanService from '#services/notification_scan_service'
-import NotificationService from '#services/notification_service'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatReservationFactory } from '#database/factories/boat_reservation_factory'
 import { createAdminUser, createCharterAdminUser } from '#tests/functional/helpers'
 import type Boat from '#models/boat'
 import type User from '#models/user'
 import type { ApiClient } from '@japa/api-client'
+
+async function runScan() {
+  const service = await app.container.make(NotificationScanService)
+  return service.run()
+}
 
 /** Créneau `datetime-local` dans `days` jours, sur `nights` nuits. */
 function slot(days: number, nights = 3) {
@@ -337,7 +342,7 @@ test.group('Reservation payment — reminders (#875)', (group) => {
     await confirmedReservation(boat, 60, { paymentStatus: 'paid', paidAmount: '1000.00' })
     await confirmedReservation(boat, 90, { status: 'option' })
 
-    await new NotificationScanService(new NotificationService()).run()
+    await runScan()
 
     const notifications = await Notification.query().where('userId', admin.id)
     const byType = new Map(notifications.map((n) => [n.type, n]))
@@ -346,7 +351,7 @@ test.group('Reservation payment — reminders (#875)', (group) => {
     assert.equal(byType.get('reservation.balance_due')?.actionUrl, `/boats/${boat.id}/reservations`)
 
     // Anti-doublon : un second scan le même jour ne renotifie pas.
-    const { created } = await new NotificationScanService(new NotificationService()).run()
+    const { created } = await runScan()
     assert.equal(created, 0)
   })
 
@@ -357,7 +362,7 @@ test.group('Reservation payment — reminders (#875)', (group) => {
     const boat = await charterBoat(admin)
     await confirmedReservation(boat, 3)
 
-    await new NotificationScanService(new NotificationService()).run()
+    await runScan()
 
     const notifications = await Notification.query()
       .where('userId', admin.id)

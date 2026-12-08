@@ -12,7 +12,6 @@ import BoatIncidentService from '#services/boat_incident_service'
 import BoatReservationService from '#services/boat_reservation_service'
 import InvoiceService from '#services/invoice_service'
 import NotificationScanService from '#services/notification_scan_service'
-import NotificationService from '#services/notification_service'
 import { truncateDb } from '#tests/utils/db'
 import {
   createAdminUser,
@@ -156,7 +155,10 @@ test.group('Departure tomorrow scan (#888)', (group) => {
       endsAt: tomorrow.plus({ days: 1 }),
     }).create()
 
-    const scan = () => new NotificationScanService(new NotificationService()).run()
+    const scan = async () => {
+      const service = await app.container.make(NotificationScanService)
+      return service.run()
+    }
     await scan()
     await scan()
 

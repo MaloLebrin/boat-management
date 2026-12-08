@@ -10,7 +10,6 @@ import CrewCertification from '#models/crew_certification'
 import OrganizationMembership from '#models/organization_membership'
 import NotificationService from '#services/notification_service'
 import CrewPlanningService from '#services/crew_planning_service'
-import OrganizationModuleService from '#services/organization_module_service'
 import QuotaService from '#services/quota_service'
 import Organization from '#models/organization'
 import { resolveEffectiveExpiry } from '#shared/helpers/safety_compliance'
@@ -93,9 +92,8 @@ interface CrewCertificationGroup {
 export default class NotificationScanService {
   constructor(
     private notificationService: NotificationService,
-    // Défaut : les tests et le job construisent le service à la main.
-    private quotaService: QuotaService = new QuotaService(new OrganizationModuleService()),
-    private crewPlanningService: CrewPlanningService = new CrewPlanningService(notificationService)
+    private quotaService: QuotaService,
+    private crewPlanningService: CrewPlanningService
   ) {}
 
   async run(): Promise<{ created: number }> {

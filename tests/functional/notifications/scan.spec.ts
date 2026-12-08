@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { truncateDb } from '#tests/utils/db'
 import { DateTime } from 'luxon'
 import Notification from '#models/notification'
@@ -6,14 +7,14 @@ import BoatDocument from '#models/boat_document'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import OrganizationMembership from '#models/organization_membership'
 import NotificationScanService from '#services/notification_scan_service'
-import NotificationService from '#services/notification_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatSafetyEquipmentFactory } from '#database/factories/boat_safety_equipment_factory'
 
-function makeService() {
-  return new NotificationScanService(new NotificationService())
+async function runScan() {
+  const service = await app.container.make(NotificationScanService)
+  return service.run()
 }
 
 async function seedFleetWithOverdueItems() {
@@ -66,7 +67,7 @@ test.group('NotificationScanService (functional)', (group) => {
   test('creates overdue/expired notifications for admins only', async ({ assert }) => {
     const { admin, member } = await seedFleetWithOverdueItems()
 
-    const { created } = await makeService().run()
+    const { created } = await runScan()
     assert.equal(created, 3)
 
     const adminNotifs = await Notification.query().where('userId', admin.id)
@@ -80,10 +81,10 @@ test.group('NotificationScanService (functional)', (group) => {
   test('is idempotent — a second run creates no duplicate (dedup window)', async ({ assert }) => {
     const { admin } = await seedFleetWithOverdueItems()
 
-    const first = await makeService().run()
+    const first = await runScan()
     assert.equal(first.created, 3)
 
-    const second = await makeService().run()
+    const second = await runScan()
     assert.equal(second.created, 0)
 
     const notifs = await Notification.query().where('userId', admin.id)
@@ -125,7 +126,7 @@ test.group('NotificationScanService (functional)', (group) => {
       title: 'Undated to-do',
     })
 
-    const { created } = await makeService().run()
+    const { created } = await runScan()
     assert.equal(created, 0)
   })
 })
@@ -158,7 +159,7 @@ test.group('NotificationScanService — durées de vie par défaut (#582)', (gro
       purchasedAt: DateTime.now().startOf('day').minus({ years: 5 }),
     }).create()
 
-    const { created } = await makeService().run()
+    const { created } = await runScan()
     assert.equal(created, 1)
 
     const notifs = await Notification.query().where('userId', admin.id)
@@ -178,7 +179,7 @@ test.group('NotificationScanService — durées de vie par défaut (#582)', (gro
       purchasedAt: DateTime.now().startOf('day').minus({ years: 20 }),
     }).create()
 
-    const { created } = await makeService().run()
+    const { created } = await runScan()
     assert.equal(created, 0)
   })
 
@@ -200,7 +201,7 @@ test.group('NotificationScanService — durées de vie par défaut (#582)', (gro
       purchasedAt: DateTime.now().startOf('day').minus({ years: 5 }),
     }).create()
 
-    const { created } = await makeService().run()
+    const { created } = await runScan()
     assert.equal(created, 1)
 
     const notification = await Notification.query().where('userId', admin.id).firstOrFail()
@@ -219,7 +220,7 @@ test.group('NotificationScanService — durées de vie par défaut (#582)', (gro
       purchasedAt: DateTime.now().startOf('day').minus({ months: 12 }).plus({ days: 10 }),
     }).create()
 
-    const { created } = await makeService().run()
+    const { created } = await runScan()
     assert.equal(created, 1)
 
     const notification = await Notification.query().where('userId', admin.id).firstOrFail()
@@ -259,7 +260,7 @@ test.group('NotificationScanService — tâches assignées (#868)', (group) => {
     const { admin, mechanic, boat } = await seedOrg()
     await task(boat.id, 5, mechanic.id)
 
-    await makeService().run()
+    await runScan()
 
     const toMechanic = await Notification.query().where('userId', mechanic.id)
     assert.lengthOf(toMechanic, 1)
@@ -273,7 +274,7 @@ test.group('NotificationScanService — tâches assignées (#868)', (group) => {
     const { admin, mechanic, boat } = await seedOrg()
     await task(boat.id, 5, null)
 
-    await makeService().run()
+    await runScan()
 
     assert.lengthOf(await Notification.query().where('userId', admin.id), 1)
     assert.lengthOf(await Notification.query().where('userId', mechanic.id), 0)
@@ -283,7 +284,7 @@ test.group('NotificationScanService — tâches assignées (#868)', (group) => {
     const { admin, mechanic, boat } = await seedOrg()
     await task(boat.id, -3, mechanic.id)
 
-    await makeService().run()
+    await runScan()
 
     const [toAdmin] = await Notification.query().where('userId', admin.id)
     const [toMechanic] = await Notification.query().where('userId', mechanic.id)
@@ -298,7 +299,7 @@ test.group('NotificationScanService — tâches assignées (#868)', (group) => {
     await task(boat.id, -3, admin.id)
     await task(boat.id, -1, null)
 
-    await makeService().run()
+    await runScan()
 
     const notifications = await Notification.query().where('userId', admin.id)
     assert.lengthOf(notifications, 1)

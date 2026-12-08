@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import BoatReservationCrewMember from '#models/boat_reservation_crew_member'
@@ -7,7 +8,6 @@ import CrewUnavailability from '#models/crew_unavailability'
 import NavigationLog from '#models/navigation_log'
 import Notification from '#models/notification'
 import CrewPlanningService from '#services/crew_planning_service'
-import NotificationService from '#services/notification_service'
 import NavigationLogService from '#services/navigation_log_service'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatReservationFactory } from '#database/factories/boat_reservation_factory'
@@ -452,7 +452,7 @@ test.group('Planning d’équipage — propagations', (group) => {
     assert.lengthOf(assigned, 1)
     assert.equal(assigned[0].userId, admin.id)
 
-    const service = new CrewPlanningService(new NotificationService())
+    const service = await app.container.make(CrewPlanningService)
     assert.equal(await service.sendDayBeforeReminders(), 1)
     assert.equal(await service.sendDayBeforeReminders(), 0)
     assert.lengthOf(await Notification.query().where('type', 'crew.assignment_reminder'), 1)

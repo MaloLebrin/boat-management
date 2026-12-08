@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import type { AiSuggestion } from '#shared/types/ai'
 import BaseCard from '~/components/base/BaseCard.vue'
-import EngineHoursQuickAddForm from '~/components/boats/engine/EngineHoursQuickAddForm.vue'
-import EngineAiSuggestionsPanel from '~/components/engine/show/EngineAiSuggestionsPanel.vue'
+import EngineHoursQuickAddForm from '~/components/engines/boat/EngineHoursQuickAddForm.vue'
+import EngineAiSuggestionsPanel from '~/components/engines/show/EngineAiSuggestionsPanel.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'

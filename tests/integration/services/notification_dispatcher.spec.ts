@@ -86,7 +86,7 @@ test.group('NotificationService.create — préférences par canal (#888)', (gro
   test('applies the role defaults: a mechanic gets nothing from rentals', async ({ assert }) => {
     const pushed = capturePushes()
     const { user } = await memberOf('mechanic')
-    const service = new NotificationService()
+    const service = await app.container.make(NotificationService)
 
     const notification = await service.create(notificationFor(user))
 
@@ -102,9 +102,9 @@ test.group('NotificationService.create — préférences par canal (#888)', (gro
     const emails = captureEmails()
     const { user } = await memberOf('admin')
 
-    await new NotificationService().create(notificationFor(user))
+    const service = await app.container.make(NotificationService)
+    await service.create(notificationFor(user))
 
-    const service = new NotificationService()
     assert.equal(await service.getUnreadCount(user.id), 1)
     assert.deepEqual(pushed, [user.id])
     assert.lengthOf(emails, 0)
@@ -122,7 +122,8 @@ test.group('NotificationService.create — préférences par canal (#888)', (gro
       email: true,
     })
 
-    const notification = await new NotificationService().create(notificationFor(user))
+    const service = await app.container.make(NotificationService)
+    const notification = await service.create(notificationFor(user))
 
     assert.isFalse(notification.inApp)
     assert.deepEqual(pushed, [])
@@ -143,7 +144,7 @@ test.group('NotificationService.create — préférences par canal (#888)', (gro
       push: false,
       email: true,
     })
-    const service = new NotificationService()
+    const service = await app.container.make(NotificationService)
 
     const queued = await service.create(notificationFor(user, { type: 'maintenance.overdue' }))
     const urgent = await service.create(
@@ -182,7 +183,7 @@ test.group('NotificationDispatcherService (#888)', (group) => {
       inApp: true,
       emailDigestPending: false,
     })
-    const dispatcher = new NotificationDispatcherService()
+    const dispatcher = await app.container.make(NotificationDispatcherService)
     const recipient = (await dispatcher.recipient(user.id))!
 
     // 04:00 UTC = minuit à New York : heures calmes.
@@ -208,7 +209,7 @@ test.group('NotificationDispatcherService (#888)', (group) => {
         emailDigestPending: true,
       })
     }
-    const dispatcher = new NotificationDispatcherService()
+    const dispatcher = await app.container.make(NotificationDispatcherService)
 
     // 07:00 UTC = 9h à Paris (heure d'été) : pas encore.
     await dispatcher.sendDigests(DateTime.fromISO('2026-10-02T07:00:00Z'))
