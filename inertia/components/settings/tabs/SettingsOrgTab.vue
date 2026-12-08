@@ -10,9 +10,11 @@ import { useT } from '~/composables/use_t'
 import { usePermissions } from '~/composables/use_permissions'
 import TwoFactorPolicyCard from '~/components/settings/org/TwoFactorPolicyCard.vue'
 import DeleteOrganizationCard from '~/components/settings/org/DeleteOrganizationCard.vue'
+import SsoSettingsCard from '~/components/settings/org/SsoSettingsCard.vue'
 import type { OrganizationTwoFactorPolicy } from '#shared/types/two_factor'
 import type { OrganizationDeletionProps } from '#shared/types/account'
 import type { OrganizationSettingsData } from '#shared/types/organization'
+import type { OrganizationSsoSettings } from '#shared/types/sso'
 
 const { t } = useT()
 const { can } = usePermissions()
@@ -22,6 +24,7 @@ defineProps<{
   organization: OrganizationSettingsData
   twoFactorPolicy: OrganizationTwoFactorPolicy
   deletion: OrganizationDeletionProps
+  sso: OrganizationSsoSettings
 }>()
 
 // #761 — l'onglet s'ouvre à `members.view` (cf. `SettingsShell`), le renommage
@@ -87,6 +90,8 @@ const canManage = can('organization.manage')
     </BaseCard>
 
     <TwoFactorPolicyCard :policy="twoFactorPolicy" :can-manage="canManage" class="mt-10" />
+
+    <SsoSettingsCard :sso="sso" :can-manage="canManage" class="mt-10" />
 
     <!-- Zone dangereuse (#886) : suppression de l'organisation, admins seuls. -->
     <DeleteOrganizationCard

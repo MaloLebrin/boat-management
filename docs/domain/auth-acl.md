@@ -287,7 +287,69 @@ envoie un e-mail à son titulaire (`EmailQueueService.sendTwoFactorChanged`,
 gabarit `emails/two_factor_changed`, dans sa langue).
 
 **Hors périmètre** : passkeys/WebAuthn (étape 2, même infrastructure de
-second facteur), SSO/SAML.
+second facteur). Le SSO OIDC est décrit ci-dessous ; SAML reste à faire.
+
+### Connexion SSO OIDC — Google / Microsoft (#874, étape 1)
+
+Plan **Entreprise** uniquement (`PLAN_LIMITS.enterprise.canUseSso`,
+`QuotaService.canUseSso`). Driver `@adonisjs/ally` (Google) et driver maison
+`app/utils/microsoft_ally_driver.ts` (Entra ID v2.0) ; configuration
+`config/ally.ts`, clés **uniquement** dans l'environnement
+(`GOOGLE_CLIENT_ID/SECRET`, `MICROSOFT_CLIENT_ID/SECRET`, `MICROSOFT_TENANT`) —
+voir `docs/dev/sso.md`. Un fournisseur sans sa paire de clés n'a ni bouton ni
+route utilisable.
+
+**Routes** (groupe `guest()`, throttle `loginThrottle`) :
+
+- `GET /auth/sso/:provider/redirect` (`sso.redirect`) — pose le cookie `state`
+  chiffré et redirige vers l'IdP ;
+- `GET /auth/sso/:provider/callback` (`sso.callback`) — `SsoController.callback`.
+- `:provider` ∈ `google | microsoft` (matcher), sinon 404.
+
+**Règles du callback** (`SsoService`, dans l'ordre) :
+
+1. **state** : un retour sans cookie ou dont le `state` diffère est refusé
+   (`SsoStateMismatchError`) **avant** l'échange du code ;
+2. **e-mail vérifié par l'IdP** obligatoire, même pour une identité déjà liée
+   (`SsoEmailNotVerifiedError`). Google : `email_verified`. Microsoft : la
+   revendication `email` est modifiable par l'admin du locataire (« nOAuth ») ;
+   elle n'est tenue pour vérifiée qu'avec `xms_edov` ou pour un compte
+   personnel (`app/utils/microsoft_id_token.ts`) ;
+3. identité déjà liée → retrouvée par `(provider, subject)` ;
+4. sinon **liaison par e-mail** à un compte existant, seulement si
+   `users.email_verified_at` est posé (#768) — sinon
+   `SsoLocalAccountNotVerifiedError` : un compte créé par un tiers avec
+   l'adresse d'autrui ne devient pas accessible ;
+5. sinon **inscription par domaine** : organisation dont `sso_domain` = domaine
+   de l'adresse et `sso_auto_signup` = vrai → compte `member`, adresse
+   vérifiée, mot de passe aléatoire inconnu (« mot de passe oublié » pour en
+   choisir un), `OrganizationMemberJoined` dispatché ;
+6. l'organisation doit avoir `canUseSso` à chaque connexion
+   (`SsoPlanNotAllowedError`) : repasser en Pro coupe le SSO, le mot de passe
+   reste.
+
+Puis : 2FA FleetAi active → `/login/2fa` comme une connexion par mot de passe ;
+sinon `SessionLoginService.complete` (registre des sessions, audit `login`,
+politique 2FA de l'organisation). Pas de remember-me par SSO.
+
+Les erreurs étendent `DomainError` (`app/exceptions/sso_errors.ts`) et
+reviennent sur `/login` **sans recopier** `code`/`state` (option
+`forwardQueryString = false` de `DomainError`, ajoutée pour ce cas).
+
+**Réglages** (`PUT /settings/org/sso`, `SsoSettingsController`,
+`organization.manage`) : `domain` + `autoSignup`. Refus : plan non Entreprise,
+messagerie grand public (`SSO_PUBLIC_EMAIL_DOMAINS`), domaine différent de
+celui de l'adresse **confirmée** de l'administrateur (preuve de contrôle à
+défaut de vérification DNS), domaine déjà pris (index unique).
+
+**Audit** : `auth.sso_login` (métadonnée `provider`, `resolution`),
+`auth.sso_linked`, `auth.sso_signup`, `sso.config_changed` (avant/après).
+
+**Reste à faire (#874)** : SAML 2.0 par organisation (`/settings/sso`,
+`@node-saml/node-saml`, ACS, login par slug, « SSO obligatoire »), SCIM 2.0,
+vérification DNS du domaine, rattachement des sessions SSO à
+`sessionsValidAfter` sur révocation IdP, guides `docs/user-guide/sso-*.md`,
+retrait de « SCIM » du marketing.
 
 ### Appareils et sessions connectés (#885)
 

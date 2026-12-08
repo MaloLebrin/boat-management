@@ -100,6 +100,18 @@ const env = await Env.create(new URL('../', import.meta.url), {
   VAPID_PRIVATE_KEY: Env.schema.secret.optional(),
   VAPID_SUBJECT: Env.schema.string.optional(),
 
+  // SSO OIDC (#874) — « Se connecter avec Google / Microsoft », plan Entreprise.
+  // Optionnelles : sans la paire d'un fournisseur, son bouton n'apparaît pas et
+  // ses routes répondent par un refus. Jamais de valeur dans le code — voir
+  // docs/dev/sso.md pour créer les applications OAuth.
+  GOOGLE_CLIENT_ID: Env.schema.string.optional(),
+  GOOGLE_CLIENT_SECRET: Env.schema.secret.optional(),
+  MICROSOFT_CLIENT_ID: Env.schema.string.optional(),
+  MICROSOFT_CLIENT_SECRET: Env.schema.secret.optional(),
+  // Locataire Entra ID : `organizations` (défaut, comptes professionnels de tout
+  // locataire), `common`, `consumers` ou l'identifiant d'un locataire.
+  MICROSOFT_TENANT: Env.schema.string.optional(),
+
   // Mail (SMTP)
   SMTP_HOST: Env.schema.string({ format: 'host' }),
   SMTP_PORT: Env.schema.number(),

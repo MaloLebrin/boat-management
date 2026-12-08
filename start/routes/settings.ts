@@ -15,6 +15,7 @@ const InvoiceRemindersController = () => import('#controllers/invoice_reminders_
 const AccountingSettingsController = () => import('#controllers/accounting_settings_controller')
 const DataExportsController = () => import('#controllers/data_exports_controller')
 const TwoFactorSettingsController = () => import('#controllers/two_factor_settings_controller')
+const SsoSettingsController = () => import('#controllers/sso_settings_controller')
 const UserSessionsController = () => import('#controllers/user_sessions_controller')
 const AccountController = () => import('#controllers/account_controller')
 const OrganizationDeletionController = () => import('#controllers/organization_deletion_controller')
@@ -82,6 +83,8 @@ router
     router
       .put('settings/org/two-factor', [TwoFactorSettingsController, 'updateOrganizationPolicy'])
       .as('settings.org.two_factor')
+    // Réglages SSO (#874) : domaine et inscription par domaine, Entreprise.
+    router.put('settings/org/sso', [SsoSettingsController, 'update']).as('settings.org.sso')
     router
       .get('settings/notifications', [SettingsController, 'notifications'])
       .as('settings.notifications')

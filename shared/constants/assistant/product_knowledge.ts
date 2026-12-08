@@ -2647,6 +2647,37 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     navTarget: 'settings.me',
   },
   {
+    id: 'sso-google-microsoft',
+    title: {
+      en: 'Sign in with Google or Microsoft (SSO)',
+      fr: 'Connexion avec Google ou Microsoft (SSO)',
+    },
+    body: {
+      en: 'On the Enterprise plan, members can sign in with their Google Workspace or Microsoft 365 account using the buttons under the sign-in form. An existing FleetAi account is linked only when the provider vouches for the email address and the account has already confirmed it. In Settings → Organization, an admin can declare the organization email domain (their own address must belong to it, public webmail domains are refused) and turn on domain sign-up: anyone with a verified address on that domain then gets a member account on their first SSO sign-in. SAML is not available yet.',
+      fr: 'Au plan Entreprise, les membres se connectent avec leur compte Google Workspace ou Microsoft 365 grâce aux boutons sous le formulaire de connexion. Un compte FleetAi existant n’est lié que si le fournisseur garantit l’adresse e-mail et que le compte l’a déjà confirmée. Dans Réglages → Organisation, un admin déclare le domaine e-mail de l’organisation (sa propre adresse doit en faire partie, les messageries grand public sont refusées) et peut activer l’inscription par domaine : toute adresse vérifiée de ce domaine obtient alors un compte membre à sa première connexion SSO. Le SAML n’est pas encore disponible.',
+    },
+    keywords: [
+      'sso',
+      'single sign on',
+      'connexion unique',
+      'google',
+      'google workspace',
+      'microsoft',
+      'microsoft 365',
+      'entra id',
+      'azure ad',
+      'oidc',
+      'openid',
+      'inscription par domaine',
+      'domain sign up',
+      'domaine e mail',
+      'se connecter avec google',
+      'sign in with microsoft',
+    ],
+    navTarget: 'settings.org',
+    planFlag: 'canUseSso',
+  },
+  {
     id: 'devices-and-sessions',
     title: {
       en: 'Signed-in devices and sessions',

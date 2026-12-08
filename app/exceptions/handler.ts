@@ -144,7 +144,11 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         return ctx.response.status(DOMAIN_ERROR_STATUS[error.kind]).json(body)
       }
       ctx.session.flash('error', message)
-      if (error.redirectTo) return ctx.response.redirect(error.redirectTo)
+      if (error.redirectTo) {
+        const redirect = ctx.response.redirect()
+        if (error.forwardQueryString === false) redirect.withQs(false)
+        return redirect.toPath(error.redirectTo)
+      }
       return ctx.response.redirect().back()
     }
     // `E_BAD_CSRF_TOKEN` est auto-gérée : son `handle()` flashe et redirige

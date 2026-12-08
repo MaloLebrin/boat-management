@@ -52,3 +52,11 @@ test.group('Plan flag canConnectInstruments (#988)', () => {
     assert.isTrue(PLAN_LIMITS.enterprise.canConnectInstruments)
   })
 })
+
+test.group('Plan flag canUseSso (#874)', () => {
+  test('Entreprise seulement', ({ assert }) => {
+    assert.isFalse(PLAN_LIMITS.starter.canUseSso)
+    assert.isFalse(PLAN_LIMITS.pro.canUseSso)
+    assert.isTrue(PLAN_LIMITS.enterprise.canUseSso)
+  })
+})

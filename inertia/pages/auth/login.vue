@@ -13,9 +13,14 @@ import { Head } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import AuthNavyPanel from '~/components/auth/AuthNavyPanel.vue'
 import LoginRememberCheckbox from '~/components/auth/LoginRememberCheckbox.vue'
+import SsoButtons from '~/components/auth/SsoButtons.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import { useT } from '~/composables/use_t'
+import type { LoginPageProps } from '#shared/types/sso'
+
+// Fournisseurs SSO configurés (#874) — optionnel : la page reste rendable sans.
+withDefaults(defineProps<Partial<LoginPageProps>>(), { ssoProviders: () => [] })
 
 const { t } = useT()
 
@@ -125,6 +130,8 @@ const passwordType = computed(() => (showPassword.value ? 'text' : 'password'))
               </BaseButton>
             </div>
           </Form>
+
+          <SsoButtons :providers="ssoProviders" />
 
           <p class="mt-6 text-center text-[13px] text-fg-muted">
             {{ t('auth.login.noAccount') }}

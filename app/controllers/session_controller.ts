@@ -3,10 +3,12 @@ import DemoService from '#services/demo_service'
 import UserService from '#services/user_service'
 import SessionLoginService from '#services/session_login_service'
 import UserSessionService from '#services/user_session_service'
+import SsoService from '#services/sso_service'
 import { beginTwoFactorChallenge, clearTwoFactorChallenge } from '#utils/two_factor_challenge'
 import { TWO_FACTOR_CHALLENGE_PATH } from '#shared/constants/two_factor'
 import { AUTH_SESSION_RECORD_KEY } from '#shared/constants/auth'
 import { loginValidator } from '#validators/user'
+import type { LoginPageProps } from '#shared/types/sso'
 import { loginAccountKey, loginAccountLimiter } from '#start/limiter'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
@@ -19,11 +21,14 @@ export default class SessionController {
     private auditLogService: AuditLogService,
     private demoService: DemoService,
     private sessionLoginService: SessionLoginService,
-    private userSessionService: UserSessionService
+    private userSessionService: UserSessionService,
+    private ssoService: SsoService
   ) {}
 
   async create({ inertia }: HttpContext) {
-    return inertia.render('auth/login', {})
+    // Boutons SSO (#874) : seulement les fournisseurs dont les clés sont posées.
+    const props: LoginPageProps = { ssoProviders: this.ssoService.enabledProviders() }
+    return inertia.render('auth/login', props)
   }
 
   async store({ request, auth, response, session, i18n }: HttpContext) {
