@@ -7,7 +7,8 @@
 | démarrent sans ces clés. En production, une clé absente ne se voyait qu'au
 | premier paiement ou au premier envoi push. Ce module complète la validation
 | du schéma : quand `NODE_ENV=production`, il fait échouer le démarrage si une
-| de ces clés manque ou si le driver de session ne tient pas en production.
+| de ces clés manque ou si le driver de session ou de queue ne tient pas en
+| production.
 |
 | Module **pur**, sans import de `#start/env` : le test unitaire l'appelle avec
 | des valeurs construites à la main, sans valider l'environnement complet.
@@ -38,10 +39,18 @@ export type ProductionRequiredKey = (typeof PRODUCTION_REQUIRED_KEYS)[number]
 /** Drivers de session refusés en production : `memory` perd les sessions à chaque redémarrage et n'est pas partagé entre processus. */
 export const PRODUCTION_FORBIDDEN_SESSION_DRIVERS = ['memory'] as const
 
+/**
+ * Drivers de queue refusés en production : `sync` exécute chaque job dans la
+ * requête qui le met en file. Les workers du `docker-compose.prod.yml` ne
+ * reçoivent alors rien, et un envoi de mail ou un appel IA bloque la réponse.
+ */
+export const PRODUCTION_FORBIDDEN_QUEUE_DRIVERS = ['sync'] as const
+
 /** Valeurs lues après la validation du schéma, secrets déjà libérés. */
 export interface ProductionEnvValues extends Record<ProductionRequiredKey, string | undefined> {
   NODE_ENV: string
   SESSION_DRIVER: string
+  QUEUE_DRIVER: string
 }
 
 function isBlank(value: string | undefined): boolean {
@@ -62,6 +71,12 @@ export function findProductionEnvProblems(values: ProductionEnvValues): string[]
   if ((PRODUCTION_FORBIDDEN_SESSION_DRIVERS as readonly string[]).includes(values.SESSION_DRIVER)) {
     problems.push(
       `SESSION_DRIVER : « ${values.SESSION_DRIVER} » n'est pas utilisable en production (cookie ou database)`
+    )
+  }
+
+  if ((PRODUCTION_FORBIDDEN_QUEUE_DRIVERS as readonly string[]).includes(values.QUEUE_DRIVER)) {
+    problems.push(
+      `QUEUE_DRIVER : « ${values.QUEUE_DRIVER} » n'est pas utilisable en production (database)`
     )
   }
 

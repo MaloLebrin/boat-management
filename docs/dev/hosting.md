@@ -25,23 +25,23 @@ l'application de démarrer. Le point de départ est toujours `.env.example`
 
 À régler spécifiquement en production :
 
-| Variable                        | Valeur                        | Pourquoi                                                                                                      |
-| ------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| `NODE_ENV`                      | `production`                  | Active les optimisations et désactive les routes `/dev/*`                                                     |
-| `HOST`                          | `0.0.0.0`                     | Écoute sur toutes les interfaces (forcé par le compose)                                                       |
-| `APP_URL`                       | `https://<domaine>`           | URLs absolues des mails, PDFs, SEO/JSON-LD                                                                    |
-| `TRUST_PROXY`                   | vide (défaut) en self-host    | Proxies dont l'app croit `X-Forwarded-*` — **sans elle, la limitation de débit par IP est inopérante** (#844) |
-| `DB_HOST`                       | `postgres` en compose         | Nom du service Postgres (forcé par le compose)                                                                |
-| `APP_KEY`                       | secret 32 octets              | `node ace generate:key`                                                                                       |
-| `ENCRYPTION_KEY`                | secret 32 octets, ≠ `APP_KEY` | Chiffrement au repos des clés BYOK (#786) : `openssl rand -base64 32` — voir `docs/dev/encryption-keys.md`    |
-| `SESSION_DRIVER`                | `cookie` ou `database`        | `memory` refuse de démarrer en production (#1072)                                                             |
-| `QUEUE_DRIVER`                  | `database`                    | Les workers lisent la file en base. `redis` n'est pas accepté : aucun adaptateur branché (#1072)              |
-| `VAPID_PUBLIC_KEY`              | clé publique                  | Web Push — **obligatoire en production** (#865, démarrage refusé sans elle : #1072)                           |
-| `VAPID_PRIVATE_KEY`             | secret                        | Paire de `VAPID_PUBLIC_KEY` — **obligatoire en production**                                                   |
-| `VAPID_SUBJECT`                 | `mailto:…` (optionnel)        | Contact VAPID. Défaut : `mailto:` + `MAIL_FROM_ADDRESS`                                                       |
-| `STRIPE_SECRET_KEY`             | secret                        | Clé d'API Stripe — **obligatoire en production** (#1072)                                                      |
-| `STRIPE_WEBHOOK_SECRET`         | secret                        | Signature des webhooks du compte plateforme — **obligatoire en production**                                   |
-| `STRIPE_CONNECT_WEBHOOK_SECRET` | secret                        | Signature des webhooks des comptes connectés (#876) — **obligatoire en production**                           |
+| Variable                        | Valeur                        | Pourquoi                                                                                                       |
+| ------------------------------- | ----------------------------- | -------------------------------------------------------------------------------------------------------------- |
+| `NODE_ENV`                      | `production`                  | Active les optimisations et désactive les routes `/dev/*`                                                      |
+| `HOST`                          | `0.0.0.0`                     | Écoute sur toutes les interfaces (forcé par le compose)                                                        |
+| `APP_URL`                       | `https://<domaine>`           | URLs absolues des mails, PDFs, SEO/JSON-LD                                                                     |
+| `TRUST_PROXY`                   | vide (défaut) en self-host    | Proxies dont l'app croit `X-Forwarded-*` — **sans elle, la limitation de débit par IP est inopérante** (#844)  |
+| `DB_HOST`                       | `postgres` en compose         | Nom du service Postgres (forcé par le compose)                                                                 |
+| `APP_KEY`                       | secret 32 octets              | `node ace generate:key`                                                                                        |
+| `ENCRYPTION_KEY`                | secret 32 octets, ≠ `APP_KEY` | Chiffrement au repos des clés BYOK (#786) : `openssl rand -base64 32` — voir `docs/dev/encryption-keys.md`     |
+| `SESSION_DRIVER`                | `cookie` ou `database`        | `memory` refuse de démarrer en production (#1072)                                                              |
+| `QUEUE_DRIVER`                  | `database`                    | Les workers lisent la file en base. `sync` refuse de démarrer en production, `redis` n'est pas accepté (#1072) |
+| `VAPID_PUBLIC_KEY`              | clé publique                  | Web Push — **obligatoire en production** (#865, démarrage refusé sans elle : #1072)                            |
+| `VAPID_PRIVATE_KEY`             | secret                        | Paire de `VAPID_PUBLIC_KEY` — **obligatoire en production**                                                    |
+| `VAPID_SUBJECT`                 | `mailto:…` (optionnel)        | Contact VAPID. Défaut : `mailto:` + `MAIL_FROM_ADDRESS`                                                        |
+| `STRIPE_SECRET_KEY`             | secret                        | Clé d'API Stripe — **obligatoire en production** (#1072)                                                       |
+| `STRIPE_WEBHOOK_SECRET`         | secret                        | Signature des webhooks du compte plateforme — **obligatoire en production**                                    |
+| `STRIPE_CONNECT_WEBHOOK_SECRET` | secret                        | Signature des webhooks des comptes connectés (#876) — **obligatoire en production**                            |
 
 ### Contrôle propre à la production (#1072)
 
@@ -52,13 +52,20 @@ complète la validation et **refuse le démarrage** si :
 - une des clés `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`,
   `STRIPE_CONNECT_WEBHOOK_SECRET`, `VAPID_PUBLIC_KEY`, `VAPID_PRIVATE_KEY` est
   absente ou vide ;
-- `SESSION_DRIVER` vaut `memory`.
+- `SESSION_DRIVER` vaut `memory` ;
+- `QUEUE_DRIVER` vaut `sync` : chaque job s'exécuterait dans la requête, et les
+  workers ne recevraient rien.
 
 Le message liste toutes les variables en cause d'un coup. Le contrôle tourne
 partout où `start/env.ts` est chargé : `web`, workers, et le `migrator` (qui lit
 le même `.env`) — un déploiement incomplet échoue donc dès la migration, avant
 toute bascule. Les identifiants de prix (`STRIPE_*_PRICE_ID`) ne sont pas
 exigés au boot.
+
+**Avant le premier déploiement de ce contrôle**, vérifier que le `.env` de
+production contient bien `STRIPE_CONNECT_WEBHOOK_SECRET` (endpoint des comptes
+connectés, #876). Sans lui, ce webhook rejetait déjà tous les événements en
+silence ; désormais, le déploiement échoue au `migrator`.
 
 ### Pool Postgres et timeouts de session (#854)
 

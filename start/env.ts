@@ -54,8 +54,8 @@ const env = await Env.create(new URL('../', import.meta.url), {
   // (start/env_production.ts, #1072).
   SESSION_DRIVER: Env.schema.enum(['cookie', 'memory', 'database'] as const),
 
-  // Queue
-  // `redis` retiré (#1072) : aucun adaptateur Redis n'est branché dans
+  // Queue — `sync` reste accepté pour les tests, refusé en production
+  // (start/env_production.ts, #1072). `redis` retiré (#1072) : aucun adaptateur Redis n'est branché dans
   // config/queue.ts. Le remettre avec sa configuration, pas avant.
   QUEUE_DRIVER: Env.schema.enum(['sync', 'database'] as const),
 
@@ -133,11 +133,12 @@ const env = await Env.create(new URL('../', import.meta.url), {
   LEGAL_MEDIATOR_URL: Env.schema.string.optional(),
 })
 
-// Contrôle propre à la production (#1072) : Stripe, VAPID et driver de session.
+// Contrôle propre à la production (#1072) : Stripe, VAPID, drivers de session et de queue.
 // Sans effet en développement et en test.
 assertProductionEnv({
   NODE_ENV: env.get('NODE_ENV'),
   SESSION_DRIVER: env.get('SESSION_DRIVER'),
+  QUEUE_DRIVER: env.get('QUEUE_DRIVER'),
   STRIPE_SECRET_KEY: env.get('STRIPE_SECRET_KEY')?.release(),
   STRIPE_WEBHOOK_SECRET: env.get('STRIPE_WEBHOOK_SECRET')?.release(),
   STRIPE_CONNECT_WEBHOOK_SECRET: env.get('STRIPE_CONNECT_WEBHOOK_SECRET')?.release(),

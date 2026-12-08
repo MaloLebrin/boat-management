@@ -26,6 +26,7 @@ function productionValues(overrides: Partial<ProductionEnvValues> = {}): Product
   return {
     NODE_ENV: 'production',
     SESSION_DRIVER: 'cookie',
+    QUEUE_DRIVER: 'database',
     STRIPE_SECRET_KEY: 'sk_live_x',
     STRIPE_WEBHOOK_SECRET: 'whsec_platform',
     STRIPE_CONNECT_WEBHOOK_SECRET: 'whsec_connect',
@@ -39,6 +40,7 @@ function emptyValues(nodeEnv: string): ProductionEnvValues {
   return {
     NODE_ENV: nodeEnv,
     SESSION_DRIVER: 'memory',
+    QUEUE_DRIVER: 'sync',
     STRIPE_SECRET_KEY: undefined,
     STRIPE_WEBHOOK_SECRET: undefined,
     STRIPE_CONNECT_WEBHOOK_SECRET: undefined,
@@ -48,7 +50,7 @@ function emptyValues(nodeEnv: string): ProductionEnvValues {
 }
 
 test.group('Production env guard (unit)', () => {
-  test('development and test start without Stripe, VAPID, and with the memory session', ({
+  test('development and test start without Stripe, VAPID, with the memory session and the sync queue', ({
     assert,
   }) => {
     for (const nodeEnv of ['development', 'test']) {
@@ -85,15 +87,24 @@ test.group('Production env guard (unit)', () => {
     )
   })
 
-  test('the startup error lists every offending variable at once', ({ assert }) => {
-    const values = emptyValues('production')
+  test('the sync queue driver is refused in production', ({ assert }) => {
+    assert.deepEqual(findProductionEnvProblems(productionValues({ QUEUE_DRIVER: 'sync' })), [
+      "QUEUE_DRIVER : « sync » n'est pas utilisable en production (database)",
+    ])
+  })
 
-    assert.throws(() => assertProductionEnv(values), /démarrage est refusé/)
+  test('the startup error lists every offending variable at once', ({ assert }) => {
+    const offending = [...PRODUCTION_REQUIRED_KEYS, 'SESSION_DRIVER', 'QUEUE_DRIVER']
+    // Une assertion par variable, plus celle du titre : sans exception levée,
+    // le compte n'est pas atteint et le test échoue au lieu de passer à vide.
+    assert.plan(offending.length + 1)
+
     try {
-      assertProductionEnv(values)
+      assertProductionEnv(emptyValues('production'))
     } catch (error) {
       const message = (error as Error).message
-      for (const key of [...PRODUCTION_REQUIRED_KEYS, 'SESSION_DRIVER']) {
+      assert.match(message, /démarrage est refusé/)
+      for (const key of offending) {
         assert.include(message, key)
       }
     }
@@ -103,7 +114,7 @@ test.group('Production env guard (unit)', () => {
     assert.include(ENV_SOURCE, 'assertProductionEnv({')
     const call = ENV_SOURCE.slice(ENV_SOURCE.indexOf('assertProductionEnv({'))
 
-    for (const key of [...PRODUCTION_REQUIRED_KEYS, 'NODE_ENV', 'SESSION_DRIVER']) {
+    for (const key of [...PRODUCTION_REQUIRED_KEYS, 'NODE_ENV', 'SESSION_DRIVER', 'QUEUE_DRIVER']) {
       assert.match(call, new RegExp(`${key}: env\\.get\\('${key}'\\)`), `${key} non transmise`)
     }
   })
