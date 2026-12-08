@@ -1,13 +1,4 @@
 import InvoiceService from '#services/invoice_service'
-import {
-  InvoiceNotFoundError,
-  NotAQuoteError,
-  QuoteAlreadyConvertedError,
-  CannotMarkPaidError,
-  InvoiceLockedError,
-  CannotEditPaymentError,
-  CreditNoteDeleteError,
-} from '#exceptions/invoice_errors'
 import InvoicePdfService from '#services/invoice_pdf_service'
 import EmailQueueService from '#services/email_queue_service'
 import BoatReservationService from '#services/boat_reservation_service'
@@ -118,34 +109,23 @@ export default class InvoicesController {
     if (!loaded) return
     const { org, canManage: moduleActive } = loaded
 
-    try {
-      const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-      await bouncer.with(InvoicePolicy).authorize('view', invoice)
-      const links = await this.invoiceService.getLinks(invoice)
-      const canDelete = moduleActive && (await bouncer.with(InvoicePolicy).allows('delete'))
-      const paymentUrl = await this.onlinePaymentService.paymentUrlFor(invoice, org)
-      return inertia.render('invoices/show', {
-        invoice: toInvoiceDetail(invoice, links, paymentUrl),
-        canDelete,
-        readOnly: !moduleActive,
-        // Paiement en ligne (#876) : le bouton « Créer le lien » n'a de sens
-        // que si l'organisation encaisse en ligne.
-        canAcceptOnlinePayments:
-          moduleActive && (await this.onlinePaymentService.canAcceptOnlinePayments(org)),
-        // Relances (#878) : historique et interrupteur, sur une facture seulement.
-        reminders:
-          invoice.kind === 'invoice'
-            ? await this.invoiceReminderService.infoFor(invoice, org)
-            : null,
-      })
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        response.redirect('/invoices')
-        return
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
+    await bouncer.with(InvoicePolicy).authorize('view', invoice)
+    const links = await this.invoiceService.getLinks(invoice)
+    const canDelete = moduleActive && (await bouncer.with(InvoicePolicy).allows('delete'))
+    const paymentUrl = await this.onlinePaymentService.paymentUrlFor(invoice, org)
+    return inertia.render('invoices/show', {
+      invoice: toInvoiceDetail(invoice, links, paymentUrl),
+      canDelete,
+      readOnly: !moduleActive,
+      // Paiement en ligne (#876) : le bouton « Créer le lien » n'a de sens
+      // que si l'organisation encaisse en ligne.
+      canAcceptOnlinePayments:
+        moduleActive && (await this.onlinePaymentService.canAcceptOnlinePayments(org)),
+      // Relances (#878) : historique et interrupteur, sur une facture seulement.
+      reminders:
+        invoice.kind === 'invoice' ? await this.invoiceReminderService.infoFor(invoice, org) : null,
+    })
   }
 
   async create({ inertia, auth, bouncer }: HttpContext) {
@@ -177,30 +157,21 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    try {
-      const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
 
-      // Facture émise : la pièce est figée (#717). Le paiement se corrige depuis
-      // la fiche, par `PATCH /invoices/:id/payment`.
-      if (!canEditInvoice(invoice)) {
-        session.flash('error', i18n.t('flash.invoices.locked'))
-        response.redirect(`/invoices/${invoice.id}`)
-        return
-      }
-
-      const clientOptions = await this.invoiceService.listClientOptions(org)
-      return inertia.render('invoices/form', {
-        invoice: toInvoiceDetail(invoice),
-        clientOptions,
-      })
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        response.redirect('/invoices')
-        return
-      }
-      throw error
+    // Facture émise : la pièce est figée (#717). Le paiement se corrige depuis
+    // la fiche, par `PATCH /invoices/:id/payment`.
+    if (!canEditInvoice(invoice)) {
+      session.flash('error', i18n.t('flash.invoices.locked'))
+      response.redirect(`/invoices/${invoice.id}`)
+      return
     }
+
+    const clientOptions = await this.invoiceService.listClientOptions(org)
+    return inertia.render('invoices/form', {
+      invoice: toInvoiceDetail(invoice),
+      clientOptions,
+    })
   }
 
   async update({ request, response, auth, bouncer, params, session, i18n }: HttpContext) {
@@ -209,24 +180,11 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    try {
-      const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-      const payload = await request.validateUsing(updateInvoiceValidator)
-      await this.invoiceService.update(invoice, payload)
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        response.redirect('/invoices')
-        return
-      }
-      // Facture émise : aucune réécriture, même avec un payload valide (#717).
-      if (error instanceof InvoiceLockedError) {
-        session.flash('error', i18n.t('flash.invoices.locked'))
-        response.redirect(`/invoices/${params.id}`)
-        return
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
+    const payload = await request.validateUsing(updateInvoiceValidator)
+    // Facture émise : aucune réécriture, même avec un payload valide (#717) —
+    // `InvoiceLockedError` renvoie sur la fiche.
+    await this.invoiceService.update(invoice, payload)
 
     session.flash('success', i18n.t('flash.invoices.updated'))
     response.redirect(`/invoices/${params.id}`)
@@ -242,23 +200,9 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    try {
-      const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-      const payload = await request.validateUsing(updateInvoicePaymentValidator)
-      await this.invoiceService.updatePayment(invoice, payload)
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        response.redirect('/invoices')
-        return
-      }
-      if (error instanceof CannotEditPaymentError) {
-        session.flash('error', i18n.t('flash.invoices.cannotEditPayment'))
-        response.redirect(`/invoices/${params.id}`)
-        return
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
+    const payload = await request.validateUsing(updateInvoicePaymentValidator)
+    await this.invoiceService.updatePayment(invoice, payload)
 
     session.flash('success', i18n.t('flash.invoices.paymentUpdated'))
     response.redirect(`/invoices/${params.id}`)
@@ -270,23 +214,10 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('delete')
 
-    try {
-      const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-      await this.invoiceService.delete(invoice)
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        response.redirect('/invoices')
-        return
-      }
-      // Avoir, ou facture qui en porte (#877) : pièces liées, indélébiles.
-      if (error instanceof CreditNoteDeleteError) {
-        session.flash('error', i18n.t('flash.invoices.creditNoteDelete'))
-        response.redirect(`/invoices/${params.id}`)
-        return
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
+    // Avoir, ou facture qui en porte (#877) : pièces liées, indélébiles —
+    // `CreditNoteDeleteError` renvoie sur la fiche.
+    await this.invoiceService.delete(invoice)
 
     session.flash('success', i18n.t('flash.invoices.deleted'))
     response.redirect('/invoices')
@@ -299,16 +230,7 @@ export default class InvoicesController {
     if (!loaded) return
     const { org } = loaded
 
-    let invoice
-    try {
-      invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        return response.redirect('/invoices')
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
 
     await bouncer.with(InvoicePolicy).authorize('view', invoice)
 
@@ -327,16 +249,7 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    let invoice
-    try {
-      invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        return response.redirect('/invoices')
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
 
     // Client must have an email
     if (!invoice.client?.email) {
@@ -368,32 +281,11 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    let quote
-    try {
-      quote = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        return response.redirect('/invoices')
-      }
-      throw error
-    }
+    const quote = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
 
-    try {
-      const invoice = await this.invoiceService.convertToInvoice(quote)
-      session.flash('success', i18n.t('flash.invoices.converted'))
-      return response.redirect(`/invoices/${invoice.id}`)
-    } catch (error) {
-      if (error instanceof NotAQuoteError) {
-        session.flash('error', i18n.t('flash.invoices.notAQuote'))
-        return response.redirect().back()
-      }
-      if (error instanceof QuoteAlreadyConvertedError) {
-        session.flash('error', i18n.t('flash.invoices.alreadyConverted'))
-        return response.redirect().back()
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.convertToInvoice(quote)
+    session.flash('success', i18n.t('flash.invoices.converted'))
+    return response.redirect(`/invoices/${invoice.id}`)
   }
 
   async markPaid({ response, auth, bouncer, params, session, i18n }: HttpContext) {
@@ -402,26 +294,9 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    let invoice
-    try {
-      invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        return response.redirect('/invoices')
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
 
-    try {
-      await this.invoiceService.markAsPaid(invoice, undefined, user.id)
-    } catch (error) {
-      if (error instanceof CannotMarkPaidError) {
-        session.flash('error', i18n.t('flash.invoices.cannotMarkPaid'))
-        return response.redirect().back()
-      }
-      throw error
-    }
+    await this.invoiceService.markAsPaid(invoice, undefined, user.id)
 
     session.flash('success', i18n.t('flash.invoices.paid'))
     return response.redirect().back()
@@ -466,16 +341,7 @@ export default class InvoicesController {
 
     await bouncer.with(InvoicePolicy).authorize('update')
 
-    let invoice
-    try {
-      invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
-    } catch (error) {
-      if (error instanceof InvoiceNotFoundError) {
-        session.flash('error', i18n.t('flash.invoices.notFound'))
-        return response.redirect('/invoices')
-      }
-      throw error
-    }
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
 
     const url = await this.onlinePaymentService.ensurePaymentLink(invoice, org)
     if (url) session.flash('success', i18n.t('flash.onlinePayments.linkCreated'))

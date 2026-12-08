@@ -47,6 +47,16 @@ Les PDFs uploadés sont compressés avant envoi sur Cloudinary via `app/services
 - **Types des controllers/services dans `shared/types/`** : tout type utilisé dans un controller ou service doit vivre dans `shared/types/<domaine>.ts` — jamais défini inline ou dans `app/`. Le frontend importe directement ces types quand pertinent (props, composables, stores).
 - **Classes d'erreur dans `app/exceptions/`** : toute classe d'erreur métier doit vivre dans `app/exceptions/<domaine>_errors.ts` — jamais définie inline dans un controller ou service.
 
+#### Erreurs métier : `DomainError`, traduite une seule fois (#1061)
+
+Une erreur métier qui doit finir en message pour l'utilisateur **étend `DomainError`** (`app/exceptions/domain_error.ts`) : le service la lève, **le controller ne la rattrape pas**, et `app/exceptions/handler.ts` la traduit.
+
+- La classe déclare un `kind` (`not_found`, `conflict`, `validation`, `forbidden`, `quota`) et une `flashKey` (`flash.<domaine>.<clé>`, présente dans les deux locales). `redirectTo` est facultatif : sans lui, la redirection se fait en arrière.
+- Écran Inertia : flash `error` + redirection. `/api/**` : JSON `{ error: kind, message }` au statut de `DOMAIN_ERROR_STATUS` (404, 409, 422, 403, 402).
+- Pas de `try/catch` de traduction (flash + redirection) dans un controller. Un `catch` n'y reste que s'il fait autre chose : reprendre un traitement, tolérer un appel externe, choisir une destination que l'erreur ne peut pas connaître.
+- **Cliquet** : `tests/unit/hygiene/controller_catch_ratchet.spec.ts` compte les `catch` de `app/controllers` et refuse toute hausse. Une migration abaisse `MAX_CATCHES` dans la même PR et ajoute son controller à la liste des domaines migrés.
+- Migration **domaine par domaine, une PR par domaine**, sans changement de comportement. Migré : `invoices` (`InvoicesController`). Les autres classes d'`app/exceptions/` étendent encore `Error` et restent rattrapées par leur controller.
+
 ### Base de données
 
 - Migrations : toujours avec rollback (`down()` implémenté)
@@ -202,6 +212,7 @@ tests/
 - **Écrire des données de test/démo sur le compte `ADMIN_EMAIL`** (→ compte réel ; seul `malo_seeder.ts` y écrit, un seul bateau « 3D », plan `pro`)
 - **Définir des types de controllers/services ailleurs que dans `shared/types/`** (→ un fichier par domaine dans `shared/types/`, réutilisé côté front)
 - **Définir des classes d'erreur inline dans un controller ou service** (→ `app/exceptions/<domaine>_errors.ts`)
+- **Ajouter un `try/catch` dans un controller pour flasher et rediriger une erreur métier** (→ la classe étend `DomainError`, le handler la traduit ; le cliquet `controller_catch_ratchet.spec.ts` refuse la hausse)
 - **Écrire du texte visible en dur dans un template Vue** (→ utiliser `t('clé')`)
 - **Utiliser une couleur Tailwind par défaut ou un hex brut dans un composant d'UI** (→ tokens sémantiques ou palettes de marque, sinon le thème sombre casse)
 - **Utiliser des ternaires `locale === 'fr' ? ... : ...`** (→ utiliser `t()` avec clé dans les deux JSON)

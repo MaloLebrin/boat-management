@@ -408,7 +408,7 @@ export default class InvoiceService {
    * via `updatePayment`.
    */
   async update(invoice: Invoice, payload: ServiceUpdateInvoicePayload): Promise<Invoice> {
-    if (!canEditInvoice(invoice)) throw new InvoiceLockedError()
+    if (!canEditInvoice(invoice)) throw new InvoiceLockedError(invoice.id)
 
     return db.transaction(async (trx) => {
       // Compute totals
@@ -479,14 +479,14 @@ export default class InvoiceService {
    * sont deux pièces comptables liées l'une à l'autre.
    */
   async delete(invoice: Invoice, actorUserId?: number | null): Promise<void> {
-    if (invoice.kind === 'credit_note') throw new CreditNoteDeleteError()
+    if (invoice.kind === 'credit_note') throw new CreditNoteDeleteError(invoice.id)
     if (invoice.kind === 'invoice') {
       const creditNote = await Invoice.query()
         .where('organizationId', invoice.organizationId)
         .where('creditedInvoiceId', invoice.id)
         .select('id')
         .first()
-      if (creditNote) throw new CreditNoteDeleteError()
+      if (creditNote) throw new CreditNoteDeleteError(invoice.id)
     }
     await this.#logInvoiceAction(invoice, 'invoice.delete', actorUserId)
     await invoice.delete()
@@ -717,7 +717,7 @@ export default class InvoiceService {
    * et une facture annulée, qui n'encaisse rien.
    */
   async updatePayment(invoice: Invoice, payload: ServiceUpdatePaymentPayload): Promise<Invoice> {
-    if (!canEditInvoicePayment(invoice)) throw new CannotEditPaymentError()
+    if (!canEditInvoicePayment(invoice)) throw new CannotEditPaymentError(invoice.id)
 
     const paidAt = payload.paidAt ? toDateTime(payload.paidAt) : null
 

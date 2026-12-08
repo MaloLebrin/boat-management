@@ -1,29 +1,46 @@
 import type { InvoiceReminderSkipReason } from '#shared/types/invoice_reminder'
+import { DomainError } from '#exceptions/domain_error'
 
-export class InvoiceNotFoundError extends Error {
+/**
+ * Les erreurs que lève `InvoicesController` étendent `DomainError` (#1061) : le
+ * handler global les traduit en flash + redirection, le controller ne les
+ * rattrape plus. Celles des avoirs et des relances suivront avec leur controller.
+ */
+const INVOICES_PATH = '/invoices'
+
+export class InvoiceNotFoundError extends DomainError {
   name = 'InvoiceNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.invoices.notFound'
+  readonly redirectTo = INVOICES_PATH
 }
 
 /**
  * Raised when trying to convert a document that is not a quote (kind !== 'quote').
  */
-export class NotAQuoteError extends Error {
+export class NotAQuoteError extends DomainError {
   name = 'NotAQuoteError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.notAQuote'
 }
 
 /**
  * Raised when trying to convert a quote that has already been converted into an invoice.
  */
-export class QuoteAlreadyConvertedError extends Error {
+export class QuoteAlreadyConvertedError extends DomainError {
   name = 'QuoteAlreadyConvertedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.alreadyConverted'
 }
 
 /**
  * Raised when trying to mark a document as paid while it cannot transition to `paid`
  * (not an invoice, or already cancelled).
  */
-export class CannotMarkPaidError extends Error {
+export class CannotMarkPaidError extends DomainError {
   name = 'CannotMarkPaidError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.cannotMarkPaid'
 }
 
 /**
@@ -31,8 +48,18 @@ export class CannotMarkPaidError extends Error {
  * has left the `draft` status. Only its payment date and payment method remain
  * editable, through the dedicated payment route.
  */
-export class InvoiceLockedError extends Error {
+export class InvoiceLockedError extends DomainError {
   name = 'InvoiceLockedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.locked'
+
+  /** Renvoie sur la fiche du document concerné. */
+  readonly redirectTo: string
+
+  constructor(invoiceId: number) {
+    super('InvoiceLockedError')
+    this.redirectTo = `${INVOICES_PATH}/${invoiceId}`
+  }
 }
 
 /**
@@ -40,8 +67,18 @@ export class InvoiceLockedError extends Error {
  * carry any: a quote, a draft invoice (which goes through the regular form) or a
  * cancelled invoice.
  */
-export class CannotEditPaymentError extends Error {
+export class CannotEditPaymentError extends DomainError {
   name = 'CannotEditPaymentError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.cannotEditPayment'
+
+  /** Renvoie sur la fiche du document concerné. */
+  readonly redirectTo: string
+
+  constructor(invoiceId: number) {
+    super('CannotEditPaymentError')
+    this.redirectTo = `${INVOICES_PATH}/${invoiceId}`
+  }
 }
 
 /**
@@ -72,8 +109,18 @@ export class CreditNoteLinesRequiredError extends Error {
  * Raised when deleting a credit note, or an invoice that carries credit notes
  * (#877): both are accounting records tied together.
  */
-export class CreditNoteDeleteError extends Error {
+export class CreditNoteDeleteError extends DomainError {
   name = 'CreditNoteDeleteError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.creditNoteDelete'
+
+  /** Renvoie sur la fiche du document concerné. */
+  readonly redirectTo: string
+
+  constructor(invoiceId: number) {
+    super('CreditNoteDeleteError')
+    this.redirectTo = `${INVOICES_PATH}/${invoiceId}`
+  }
 }
 
 /**
