@@ -3,10 +3,16 @@ import Client from '#models/client'
 import OrganizationMembership from '#models/organization_membership'
 import { createAdminUser, createEnterpriseAdminUser } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
+import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 import { test } from '@japa/runner'
 
 test.group('Clients (functional)', (group) => {
   group.each.setup(() => truncateDb())
+  // Supprimer un client purge ses documents chez Cloudinary (#1070).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test('index lists only current-org clients (org-scoping)', async ({ client, assert }) => {
     const user = await createEnterpriseAdminUser()

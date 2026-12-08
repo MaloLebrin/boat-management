@@ -16,6 +16,7 @@ import {
   createMemberUser,
 } from '#tests/functional/helpers'
 import type { AuditAction } from '#shared/types/audit_log'
+import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 
 /**
  * Tests de caractérisation de `BoatIncidentsController` (vague 0.4 du plan de
@@ -196,6 +197,12 @@ test.group(
   'Incidents — PUT et DELETE /boats/:boatId/incidents/:incidentId (functional)',
   (group) => {
     group.each.setup(() => truncateDb())
+    // Supprimer un incident purge ses médias chez Cloudinary (#1070 : aucun appel
+    // réseau en test).
+    group.each.setup(() => {
+      swapFakeCloudinary()
+    })
+    group.each.teardown(() => restoreCloudinary())
 
     test('clôturer un incident horodate closedAt ; le rouvrir le remet à null', async ({
       client,
@@ -509,6 +516,11 @@ async function findLog(organizationId: number, action: AuditAction) {
 
 test.group('Incidents — déclarant, audit et droits de l’onglet (#816)', (group) => {
   group.each.setup(() => truncateDb())
+  // La suppression d'un incident purge ses médias chez Cloudinary (#1070).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test("l'incident retient qui l'a déclaré", async ({ client, assert }) => {
     const { admin, boat } = await adminWithBoat()

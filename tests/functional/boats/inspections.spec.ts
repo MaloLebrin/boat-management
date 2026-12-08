@@ -22,6 +22,12 @@ const VALID_INSPECTION = {
 
 test.group('Boat Inspections (functional)', (group) => {
   group.each.setup(() => truncateDb())
+  // Supprimer un état des lieux purge ses médias chez Cloudinary (#1070) : un
+  // test qui ne pose pas son propre faux reçoit celui-ci.
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   // --- show ---
 

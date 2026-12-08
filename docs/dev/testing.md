@@ -24,6 +24,75 @@ handlers passent par des **connexions DB distinctes** : une transaction globale 
 test leur est invisible, et les données créées par le test n'existent pas pour le handler.
 D'où le truncate entre chaque test. `tests/bootstrap.ts` porte ce choix dans `configureSuite`.
 
+## Réseau sortant bloqué (#1070)
+
+Aucun test ne sort de la machine. `tests/bootstrap.ts` appelle `installNetworkGuard()`
+(`tests/support/network_guard.ts`) avant le premier test, pour les suites `unit`,
+`integration`, `functional` et `browser`. Sans lui, un test qui oubliait `swapFakeAiProvider()`
+appelait vraiment Mistral avec la clé `test`, et le résultat dépendait du réseau de la CI.
+
+Deux verrous, parce qu'aucun ne suffit seul :
+
+| Verrou                         | Ce qu'il couvre                                                                   | Erreur reçue                                                  |
+| ------------------------------ | --------------------------------------------------------------------------------- | ------------------------------------------------------------- |
+| `globalThis.fetch`             | SDK Mistral et tout client `fetch`                                                | `OutboundNetworkBlockedError`, immédiatement                  |
+| `net.Socket.prototype.connect` | `http`/`https`/`tls` (SDK Stripe, Cloudinary, web-push, SMTP) et l'undici de Node | la socket est détruite avec l'erreur, comme un `ECONNREFUSED` |
+
+L'erreur porte le code `ERR_TEST_OUTBOUND_NETWORK_BLOCKED` et nomme la cible
+(`fetch https://api.mistral.ai`, `api.stripe.com:443`) : un SDK l'emballe (`fetch failed`,
+`StripeConnectionError`), mais elle reste dans `cause` / `detail`.
+
+**Restent joignables** : `localhost`, `127.0.0.0/8`, `::1`, `*.localhost`, les sockets Unix, et
+les hôtes de `DB_HOST` et `REDIS_HOST` (la base de test peut être un service nommé). Rien d'autre,
+et il n'y a pas d'échappatoire : un service externe se remplace par un fake de
+`tests/support/fakes.ts` (`swapFakeAiProvider`, `swapStripeConnectService`,
+`swapCheckoutStripeService`, `swapFakeCloudinary`…). Un nouveau service externe arrive avec son
+fake.
+
+**Un test qui avale l'erreur reste visible.** Certains services tolèrent une panne du tiers (une
+purge de médias Cloudinary, un e-mail) : le test passe, mais l'appel a quand même été tenté.
+Chaque refus est écrit sur stderr au moment où il a lieu, à côté du test fautif, puis récapitulé
+en fin de run :
+
+```
+[network-guard] connexion refusée : api.cloudinary.com:443
+[network-guard] 1 connexion(s) sortante(s) refusée(s) : api.cloudinary.com:443
+```
+
+Une ligne `[network-guard]` dans un run est un fake manquant, à ajouter : un run propre n'en
+affiche aucune. Pour trouver le test, relancer avec `--reporters=spec` — le refus apparaît
+juste après le dernier test terminé, donc **pendant le test suivant**. Le cas typique : une
+suppression (bateau, moteur, incident, état des lieux, client) purge les médias chez Cloudinary ;
+le groupe pose alors `swapFakeCloudinary()` en `group.each.setup` et `restoreCloudinary()` en
+`group.each.teardown`.
+
+`tests/unit/support/network_guard.spec.ts` prouve le blocage par chaque chemin (fetch, `https`,
+SDK Stripe, adaptateur Mistral réel) et que la boucle locale reste ouverte. Ses refus sont
+voulus : `expectBlockedConnections(true)` les range à part (`expectedBlockedAttempts()`), hors
+du rapport.
+
+Le spec cross-org (`tests/functional/security/cross_org_routes.spec.ts`) sonde désormais les
+routes IA (message du copilote, démarrage et message du chat pièces) avec un vrai message : le
+faux fournisseur doit n'avoir reçu **aucun** appel, et les conversations de la victime restent
+intactes.
+
+## Tests directs des services à risque (#1070)
+
+Les tests HTTP couvrent ces services de loin ; leurs règles se testent au plus près, en suite
+`integration`, sur une instance tirée du conteneur (`app.container.make(Service)`), avec les
+seuls appels externes remplacés :
+
+| Service                     | Spec                                                             | Ce qui y est verrouillé                                                                                                                       |
+| --------------------------- | ---------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| `OnlinePaymentService`      | `tests/integration/services/online_payment_service.spec.ts`      | onboarding idempotent, jeton de paiement stable, reste dû net des avoirs, webhook rejoué sans effet, facture d'une autre organisation ignorée |
+| `ReservationPaymentService` | `tests/integration/services/reservation_payment_service.spec.ts` | acompte/solde/remboursement en centimes, transitions de caution refusées, réservation d'une autre organisation                                |
+| `CreditNoteService`         | `tests/integration/services/credit_note_service.spec.ts`         | somme des avoirs bornée par le total, solde à `credited`, pièces non avoirables                                                               |
+| `UserSessionService`        | `tests/integration/services/user_session_service.spec.ts`        | révocation (et remember-me) d'une session, « partout sauf ici », contrôle `revoked`/`foreign`, alerte nouvel appareil                         |
+| `AssistantActionsService`   | `tests/integration/services/assistant_actions_service.spec.ts`   | kinds permis par rôle et plan, ids hors roster refusés, plan revérifié à l'exécution, entité disparue                                         |
+
+`UserSessionService` reçoit une doublure de requête et de session (un objet avec `header`,
+`ip`, `encryptedCookie`, `get`, `put`) : c'est tout ce qu'il lit du `HttpContext`.
+
 ## CI — shards générés depuis l'arborescence
 
 Le job `test-backend` tourne en shards parallèles, chacun avec son propre conteneur Postgres

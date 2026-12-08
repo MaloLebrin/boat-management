@@ -6,6 +6,7 @@ import { createCharterAdminUser, createEnterprisePlanUser } from '#tests/functio
 import BoatInspection from '#models/boat_inspection'
 import BoatInspectionItem from '#models/boat_inspection_item'
 import { DateTime } from 'luxon'
+import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 
 async function makeInspection(reservationId: number, organizationId: number, kind = 'checkout') {
   return BoatInspection.create({
@@ -22,6 +23,11 @@ async function itemsFor(inspectionId: number) {
 
 test.group('Boat inspection checklist items (functional)', (group) => {
   group.each.setup(() => truncateDb())
+  // Supprimer un état des lieux purge ses médias chez Cloudinary (#1070).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   async function setupInspection() {
     const user = await createCharterAdminUser()

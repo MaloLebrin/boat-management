@@ -201,6 +201,11 @@ test.group('États des lieux — le départ, puis le retour', (group) => {
 
 test.group("États des lieux — du défaut à l'action d'équipement", (group) => {
   group.each.setup(() => truncateDb())
+  // Supprimer un état des lieux purge ses médias chez Cloudinary (#1070 : aucun appel réseau en test).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test('le défaut constaté au retour donne une action rattachée à cet état des lieux', async ({
     client,
