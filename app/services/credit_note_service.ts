@@ -9,11 +9,8 @@ import InvoiceLine from '#models/invoice_line'
 import AuditLogService from '#services/audit_log_service'
 import InvoiceService from '#services/invoice_service'
 import { computeInvoiceTotals } from '#shared/helpers/invoice_totals'
-import {
-  canIssueCreditNote,
-  creditableRemaining,
-  roundMoney,
-} from '#shared/helpers/invoice_lifecycle'
+import { canIssueCreditNote, creditableRemaining } from '#shared/helpers/invoice_lifecycle'
+import { roundMoney } from '#shared/helpers/money'
 import type { CreateCreditNotePayload, InvoiceLineInput } from '#shared/types/invoice'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'

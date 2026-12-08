@@ -25,7 +25,7 @@ vi.mock('~/components/boats/maintenance/BoatMaintenanceTaskModal.vue', () => ({
     template: '<div data-testid="task-modal" :data-open="String(open)" />',
   },
 }))
-vi.mock('~/components/boats/equipment-actions/BoatEquipmentActionModal.vue', () => ({
+vi.mock('~/components/boats/equipment_actions/BoatEquipmentActionModal.vue', () => ({
   default: {
     name: 'BoatEquipmentActionModal',
     props: ['open', 'prefill'],

@@ -8,10 +8,9 @@ Référence: `package.json`
 - **Frontend**: Vue 3 + Inertia (`@adonisjs/inertia`, `@inertiajs/vue3`)
 - **Build**: Vite (`@adonisjs/vite`, `vite`)
 - **DB**: Lucid (`@adonisjs/lucid`)
-  - driver principal: **PostgreSQL** (`pg`)
-  - driver optionnel: **SQLite** (`better-sqlite3`)
+  - driver unique: **PostgreSQL** (`pg`), y compris en test (service `postgres_test` du `docker-compose.yml`)
 - **Auth**: `@adonisjs/auth` (guard web/session)
-- **ACL**: `@adonisjs/bouncer` (abilities)
+- **ACL**: `@adonisjs/bouncer` (policies dans `app/policies/` ; `app/abilities/main.ts` est vide)
 - **Tests**: Japa (backend), Vitest (frontend Inertia)
 - **CSS**: Tailwind
 

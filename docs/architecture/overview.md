@@ -2,7 +2,7 @@
 
 ## Composants
 
-- **Backend**: AdonisJS v7 (TypeScript) — routes → controllers → services → Lucid (PostgreSQL/SQLite)
+- **Backend**: AdonisJS v7 (TypeScript) — routes → controllers → services → Lucid (PostgreSQL, y compris en test — service `postgres_test` du `docker-compose.yml`)
 - **Frontend**: Inertia + Vue 3 — pages dans `inertia/pages/**` résolues par `inertia/app.ts`
 - **DB**: migrations dans `database/migrations/**`, schéma généré dans `database/schema.ts`
 

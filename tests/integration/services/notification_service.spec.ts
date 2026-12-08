@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import NotificationService from '#services/notification_service'
 import Notification from '#models/notification'
@@ -10,7 +11,7 @@ test.group('NotificationService', () => {
 
   test('create persiste une notification avec les valeurs par défaut', async ({ assert }) => {
     const user = await UserFactory.with('organization').create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const notif = await svc.create({
       userId: user.id,
@@ -34,7 +35,7 @@ test.group('NotificationService', () => {
 
   test('create persiste une notification avec une sévérité explicite', async ({ assert }) => {
     const user = await UserFactory.with('organization').create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const notif = await svc.create({
       userId: user.id,
@@ -57,7 +58,7 @@ test.group('NotificationService', () => {
 
   test('getUnreadCount retourne 0 quand aucune notification', async ({ assert }) => {
     const user = await UserFactory.with('organization').create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const count = await svc.getUnreadCount(user.id)
 
@@ -84,7 +85,7 @@ test.group('NotificationService', () => {
       userId: other.id,
       organizationId: other.organizationId!,
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const count = await svc.getUnreadCount(user.id)
 
@@ -105,7 +106,7 @@ test.group('NotificationService', () => {
       organizationId: user.organizationId!,
       readAt: DateTime.now(),
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const recent = await svc.getRecentUnread(user.id, 3)
 
@@ -123,7 +124,7 @@ test.group('NotificationService', () => {
       userId: user.id,
       organizationId: user.organizationId!,
     }).createMany(3)
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const recent = await svc.getRecentUnread(user.id, 10)
 
@@ -140,7 +141,7 @@ test.group('NotificationService', () => {
       userId: user.id,
       organizationId: user.organizationId!,
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await svc.markRead(user.id, notif.id)
 
@@ -154,7 +155,7 @@ test.group('NotificationService', () => {
       userId: user.id,
       organizationId: user.organizationId!,
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await svc.markRead(user.id, notif.id)
     const firstNotif = await Notification.findOrFail(notif.id)
@@ -176,7 +177,7 @@ test.group('NotificationService', () => {
       userId: other.id,
       organizationId: other.organizationId!,
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await assert.rejects(() => svc.markRead(user.id, notif.id))
   })
@@ -191,7 +192,7 @@ test.group('NotificationService', () => {
       userId: user.id,
       organizationId: user.organizationId!,
     }).createMany(3)
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await svc.markAllRead(user.id)
 
@@ -206,7 +207,7 @@ test.group('NotificationService', () => {
       userId: other.id,
       organizationId: other.organizationId!,
     }).createMany(2)
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await svc.markAllRead(user.id)
 
@@ -222,7 +223,7 @@ test.group('NotificationService', () => {
       userId: user.id,
       organizationId: user.organizationId!,
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await svc.destroy(user.id, notif.id)
 
@@ -239,7 +240,7 @@ test.group('NotificationService', () => {
       userId: other.id,
       organizationId: other.organizationId!,
     }).create()
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     await svc.destroy(user.id, notif.id)
 
@@ -255,7 +256,7 @@ test.group('NotificationService', () => {
       userId: user.id,
       organizationId: user.organizationId!,
     }).createMany(5)
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const page = await svc.listForUser(user.id, 1, 3)
 
@@ -278,7 +279,7 @@ test.group('NotificationService', () => {
       userId: other.id,
       organizationId: other.organizationId!,
     }).createMany(3)
-    const svc = new NotificationService()
+    const svc = await app.container.make(NotificationService)
 
     const page = await svc.listForUser(user.id, 1, 20)
 

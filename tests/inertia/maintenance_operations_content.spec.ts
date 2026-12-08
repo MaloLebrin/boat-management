@@ -14,7 +14,7 @@ import {
 import {
   listMaintenanceOperations,
   operationMatchesFamilies,
-  resolveEngineFamily,
+  resolveMaintenanceEngineFamily,
 } from '../../shared/helpers/maintenance_operations'
 import { MAINTENANCE_ENGINE_FAMILIES } from '../../shared/types/maintenance'
 
@@ -103,18 +103,18 @@ describe("Catalogue d'opérations de maintenance (#581)", () => {
 
 describe('Familles moteur (repli kind/fuel en attendant #574)', () => {
   test('dérive la famille du couple kind / fuel', () => {
-    expect(resolveEngineFamily('inboard', 'diesel')).toBe('inboard_diesel')
-    expect(resolveEngineFamily('inboard', 'essence')).toBe('inboard_petrol')
-    expect(resolveEngineFamily('outboard', 'essence')).toBe('outboard_petrol')
-    expect(resolveEngineFamily('outboard', 'diesel')).toBe('outboard_diesel')
-    expect(resolveEngineFamily('electric', null)).toBe('electric')
-    expect(resolveEngineFamily('hybrid', 'diesel')).toBe('hybrid')
+    expect(resolveMaintenanceEngineFamily('inboard', 'diesel')).toBe('inboard_diesel')
+    expect(resolveMaintenanceEngineFamily('inboard', 'essence')).toBe('inboard_petrol')
+    expect(resolveMaintenanceEngineFamily('outboard', 'essence')).toBe('outboard_petrol')
+    expect(resolveMaintenanceEngineFamily('outboard', 'diesel')).toBe('outboard_diesel')
+    expect(resolveMaintenanceEngineFamily('electric', null)).toBe('electric')
+    expect(resolveMaintenanceEngineFamily('hybrid', 'diesel')).toBe('hybrid')
   })
 
   test('ne devine pas quand le couple ne tranche pas', () => {
-    expect(resolveEngineFamily('inboard', null)).toBeNull()
-    expect(resolveEngineFamily('other', 'diesel')).toBeNull()
-    expect(resolveEngineFamily(null, null)).toBeNull()
+    expect(resolveMaintenanceEngineFamily('inboard', null)).toBeNull()
+    expect(resolveMaintenanceEngineFamily('other', 'diesel')).toBeNull()
+    expect(resolveMaintenanceEngineFamily(null, null)).toBeNull()
   })
 
   test('une opération sans famille concerne tous les moteurs', () => {

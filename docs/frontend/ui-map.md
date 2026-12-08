@@ -104,7 +104,7 @@ Référence: `inertia/app.ts`.
 - Composants:
   - photos (#811) : onglet principal « Photos » (`?tab=photos`, groupe `photos` juste après Aperçu dans `inertia/composables/use_boat_show_tabs.ts`) rendu par `BoatShowTabContent.vue` → `inertia/components/boats/show/BoatPhotoGallery.vue` (galerie complète : ajout multiple, caméra, suppression). L'Aperçu n'en garde qu'une rangée : `inertia/components/boats/show/tabs/overview/BoatOverviewPhotoStrip.vue` (4 vignettes max triées par `position`, lien « Voir les N photos → » et tuile « Ajouter des photos » pour les gestionnaires, tous émettant `go-to-tab: 'photos'`). Tri partagé `inertia/utils/boat_photos.ts`. Après upload (`POST /boats/:boatId/photos`) ou suppression (`DELETE /boats/:boatId/media/:mediaId`), `BoatMediaController` redirige vers `?tab=photos` pour une photo et `?tab=documents` pour un document : on reste sur l'onglet courant
   - specs: `inertia/components/boats/hull/BoatShowSpecsCard.vue`
-  - engines: `inertia/components/boats/engine/BoatShowEnginesCard.vue`
+  - engines: `inertia/components/engines/boat/BoatShowEnginesCard.vue`
   - sails: `inertia/components/boats/sail/BoatShowSailsCard.vue`
   - rig: `inertia/components/boats/rig/BoatShowRigCard.vue`
   - maintenance: `inertia/components/boats/show/tabs/BoatShowTabTasks.vue` (onglet « Tâches ») et `inertia/components/boats/show/tabs/BoatShowTabHistory.vue` (onglet « Historique »)
@@ -113,8 +113,8 @@ Référence: `inertia/app.ts`.
     - `BoatMaintenanceTasksPanel.vue` garde le point d'entrée de création et délègue le formulaire à `BoatMaintenanceTaskForm.vue` (#581)
     - le champ titre du formulaire de tâche et des modales d'événement (`BoatMaintenanceEventModal.vue`, `EngineMaintenanceEventModal.vue`) est une `BaseCombobox` alimentée par le catalogue d'opérations standard, via `inertia/composables/use_maintenance_operations.ts` (#581) — la saisie libre reste acceptée telle quelle
   - equipment-actions (onglet "Achats/réparations"):
-    - `inertia/components/boats/equipment-actions/BoatEquipmentActionCard.vue` — carte individuelle action
-    - `inertia/components/boats/equipment-actions/BoatEquipmentActionModal.vue` — modal création/édition (prop `prefill` pour l'ajout depuis un équipement, #313)
+    - `inertia/components/boats/equipment_actions/BoatEquipmentActionCard.vue` — carte individuelle action
+    - `inertia/components/boats/equipment_actions/BoatEquipmentActionModal.vue` — modal création/édition (prop `prefill` pour l'ajout depuis un équipement, #313)
     - `inertia/components/boats/show/tabs/BoatShowTabEquipmentActions.vue` — onglet liste avec filtres
   - onglet Équipement : `BoatShowTabEquipment.vue` héberge le modal d'action ; `BoatGenericEquipmentRow.vue` (extrait de `BoatGenericEquipmentCard.vue`) / `BoatSafetyEquipmentCard.vue` exposent un bouton « Ajouter à la liste » sur les items dégradés (#313)
   - incidents (#813) : `BoatShowTabIncidents.vue` ouvre `inertia/components/boats/incidents/BoatIncidentModal.vue` (→ `BoatIncidentForm.vue`, sélecteur de cible `IncidentTargetSelect.vue`) ; chaque carte d'équipement porte un bouton `EquipmentReportIncidentButton.vue` (modale verrouillée sur cet équipement, hébergée par `BoatShowTabEquipment.vue`) ; les pages équipement/pièce (`engine_show`, `sail_show`, `rig_show`, `generic_equipment_show`, `safety_equipment_show`, `engine_part_show`) posent `EquipmentIncidentAction.vue` dans leur en-tête ; le menu « + Ajouter » (`BoatShowHeaderActions.vue`) a une entrée « Un incident » (`BoatCreateIntent = 'incident'`) ; `IncidentTargetBadge.vue` rend la cible sur l'onglet, `IncidentRow.vue` et `IncidentCard.vue`. Les modales de `BoatSafetyEquipmentCard.vue` vivent dans `BoatSafetyEquipmentModals.vue`. Page de détail `inertia/pages/boats/incident_show.vue` (#814, `BoatIncidentsController.show`) : `IncidentShowHeader.vue` + `IncidentShowTabPhotos.vue` (→ `MediaPhotoGallery`), édition par `BoatIncidentModal` ; les cartes de l'onglet et `IncidentRow`/`IncidentCard` y mènent. Suites (#815) : `BoatIncidentCard.vue` (carte extraite de l'onglet, badge « n suites ») et `IncidentShowFollowUps.vue` (page de détail, sections « Tâches liées » / « Actions liées ») portent `IncidentFollowUpButtons.vue` (« Créer une tâche » / « Action à réparer ») et hébergent `BoatMaintenanceTaskModal` + `BoatEquipmentActionModal` pré-remplies par `inertia/utils/incident_follow_ups.ts`
@@ -137,9 +137,9 @@ Référence: `inertia/app.ts`.
   - retour (#599): valider **et** annuler ramènent sur la fiche moteur
     `/boats/:boatId/engines/:engineId` — la plupart des points d'entrée du formulaire sont des
     écrans moteur. La création (`storeEngine`) reste sur la fiche bateau, d'où part sa modale.
-  - champs partagés: `inertia/components/boats/engine/BoatEquipmentEngineFields.vue`, monté aussi
+  - champs partagés: `inertia/components/engines/boat/BoatEquipmentEngineFields.vue`, monté aussi
     par `BoatShowEnginesCard.vue` et `BoatEquipmentAddModal.vue`
-  - identité (#573): `inertia/components/boats/engine/BoatEngineIdentityFields.vue` — marque et
+  - identité (#573): `inertia/components/engines/boat/BoatEngineIdentityFields.vue` — marque et
     modèle en `BaseCombobox`, modèles chargés par
     `router.reload({ only: ['engineCatalogModels', 'engineCatalogBrandId'], data: { engineBrandId } })` ;
     **une saisie hors catalogue est acceptée telle quelle**. Retenir un modèle pré-remplit

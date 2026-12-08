@@ -47,7 +47,7 @@ vi.mock('~/composables/use_date_format', () => ({
 
 import BudgetEntryList from '../../inertia/components/boats/budget/BudgetEntryList.vue'
 import BudgetPortStayList from '../../inertia/components/boats/budget/BudgetPortStayList.vue'
-import NavigationLogEntryList from '../../inertia/components/boats/navigation-log/NavigationLogEntryList.vue'
+import NavigationLogEntryList from '../../inertia/components/boats/navigation_log/NavigationLogEntryList.vue'
 import BoatMaintenanceSheetCard from '../../inertia/components/boats/sheets/BoatMaintenanceSheetCard.vue'
 import MouillageCard from '../../inertia/components/ports/show/MouillageCard.vue'
 import PontoonCard from '../../inertia/components/ports/show/PontoonCard.vue'

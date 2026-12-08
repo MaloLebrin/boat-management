@@ -18,8 +18,8 @@ import transmit from '@adonisjs/transmit/services/main'
 @inject()
 export default class NotificationService {
   constructor(
-    private preferences: NotificationPreferenceService = new NotificationPreferenceService(),
-    private dispatcher: NotificationDispatcherService = new NotificationDispatcherService()
+    private preferences: NotificationPreferenceService,
+    private dispatcher: NotificationDispatcherService
   ) {}
 
   async create(params: CreateNotificationParams): Promise<Notification> {

@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import { truncateDb } from '#tests/utils/db'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
 import { BoatFactory } from '#database/factories/boat_factory'
@@ -28,7 +29,7 @@ test.group('Maintenance history (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-05-01',
@@ -68,7 +69,7 @@ test.group('Maintenance history (functional)', (group) => {
   }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-01-01',

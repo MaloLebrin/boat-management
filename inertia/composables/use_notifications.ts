@@ -17,6 +17,10 @@ let subscribedUserId: number | null = null
 let isSubscribing = false
 let activeSubscription: { delete(): Promise<void> } | null = null
 
+/**
+ * Exception CSRF documentée dans CLAUDE.md (#1073) : les requêtes d'abonnement
+ * Transmit ne sont pas des visites Inertia, le jeton est donc posé ici.
+ */
 function addCsrfHeader(init: RequestInit): void {
   const token = document.cookie
     .split('; ')

@@ -16,7 +16,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
     const engine = await BoatEngineFactory.merge({ boatId: boat.id }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     const event = await svc.createForBoat(user, boat, {
       subject: 'engine',
       boatEngineId: engine.id,
@@ -40,7 +40,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const user = await UserFactory.with('organization').create()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     let caught: unknown
     try {
       await svc.createForBoat(user, boat, {
@@ -61,7 +61,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const boatB = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
     const engineB = await BoatEngineFactory.merge({ boatId: boatB.id }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await assert.rejects(
       () =>
         svc.createForBoat(user, boatA, {
@@ -91,7 +91,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const sail = boat.sails[0]!
     const rig = boat.rig!
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
 
     const sailEv = await svc.createForBoat(user, boat, {
       subject: 'sail',
@@ -116,7 +116,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const user = await UserFactory.with('organization').create()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     const ev = await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-01-01',
@@ -140,7 +140,7 @@ test.group('BoatMaintenanceService (unit)', () => {
       wearState: 'good',
     }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'engine',
       boatEngineId: engine.id,
@@ -165,7 +165,7 @@ test.group('BoatMaintenanceService (unit)', () => {
       wearState: 'good',
     }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'engine',
       boatEngineId: engine.id,
@@ -191,7 +191,7 @@ test.group('BoatMaintenanceService (unit)', () => {
       wearState: 'good',
     }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'engine',
       boatEngineId: engine.id,
@@ -217,7 +217,7 @@ test.group('BoatMaintenanceService (unit)', () => {
       wearState: 'damaged',
     }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'engine',
       boatEngineId: engine.id,
@@ -241,7 +241,7 @@ test.group('BoatMaintenanceService (unit)', () => {
       wearState: 'good',
     }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'engine',
       boatEngineId: engine.id,
@@ -261,7 +261,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const user = await UserFactory.with('organization').create()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
 
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-11-01',
@@ -283,7 +283,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     assert,
   }) => {
     const user = await UserFactory.create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
 
     const { events, stats, boatOptions } = await svc.getHistoryForOrg(user)
     assert.lengthOf(events.data, 0)
@@ -295,7 +295,7 @@ test.group('BoatMaintenanceService (unit)', () => {
   test('getHistoryForOrg filters by subject', async ({ assert }) => {
     const user = await UserFactory.with('organization').create()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-01-01',
@@ -319,7 +319,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const user = await UserFactory.with('organization').create()
     const boatA = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
     const boatB = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boatA, { subject: 'boat', performedAt: '2024-01-01', title: 'A' })
     await svc.createForBoat(user, boatB, { subject: 'boat', performedAt: '2024-01-02', title: 'B' })
 
@@ -335,7 +335,7 @@ test.group('BoatMaintenanceService (unit)', () => {
   test('getHistoryForOrg filters by date range', async ({ assert }) => {
     const user = await UserFactory.with('organization').create()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-01-15',
@@ -372,7 +372,7 @@ test.group('BoatMaintenanceService (unit)', () => {
       organizationId: user.organizationId!,
       name: 'Sea Breeze',
     }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, other, {
       subject: 'boat',
       performedAt: '2024-01-01',
@@ -402,7 +402,7 @@ test.group('BoatMaintenanceService (unit)', () => {
   }) => {
     const user = await UserFactory.with('organization').create()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     for (let i = 1; i <= 7; i++) {
       const day = String(i).padStart(2, '0')
       await svc.createForBoat(user, boat, {
@@ -432,7 +432,7 @@ test.group('BoatMaintenanceService (unit)', () => {
     const otherBoat = await BoatFactory.merge({
       organizationId: otherUser.organizationId!,
     }).create()
-    const svc = new BoatMaintenanceService()
+    const svc = await app.container.make(BoatMaintenanceService)
     await svc.createForBoat(user, boat, {
       subject: 'boat',
       performedAt: '2024-01-01',

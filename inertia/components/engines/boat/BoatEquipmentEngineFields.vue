@@ -2,7 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
-import BoatEngineIdentityFields from '~/components/boats/engine/BoatEngineIdentityFields.vue'
+import BoatEngineIdentityFields from '~/components/engines/boat/BoatEngineIdentityFields.vue'
 import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useEngineCatalog } from '~/composables/use_engine_catalog'

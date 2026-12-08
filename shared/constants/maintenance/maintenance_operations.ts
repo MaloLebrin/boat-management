@@ -21,7 +21,7 @@ import type { MaintenanceSubject } from '#shared/constants/maintenance/maintenan
  *   n'écrasent jamais une saisie. Le manuel constructeur reste la référence.
  * - `families` n'écarte que les opérations franchement incohérentes (pas de
  *   bougies sur un diesel). Repli sur `kind`/`fuel` tant que #574 n'est pas
- *   livré — voir `resolveEngineFamily()` dans `#shared/helpers/maintenance_operations`.
+ *   livré — voir `resolveMaintenanceEngineFamily()` dans `#shared/helpers/maintenance_operations`.
  */
 
 const THERMAL: readonly MaintenanceEngineFamily[] = [

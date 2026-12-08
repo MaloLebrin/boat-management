@@ -2,8 +2,8 @@
 import { computed, ref } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseSegmentedControl from '~/components/base/BaseSegmentedControl.vue'
-import BoatEquipmentActionCard from '~/components/boats/equipment-actions/BoatEquipmentActionCard.vue'
-import BoatEquipmentActionModal from '~/components/boats/equipment-actions/BoatEquipmentActionModal.vue'
+import BoatEquipmentActionCard from '~/components/boats/equipment_actions/BoatEquipmentActionCard.vue'
+import BoatEquipmentActionModal from '~/components/boats/equipment_actions/BoatEquipmentActionModal.vue'
 import { useT } from '~/composables/use_t'
 import type {
   BoatEquipmentActionRow,

@@ -12,6 +12,7 @@ import Invoice from '#models/invoice'
 import NavigationLog from '#models/navigation_log'
 import type User from '#models/user'
 import AuditLogService from '#services/audit_log_service'
+import { roundMoney } from '#shared/helpers/money'
 import { OWNER_UPCOMING_LIMIT, OWNER_UPCOMING_WINDOW_DAYS } from '#shared/constants/owner_portal'
 import type {
   CreateOwnerRequestPayload,
@@ -148,9 +149,11 @@ export default class OwnerPortalService {
       .slice(0, OWNER_UPCOMING_LIMIT)
 
     const result: OwnerDashboard = {
-      totalCost12Months: round2(recent.reduce((sum, e) => sum + Number.parseFloat(e.amount), 0)),
+      totalCost12Months: roundMoney(
+        recent.reduce((sum, e) => sum + Number.parseFloat(e.amount), 0)
+      ),
       costByCategory: [...byCategory.entries()]
-        .map(([category, total]) => ({ category, total: round2(total) }))
+        .map(([category, total]) => ({ category, total: roundMoney(total) }))
         .sort((a, b) => b.total - a.total),
       upcomingDeadlines: deadlines,
       lastTrip: lastTrip ? toOwnerTripRow(lastTrip) : null,
@@ -232,8 +235,4 @@ export default class OwnerPortalService {
     )
     return task
   }
-}
-
-function round2(value: number): number {
-  return Math.round(value * 100) / 100
 }

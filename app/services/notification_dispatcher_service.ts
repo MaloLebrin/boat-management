@@ -10,6 +10,7 @@ import {
   isUrgentNotification,
   notificationFamilyOf,
 } from '#shared/constants/notifications'
+import { inject } from '@adonisjs/core'
 import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
@@ -35,7 +36,10 @@ type Recipient = Pick<
  * n'arrive jamais ici. Chaque envoi est dans son propre `try/catch` côté
  * appelant : un canal en échec ne fait pas échouer la notification.
  */
+@inject()
 export default class NotificationDispatcherService {
+  constructor(private preferences: NotificationPreferenceService) {}
+
   async recipient(userId: number): Promise<Recipient | null> {
     return User.query()
       .select(
@@ -99,10 +103,7 @@ export default class NotificationDispatcherService {
 
   /** Lien de désinscription en un clic de la famille du type (jeton signé). */
   unsubscribeUrl(userId: number, type: Notification['type']): string {
-    const token = new NotificationPreferenceService().unsubscribeToken(
-      userId,
-      notificationFamilyOf(type)
-    )
+    const token = this.preferences.unsubscribeToken(userId, notificationFamilyOf(type))
     return `${env.get('APP_URL')}/notifications/unsubscribe/${token}`
   }
 

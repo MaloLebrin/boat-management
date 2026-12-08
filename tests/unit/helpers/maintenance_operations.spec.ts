@@ -5,7 +5,7 @@ import {
 import { MAINTENANCE_SUBJECTS } from '#shared/constants/maintenance/maintenance_subjects'
 import {
   listMaintenanceOperations,
-  resolveEngineFamily,
+  resolveMaintenanceEngineFamily,
 } from '#shared/helpers/maintenance_operations'
 import { createBoatMaintenanceValidator } from '#validators/boat_maintenance'
 import { createBoatMaintenanceTaskValidator } from '#validators/boat_maintenance_task'
@@ -40,7 +40,7 @@ test.group("Catalogue d'opérations — corpus", () => {
   test('écarte les opérations incohérentes avec la famille du moteur', ({ assert }) => {
     const diesel = listMaintenanceOperations({
       subject: 'engine',
-      engineFamilies: [resolveEngineFamily('inboard', 'diesel')!],
+      engineFamilies: [resolveMaintenanceEngineFamily('inboard', 'diesel')!],
     }).map((operation) => operation.key)
 
     assert.include(diesel, 'engine.oil_change')
@@ -48,7 +48,7 @@ test.group("Catalogue d'opérations — corpus", () => {
 
     const petrol = listMaintenanceOperations({
       subject: 'engine',
-      engineFamilies: [resolveEngineFamily('outboard', 'essence')!],
+      engineFamilies: [resolveMaintenanceEngineFamily('outboard', 'essence')!],
     }).map((operation) => operation.key)
 
     assert.include(petrol, 'engine.spark_plugs')

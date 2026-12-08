@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, expect, test, vi } from 'vitest'
-import BoatShowEnginesCard from '../../inertia/components/boats/engine/BoatShowEnginesCard.vue'
+import BoatShowEnginesCard from '../../inertia/components/engines/boat/BoatShowEnginesCard.vue'
 
 vi.mock('@inertiajs/vue3', () => ({
   usePage: () => ({
@@ -23,10 +23,10 @@ vi.mock('~/composables/use_engine_form_draft', () => ({
   shouldReopenEngineForm: () => false,
 }))
 
-vi.mock('~/components/boats/engine/BoatEquipmentEngineFields.vue', () => ({
+vi.mock('~/components/engines/boat/BoatEquipmentEngineFields.vue', () => ({
   default: { template: '<div />' },
 }))
-vi.mock('~/components/boats/engine/EngineHoursQuickAddForm.vue', () => ({
+vi.mock('~/components/engines/boat/EngineHoursQuickAddForm.vue', () => ({
   default: { template: '<div />' },
 }))
 vi.mock('~/components/base/BaseModal.vue', () => ({ default: { template: '<div />' } }))

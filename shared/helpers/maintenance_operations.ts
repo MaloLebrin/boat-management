@@ -16,8 +16,12 @@ import type { MaintenanceEngineFamily, MaintenanceOperation } from '#shared/type
  * Repli assumé en attendant `ENGINE_FAMILIES` (#574). Renvoie `null` quand le
  * couple ne permet pas de trancher (`kind: 'other'`, carburant absent) : on ne
  * devine pas, et l'appelant s'abstient alors de filtrer.
+ *
+ * À ne pas confondre avec `resolveEngineFamily()` (`#shared/helpers/engine_family`) :
+ * celle-ci rend le vocabulaire **maintenance** (`inboard_diesel`), l'autre le
+ * vocabulaire **catalogue** (`inboard_diesel_shaft`), d'où les deux noms (#1073).
  */
-export function resolveEngineFamily(
+export function resolveMaintenanceEngineFamily(
   kind: string | null | undefined,
   fuel: string | null | undefined
 ): MaintenanceEngineFamily | null {

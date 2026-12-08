@@ -10,6 +10,7 @@ import type { PortSpotOption } from '~/composables/use_marina'
 import { useT } from '~/composables/use_t'
 import { todayDateInputValue } from '~/utils/local_datetime'
 import { MOORING_CONTRACT_PERIODICITIES } from '../../../../shared/constants/marina'
+import { roundMoney } from '../../../../shared/helpers/money'
 import type { ClientOption } from '../../../../shared/types/client'
 import type { MooringContractPeriodicity } from '../../../../shared/types/marina'
 import type { PortBoatOption } from '~/types/port'
@@ -52,7 +53,7 @@ const suggestedAmount = computed(() => {
   if (!spot) return null
   if (form.periodicity === 'annual') return spot.annualRate
   if (form.periodicity === 'monthly') return spot.monthlyRate
-  return spot.monthlyRate === null ? null : Math.round(spot.monthlyRate * 3 * 100) / 100
+  return spot.monthlyRate === null ? null : roundMoney(spot.monthlyRate * 3)
 })
 
 watch(suggestedAmount, (amount) => {

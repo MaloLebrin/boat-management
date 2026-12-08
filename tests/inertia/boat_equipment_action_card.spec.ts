@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { describe, test, expect, vi } from 'vitest'
-import BoatEquipmentActionCard from '../../inertia/components/boats/equipment-actions/BoatEquipmentActionCard.vue'
+import BoatEquipmentActionCard from '../../inertia/components/boats/equipment_actions/BoatEquipmentActionCard.vue'
 import type { BoatEquipmentActionRow } from '../../shared/types/equipment_action'
 
 vi.mock('~/composables/use_t', () => ({

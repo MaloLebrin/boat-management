@@ -1,4 +1,5 @@
 import type { InvoiceKind, InvoiceStatus, InvoicePaymentMethod } from '#shared/types/invoice'
+import { roundMoney } from '#shared/helpers/money'
 
 /**
  * Règles de verrouillage d'une pièce comptable (#717).
@@ -73,11 +74,6 @@ export function canIssueCreditNote(invoice: InvoiceLifecycleState): boolean {
     invoice.kind === 'invoice' &&
     (invoice.status === 'sent' || invoice.status === 'overdue' || invoice.status === 'paid')
   )
-}
-
-/** Arrondi au centime, pour comparer des sommes de montants décimaux. */
-export function roundMoney(value: number): number {
-  return Math.round(value * 100) / 100
 }
 
 /** Montant TTC qu'un nouvel avoir peut encore retrancher de la facture. */

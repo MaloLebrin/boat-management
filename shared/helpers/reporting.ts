@@ -8,13 +8,9 @@ import {
   type ReportPeriod,
   type ReportPeriodPreset,
 } from '../types/reporting.js'
+import { roundMoney } from './money.js'
 
 const DAY_MS = 86_400_000
-
-/** Arrondi monétaire au centime — les sommes SQL arrivent en `numeric` texte. */
-export function roundMoney(value: number): number {
-  return Math.round(value * 100) / 100
-}
 
 export function emptyCostBreakdown(): ReportCostBreakdown {
   return { maintenance: 0, fuel: 0, documents: 0, port: 0, equipment: 0, entries: 0, total: 0 }

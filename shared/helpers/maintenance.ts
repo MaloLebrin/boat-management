@@ -2,6 +2,7 @@ import {
   ENGINE_KIND_OPTIONS,
   SAIL_MATERIAL_OPTIONS,
 } from '#shared/constants/boats/boat_form_options'
+import { roundMoney } from '#shared/helpers/money'
 
 export { toDateTime } from '#shared/helpers/date'
 
@@ -69,7 +70,7 @@ export function computeTotalCost(parts: PartLike[]): number | null {
       total += p.unitPrice * (p.quantity ?? 1)
     }
   }
-  return hasPrice ? Math.round(total * 100) / 100 : null
+  return hasPrice ? roundMoney(total) : null
 }
 
 /**

@@ -1,5 +1,6 @@
 import type Invoice from '#models/invoice'
-import { invoiceBalanceDue, roundMoney } from '#shared/helpers/invoice_lifecycle'
+import { invoiceBalanceDue } from '#shared/helpers/invoice_lifecycle'
+import { roundMoney } from '#shared/helpers/money'
 import type {
   CreditNoteLink,
   InvoiceRow,

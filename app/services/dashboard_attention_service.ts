@@ -265,7 +265,7 @@ export default class DashboardAttentionService {
           sent.where('status', 'sent').where('dueAt', '<', today)
         )
       })
-      .select('*')
+      .select(['id', 'number', 'client_name', 'total', 'due_at'])
       .select(db.raw('count(*) over() as window_total'))
       .orderBy('dueAt', 'asc')
       .orderBy('id', 'asc')

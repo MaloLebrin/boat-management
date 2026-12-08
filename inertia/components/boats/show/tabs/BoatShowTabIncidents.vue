@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, onMounted, ref, watch } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
-import BoatEquipmentActionModal from '~/components/boats/equipment-actions/BoatEquipmentActionModal.vue'
+import BoatEquipmentActionModal from '~/components/boats/equipment_actions/BoatEquipmentActionModal.vue'
 import BoatIncidentCard from '~/components/boats/incidents/BoatIncidentCard.vue'
 import BoatIncidentModal from '~/components/boats/incidents/BoatIncidentModal.vue'
 import BoatMaintenanceTaskModal from '~/components/boats/maintenance/BoatMaintenanceTaskModal.vue'

@@ -62,7 +62,7 @@ function normalizeIsoDate(value: unknown): string {
 
 @inject()
 export default class BoatMaintenanceService {
-  constructor(private inventoryService: InventoryService = new InventoryService()) {}
+  constructor(private inventoryService: InventoryService) {}
 
   /**
    * Historique d'entretien d'un bateau, pièces préchargées.

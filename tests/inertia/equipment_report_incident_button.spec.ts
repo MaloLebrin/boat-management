@@ -22,7 +22,7 @@ vi.mock('~/components/base/BaseButton.vue', () => ({
 
 import BoatShowRigCard from '../../inertia/components/boats/rig/BoatShowRigCard.vue'
 import BoatGenericEquipmentRow from '../../inertia/components/boats/equipment/BoatGenericEquipmentRow.vue'
-import BoatShowEnginesCard from '../../inertia/components/boats/engine/BoatShowEnginesCard.vue'
+import BoatShowEnginesCard from '../../inertia/components/engines/boat/BoatShowEnginesCard.vue'
 
 const rig = {
   id: 9,

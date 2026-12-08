@@ -177,7 +177,7 @@ nommées réparties sur les 10 sujets, avec des périodicités **indicatives**
   contraint pas, et rien n'est persisté d'autre que le titre ;
 - les opérations moteur portent des `families` et sont écartées quand elles sont
   incohérentes avec les moteurs du bateau (pas de « bougies » sur un diesel). La
-  famille est dérivée du couple `kind` / `fuel` par `resolveEngineFamily()`
+  famille est dérivée du couple `kind` / `fuel` par `resolveMaintenanceEngineFamily()`
   (`shared/helpers/maintenance_operations.ts`) — repli assumé tant que
   `ENGINE_FAMILIES` (#574) n'est pas livré ; un couple qui ne tranche pas ne
   filtre rien.

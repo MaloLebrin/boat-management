@@ -17,6 +17,7 @@ import {
   type ParsedTable,
 } from '#shared/types/csv'
 import BoatBudgetEntry from '#models/boat_budget_entry'
+import { roundMoney } from '#shared/helpers/money'
 import { normalizeImportToken } from '#services/table_file_parser_service'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -98,7 +99,7 @@ export function parseImportAmount(value: string): number | null {
   if (!/^[-+]?\d+(\.\d+)?$/.test(cleaned)) return null
   const parsed = Number(cleaned)
   if (!Number.isFinite(parsed) || Math.abs(parsed) >= AMOUNT_ABS_MAX) return null
-  return Math.round(parsed * 100) / 100
+  return roundMoney(parsed)
 }
 
 /** Vide → `other` ; slug ou alias FR/EN → slug ; inconnu → `null`. */

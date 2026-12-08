@@ -8,7 +8,7 @@ import BoatMaintenanceEvent from '#models/boat_maintenance_event'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import {
   listMaintenanceOperations,
-  resolveEngineFamily,
+  resolveMaintenanceEngineFamily,
 } from '#shared/helpers/maintenance_operations'
 import { resolveEffectiveExpiry } from '#shared/helpers/safety_compliance'
 import type {
@@ -155,7 +155,7 @@ export default class AiSuggestionContextService {
 
     // Le filtrage du catalogue utilise la famille *de maintenance* dérivée du
     // couple kind/fuel — pas la colonne `family` (vocabulaire catalogue #574).
-    const maintenanceFamily = resolveEngineFamily(engine.kind, engine.fuel)
+    const maintenanceFamily = resolveMaintenanceEngineFamily(engine.kind, engine.fuel)
     const i18n = i18nManager.locale(locale)
     const catalogOperations = listMaintenanceOperations({
       engineFamilies: maintenanceFamily ? [maintenanceFamily] : [],
@@ -213,7 +213,7 @@ export default class AiSuggestionContextService {
 
 /** Famille du moteur : colonne `family` si renseignée, sinon dérivée kind/fuel (#574). */
 function engineFamilyOf(engine: BoatEngine): string | null {
-  return engine.family ?? resolveEngineFamily(engine.kind, engine.fuel)
+  return engine.family ?? resolveMaintenanceEngineFamily(engine.kind, engine.fuel)
 }
 
 /** Même prédicat que `BoatEnginePartService.listLowStock`, appliqué en mémoire. */

@@ -13,8 +13,8 @@ import { UserFactory } from '#database/factories/user_factory'
  * Scan de flotte — cron quotidien 07:00 (#699).
  *
  * `NotificationScanService` est déjà très bien couvert par
- * `tests/functional/notifications/scan.spec.ts` — mais ce spec-là instancie le
- * service **à la main** (`new NotificationScanService(new NotificationService())`)
+ * `tests/functional/notifications/scan.spec.ts` — mais ce spec-là résout le
+ * service **directement** (`app.container.make(NotificationScanService)`)
  * et ne passe jamais par le job.
  *
  * Autrement dit : un `ScanFleetNotifications.execute()` vidé de son corps

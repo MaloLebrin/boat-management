@@ -17,7 +17,7 @@ vi.mock('@adonisjs/inertia/vue', () => ({
   Link: { template: '<a><slot /></a>' },
 }))
 
-import EnginePartModal from '../../inertia/components/engine/show/EnginePartModal.vue'
+import EnginePartModal from '../../inertia/components/engines/show/EnginePartModal.vue'
 import type { BoatShowEnginePart } from '../../inertia/types/boat_show'
 
 const part: BoatShowEnginePart = {
