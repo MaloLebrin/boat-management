@@ -7,7 +7,8 @@ import { promises as fs } from 'node:fs'
 
 /**
  * Lecture d'un fichier tabulaire uploadé — CSV ou classeur Excel — vers une
- * table de texte unique (`ParsedTable`). C'est le **seul** module qui importe
+ * table de texte unique (`ParsedTable`). Avec `import_template_service` (les
+ * modèles téléchargeables, #872), c'est le **seul** module qui importe
  * `exceljs` : `shared/` et `inertia/` ne doivent jamais le faire, sinon Vite
  * embarque la bibliothèque dans le bundle client.
  */

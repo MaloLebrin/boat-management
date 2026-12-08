@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue'
 import BaseModal from '~/components/base/BaseModal.vue'
+import CsvHelpFleetFormat from '~/components/settings/CsvHelpFleetFormat.vue'
 import { useT } from '~/composables/use_t'
 import {
   CSV_IMPORT_MAX_FILE_SIZE_MB,
@@ -116,6 +117,8 @@ date;label;amount;category;description
           <li>{{ t('settings.import.help.expenses.duplicates') }}</li>
         </ul>
       </div>
+
+      <CsvHelpFleetFormat v-else-if="type === 'boats' || type === 'clients'" :type="type" />
 
       <div v-else data-testid="help-format-maintenance">
         <p class="mb-2 font-semibold text-fg">{{ t('settings.import.help.formatTitle') }}</p>

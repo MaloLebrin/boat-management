@@ -98,12 +98,16 @@ const canWhiteLabel = computed(() => {
 
 const sections = computed(() => {
   const result = [...baseSections.value]
-  if (canExport.value) {
+  // L'import de la flotte est ouvert dès Starter à l'admin (#872) : l'écran
+  // d'import ne dépend plus des seuls exports.
+  if (canExport.value || can('import.run')) {
     result.push({
       key: 'import' as SettingsSection,
       route: 'settings.import',
       label: () => t('settings.sections.import'),
     })
+  }
+  if (canExport.value) {
     result.push({
       key: 'exports' as SettingsSection,
       route: 'settings.exports',

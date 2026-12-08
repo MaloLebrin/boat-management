@@ -96,9 +96,18 @@ export default class BoatCatalogService {
    */
   async resolveBrand(freeText: string | null | undefined): Promise<BoatBrand | null> {
     if (!freeText) return null
-    const needle = normalizeCatalogText(freeText)
-    if (!needle) return null
+    if (!normalizeCatalogText(freeText)) return null
+    const match = await this.createBrandMatcher()
+    return match(freeText)
+  }
 
+  /**
+   * Même rapprochement que `resolveBrand`, mais pour **plusieurs** saisies :
+   * le catalogue est lu une fois, chaque appel du matcher est ensuite
+   * synchrone. C'est ce qu'utilise l'import de flotte (#872), qui ne doit pas
+   * relire les marques à chaque ligne d'un fichier de 2 000 lignes.
+   */
+  async createBrandMatcher(): Promise<(freeText: string | null | undefined) => BoatBrand | null> {
     const brands = await BoatBrand.query().select([
       'id',
       'slug',
@@ -108,13 +117,17 @@ export default class BoatCatalogService {
       'aliases',
     ])
 
-    for (const brand of brands) {
-      if (normalizeCatalogText(brand.slug) === needle) return brand
-      if (normalizeCatalogText(brand.name) === needle) return brand
-      if (brand.aliases?.some((alias) => normalizeCatalogText(alias) === needle)) return brand
+    return (freeText) => {
+      if (!freeText) return null
+      const needle = normalizeCatalogText(freeText)
+      if (!needle) return null
+      for (const brand of brands) {
+        if (normalizeCatalogText(brand.slug) === needle) return brand
+        if (normalizeCatalogText(brand.name) === needle) return brand
+        if (brand.aliases?.some((alias) => normalizeCatalogText(alias) === needle)) return brand
+      }
+      return null
     }
-
-    return null
   }
 
   private toBrandOption(brand: BoatBrand): BoatBrandOption {

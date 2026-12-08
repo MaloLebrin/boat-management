@@ -12,6 +12,7 @@ import type { CsvBoatOption, CsvImportPreviewData, CsvImportType } from '#shared
 
 defineProps<{
   boats: CsvBoatOption[]
+  canExport: boolean
   preview: CsvImportPreviewData | null
   hasPendingImport: boolean
   importInProgress: boolean
@@ -29,6 +30,7 @@ const { t } = useT()
   <SettingsShell>
     <SettingsImportTab
       :boats="boats"
+      :can-export="canExport"
       :preview="preview"
       :has-pending-import="hasPendingImport"
       :import-in-progress="importInProgress"

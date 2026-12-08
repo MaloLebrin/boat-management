@@ -14,6 +14,8 @@ export const routes = {
     importPreview: () => '/settings/import/preview',
     importConfirm: () => '/settings/import/confirm',
     importCancel: () => '/settings/import/cancel',
+    /** Modèle `.xlsx` d'un type d'import (#872). */
+    importTemplate: (type: string) => `/settings/import/template/${type}`,
     /** Raccourci de la page budget : formulaire présélectionné sur les dépenses du bateau. */
     importExpenses: (boatId: number) => `/settings/import?type=expenses&boatId=${boatId}`,
     exportMaintenance: (boatId: number) => `/boats/${boatId}/export/maintenance.csv`,

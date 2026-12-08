@@ -10,9 +10,9 @@ import {
   CSV_IMPORT_MAX_ROWS,
 } from '#shared/constants/csv_import'
 import {
+  CSV_IMPORT_HEADERS,
   CSV_IMPORT_TYPES,
-  EXPENSE_CSV_HEADERS,
-  MAINTENANCE_CSV_HEADERS,
+  isBoatScopedImportType,
   type CsvImportType,
 } from '#shared/types/csv'
 import { routes } from '~/utils/routes'
@@ -62,9 +62,14 @@ const typeOptions = computed(() =>
 )
 
 /** En-têtes modèles du type courant — les alias FR sont détaillés dans l'aide. */
-const templateHeaders = computed(() =>
-  (props.type === 'expenses' ? EXPENSE_CSV_HEADERS : MAINTENANCE_CSV_HEADERS).join(';')
-)
+const templateHeaders = computed(() => CSV_IMPORT_HEADERS[props.type].join(';'))
+
+/**
+ * La flotte et les clients s'écrivent sur l'organisation (#872) : pas de
+ * bateau à choisir, ni à envoyer.
+ */
+const needsBoat = computed(() => isBoatScopedImportType(props.type))
+const canSubmit = computed(() => !needsBoat.value || props.boatId !== '')
 
 function onTypeChange(value: string | number) {
   if (typeof value === 'string' && (props.types as readonly string[]).includes(value)) {
@@ -73,10 +78,10 @@ function onTypeChange(value: string | number) {
 }
 
 function handlePreview() {
-  if (!props.boatId || !fileInput.value?.files?.[0]) return
+  if (!canSubmit.value || !fileInput.value?.files?.[0]) return
   const form = new FormData()
   form.append('type', props.type)
-  form.append('boatId', props.boatId)
+  if (needsBoat.value) form.append('boatId', props.boatId)
   form.append('file', fileInput.value.files[0])
   isSubmitting.value = true
   router.post(routes.csv.importPreview(), form, {
@@ -90,7 +95,7 @@ function handlePreview() {
 <template>
   <div class="space-y-4">
     <BaseSelect
-      v-if="!singleBoatId"
+      v-if="needsBoat && !singleBoatId"
       :model-value="boatId"
       :label="t('settings.import.boatLabel')"
       :options="boatOptions"
@@ -122,13 +127,24 @@ function handlePreview() {
       <p class="mt-1 text-xs text-fg-muted">
         {{ t('settings.import.templateHint', { headers: templateHeaders }) }}
       </p>
+      <p v-if="!needsBoat" class="mt-1 text-xs text-fg-muted" data-testid="import-fleet-target">
+        {{ t('settings.import.fleetTarget') }}
+      </p>
     </div>
 
-    <div class="flex justify-end">
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <BaseButton
+        variant="secondary"
+        :href="routes.csv.importTemplate(type)"
+        external-href
+        data-testid="import-template-link"
+      >
+        {{ t('settings.import.templateButton') }}
+      </BaseButton>
       <BaseButton
         type="button"
         variant="primary"
-        :disabled="!boatId || isSubmitting"
+        :disabled="!canSubmit || isSubmitting"
         @click="handlePreview"
       >
         {{ t('settings.import.previewButton') }}

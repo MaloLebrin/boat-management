@@ -20,15 +20,17 @@ export default class PendingImport extends BaseModel {
   @column()
   declare userId: number
 
+  /** `null` pour un import de flotte (`boats`, `clients`, #872). */
   @column()
-  declare boatId: number
+  declare boatId: number | null
 
   @column()
   declare type: CsvImportType
 
   /**
-   * Lignes validées, de la forme que `type` annonce (`MaintenanceImportRow[]`
-   * ou `ExpenseImportRow[]`) — voir `runImport`.
+   * Lignes validées, de la forme que `type` annonce (`MaintenanceImportRow[]`,
+   * `ExpenseImportRow[]`, `BoatImportRow[]` ou `ClientImportRow[]`) — voir
+   * `runImport`.
    */
   @column({
     prepare: (value: CsvImportRows) => JSON.stringify(value),

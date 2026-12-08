@@ -9,6 +9,7 @@ import { prepareImportPreview, runImport } from '#services/csv_import_service'
 import { parseUploadedTable } from '#services/table_file_parser_service'
 import { csvPreviewValidator, csvConfirmValidator } from '#validators/csv_import'
 import {
+  isBoatScopedImportType,
   type CsvBoatOption,
   type CsvImportPreviewData,
   type CsvImportRows,
@@ -24,6 +25,7 @@ import PendingImportService from '#services/pending_import_service'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type User from '#models/user'
+import type Boat from '#models/boat'
 import { BILLING_SETTINGS_PATH } from '#shared/constants/billing'
 import { DateTime } from 'luxon'
 
@@ -60,7 +62,7 @@ export default class CsvImportController {
     const importTypes: CsvImportType[] = (await bouncer
       .with(OrganizationPolicy)
       .allows('runImport'))
-      ? this.quotaService.importableTypes(user.organization)
+      ? await this.quotaService.importableTypes(user.organization)
       : []
     const canImport = importTypes.length > 0
 
@@ -87,6 +89,7 @@ export default class CsvImportController {
 
     return inertia.render('settings/import', {
       boats,
+      canExport: this.quotaService.canExport(user.organization),
       preview: rawPreview ? (JSON.parse(rawPreview) as CsvImportPreviewData) : null,
       hasPendingImport,
       importInProgress,
@@ -134,7 +137,7 @@ export default class CsvImportController {
     const user = await auth.authenticate()
     await this.organizationService.loadForUser(user)
 
-    this.quotaService.assertCanImport(user.organization)
+    await this.quotaService.assertCanImport(user.organization)
     await bouncer.with(OrganizationPolicy).authorize('runImport')
 
     return user
@@ -144,7 +147,7 @@ export default class CsvImportController {
     const user = await this.authorizeImport({ auth, bouncer })
 
     const payload = await request.validateUsing(csvPreviewValidator)
-    this.quotaService.assertCanImport(user.organization, payload.type)
+    await this.quotaService.assertCanImport(user.organization, payload.type)
 
     // Le `preview` remplace l'attente de l'utilisateur : sur un import en
     // file (#934), il effacerait les lignes que le job s'apprête à insérer.
@@ -153,15 +156,19 @@ export default class CsvImportController {
       return response.redirect('/settings/import')
     }
 
-    let boat
-    try {
-      boat = await this.boatService.getForUserOrFail(user, payload.boatId)
-    } catch (error) {
-      if (error instanceof BoatNotFoundError) {
-        session.flash('error', i18n.t('flash.csv.boatNotFound'))
-        return response.redirect('/settings/import')
+    // Seuls la maintenance et les dépenses s'écrivent sur un bateau ; la
+    // flotte et les clients s'écrivent sur l'organisation (#872).
+    let boat: Boat | null = null
+    if (isBoatScopedImportType(payload.type)) {
+      try {
+        boat = await this.boatService.getForUserOrFail(user, payload.boatId ?? 0)
+      } catch (error) {
+        if (error instanceof BoatNotFoundError) {
+          session.flash('error', i18n.t('flash.csv.boatNotFound'))
+          return response.redirect('/settings/import')
+        }
+        throw error
       }
-      throw error
     }
 
     let table
@@ -176,7 +183,10 @@ export default class CsvImportController {
     }
 
     const { previewRows, validRows, totalRows, missingHeaders, tooManyRows, duplicateRows } =
-      await prepareImportPreview(payload.type, table, boat.id)
+      await prepareImportPreview(payload.type, table, {
+        organizationId: user.organization.id,
+        boatId: boat?.id ?? null,
+      })
 
     if (tooManyRows) {
       session.flash(
@@ -197,6 +207,27 @@ export default class CsvImportController {
       return response.redirect('/settings/import')
     }
 
+    // Plafond de bateaux vérifié **avant** la confirmation (#872) : mieux
+    // vaut refuser l'aperçu que laisser confirmer un import voué à l'échec.
+    if (payload.type === 'boats') {
+      const overflow = await this.quotaService.boatImportOverflow(
+        user.organization,
+        validRows.length
+      )
+      if (overflow) {
+        session.flash(
+          'error',
+          i18n.t('flash.csv.boatQuotaExceeded', {
+            count: String(validRows.length),
+            limit: String(overflow.limit),
+            remaining: String(overflow.remaining),
+          })
+        )
+        session.flash('errorAction', BILLING_SETTINGS_PATH)
+        return response.redirect('/settings/import')
+      }
+    }
+
     const rows: CsvPreviewRow[] = previewRows.slice(0, 50).map((row) => ({
       line: row.line,
       raw: row.raw,
@@ -209,8 +240,8 @@ export default class CsvImportController {
 
     const previewData: CsvImportPreviewData = {
       type: payload.type,
-      boatId: boat.id,
-      boatName: boat.name,
+      boatId: boat?.id ?? null,
+      boatName: boat?.name ?? null,
       totalRows,
       validRows: validRows.length,
       invalidRows: totalRows - validRows.length - duplicateRows,
@@ -225,7 +256,7 @@ export default class CsvImportController {
     // La session ne garde plus que l'identifiant.
     const pending = await this.pendingImportService.replaceForUser({
       userId: user.id,
-      boatId: boat.id,
+      boatId: boat?.id ?? null,
       type: payload.type,
       // `prepareImportPreview` renvoie l'union ; la colonne `type` écrite
       // juste au-dessus dit laquelle des deux formes ces lignes ont.
@@ -267,30 +298,42 @@ export default class CsvImportController {
     // Le type en attente se re-vérifie pour son propre compte : une
     // prévisualisation préparée avant un changement de plan ne doit pas
     // écrire un historique que le plan courant refuse.
-    this.quotaService.assertCanImport(user.organization, pending.type)
-
-    let boat
-    try {
-      boat = await this.boatService.getForUserOrFail(user, pending.boatId)
-    } catch (error) {
-      if (error instanceof BoatNotFoundError) {
-        session.flash('error', i18n.t('flash.csv.boatNotFound'))
-        return response.redirect('/settings/import')
-      }
-      throw error
+    await this.quotaService.assertCanImport(user.organization, pending.type)
+    // La flotte a pu grossir depuis l'aperçu (#872).
+    if (pending.type === 'boats') {
+      await this.quotaService.assertCanAddBoats(user.organization, pending.rows.length)
     }
+
+    let boat: Boat | null = null
+    if (pending.boatId !== null) {
+      try {
+        boat = await this.boatService.getForUserOrFail(user, pending.boatId)
+      } catch (error) {
+        if (error instanceof BoatNotFoundError) {
+          session.flash('error', i18n.t('flash.csv.boatNotFound'))
+          return response.redirect('/settings/import')
+        }
+        throw error
+      }
+    }
+    const organizationId = boat?.organizationId ?? user.organization.id
 
     // Au-delà du seuil, l'import quitte la requête HTTP (#934) : le job
     // l'exécute et notifie le demandeur à la fin.
     if (pending.rows.length > CSV_IMPORT_ASYNC_THRESHOLD) {
-      await this.importQueueService.queue(pending, boat.organizationId)
+      await this.importQueueService.queue(pending, organizationId)
       session.forget('pendingImportId')
       session.forget('hasPendingImport')
       session.flash('success', i18n.t('flash.csv.queued', { count: String(pending.rows.length) }))
       return response.redirect('/settings/import')
     }
 
-    await runImport(pending.type, boat.id, pending.rows, i18n)
+    await runImport(
+      pending.type,
+      { organizationId, userId: user.id, boatId: boat?.id ?? null },
+      pending.rows,
+      i18n
+    )
 
     const importedCount = pending.rows.length
     await this.pendingImportService.discard(pending)

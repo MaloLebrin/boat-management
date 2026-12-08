@@ -401,11 +401,15 @@
     "typeLabel": "Data type",
     "types": {
       "maintenance": "Maintenance events",
-      "expenses": "Expenses (budget)"
+      "expenses": "Expenses (budget)",
+      "boats": "Boats (fleet)",
+      "clients": "Clients (CRM)"
     },
     "typeRestricted": {
       "maintenance": "Maintenance history import is reserved to the Enterprise plan.",
-      "expenses": "Expense import is reserved to the Pro and Enterprise plans."
+      "expenses": "Expense import is reserved to the Pro and Enterprise plans.",
+      "boats": "Fleet import is not available on your plan.",
+      "clients": "Client import requires the CRM: Enterprise plan or the CRM & invoicing module."
     },
     "fileLabel": "CSV or Excel file",
     "fileHint": "CSV: UTF-8 or UTF-8 BOM, `;` separator. Excel: .xlsx, first sheet, headers on row 1. Max size: {size} MB, {rows} rows.",
@@ -427,7 +431,16 @@
       "amount": "amount",
       "category": "category",
       "status": "Status",
-      "errors": "Errors"
+      "errors": "Errors",
+      "name": "name",
+      "manufacturer": "manufacturer",
+      "model": "model",
+      "registration_number": "registration",
+      "first_name": "first name",
+      "last_name": "last name",
+      "email": "email",
+      "phone": "phone",
+      "gdpr_consent": "GDPR consent"
     },
     "rowValid": "OK",
     "rowInvalid": "Error",
@@ -460,12 +473,24 @@
         "amountFormats": "Amounts: decimal comma or point, thousands separators and € sign tolerated; a negative amount records a refund.",
         "categories": "Categories: {values} — French labels (carburant, entretien, escale…) are accepted; empty means \"other\".",
         "duplicates": "A row with the same date, label and amount as an existing expense on this boat is flagged \"already present\" and not imported again."
+      },
+      "formatTitleBoats": "Expected format — boats",
+      "formatTitleClients": "Expected format — clients",
+      "fleet": {
+        "headerAliases": "Accepted headers (French or English): {headers}",
+        "boatsCatalog": "The brand is matched with the FleetAi catalog (BENETEAU → Bénéteau); a brand outside the catalog is kept as typed.",
+        "boatsDuplicates": "A boat whose name or registration already exists in your fleet (trash included) is marked as a duplicate and skipped.",
+        "boatsQuota": "Your plan boat limit is checked at preview, before anything is created.",
+        "clientsDuplicates": "A client whose email or phone already exists is marked as a duplicate and skipped.",
+        "clientsConsent": "GDPR consent must be explicit: only “yes” (oui, 1, x…) records it. Empty means no consent."
       }
     },
     "inProgress": {
       "title": "Import in progress",
       "body": "Your file is being imported in the background. You will be notified when it is done; you can then import another one."
-    }
+    },
+    "templateButton": "Download the template (.xlsx)",
+    "fleetTarget": "Boats and clients are added to the whole organization: no boat to choose."
   },
   "auditLog": {
     "title": "Activity log",

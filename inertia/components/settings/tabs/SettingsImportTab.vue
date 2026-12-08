@@ -20,6 +20,11 @@ const { t } = useT()
 const props = withDefaults(
   defineProps<{
     boats: CsvBoatOption[]
+    /**
+     * Exports CSV ouverts par le plan (dès Pro). Un Starter arrive ici pour
+     * importer sa flotte (#872) : la carte d'export lui est cachée.
+     */
+    canExport?: boolean
     preview: CsvImportPreviewData | null
     hasPendingImport: boolean
     /**
@@ -48,6 +53,7 @@ const props = withDefaults(
   }>(),
   {
     importTypes: () => [...CSV_IMPORT_TYPES],
+    canExport: true,
     importInProgress: false,
     initialType: null,
     initialBoatId: null,
@@ -94,6 +100,7 @@ const boatOptions = computed(() => props.boats.map((b) => ({ value: String(b.id)
     </div>
 
     <ImportExportCard
+      v-if="canExport"
       v-model="selectedBoatId"
       :boats="boats"
       :boat-options="boatOptions"

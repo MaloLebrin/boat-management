@@ -8,6 +8,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { OrganizationMembershipFactory } from '#database/factories/organization_membership_factory'
 import app from '@adonisjs/core/services/app'
+import Organization from '#models/organization'
 
 test.group('QuotaService (unit)', () => {
   // ── canAddBoat ───────────────────────────────────────────────────────────
@@ -222,99 +223,140 @@ test.group('QuotaService (unit)', () => {
     assert.equal(error!.upgradeTo, 'pro')
   })
 
-  // ── canImport / assertCanImport (#715) ───────────────────────────────────
+  // ── canImport / assertCanImport (#715, #872) ─────────────────────────────
 
-  // Deux paliers (`CSV_IMPORT_PLAN_FLAGS`) : l'historique d'entretien en
-  // Entreprise, les dépenses dès Pro. Sans type, `canImport` dit « au moins un ».
-  test('importableTypes suit le plan : rien en starter, dépenses en pro, tout en enterprise', async ({
+  // Un palier par type (`CSV_IMPORT_PLAN_FLAGS`) : l'historique d'entretien en
+  // Entreprise, les dépenses dès Pro, la flotte dès Starter, les clients avec
+  // le CRM. Sans type, `canImport` dit « au moins un ». Lu sur les quotas
+  // effectifs : les organisations sont persistées pour leurs modules.
+  test('importableTypes suit le plan : flotte en starter, + dépenses en pro, tout en enterprise', async ({
     assert,
   }) => {
     const svc = await app.container.make(QuotaService)
 
     assert.deepEqual(
-      svc.importableTypes(await OrganizationFactory.merge({ plan: 'starter' }).make()),
-      []
+      await svc.importableTypes(await OrganizationFactory.merge({ plan: 'starter' }).create()),
+      ['boats']
     )
-    assert.deepEqual(svc.importableTypes(await OrganizationFactory.merge({ plan: 'pro' }).make()), [
-      'expenses',
-    ])
     assert.deepEqual(
-      svc.importableTypes(await OrganizationFactory.merge({ plan: 'enterprise' }).make()),
-      ['maintenance', 'expenses']
+      await svc.importableTypes(await OrganizationFactory.merge({ plan: 'pro' }).create()),
+      ['expenses', 'boats']
+    )
+    assert.deepEqual(
+      await svc.importableTypes(await OrganizationFactory.merge({ plan: 'enterprise' }).create()),
+      ['maintenance', 'expenses', 'boats', 'clients']
     )
   })
 
-  test('canImport sans type est faux en starter, vrai en pro et en enterprise', async ({
-    assert,
-  }) => {
+  test("le module crm_invoicing ouvre l'import de clients à un Pro", async ({ assert }) => {
+    const svc = await app.container.make(QuotaService)
+    const modules = await app.container.make(OrganizationModuleService)
+    const pro = await OrganizationFactory.merge({ plan: 'pro' }).create()
+
+    assert.isFalse(await svc.canImport(pro, 'clients'))
+    await modules.grantModule(pro.id, 'crm_invoicing')
+    const reloaded = await Organization.findOrFail(pro.id)
+    assert.isTrue(await svc.canImport(reloaded, 'clients'))
+  })
+
+  test('canImport sans type est vrai dès starter (import de la flotte)', async ({ assert }) => {
     const svc = await app.container.make(QuotaService)
 
-    assert.isFalse(svc.canImport(await OrganizationFactory.merge({ plan: 'starter' }).make()))
-    assert.isTrue(svc.canImport(await OrganizationFactory.merge({ plan: 'pro' }).make()))
-    assert.isTrue(svc.canImport(await OrganizationFactory.merge({ plan: 'enterprise' }).make()))
+    assert.isTrue(
+      await svc.canImport(await OrganizationFactory.merge({ plan: 'starter' }).create())
+    )
+    assert.isTrue(await svc.canImport(await OrganizationFactory.merge({ plan: 'pro' }).create()))
+    assert.isTrue(
+      await svc.canImport(await OrganizationFactory.merge({ plan: 'enterprise' }).create())
+    )
   })
 
   test('canImport par type : maintenance en enterprise seul, expenses dès pro', async ({
     assert,
   }) => {
     const svc = await app.container.make(QuotaService)
-    const starter = await OrganizationFactory.merge({ plan: 'starter' }).make()
-    const pro = await OrganizationFactory.merge({ plan: 'pro' }).make()
-    const enterprise = await OrganizationFactory.merge({ plan: 'enterprise' }).make()
+    const starter = await OrganizationFactory.merge({ plan: 'starter' }).create()
+    const pro = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const enterprise = await OrganizationFactory.merge({ plan: 'enterprise' }).create()
 
-    assert.isFalse(svc.canImport(starter, 'maintenance'))
-    assert.isFalse(svc.canImport(pro, 'maintenance'))
-    assert.isTrue(svc.canImport(enterprise, 'maintenance'))
+    assert.isFalse(await svc.canImport(starter, 'maintenance'))
+    assert.isFalse(await svc.canImport(pro, 'maintenance'))
+    assert.isTrue(await svc.canImport(enterprise, 'maintenance'))
 
-    assert.isFalse(svc.canImport(starter, 'expenses'))
-    assert.isTrue(svc.canImport(pro, 'expenses'))
-    assert.isTrue(svc.canImport(enterprise, 'expenses'))
+    assert.isFalse(await svc.canImport(starter, 'expenses'))
+    assert.isTrue(await svc.canImport(pro, 'expenses'))
+    assert.isTrue(await svc.canImport(enterprise, 'expenses'))
+
+    assert.isTrue(await svc.canImport(starter, 'boats'))
+    assert.isFalse(await svc.canImport(starter, 'clients'))
   })
 
   test("assertCanImport('maintenance') throw en pro, avec l'upsell vers enterprise", async ({
     assert,
   }) => {
-    const org = await OrganizationFactory.merge({ plan: 'pro' }).make()
+    const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
 
     const svc = await app.container.make(QuotaService)
-    let error: QuotaExceededError | undefined
-    try {
-      svc.assertCanImport(org, 'maintenance')
-    } catch (e) {
-      error = e as QuotaExceededError
-    }
+    const error = await svc.assertCanImport(org, 'maintenance').catch((e: unknown) => e)
 
     assert.instanceOf(error, QuotaExceededError)
-    assert.equal(error!.feature, 'import')
-    assert.equal(error!.upgradeTo, 'enterprise')
-    assert.doesNotThrow(() => svc.assertCanImport(org, 'expenses'))
-    assert.doesNotThrow(() => svc.assertCanImport(org))
+    assert.equal((error as QuotaExceededError).feature, 'import')
+    assert.equal((error as QuotaExceededError).upgradeTo, 'enterprise')
+    await svc.assertCanImport(org, 'expenses')
+    await svc.assertCanImport(org)
   })
 
   test("assertCanImport('expenses') throw en starter avec la feature dédiée, upsell vers pro", async ({
     assert,
   }) => {
-    const org = await OrganizationFactory.merge({ plan: 'starter' }).make()
+    const org = await OrganizationFactory.merge({ plan: 'starter' }).create()
 
     const svc = await app.container.make(QuotaService)
-    let error: QuotaExceededError | undefined
-    try {
-      svc.assertCanImport(org, 'expenses')
-    } catch (e) {
-      error = e as QuotaExceededError
-    }
+    const error = await svc.assertCanImport(org, 'expenses').catch((e: unknown) => e)
 
     assert.instanceOf(error, QuotaExceededError)
-    assert.equal(error!.feature, 'import_expenses')
-    assert.equal(error!.upgradeTo, 'pro')
-    assert.throws(() => svc.assertCanImport(org), QuotaExceededError)
+    assert.equal((error as QuotaExceededError).feature, 'import_expenses')
+    assert.equal((error as QuotaExceededError).upgradeTo, 'pro')
   })
 
-  test('assertCanImport passe en enterprise', async ({ assert }) => {
-    const org = await OrganizationFactory.merge({ plan: 'enterprise' }).make()
+  test("assertCanImport('clients') throw sans CRM avec la feature clients", async ({ assert }) => {
+    const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
 
     const svc = await app.container.make(QuotaService)
-    assert.doesNotThrow(() => svc.assertCanImport(org))
+    const error = await svc.assertCanImport(org, 'clients').catch((e: unknown) => e)
+
+    assert.instanceOf(error, QuotaExceededError)
+    assert.equal((error as QuotaExceededError).feature, 'clients')
+  })
+
+  test('assertCanImport passe en enterprise', async () => {
+    const org = await OrganizationFactory.merge({ plan: 'enterprise' }).create()
+
+    const svc = await app.container.make(QuotaService)
+    await svc.assertCanImport(org)
+  })
+
+  // ── boatImportOverflow / assertCanAddBoats (#872) ────────────────────────
+
+  test('boatImportOverflow donne la place restante quand le fichier dépasse le plafond', async ({
+    assert,
+  }) => {
+    const svc = await app.container.make(QuotaService)
+    const org = await OrganizationFactory.merge({ plan: 'starter' }).create()
+    await BoatFactory.merge({ organizationId: org.id }).create()
+
+    assert.isNull(await svc.boatImportOverflow(org, 1))
+    assert.deepEqual(await svc.boatImportOverflow(org, 3), { limit: 2, remaining: 1 })
+
+    const error = await svc.assertCanAddBoats(org, 2).catch((e: unknown) => e)
+    assert.instanceOf(error, QuotaExceededError)
+    assert.equal((error as QuotaExceededError).feature, 'boats')
+  })
+
+  test('boatImportOverflow ne borne rien en enterprise', async ({ assert }) => {
+    const svc = await app.container.make(QuotaService)
+    const org = await OrganizationFactory.merge({ plan: 'enterprise' }).create()
+    assert.isNull(await svc.boatImportOverflow(org, 5000))
   })
 
   // ── canManagePorts / assertCanManagePorts (#604) ─────────────────────────

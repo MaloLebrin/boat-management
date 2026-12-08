@@ -29,9 +29,9 @@ const ALL_SETTINGS_CAPABILITIES: Capability[] = [
   'branding.configure',
 ]
 
-function mountShell(capabilities: Capability[], url = '/settings/me') {
+function mountShell(capabilities: Capability[], url = '/settings/me', currentPlan = 'enterprise') {
   vi.mocked(usePage).mockReturnValue({
-    props: { currentPlan: 'enterprise', permissions: { role: 'member', capabilities } },
+    props: { currentPlan, permissions: { role: 'member', capabilities } },
     url,
   } as ReturnType<typeof usePage>)
 
@@ -74,6 +74,17 @@ test('a member (view-only capabilities) does not see admin-only ai/branding sect
   expect(w.text()).toContain('settings.sections.auditLog')
   expect(w.text()).not.toContain('settings.sections.ai')
   expect(w.text()).not.toContain('settings.sections.branding')
+})
+
+// Import de la flotte dès Starter (#872) : l'admin voit la section import,
+// pas celle des exports que son plan n'ouvre pas.
+test('starter : l’import est visible pour qui a import.run, sans les exports', () => {
+  const admin = mountShell(['import.run'], '/settings/me', 'starter')
+  expect(admin.text()).toContain('settings.sections.import')
+  expect(admin.text()).not.toContain('settings.sections.exports')
+
+  const member = mountShell([], '/settings/me', 'starter')
+  expect(member.text()).not.toContain('settings.sections.import')
 })
 
 const ACTIVE_CLASSES = ['bg-brand/10', 'text-brand']

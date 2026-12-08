@@ -130,12 +130,13 @@ Les versions anglaises sont dans `resources/lang/en/csv.json`.
 
 Routes (`start/routes/settings.ts`) → controller `app/controllers/csv_import_controller.ts` → service `app/services/csv_import_service.ts`
 
-| Route                           | Action                        | Description                                                                                 |
-| ------------------------------- | ----------------------------- | ------------------------------------------------------------------------------------------- |
-| `GET /settings/import`          | `CsvImportController.show`    | Page import/export, passe `boats[]`, `preview`, `hasPendingImport`, `importInProgress`      |
-| `POST /settings/import/preview` | `CsvImportController.preview` | Dry-run — parse + valide, écrit un `pending_imports`, redirige                              |
-| `POST /settings/import/confirm` | `CsvImportController.confirm` | Import effectif depuis le `pending_imports` de l'utilisateur, en file au-delà de 500 lignes |
-| `POST /settings/import/cancel`  | `CsvImportController.cancel`  | Supprime le `pending_imports` de l'utilisateur, redirige                                    |
+| Route                                 | Action                              | Description                                                                                 |
+| ------------------------------------- | ----------------------------------- | ------------------------------------------------------------------------------------------- |
+| `GET /settings/import`                | `CsvImportController.show`          | Page import/export, passe `boats[]`, `preview`, `hasPendingImport`, `importInProgress`      |
+| `POST /settings/import/preview`       | `CsvImportController.preview`       | Dry-run — parse + valide, écrit un `pending_imports`, redirige                              |
+| `POST /settings/import/confirm`       | `CsvImportController.confirm`       | Import effectif depuis le `pending_imports` de l'utilisateur, en file au-delà de 500 lignes |
+| `POST /settings/import/cancel`        | `CsvImportController.cancel`        | Supprime le `pending_imports` de l'utilisateur, redirige                                    |
+| `GET /settings/import/template/:type` | `CsvImportTemplatesController.show` | Modèle `.xlsx` du type (#872), en-têtes + une ligne d'exemple, langue de l'utilisateur      |
 
 #### Import en arrière-plan (#934)
 
@@ -298,6 +299,89 @@ comparaison en mémoire.
 lots de `CSV_IMPORT_INSERT_CHUNK` dans une transaction unique, montant stocké
 en chaîne comme le fait `BoatBudgetEntryService.create`.
 
+#### Import — flotte : bateaux et clients (`type=boats`, `type=clients`, #872)
+
+Les types `maintenance` et `expenses` s'écrivent sur **un bateau** choisi
+dans le formulaire (`BOAT_SCOPED_IMPORT_TYPES`). `boats` et `clients`
+s'écrivent sur **l'organisation** du demandeur : pas de `boatId` (le
+validateur ne l'exige que pour les types rattachés à un bateau —
+`requiredWhen`), `pending_imports.boat_id` vaut `NULL` (migration
+`1900000000000`), l'aperçu affiche le nom du type à la place du bateau.
+`prepareImportPreview()` et `runImport()` reçoivent une cible
+`CsvImportTarget` (`organizationId`, `userId`, `boatId | null`).
+
+Même squelette que les dépenses, factorisé dans
+`app/services/aliased_table_service.ts` : plafond de lignes, en-têtes
+tolérantes (`resolveAliasedHeaders`, alias FR/EN normalisés), validation ligne
+à ligne avec clés d'erreur `flash.csv.rowErrors.*`, doublons marqués
+`duplicate` (`markDuplicatesByKeys`).
+
+**Bateaux** — `app/services/boat_import_service.ts`, plan : **dès Starter**
+(`canImportFleet`).
+
+```
+Nom;Marque;Modèle;Année;Longueur;Immatriculation;HIN;Port d'attache
+Albatros;BENETEAU;Oceanis 40.1;2019;12,1;SM 123456;;La Trinité-sur-Mer
+```
+
+| Colonne                                             | Règle                                                                                                             |
+| --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `name` (requise)                                    | 2 à 120 caractères                                                                                                |
+| `manufacturer`                                      | Rapprochée du catalogue (`BoatCatalogService.createBrandMatcher`, slug/nom/alias) ; hors catalogue : telle quelle |
+| `model`, `home_port`                                | 120 caractères max                                                                                                |
+| `year_built`                                        | Entier entre 1800 et 2200 (`2019.0` d'un tableur accepté)                                                         |
+| `length_m`                                          | Mètres, virgule ou point, `m` toléré, > 0 et ≤ 500                                                                |
+| `registration_number`, `hull_identification_number` | 64 caractères max                                                                                                 |
+
+- **Doublons** : un bateau de l'organisation — **corbeille et bateaux vendus
+  compris** — portant déjà ce nom (casse ignorée) ou cette immatriculation, ou
+  une ligne répétée du fichier. Les bateaux d'une autre organisation ne
+  comptent pas.
+- **Plafond `maxBoats`** (quotas effectifs, add-on `extra_boats` compris)
+  vérifié **à l'aperçu** : au-delà, flash `flash.csv.boatQuotaExceeded`
+  (« 3 bateaux dans le fichier, votre plan n'en permet plus que 1 ») avec
+  l'action vers la facturation, et aucune attente n'est écrite. Revérifié au
+  `confirm` et dans le job (`QuotaService.assertCanAddBoats`).
+- Insertion par lots, transaction unique ; une immatriculation prise entre
+  l'aperçu et la confirmation lève `BoatImportConflictError` (DomainError,
+  `conflict`) : rien n'est importé.
+
+**Clients** — `app/services/client_import_service.ts`, plan : le CRM
+(`canManageClients`, Entreprise ou module `crm_invoicing`).
+
+```
+Prénom;Nom;E-mail;Téléphone;Adresse;Notes;Consentement RGPD
+Camille;Martin;camille@example.com;06 12 34 56 78;;;oui
+```
+
+| Colonne                              | Règle                                                                                                                                       |
+| ------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| `first_name`, `last_name` (requises) | 100 caractères max                                                                                                                          |
+| `email`                              | Adresse valide, 255 caractères max                                                                                                          |
+| `phone`, `address`, `notes`          | 50 / 1 000 / 5 000 caractères max                                                                                                           |
+| `gdpr_consent`                       | **Explicite** : `oui`/`yes`/`1`/`x`/`vrai` horodatent `gdpr_consent_at` ; vide/`non` = pas de consentement ; autre valeur = erreur de ligne |
+
+- **Doublons** : un client de l'organisation ayant déjà cet e-mail (casse
+  ignorée) ou ce téléphone (normalisé : `+33 6…`, `0033 6…` et `06…` sont
+  égaux).
+
+Les deux types laissent une entrée **`import.run`** au journal d'audit, avec
+le type et le nombre de lignes (`withConsent` en plus pour les clients).
+
+**Modèles téléchargeables.** `GET /settings/import/template/:type` rend un
+classeur `.xlsx` (`ImportTemplateService`, contenu dans
+`shared/constants/csv_import_templates.ts`) : en-têtes et une ligne d'exemple,
+en FR ou EN. Les en-têtes FR des types tolérants sont des alias reconnus : un
+modèle rempli et renvoyé tel quel passe toujours l'aperçu (test
+`csv_import_fleet.spec.ts`). Même garde que l'import (type ouvert par le plan
+
+- `import.run`).
+
+**Reste à faire** (suite de #872) : moteurs et équipements de sécurité
+(rattachés au bateau par nom/immatriculation), équipiers et certifications,
+`fuel_logs` / `navigation_logs`, et l'entrée « Importez votre flotte » sur le
+dashboard vide et dans le tunnel simulateur → inscription.
+
 #### Fichiers Excel
 
 `parseUploadedTable()` (`app/services/table_file_parser_service.ts`) est le
@@ -332,6 +416,10 @@ aussi l'xlsx.
 | `app/services/table_file_parser_service.ts`               | Lecture CSV / xlsx (`exceljs`) → `ParsedTable`, `normalizeImportToken()`             |
 | `app/services/csv_import_service.ts`                      | Validation maintenance, aiguillage `prepareImportPreview()` / `runImport()`          |
 | `app/services/expense_import_service.ts`                  | Validation dépenses (alias, dates, montants, catégories), doublons, import           |
+| `app/services/aliased_table_service.ts`                   | Squelette des imports à en-têtes tolérantes (#872) : alias, validation, doublons     |
+| `app/services/boat_import_service.ts`                     | Import de la flotte (#872) : catalogue, doublons nom/immatriculation, insertion      |
+| `app/services/client_import_service.ts`                   | Import des clients (#872) : consentement RGPD, doublons e-mail/téléphone             |
+| `app/services/import_template_service.ts`                 | Modèles `.xlsx` téléchargeables (#872)                                               |
 | `app/services/csv_export_service.ts`                      | `escapeCell()`, `buildCsv()`, `csvFilename()` — **seul** constructeur de CSV         |
 | `app/controllers/csv_import_controller.ts`                | Attente en base + Inertia render, aiguillage synchrone / arrière-plan                |
 | `app/services/csv_import_queue_service.ts`                | Import en arrière-plan (#934) : mise en file, exécution, notification                |
@@ -384,10 +472,12 @@ un champ de notes. C'est la sortie vers un format évalué qui doit être
 
 ## Quota et ACL
 
-- Toutes les routes vérifient `QuotaService.assertCanExport(user.organization)` — lance `QuotaExceededError` si plan Starter
-- Le lien "Import CSV" n'apparaît dans `SettingsShell` que si `PLAN_LIMITS[plan].canExport === true`
+- Les exports vérifient `QuotaService.assertCanExport(user.organization)` — lance `QuotaExceededError` si plan Starter
+- L'import suit `CSV_IMPORT_PLAN_FLAGS`, lu sur les **quotas effectifs** (`QuotaService.importableTypes`, async depuis #872) : `maintenance` → `canImport` (Entreprise), `expenses` → `canImportExpenses` (Pro), `boats` → `canImportFleet` (dès Starter), `clients` → `canManageClients` (Entreprise ou module `crm_invoicing`) ; puis la capability `import.run` (admin)
+- Le lien « Import » apparaît dans `SettingsShell` si `canExport` **ou** si l'utilisateur a `import.run` (un admin Starter importe sa flotte) ; la carte d'export de la page n'est rendue qu'avec `canExport`
 - L'appartenance du bateau à l'organisation est vérifiée via `BoatService.getForUserOrFail`
 
 ## Extension future
 
+- Types suivants de #872 : `engines`, `safety_equipment`, `crew_members` — un service par type sur le modèle de `boat_import_service.ts` (descripteur passé à `parseAliasedTable`, doublons via `markDuplicatesByKeys`)
 - Ajouter les types `fuel_logs` et `navigation_logs` à l'import (`CSV_IMPORT_TYPES`, un service de validation dédié, une branche dans `prepareImportPreview()` / `runImport()`, les colonnes d'aperçu dans `ImportPreviewPanel`)

@@ -103,14 +103,14 @@ describe('SettingsImportTab — types d’import limités par le plan', () => {
     expect(typeSelect(w).element.value).toBe('expenses')
   })
 
-  test('plan Entreprise : les deux types, sans mention de restriction', () => {
+  test('plan Entreprise : tous les types, sans mention de restriction', () => {
     const w = mountTab(true, fleet)
 
     expect(
       typeSelect(w)
         .findAll('option')
         .map((o) => o.attributes('value'))
-    ).toEqual(['maintenance', 'expenses'])
+    ).toEqual(['maintenance', 'expenses', 'boats', 'clients'])
     expect(w.find('[data-testid="import-type-restricted"]').exists()).toBe(false)
   })
 })
@@ -236,5 +236,28 @@ describe('SettingsImportTab — import en cours en arrière-plan (#934)', () => 
     const w = mountTab(true)
 
     expect(w.find('[data-testid="import-in-progress"]').exists()).toBe(false)
+  })
+})
+
+/**
+ * Import de la flotte dès Starter (#872) : l'écran sert alors l'import sans
+ * les exports, que le plan ne permet pas.
+ */
+describe('SettingsImportTab — starter sans exports (#872)', () => {
+  test('sans canExport, la carte d’export est cachée et la flotte est proposée', () => {
+    const w = mount(SettingsImportTab, {
+      props: {
+        boats: [],
+        canExport: false,
+        preview: null,
+        hasPendingImport: false,
+        canImport: true,
+        importTypes: ['boats'],
+      },
+    })
+
+    expect(w.text()).not.toContain('settings.import.exportMaintenance')
+    expect(w.text()).not.toContain('settings.import.boatLabel')
+    expect(w.find('[data-testid="import-fleet-target"]').exists()).toBe(true)
   })
 })

@@ -961,12 +961,13 @@ Index `(user_id, revoked_at)`. Les lignes inactives depuis plus de 90 jours
 Une ligne = l'**import CSV en attente de confirmation** d'un utilisateur (#774)
 — doc de domaine : `docs/domain/csv-import-export.md`.
 
-- `id`, `userId` (CASCADE, **unique**), `boatId` (CASCADE, indexé)
-- `type` — varchar(32), le type d'import : `maintenance` ou `expenses`
-  (`CSV_IMPORT_TYPES`)
-- `rows` (jsonb) — les lignes validées, `MaintenanceImportRow[]` ou
-  `ExpenseImportRow[]` selon `type` (les doublons de dépenses n'y entrent
-  pas), bornées à `CSV_IMPORT_MAX_ROWS`
+- `id`, `userId` (CASCADE, **unique**), `boatId` (CASCADE, indexé, **nullable**
+  depuis #872 : `NULL` pour un import de flotte, `boats` ou `clients`)
+- `type` — varchar(32), le type d'import : `maintenance`, `expenses`, `boats`
+  ou `clients` (`CSV_IMPORT_TYPES`)
+- `rows` (jsonb) — les lignes validées, `MaintenanceImportRow[]`,
+  `ExpenseImportRow[]`, `BoatImportRow[]` ou `ClientImportRow[]` selon `type`
+  (les doublons n'y entrent pas), bornées à `CSV_IMPORT_MAX_ROWS`
 - `status` — varchar(32), défaut `awaiting_confirmation` ; `queued` une fois
   confirmé au-delà de `CSV_IMPORT_ASYNC_THRESHOLD` lignes et confié au job
   `ProcessCsvImport` (#934). Une attente `queued` n'est plus remplacée par un
@@ -1158,7 +1159,7 @@ fait un balayage complet de la table qu'elle est censée borner.
 - `Boat 1..n BoatFuelLog`, `BoatEngine 0..n BoatFuelLog` via `boat_fuel_logs.boatEngineId`
 - `Boat 1..n NavigationLog` ; `NavigationLog n..n CrewMember` via `navigation_log_crew` (rôle sur le pivot)
 - `NavigationLog 1..n NavigationLogEntry` via `navigation_log_entries.navigationLogId`
-- `User 0..1 PendingImport` via `pending_imports.userId` (cascade, unique) ; `Boat 1..n PendingImport` via `boatId` (cascade)
+- `User 0..1 PendingImport` via `pending_imports.userId` (cascade, unique) ; `Boat 0..n PendingImport` via `boatId` (cascade, nullable pour un import de flotte)
 
 ## Catalogues bateaux et moteurs (référentiels, pas de la démo)
 

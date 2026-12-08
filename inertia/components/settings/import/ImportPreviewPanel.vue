@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import { router } from '@inertiajs/vue3'
 import BaseButton from '~/components/base/BaseButton.vue'
 import { useT } from '~/composables/use_t'
-import type { CsvImportPreviewData, CsvPreviewRowStatus } from '#shared/types/csv'
+import type { CsvImportPreviewData, CsvImportType, CsvPreviewRowStatus } from '#shared/types/csv'
 import { routes } from '~/utils/routes'
 
 const { t } = useT()
@@ -13,11 +13,13 @@ const props = defineProps<{ preview: CsvImportPreviewData }>()
 const isSubmitting = ref(false)
 
 /** Colonnes affichées selon le type — l'aperçu ne montre pas tout le fichier. */
-const columns = computed<string[]>(() =>
-  props.preview.type === 'expenses'
-    ? ['date', 'label', 'amount', 'category']
-    : ['date', 'title', 'subject']
-)
+const PREVIEW_COLUMNS: Record<CsvImportType, string[]> = {
+  maintenance: ['date', 'title', 'subject'],
+  expenses: ['date', 'label', 'amount', 'category'],
+  boats: ['name', 'manufacturer', 'model', 'registration_number'],
+  clients: ['first_name', 'last_name', 'email', 'phone', 'gdpr_consent'],
+}
+const columns = computed<string[]>(() => PREVIEW_COLUMNS[props.preview.type])
 
 /**
  * Palettes de marque, rôles respectés (`-100` fond, `-700` encre) : `mint`
@@ -45,7 +47,8 @@ const statusLabel: Record<CsvPreviewRowStatus, string> = {
 function handleConfirm() {
   const form = new FormData()
   form.append('type', props.preview.type)
-  form.append('boatId', String(props.preview.boatId))
+  // Un import de flotte (#872) n'a pas de bateau.
+  if (props.preview.boatId !== null) form.append('boatId', String(props.preview.boatId))
   isSubmitting.value = true
   router.post(routes.csv.importConfirm(), form, {
     onFinish: () => {
@@ -69,7 +72,12 @@ function handleCancel() {
             total: String(preview.totalRows),
           })
         }}
-        — <strong>{{ preview.boatName }}</strong>
+        <template v-if="preview.boatName">
+          — <strong>{{ preview.boatName }}</strong>
+        </template>
+        <template v-else>
+          — <strong>{{ t(`settings.import.types.${preview.type}`) }}</strong>
+        </template>
       </p>
       <span class="flex items-center gap-3 text-xs text-fg-muted">
         <span>{{

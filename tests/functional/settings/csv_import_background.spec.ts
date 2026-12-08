@@ -270,3 +270,72 @@ test.group('Import CSV en arrière-plan — échecs du job', (group) => {
     assert.lengthOf(await importNotifications(user), 0)
   })
 })
+
+test.group('Import de flotte en arrière-plan (#872)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('un import de clients au-delà du seuil passe par le job, sans bateau', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const count = CSV_IMPORT_ASYNC_THRESHOLD + 1
+    const rows = Array.from({ length: count }, (_, i) => `Client;N${i};c${i}@example.com`)
+    await client
+      .post('/settings/import/preview')
+      .loginAs(user)
+      .fields({ type: 'clients' })
+      .file('file', Buffer.from(`first_name;last_name;email\n${rows.join('\n')}\n`), {
+        filename: 'clients.csv',
+        contentType: 'text/csv',
+      })
+      .redirects(0)
+    const pending = await PendingImport.findByOrFail('userId', user.id)
+    assert.isNull(pending.boatId)
+
+    await client
+      .post('/settings/import/confirm')
+      .loginAs(user)
+      .withSession({ pendingImportId: pending.id })
+      .fields({ type: 'clients' })
+      .redirects(0)
+
+    const { default: Client } = await import('#models/client')
+    assert.lengthOf(await Client.query().where('organizationId', user.organizationId!), count)
+    assert.isNull(await PendingImport.find(pending.id))
+    const notification = await Notification.query().where('userId', user.id).firstOrFail()
+    assert.equal(notification.type, 'import.completed')
+  })
+
+  test('le job revérifie le plafond de bateaux et échoue proprement', async ({ assert }) => {
+    const user = await createEnterpriseAdminUser()
+    await user.load('organization')
+    user.organization.plan = 'starter'
+    await user.organization.save()
+    const pending = await PendingImport.create({
+      userId: user.id,
+      boatId: null,
+      type: 'boats',
+      rows: ['A1', 'B2', 'C3'].map((name) => ({
+        name,
+        manufacturer: null,
+        model: null,
+        yearBuilt: null,
+        lengthM: null,
+        registrationNumber: null,
+        hullIdentificationNumber: null,
+        homePort: null,
+      })),
+      status: 'queued',
+      queuedAt: DateTime.now(),
+    })
+
+    const service = await app.container.make(CsvImportQueueService)
+    const error = await service.process(pending.id)
+
+    assert.isNotNull(error)
+    assert.isNull(await PendingImport.find(pending.id))
+    const notification = await Notification.query().where('userId', user.id).firstOrFail()
+    assert.equal(notification.type, 'import.failed')
+  })
+})

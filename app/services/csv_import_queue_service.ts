@@ -7,7 +7,6 @@ import NotificationService from '#services/notification_service'
 import QueueDedupService from '#services/queue_dedup_service'
 import QuotaService from '#services/quota_service'
 import { toAppLocale } from '#shared/helpers/locale_path'
-import type { CsvImportType } from '#shared/types/csv'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import type { I18n } from '@adonisjs/i18n'
@@ -90,46 +89,61 @@ export default class CsvImportQueueService {
     const rowCount = pending.rows.length
     // La suppression du bateau emporte l'attente (`ON DELETE CASCADE`) : un
     // bateau introuvable ici est une course perdue, pas un import à notifier.
-    const boat = await Boat.find(pending.boatId)
-    if (!boat) return null
+    // Un import de flotte (#872) n'a pas de bateau : il s'écrit sur
+    // l'organisation du demandeur.
+    const boat = pending.boatId === null ? null : await Boat.find(pending.boatId)
+    if (pending.boatId !== null && !boat) return null
+    const organizationId = boat?.organizationId ?? user?.organizationId ?? null
+    if (organizationId === null) {
+      await pending.delete()
+      return null
+    }
+    const subject = boat?.name ?? i18n.t(`settings.import.types.${pending.type}`)
 
     try {
       if (!user) throw new Error('import requester no longer exists')
       // Le plan a pu baisser pendant l'attente : il se revérifie ici comme
-      // au `confirm`.
-      const org = user.organizationId ? await Organization.find(user.organizationId) : null
-      this.quotaService.assertCanImport(org, pending.type)
+      // au `confirm`, plafond de bateaux compris.
+      const org = await Organization.find(organizationId)
+      await this.quotaService.assertCanImport(org, pending.type)
+      if (pending.type === 'boats') await this.quotaService.assertCanAddBoats(org, rowCount)
 
-      await runImport(pending.type, boat.id, pending.rows, i18n)
+      await runImport(
+        pending.type,
+        { organizationId, userId: user.id, boatId: boat?.id ?? null },
+        pending.rows,
+        i18n
+      )
       await pending.delete()
-      await this.#notify(user, boat, pending.type, rowCount, 'completed', i18n)
+      await this.#notify(user, organizationId, subject, pending, rowCount, 'completed', i18n)
       return null
     } catch (error) {
       logger.error({ err: error, pendingImportId }, 'ProcessCsvImport: import failed')
       await pending.delete()
-      if (user) await this.#notify(user, boat, pending.type, rowCount, 'failed', i18n)
+      if (user) await this.#notify(user, organizationId, subject, pending, rowCount, 'failed', i18n)
       return error as Error
     }
   }
 
   async #notify(
     user: User,
-    boat: Boat,
-    type: CsvImportType,
+    organizationId: number,
+    subject: string,
+    pending: PendingImport,
     rowCount: number,
     outcome: 'completed' | 'failed',
     i18n: I18n
   ): Promise<void> {
-    const params = { count: String(rowCount), boat: boat.name }
+    const params = { count: String(rowCount), boat: subject }
     await this.notificationService.create({
       userId: user.id,
-      organizationId: boat.organizationId,
+      organizationId,
       type: outcome === 'completed' ? 'import.completed' : 'import.failed',
       severity: outcome === 'completed' ? 'success' : 'error',
       title: i18n.t(`notifications.messages.import.${outcome}.title`, params),
       body: i18n.t(`notifications.messages.import.${outcome}.body`, params),
       actionUrl: '/settings/import',
-      metadata: { type, boatId: boat.id, rowCount },
+      metadata: { type: pending.type, boatId: pending.boatId, rowCount },
     })
   }
 }

@@ -50,6 +50,13 @@ export interface PlanQuotas {
    */
   canImportExpenses: boolean
   /**
+   * Import CSV / Excel de la flotte (`/settings/import`, type `boats`, #872)
+   * — **dès Starter** : c'est l'onboarding, le bloquer tue la conversion. Le
+   * plafond `maxBoats` (quotas effectifs) s'applique toujours, avant la
+   * confirmation. Capacité de tier pure.
+   */
+  canImportFleet: boolean
+  /**
    * Reporting financier de flotte (`/reports`, #887) — dès le plan **Pro**.
    * Starter voit un aperçu figé de la page, sans données. Capacité de tier
    * pure : aucun module ne l'accorde (les revenus de location n'y
@@ -117,6 +124,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canManagePorts: false,
     canImport: false,
     canImportExpenses: false,
+    canImportFleet: true,
     canViewReports: false,
     canManageInventory: false,
     canConnectInstruments: false,
@@ -139,6 +147,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canManagePorts: false,
     canImport: false,
     canImportExpenses: true,
+    canImportFleet: true,
     canViewReports: true,
     canManageInventory: true,
     canConnectInstruments: true,
@@ -161,6 +170,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canManagePorts: true,
     canImport: true,
     canImportExpenses: true,
+    canImportFleet: true,
     canViewReports: true,
     canManageInventory: true,
     canConnectInstruments: true,
