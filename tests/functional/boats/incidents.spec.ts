@@ -516,6 +516,11 @@ async function findLog(organizationId: number, action: AuditAction) {
 
 test.group('Incidents — déclarant, audit et droits de l’onglet (#816)', (group) => {
   group.each.setup(() => truncateDb())
+  // La suppression d'un incident purge ses médias chez Cloudinary (#1070).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test("l'incident retient qui l'a déclaré", async ({ client, assert }) => {
     const { admin, boat } = await adminWithBoat()
