@@ -5,7 +5,7 @@ import {
   buildPublicDiagnosisFirstMessage,
   buildPublicDiagnosisSystemPrompt,
   parsePublicDiagnosisReply,
-} from '#services/public_diagnosis_prompt_service'
+} from '#ai/prompts/public_diagnosis_prompt'
 import type { PublicDiagnosisStartInput } from '#shared/types/public_diagnosis'
 
 const START_INPUT: PublicDiagnosisStartInput = {
@@ -15,7 +15,7 @@ const START_INPUT: PublicDiagnosisStartInput = {
   hours: 350,
 }
 
-test.group('public_diagnosis_prompt_service — prompts (#602)', () => {
+test.group('public_diagnosis_prompt — prompts (#602)', () => {
   test('the system prompt embeds the sheet digest and the two JSON shapes', ({ assert }) => {
     for (const locale of ['fr', 'en'] as const) {
       const prompt = buildPublicDiagnosisSystemPrompt(locale)
@@ -48,16 +48,16 @@ test.group('public_diagnosis_prompt_service — prompts (#602)', () => {
   })
 })
 
-test.group('public_diagnosis_prompt_service — parse (#602)', () => {
-  test('parses a clarifying question', ({ assert }) => {
-    const reply = parsePublicDiagnosisReply(
+test.group('public_diagnosis_prompt — parse (#602)', () => {
+  test('parses a clarifying question', async ({ assert }) => {
+    const reply = await parsePublicDiagnosisReply(
       '{"type":"question","message":"Le jet témoin coule-t-il ?"}'
     )
     assert.deepEqual(reply, { type: 'question', message: 'Le jet témoin coule-t-il ?' })
   })
 
-  test('parses a final diagnosis and trims its fields', ({ assert }) => {
-    const reply = parsePublicDiagnosisReply(
+  test('parses a final diagnosis and trims its fields', async ({ assert }) => {
+    const reply = await parsePublicDiagnosisReply(
       `Voici : {"type":"diagnosis","summary":" Panne d'alimentation ","causes":["Évent fermé"," Filtre bouché "],"nextStep":" Vérifier la poire "}`
     )
     assert.deepEqual(reply, {
@@ -70,7 +70,7 @@ test.group('public_diagnosis_prompt_service — parse (#602)', () => {
     })
   })
 
-  test('rejects invalid payloads with AiInvalidResponseError', ({ assert }) => {
+  test('rejects invalid payloads with AiInvalidResponseError', async ({ assert }) => {
     const invalid = [
       'not json at all',
       '{"type":"question","message":""}',
@@ -80,7 +80,7 @@ test.group('public_diagnosis_prompt_service — parse (#602)', () => {
       '{"type":"other","message":"m"}',
     ]
     for (const raw of invalid) {
-      assert.throws(() => parsePublicDiagnosisReply(raw), AiInvalidResponseError)
+      await assert.rejects(() => parsePublicDiagnosisReply(raw), AiInvalidResponseError)
     }
   })
 })

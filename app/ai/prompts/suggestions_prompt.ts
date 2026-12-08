@@ -1,5 +1,12 @@
 import { ENGINE_STROKE_SHORT_LABELS, resolveEngineStrokeType } from '#shared/helpers/engine_stroke'
-import type { AiSuggestionLocale, BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
+import { extractLlmJsonArray } from '#ai/llm_output'
+import type {
+  AiSuggestion,
+  AiSuggestionLocale,
+  BoatSuggestionsInput,
+  FleetAnalysisInput,
+} from '#shared/types/ai'
+import { aiSuggestionValidator } from '#validators/ai_output'
 
 /**
  * Prompts localisés des suggestions IA (#460).
@@ -268,4 +275,30 @@ Tâches ouvertes : ${openTasks.length} dont ${tasksWithDueAt.length} avec date d
 
 Dernières maintenances (5 max) :
 ${eventsList}`
+}
+
+/**
+ * Parse la réponse du modèle en liste de suggestions (flotte, bateau, moteur).
+ *
+ * Contrairement aux diagnostics, une sortie inexploitable n'est pas fatale :
+ * un JSON illisible donne une liste vide, et chaque entrée qui ne passe pas
+ * `aiSuggestionValidator` (#1064) est écartée — les autres sont gardées.
+ */
+export async function parseSuggestionsResponse(raw: string): Promise<AiSuggestion[]> {
+  let items: unknown[]
+  try {
+    items = extractLlmJsonArray(raw, 'Suggestions response')
+  } catch {
+    return []
+  }
+
+  const suggestions: AiSuggestion[] = []
+  for (const item of items) {
+    try {
+      suggestions.push(await aiSuggestionValidator.validate(item))
+    } catch {
+      // Entrée non conforme : écartée, les autres suggestions restent.
+    }
+  }
+  return suggestions
 }

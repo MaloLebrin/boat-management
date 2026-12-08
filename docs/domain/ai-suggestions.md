@@ -27,7 +27,7 @@ Signaux injectés :
 - **Bateau** : identité, moteurs (famille, heures, `installHours`, pièces à remplacer, stock bas), voiles, gréement, équipements de sécurité avec expiration effective Division 240 (`resolveEffectiveExpiry`, #582), équipements divers, tâches et 5 derniers événements.
 - **Moteur** : identité/heures, pièces (usure, stock vs seuil, achat), tâches et événements du moteur, intervalles du catalogue d'opérations standard (#581) de sa famille de maintenance (`resolveEngineFamily(kind, fuel)` — distincte du vocabulaire catalogue `engine.family`).
 
-Les prompt builders (`ai_prompt_service.ts`, `engine_suggestions_prompt_service.ts`) restent purs : les labels du catalogue arrivent déjà localisés dans l'input.
+Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions_prompt.ts`) restent purs : les labels du catalogue arrivent déjà localisés dans l'input.
 
 ## Job planifié `GenerateAiSuggestions`
 

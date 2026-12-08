@@ -79,7 +79,7 @@ Le champ titre des deux modales d'événement
   détail du corpus et des familles).
 
 Normaliser les titres à la saisie sert directement l'analyse de flotte :
-`app/services/ai_prompt_service.ts` transmet ces titres verbatim à l'IA.
+`app/ai/prompts/suggestions_prompt.ts` transmet ces titres verbatim à l'IA.
 
 ## UI (boat show)
 

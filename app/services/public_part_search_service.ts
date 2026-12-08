@@ -20,7 +20,7 @@ import {
   buildPartSearchFirstMessage,
   buildPartSearchSystemPrompt,
   parseSparePartChatReply,
-} from '#services/spare_part_chat_prompt_service'
+} from '#ai/prompts/spare_part_chat_prompt'
 import { SPARE_PART_CATALOG_INDEX } from '#shared/constants/spare_parts/spare_parts_content'
 import { engineFamilyFromCatalogModel } from '#shared/helpers/engine_family'
 import { assembliesForEngineFamily } from '#shared/helpers/spare_parts'
@@ -268,7 +268,7 @@ export default class PublicPartSearchService {
       await this.#toAiMessages(conversation, pendingMessages)
     )
 
-    const reply = parseSparePartChatReply(content, conversation.phase)
+    const reply = await parseSparePartChatReply(content, conversation.phase)
 
     // Validations AVANT toute écriture : le modèle rapproché par le backend,
     // la clé de pièce contrôlée contre le vocabulaire, la référence lue en base.

@@ -15,7 +15,7 @@ import {
   buildPublicDiagnosisFirstMessage,
   buildPublicDiagnosisSystemPrompt,
   parsePublicDiagnosisReply,
-} from '#services/public_diagnosis_prompt_service'
+} from '#ai/prompts/public_diagnosis_prompt'
 import type { AiChatMessage, AiGatewaySession, AiPayer, AiSuggestionLocale } from '#shared/types/ai'
 import { PLAN_LIMITS } from '#shared/types/plan'
 import {
@@ -230,7 +230,7 @@ export default class PublicDiagnosisService {
 
     const { content, tokensUsed } = await ai.chat(this.#toAiMessages(conversation, pendingMessages))
 
-    const reply = parsePublicDiagnosisReply(content)
+    const reply = await parsePublicDiagnosisReply(content)
 
     conversation.messages = [
       ...pendingMessages,

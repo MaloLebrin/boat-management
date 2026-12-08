@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { buildEngineSuggestionsUserMessage } from '#services/engine_suggestions_prompt_service'
+import { buildEngineSuggestionsUserMessage } from '#ai/prompts/engine_suggestions_prompt'
 import type { EngineSuggestionsInput } from '#shared/types/ai'
 
 const EMPTY_INPUT: EngineSuggestionsInput = {
@@ -62,7 +62,7 @@ const FULL_INPUT: EngineSuggestionsInput = {
   catalogOperations: [{ label: 'Oil change', intervalMonths: 12, intervalEngineHours: 100 }],
 }
 
-test.group('engine_suggestions_prompt_service — user message', () => {
+test.group('engine_suggestions_prompt — user message', () => {
   test('the English message carries engine identity, hours and every section', ({ assert }) => {
     const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
 

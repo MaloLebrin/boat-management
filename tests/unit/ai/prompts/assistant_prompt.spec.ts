@@ -4,7 +4,7 @@ import {
   buildActionLines,
   buildAssistantSystemPrompt,
   parseAssistantReply,
-} from '#services/assistant_prompt_service'
+} from '#ai/prompts/assistant_prompt'
 import { serializeToolResult } from '#services/assistant_tools_service'
 import {
   ASSISTANT_ACTION_KINDS,
@@ -49,37 +49,37 @@ test.group('Assistant — prompt système (#642)', () => {
 })
 
 test.group('Assistant — parse de la réponse (#642)', () => {
-  test('answer garde un source et un navTarget valides', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('answer garde un source et un navTarget valides', async ({ assert }) => {
+    const reply = (await parseAssistantReply(
       JSON.stringify({
         type: 'answer',
         message: 'Le moteur totalise 220 heures.',
         source: 'fleet_data',
         navTarget: 'engines.index',
       })
-    ) as Extract<AssistantAiReply, { type: 'answer' }>
+    )) as Extract<AssistantAiReply, { type: 'answer' }>
     assert.equal(reply.source, 'fleet_data')
     assert.equal(reply.navTarget, 'engines.index')
   })
 
-  test('un source ou un navTarget inconnu est ignoré plutôt que fatal', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un source ou un navTarget inconnu est ignoré plutôt que fatal', async ({ assert }) => {
+    const reply = (await parseAssistantReply(
       JSON.stringify({
         type: 'answer',
         message: 'Réponse.',
         source: 'wikipedia',
         navTarget: 'admin.secret',
       })
-    ) as Extract<AssistantAiReply, { type: 'answer' }>
+    )) as Extract<AssistantAiReply, { type: 'answer' }>
     assert.equal(reply.type, 'answer')
     assert.isUndefined(reply.source)
     assert.isUndefined(reply.navTarget)
   })
 
-  test('un navTarget null est ignoré (forme des exemples du prompt)', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un navTarget null est ignoré (forme des exemples du prompt)', async ({ assert }) => {
+    const reply = (await parseAssistantReply(
       JSON.stringify({ type: 'answer', message: 'Réponse.', source: 'general', navTarget: null })
-    ) as Extract<AssistantAiReply, { type: 'answer' }>
+    )) as Extract<AssistantAiReply, { type: 'answer' }>
     assert.equal(reply.source, 'general')
     assert.isUndefined(reply.navTarget)
   })
@@ -93,7 +93,7 @@ test.group('Assistant — cibles de navigation (#642)', () => {
     for (const locale of ['en', 'fr'] as const) {
       const translations = JSON.parse(
         await readFile(
-          new URL(`../../../resources/lang/${locale}/assistant.json`, import.meta.url),
+          new URL(`../../../../resources/lang/${locale}/assistant.json`, import.meta.url),
           'utf8'
         )
       ) as Record<string, unknown>
@@ -121,14 +121,14 @@ test.group('Assistant — troncature des résultats d’outils (#642)', () => {
 })
 
 test.group('Assistant — parseProposedAction formes heureuses', () => {
-  test('add_engine_hours est parse correctement', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('add_engine_hours est parse correctement', async ({ assert }) => {
+    const reply = (await parseAssistantReply(
       JSON.stringify({
         type: 'propose_action',
         message: 'Ajouter 22 heures ?',
         action: { kind: 'add_engine_hours', boatId: 1, engineId: 3, incrementBy: 22 },
       })
-    ) as Extract<AssistantAiReply, { type: 'propose_action' }>
+    )) as Extract<AssistantAiReply, { type: 'propose_action' }>
     assert.equal(reply.type, 'propose_action')
     assert.equal(reply.action.kind, 'add_engine_hours')
     if (reply.action.kind === 'add_engine_hours') {
@@ -138,8 +138,8 @@ test.group('Assistant — parseProposedAction formes heureuses', () => {
     }
   })
 
-  test('log_fuel est parse avec tous ses champs optionnels', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('log_fuel est parse avec tous ses champs optionnels', async ({ assert }) => {
+    const reply = (await parseAssistantReply(
       JSON.stringify({
         type: 'propose_action',
         message: 'Enregistrer le plein ?',
@@ -156,7 +156,7 @@ test.group('Assistant — parseProposedAction formes heureuses', () => {
           notes: null,
         },
       })
-    ) as Extract<AssistantAiReply, { type: 'propose_action' }>
+    )) as Extract<AssistantAiReply, { type: 'propose_action' }>
     assert.equal(reply.action.kind, 'log_fuel')
     if (reply.action.kind === 'log_fuel') {
       assert.equal(reply.action.quantityLiters, 80)
@@ -167,8 +167,8 @@ test.group('Assistant — parseProposedAction formes heureuses', () => {
 })
 
 test.group('Assistant — parseProposedAction erreurs de validation', () => {
-  test('kind inconnu leve AiInvalidResponseError', ({ assert }) => {
-    assert.throws(
+  test('kind inconnu leve AiInvalidResponseError', async ({ assert }) => {
+    await assert.rejects(
       () =>
         parseAssistantReply(
           JSON.stringify({
@@ -181,8 +181,10 @@ test.group('Assistant — parseProposedAction erreurs de validation', () => {
     )
   })
 
-  test('report_incident avec incidentType inconnu leve AiInvalidResponseError', ({ assert }) => {
-    assert.throws(
+  test('report_incident avec incidentType inconnu leve AiInvalidResponseError', async ({
+    assert,
+  }) => {
+    await assert.rejects(
       () =>
         parseAssistantReply(
           JSON.stringify({
@@ -202,8 +204,8 @@ test.group('Assistant — parseProposedAction erreurs de validation', () => {
     )
   })
 
-  test('set_part_stock avec newStock negatif leve AiInvalidResponseError', ({ assert }) => {
-    assert.throws(
+  test('set_part_stock avec newStock negatif leve AiInvalidResponseError', async ({ assert }) => {
+    await assert.rejects(
       () =>
         parseAssistantReply(
           JSON.stringify({
@@ -216,13 +218,13 @@ test.group('Assistant — parseProposedAction erreurs de validation', () => {
     )
   })
 
-  test('une date que Luxon rejette leve AiInvalidResponseError meme si Date.parse l accepte', ({
+  test('une date que Luxon rejette leve AiInvalidResponseError meme si Date.parse l accepte', async ({
     assert,
   }) => {
     // `Date.parse` accepte ces deux formes ; `DateTime.fromISO` non. Les
     // laisser passer stockerait une proposition qui casse a la confirmation.
     for (const departedAt of ['2026-09-07 14:30', '07/09/2026']) {
-      assert.throws(
+      await assert.rejects(
         () =>
           parseAssistantReply(
             JSON.stringify({
@@ -244,8 +246,8 @@ test.group('Assistant — parseProposedAction erreurs de validation', () => {
     }
   })
 
-  test('une date ISO valide passe', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('une date ISO valide passe', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       JSON.stringify({
         type: 'propose_action',
         message: 'Sortie',
@@ -266,8 +268,8 @@ test.group('Assistant — parseProposedAction erreurs de validation', () => {
     }
   })
 
-  test('log_fuel sans quantityLiters leve AiInvalidResponseError', ({ assert }) => {
-    assert.throws(
+  test('log_fuel sans quantityLiters leve AiInvalidResponseError', async ({ assert }) => {
+    await assert.rejects(
       () =>
         parseAssistantReply(
           JSON.stringify({
@@ -293,8 +295,8 @@ test.group('Assistant — parseProposedAction erreurs de validation', () => {
 })
 
 test.group('Assistant — alias propose_task', () => {
-  test('propose_task est mappe sur propose_action + kind create_task', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('propose_task est mappe sur propose_action + kind create_task', async ({ assert }) => {
+    const reply = (await parseAssistantReply(
       JSON.stringify({
         type: 'propose_task',
         message: 'Planifier la vidange ?',
@@ -310,7 +312,7 @@ test.group('Assistant — alias propose_task', () => {
           recurrenceIntervalEngineHours: null,
         },
       })
-    ) as Extract<AssistantAiReply, { type: 'propose_action' }>
+    )) as Extract<AssistantAiReply, { type: 'propose_action' }>
     assert.equal(reply.type, 'propose_action')
     assert.equal(reply.action.kind, 'create_task')
     if (reply.action.kind === 'create_task') {
@@ -326,8 +328,8 @@ test.group('Assistant — alias propose_task', () => {
    * moteur » finissaient en `AiInvalidResponseError` → toast « réponse
    * inexploitable » et tour perdu.
    */
-  test('une proposition de tâche sans échéance reste une proposition', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('une proposition de tâche sans échéance reste une proposition', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       JSON.stringify({
         type: 'propose_task',
         message: 'Ajouter « Révision moteur » ?',
@@ -348,8 +350,8 @@ test.group('Assistant — alias propose_task', () => {
     }
   })
 
-  test('un create_task sans échéance reste une proposition', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un create_task sans échéance reste une proposition', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       JSON.stringify({
         type: 'propose_action',
         message: 'Ajouter « Révision moteur » ?',
@@ -367,8 +369,8 @@ test.group('Assistant — alias propose_task', () => {
     assert.equal(reply.type, 'propose_action')
   })
 
-  test('un create_task sans bateau est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un create_task sans bateau est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       JSON.stringify({
         type: 'propose_action',
         message: 'Quel bateau ?',
@@ -385,8 +387,8 @@ test.group('Assistant — alias propose_task', () => {
     assert.deepEqual(reply, { type: 'answer', message: 'Quel bateau ?' })
   })
 
-  test('un create_task sans sujet est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un create_task sans sujet est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       JSON.stringify({
         type: 'propose_action',
         message: "Quel type d'entretien ?",
@@ -397,14 +399,14 @@ test.group('Assistant — alias propose_task', () => {
     assert.equal(reply.type, 'answer')
   })
 
-  test('un propose_action sans objet action est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply('{"type":"propose_action","message":"Quel bateau ?"}')
+  test('un propose_action sans objet action est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply('{"type":"propose_action","message":"Quel bateau ?"}')
 
     assert.deepEqual(reply, { type: 'answer', message: 'Quel bateau ?' })
   })
 
-  test('un propose_task sans objet task est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply('{"type":"propose_task","message":"Quel bateau ?"}')
+  test('un propose_task sans objet task est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply('{"type":"propose_task","message":"Quel bateau ?"}')
 
     assert.deepEqual(reply, { type: 'answer', message: 'Quel bateau ?' })
   })
@@ -414,8 +416,8 @@ test.group('Assistant — alias propose_task', () => {
    * contrat, contrairement à l'absence de champ qui n'est qu'une demande de
    * précision.
    */
-  test('un sujet hors liste reste fatal', ({ assert }) => {
-    assert.throws(
+  test('un sujet hors liste reste fatal', async ({ assert }) => {
+    await assert.rejects(
       () =>
         parseAssistantReply(
           JSON.stringify({
@@ -436,32 +438,32 @@ test.group('Assistant — alias propose_task', () => {
 })
 
 test.group('Assistant — handoff incomplet', () => {
-  test('un handoff sans engineId est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un handoff sans engineId est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       '{"type":"handoff","message":"Lequel des deux moteurs ?","target":"part_search","boatId":22,"engineId":null}'
     )
 
     assert.deepEqual(reply, { type: 'answer', message: 'Lequel des deux moteurs ?' })
   })
 
-  test('un handoff sans aucun id est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un handoff sans aucun id est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       '{"type":"handoff","message":"Quel bateau et quel moteur ?","target":"part_search"}'
     )
 
     assert.equal(reply.type, 'answer')
   })
 
-  test('un handoff sans target est dégradé en answer', ({ assert }) => {
-    const reply = parseAssistantReply(
+  test('un handoff sans target est dégradé en answer', async ({ assert }) => {
+    const reply = await parseAssistantReply(
       '{"type":"handoff","message":"Précisez votre besoin","boatId":22,"engineId":7}'
     )
 
     assert.equal(reply.type, 'answer')
   })
 
-  test('un handoff dont engineId n est pas un entier reste fatal', ({ assert }) => {
-    assert.throws(
+  test('un handoff dont engineId n est pas un entier reste fatal', async ({ assert }) => {
+    await assert.rejects(
       () =>
         parseAssistantReply(
           '{"type":"handoff","message":"x","target":"diagnosis","boatId":22,"engineId":"le Mercury"}'

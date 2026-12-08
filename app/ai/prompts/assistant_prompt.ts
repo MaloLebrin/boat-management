@@ -1,9 +1,11 @@
+import { extractLlmJsonObject, validateLlmOutput } from '#ai/llm_output'
 import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import { ENGINE_FUELS } from '#shared/constants/boats/boat_form_options'
 import { MAINTENANCE_SUBJECTS } from '#shared/constants/maintenance/maintenance_subjects'
 import type { AiSuggestionLocale } from '#shared/types/ai'
 import {
   ASSISTANT_NAV_TARGETS,
+  isAssistantActionKind,
   isAssistantAnswerSource,
   isAssistantNavTarget,
   type AssistantActionKind,
@@ -11,13 +13,17 @@ import {
   type AssistantProposedAction,
 } from '#shared/types/assistant'
 import { INCIDENT_TYPES } from '#shared/types/incident'
-import type { MaintenanceTaskSubject } from '#shared/types/maintenance'
 import { RESERVATION_TYPES } from '#shared/types/reservation'
-import { DateTime } from 'luxon'
+import {
+  assistantActionValidators,
+  assistantHandoffTargetValidator,
+  assistantHandoffValidator,
+  assistantReplyEnvelopeValidator,
+} from '#validators/ai_output'
 
 /**
  * Prompts du copilote FleetAi — builders purs, même convention que
- * `spare_part_chat_prompt_service.ts`.
+ * `spare_part_chat_prompt.ts`.
  *
  * Le contrat JSON est discriminé en trois formes (`answer`, `propose_action`,
  * `handoff`). Garde-fous : le modèle ne cite que des ids du roster injecté,
@@ -201,76 +207,23 @@ export function buildAssistantSystemPrompt(
   return ctx.customPrompt ? `${ctx.customPrompt}\n\n${prompt}` : prompt
 }
 
-function toNullableString(value: unknown): string | null {
-  if (value === null || value === undefined) return null
-  if (typeof value !== 'string') throw new AiInvalidResponseError('Expected a string or null')
-  const trimmed = value.trim()
-  return trimmed.length > 0 ? trimmed : null
-}
-
-function toNullablePositiveInt(value: unknown): number | null {
-  if (value === null || value === undefined) return null
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    throw new AiInvalidResponseError('Expected a positive integer or null')
-  }
-  return value
-}
-
-function toId(value: unknown): number {
-  if (typeof value !== 'number' || !Number.isInteger(value) || value <= 0) {
-    throw new AiInvalidResponseError('Expected a positive integer id')
-  }
-  return value
-}
-
-function toRequiredString(value: unknown, what: string): string {
-  if (typeof value !== 'string' || value.trim().length === 0) {
-    throw new AiInvalidResponseError(`Assistant action has no ${what}`)
-  }
-  return value.trim()
-}
-
-/** Nombre strictement positif (décimales admises : litres, heures, milles). */
-function toNullablePositiveNumber(value: unknown): number | null {
-  if (value === null || value === undefined) return null
-  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) {
-    throw new AiInvalidResponseError('Expected a positive number or null')
-  }
-  return value
-}
-
-/**
- * Date/heure ISO requise, en heure locale de l'utilisateur. Validée avec le
- * MÊME parseur que l'écriture (`toDateTime` → `DateTime.fromISO`) : `Date.parse`
- * accepte « 2026-09-07 14:30 » ou « 07/09/2026 » que Luxon rejette, ce qui
- * laisserait passer une proposition qui casse à la confirmation.
- */
-function toDateString(value: unknown, what: string): string {
-  const str = toRequiredString(value, what)
-  if (!DateTime.fromISO(str).isValid) {
-    throw new AiInvalidResponseError(`Assistant action has an unparseable ${what}`)
-  }
-  return str
-}
-
-function toEnumOrNull<T extends string>(value: unknown, allowed: readonly T[]): T | null {
-  if (value === null || value === undefined) return null
-  // Valeur hors vocabulaire dégradée en null plutôt que fatale — même
-  // tolérance que `source`/`navTarget` : la proposition reste utilisable.
-  return typeof value === 'string' && (allowed as readonly string[]).includes(value)
-    ? (value as T)
-    : null
-}
-
 /** Le modèle n'a pas renseigné le champ — par opposition à une valeur fausse. */
 function isMissing(value: unknown): boolean {
   return value === null || value === undefined
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value)
+}
+
+const WHAT = 'Assistant reply'
+
 /**
  * Parse la réponse du modèle en `AssistantAiReply`. Une réponse malformée lève
  * `AiInvalidResponseError` : rien ne doit être persisté (invariant #602/#634).
- * La validation d'appartenance des ids au roster relève du service de chat.
+ * La FORME est validée par les schémas VineJS de `#validators/ai_output`
+ * (#1064) ; la validation d'appartenance des ids au roster relève du service
+ * de chat.
  *
  * Distinction centrale : une forme structurée **incomplète** n'est pas une
  * réponse cassée. Quand le modèle a compris la demande mais qu'il lui manque un
@@ -286,33 +239,14 @@ function isMissing(value: unknown): boolean {
  * valeur **présente mais fausse** (sujet hors liste, date illisible, id non
  * entier, cible de handoff inconnue) — là, le modèle contredit le contrat.
  */
-export function parseAssistantReply(raw: string): AssistantAiReply {
-  let parsed: unknown
-  try {
-    const match = raw.match(/\{[\s\S]*\}/)
-    parsed = JSON.parse(match ? match[0] : raw.trim())
-  } catch {
-    throw new AiInvalidResponseError('Assistant reply is not valid JSON')
-  }
+export async function parseAssistantReply(raw: string): Promise<AssistantAiReply> {
+  const candidate = extractLlmJsonObject(raw, WHAT)
+  const { message } = await validateLlmOutput(assistantReplyEnvelopeValidator, candidate, WHAT)
 
-  if (typeof parsed !== 'object' || parsed === null) {
-    throw new AiInvalidResponseError('Assistant reply is not a JSON object')
-  }
-
-  const candidate = parsed as Record<string, unknown>
-
-  const message = candidate.message
-  if (typeof message !== 'string' || message.trim().length === 0) {
-    throw new AiInvalidResponseError('Assistant reply has no message')
-  }
-
-  const answer: AssistantAiReply = { type: 'answer', message: message.trim() }
+  const answer: AssistantAiReply = { type: 'answer', message }
 
   if (candidate.type === 'answer') {
-    const reply: Extract<AssistantAiReply, { type: 'answer' }> = {
-      type: 'answer',
-      message: message.trim(),
-    }
+    const reply: Extract<AssistantAiReply, { type: 'answer' }> = { type: 'answer', message }
     // `source` / `navTarget` inconnus : ignorés plutôt que fatals — un petit
     // modèle se trompe parfois de vocabulaire, la réponse reste utilisable.
     if (isAssistantAnswerSource(candidate.source)) reply.source = candidate.source
@@ -325,46 +259,37 @@ export function parseAssistantReply(raw: string): AssistantAiReply {
   if (candidate.type === 'propose_task') {
     const task = candidate.task
     // Pas d'objet `task` : le modèle n'a pas encore de quoi proposer.
-    if (typeof task !== 'object' || task === null) return answer
-    const proposedTask = task as Record<string, unknown>
-    if (isIncompleteTaskProposal(proposedTask)) return answer
+    if (!isRecord(task) || isIncompleteTaskProposal(task)) return answer
     return {
       type: 'propose_action',
-      message: message.trim(),
-      action: parseCreateTaskAction(proposedTask),
+      message,
+      action: await parseProposedAction({ ...task, kind: 'create_task' }),
     }
   }
 
   if (candidate.type === 'propose_action') {
     const action = candidate.action
     // Pas d'objet `action` : le modèle n'a pas encore de quoi proposer.
-    if (typeof action !== 'object' || action === null) return answer
-    const proposed = action as Record<string, unknown>
-    if (proposed.kind === 'create_task' && isIncompleteTaskProposal(proposed)) return answer
-    return {
-      type: 'propose_action',
-      message: message.trim(),
-      action: parseProposedAction(proposed),
-    }
+    if (!isRecord(action)) return answer
+    if (action.kind === 'create_task' && isIncompleteTaskProposal(action)) return answer
+    return { type: 'propose_action', message, action: await parseProposedAction(action) }
   }
 
   if (candidate.type === 'handoff') {
-    const target = candidate.target
-    if (isMissing(target)) return answer
-    if (target !== 'diagnosis' && target !== 'part_search') {
-      throw new AiInvalidResponseError('Assistant handoff has an unknown target')
-    }
+    if (isMissing(candidate.target)) return answer
     // Bateau ou moteur non identifiés : le modèle demande lequel — on ne peut
-    // pas orienter, mais sa question reste affichable.
-    if (isMissing(candidate.boatId) || isMissing(candidate.engineId)) return answer
-
-    return {
-      type: 'handoff',
-      message: message.trim(),
-      target,
-      boatId: toId(candidate.boatId),
-      engineId: toId(candidate.engineId),
+    // pas orienter, mais sa question reste affichable. La cible, elle, doit
+    // déjà appartenir au vocabulaire.
+    if (isMissing(candidate.boatId) || isMissing(candidate.engineId)) {
+      await validateLlmOutput(assistantHandoffTargetValidator, candidate, 'Assistant handoff')
+      return answer
     }
+    const handoff = await validateLlmOutput(
+      assistantHandoffValidator,
+      candidate,
+      'Assistant handoff'
+    )
+    return { type: 'handoff', message, ...handoff }
   }
 
   throw new AiInvalidResponseError('Assistant reply has an unknown type')
@@ -375,169 +300,41 @@ export function parseAssistantReply(raw: string): AssistantAiReply {
  * mais lui manque un élément (quel bateau ? quel sujet ? quel titre ?) — son
  * `message` est déjà la question de clarification. L'appelant dégrade alors en
  * `answer` plutôt que de lever : le fil continue et l'utilisateur complète (une
- * proposition amputée serait de toute façon refusée à la confirmation).
- * Lecture défensive : les helpers `toNullable*` lèvent sur un type inattendu, or
- * ici seule l'ABSENCE nous intéresse — une valeur présente mais fausse reste
- * fatale, dans `parseCreateTaskAction`.
+ * proposition amputée serait de toute façon refusée à la confirmation). Seule
+ * l'ABSENCE compte ici : une valeur présente mais fausse reste fatale, au
+ * schéma.
  */
 function isIncompleteTaskProposal(t: Record<string, unknown>): boolean {
   return isMissing(t.boatId) || isMissing(t.subject) || isMissing(t.title)
 }
 
-function parseCreateTaskAction(
-  t: Record<string, unknown>
-): Extract<AssistantProposedAction, { kind: 'create_task' }> {
-  const subject = t.subject
-  if (
-    typeof subject !== 'string' ||
-    !(MAINTENANCE_SUBJECTS as readonly string[]).includes(subject)
-  ) {
-    throw new AiInvalidResponseError('Assistant task proposal has an unknown subject')
-  }
-
-  const dueAt = toNullableString(t.dueAt)
-  if (dueAt !== null && !DateTime.fromISO(dueAt).isValid) {
-    throw new AiInvalidResponseError('Assistant task proposal has an unparseable dueAt')
-  }
-  const dueEngineHours = toNullablePositiveInt(t.dueEngineHours)
-
-  return {
-    kind: 'create_task',
-    boatId: toId(t.boatId),
-    subject: subject as MaintenanceTaskSubject,
-    title: toRequiredString(t.title, 'title'),
-    notes: toNullableString(t.notes),
-    boatEngineId: toNullablePositiveInt(t.boatEngineId),
-    dueAt,
-    dueEngineHours,
-    recurrenceIntervalMonths: toNullablePositiveInt(t.recurrenceIntervalMonths),
-    recurrenceIntervalEngineHours: toNullablePositiveInt(t.recurrenceIntervalEngineHours),
-  }
-}
-
 /**
- * Parse structurel d'une action `propose_action` — un dispatch par `kind`.
+ * Parse structurel d'une action `propose_action` — un schéma par `kind`.
  * Ici seulement la FORME (types, vocabulaires fermés, bornes numériques) :
  * l'appartenance des ids à l'organisation relève de
  * `AssistantActionsService.validateProposal`, avant toute écriture.
  */
-function parseProposedAction(a: Record<string, unknown>): AssistantProposedAction {
-  const kind = a.kind
-
-  if (kind === 'create_task') return parseCreateTaskAction(a)
-
-  if (kind === 'add_engine_hours') {
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      engineId: toId(a.engineId),
-      incrementBy: toId(a.incrementBy),
-    }
+async function parseProposedAction(
+  action: Record<string, unknown>
+): Promise<AssistantProposedAction> {
+  const kind = action.kind
+  if (!isAssistantActionKind(kind)) {
+    throw new AiInvalidResponseError('Assistant action proposal has an unknown kind')
   }
+  return validateAction(kind, action)
+}
 
-  if (kind === 'start_trip') {
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      departedAt: toDateString(a.departedAt, 'departedAt'),
-      departurePortName: toNullableString(a.departurePortName),
-      engineHoursStart: toNullablePositiveNumber(a.engineHoursStart),
-      crewCount: toNullablePositiveInt(a.crewCount),
-      notes: toNullableString(a.notes),
-    }
-  }
-
-  if (kind === 'close_trip') {
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      arrivedAt: toDateString(a.arrivedAt, 'arrivedAt'),
-      arrivalPortName: toNullableString(a.arrivalPortName),
-      distanceNm: toNullablePositiveNumber(a.distanceNm),
-      engineHoursEnd: toNullablePositiveNumber(a.engineHoursEnd),
-      boatEngineId: toNullablePositiveInt(a.boatEngineId),
-      fuelConsumedLiters: toNullablePositiveNumber(a.fuelConsumedLiters),
-      notes: toNullableString(a.notes),
-    }
-  }
-
-  if (kind === 'log_fuel') {
-    const quantityLiters = toNullablePositiveNumber(a.quantityLiters)
-    if (quantityLiters === null) {
-      throw new AiInvalidResponseError('Assistant fuel proposal has no quantityLiters')
-    }
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      fueledAt: toDateString(a.fueledAt, 'fueledAt'),
-      quantityLiters,
-      pricePerLiter: toNullablePositiveNumber(a.pricePerLiter),
-      totalCost: toNullablePositiveNumber(a.totalCost),
-      boatEngineId: toNullablePositiveInt(a.boatEngineId),
-      fuelType: toEnumOrNull(a.fuelType, ENGINE_FUELS),
-      supplier: toNullableString(a.supplier),
-      notes: toNullableString(a.notes),
-    }
-  }
-
-  if (kind === 'report_incident') {
-    const incidentType = a.incidentType
-    if (
-      typeof incidentType !== 'string' ||
-      !(INCIDENT_TYPES as readonly string[]).includes(incidentType)
-    ) {
-      throw new AiInvalidResponseError('Assistant incident proposal has an unknown incidentType')
-    }
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      occurredAt: toDateString(a.occurredAt, 'occurredAt'),
-      incidentType: incidentType as (typeof INCIDENT_TYPES)[number],
-      location: toNullableString(a.location),
-      description: toRequiredString(a.description, 'description'),
-      boatEngineId: toNullablePositiveInt(a.boatEngineId),
-    }
-  }
-
-  if (kind === 'create_reservation') {
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      startsAt: toDateString(a.startsAt, 'startsAt'),
-      endsAt: toDateString(a.endsAt, 'endsAt'),
-      clientId: toNullablePositiveInt(a.clientId),
-      clientName: toRequiredString(a.clientName, 'clientName'),
-      clientEmail: toNullableString(a.clientEmail),
-      clientPhone: toNullableString(a.clientPhone),
-      reservationType: toEnumOrNull(a.reservationType, RESERVATION_TYPES),
-      notes: toNullableString(a.notes),
-    }
-  }
-
-  if (kind === 'create_client') {
-    return {
-      kind,
-      firstName: toRequiredString(a.firstName, 'firstName'),
-      lastName: toRequiredString(a.lastName, 'lastName'),
-      email: toNullableString(a.email),
-      phone: toNullableString(a.phone),
-      notes: toNullableString(a.notes),
-    }
-  }
-
-  if (kind === 'set_part_stock') {
-    const newStock = a.newStock
-    if (typeof newStock !== 'number' || !Number.isInteger(newStock) || newStock < 0) {
-      throw new AiInvalidResponseError('Assistant stock proposal needs a non-negative integer')
-    }
-    return {
-      kind,
-      boatId: toId(a.boatId),
-      engineId: toId(a.engineId),
-      partId: toId(a.partId),
-      newStock,
-    }
-  }
-
-  throw new AiInvalidResponseError('Assistant action proposal has an unknown kind')
+async function validateAction<K extends AssistantActionKind>(
+  kind: K,
+  action: Record<string, unknown>
+): Promise<AssistantProposedAction> {
+  const fields = await validateLlmOutput(
+    assistantActionValidators[kind],
+    action,
+    `Assistant ${kind} proposal`
+  )
+  // Le schéma de `kind` produit exactement les champs de cette action
+  // (vérifié par le type de `assistantActionValidators`) : seul le lien
+  // entre `kind` et `fields` échappe à TypeScript.
+  return { kind, ...fields } as Extract<AssistantProposedAction, { kind: K }>
 }

@@ -3,7 +3,8 @@ import {
   buildBoatUserMessage,
   buildFleetUserMessage,
   buildSystemPrompt,
-} from '#services/ai_prompt_service'
+  parseSuggestionsResponse,
+} from '#ai/prompts/suggestions_prompt'
 import type { BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
 
 const FLEET_INPUT: FleetAnalysisInput = {
@@ -44,7 +45,7 @@ const EMPTY_BOAT_INPUT: BoatSuggestionsInput = {
   maintenanceEvents: [],
 }
 
-test.group('ai_prompt_service — system prompt (#460)', () => {
+test.group('suggestions_prompt — system prompt (#460)', () => {
   test('the English prompt asks for English suggestions and holds no French', ({ assert }) => {
     const prompt = buildSystemPrompt('en')
 
@@ -67,7 +68,7 @@ test.group('ai_prompt_service — system prompt (#460)', () => {
   })
 })
 
-test.group('ai_prompt_service — fleet user message (#460)', () => {
+test.group('suggestions_prompt — fleet user message (#460)', () => {
   test('the English message carries no French label', ({ assert }) => {
     const message = buildFleetUserMessage(FLEET_INPUT, 'en')
 
@@ -98,7 +99,7 @@ test.group('ai_prompt_service — fleet user message (#460)', () => {
   })
 })
 
-test.group('ai_prompt_service — boat user message (#460)', () => {
+test.group('suggestions_prompt — boat user message (#460)', () => {
   test('empty sections and unknown fields are localized in English', ({ assert }) => {
     const message = buildBoatUserMessage(EMPTY_BOAT_INPUT, 'en')
 
@@ -288,5 +289,21 @@ test.group('ai_prompt_service — boat user message (#460)', () => {
     const fr = buildBoatUserMessage(input, 'fr')
     assert.include(fr, 'Autres équipements :')
     assert.include(fr, '- electronics: Traceur Garmin (to_check) — acheté le 2020-05-01')
+  })
+})
+
+test.group('suggestions_prompt — parse (#1064)', () => {
+  test('garde les suggestions conformes et écarte les autres', async ({ assert }) => {
+    const raw =
+      'Voici :\n[{"text":"Vidanger"},{"label":"x"},"texte",null,{"text":"Anodes","extra":1}]'
+    assert.deepEqual(await parseSuggestionsResponse(raw), [
+      { text: 'Vidanger' },
+      { text: 'Anodes' },
+    ])
+  })
+
+  test('une sortie illisible donne une liste vide, sans lever', async ({ assert }) => {
+    assert.deepEqual(await parseSuggestionsResponse('je ne sais pas'), [])
+    assert.deepEqual(await parseSuggestionsResponse('{"text":"pas une liste"}'), [])
   })
 })

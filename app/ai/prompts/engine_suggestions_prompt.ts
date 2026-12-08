@@ -5,7 +5,7 @@ import type { AiSuggestionLocale, EngineSuggestionsInput } from '#shared/types/a
  * Prompt des suggestions IA d'un moteur (`kind: 'engine_suggestions'`).
  *
  * Même contrat de sortie que les suggestions bateau (tableau JSON de `{text}`,
- * cf. `buildSystemPrompt` de `ai_prompt_service.ts`, réutilisé tel quel) : seul
+ * cf. `buildSystemPrompt` de `suggestions_prompt.ts`, réutilisé tel quel) : seul
  * le message utilisateur change — identité et heures du moteur, pièces (usure,
  * stock, achat), tâches et derniers événements du moteur, intervalles du
  * catalogue d'opérations standard de sa famille (#581).

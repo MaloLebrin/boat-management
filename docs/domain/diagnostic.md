@@ -109,7 +109,7 @@ Le rappel « avant de démarrer » suit aussi la famille : « jamais à sec, bac
 
 ## Diagnostic assisté par IA (#516, paramétré par famille en #576)
 
-`app/services/engine_diagnosis_prompt_service.ts` — builders purs, testables sans conteneur.
+`app/ai/prompts/engine_diagnosis_prompt.ts` — builders purs, testables sans conteneur.
 
 La famille cadre **trois** choses, et c'est le risque principal de #576 : un diesel diagnostiqué en 2 temps produirait des conseils faux, pas seulement imprécis.
 
@@ -165,14 +165,14 @@ C'est la réponse retenue par le spike #972 au « diagnostiquer en mer » : un c
 
 ## Tests
 
-| Fichier                                                       | Couvre                                                                               |
-| ------------------------------------------------------------- | ------------------------------------------------------------------------------------ |
-| `tests/inertia/diagnostic_content.spec.ts`                    | invariants de contenu, clés persistées, i18n `fr` + `en`, éligibilité par famille    |
-| `tests/inertia/spare_parts_content.spec.ts`                   | réciprocité des liens croisés                                                        |
-| `tests/unit/services/engine_diagnosis_prompt_service.spec.ts` | prompt et parser par famille                                                         |
-| `tests/functional/diagnostic/*.spec.ts`                       | pages, ACL, toggle (et `rejectedType` pour la file, #981), reset, fiche hors famille |
-| `tests/inertia/diagnostic_step_list.spec.ts`                  | toggle en ligne, enfilé hors-ligne avec état optimiste (#981)                        |
-| `tests/functional/ai/engine_diagnosis.spec.ts`                | gating plan/quota, prompt in-bord, fiche hors famille rejetée                        |
+| Fichier                                                 | Couvre                                                                               |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------ |
+| `tests/inertia/diagnostic_content.spec.ts`              | invariants de contenu, clés persistées, i18n `fr` + `en`, éligibilité par famille    |
+| `tests/inertia/spare_parts_content.spec.ts`             | réciprocité des liens croisés                                                        |
+| `tests/unit/ai/prompts/engine_diagnosis_prompt.spec.ts` | prompt et parser par famille                                                         |
+| `tests/functional/diagnostic/*.spec.ts`                 | pages, ACL, toggle (et `rejectedType` pour la file, #981), reset, fiche hors famille |
+| `tests/inertia/diagnostic_step_list.spec.ts`            | toggle en ligne, enfilé hors-ligne avec état optimiste (#981)                        |
+| `tests/functional/ai/engine_diagnosis.spec.ts`          | gating plan/quota, prompt in-bord, fiche hors famille rejetée                        |
 
 ## Ajouter une fiche
 
