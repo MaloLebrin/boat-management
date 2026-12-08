@@ -11,6 +11,7 @@ import { BoatMaintenanceTaskFactory } from '#database/factories/boat_maintenance
 import { createAdminUser } from '#tests/functional/helpers'
 import { assertPageContract } from '#tests/support/inertia_page'
 import type { BoatEquipmentActionRow } from '#shared/types/equipment_action'
+import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 
 /**
  * Suites d'un incident (#815) : une tâche ou une action créée depuis un
@@ -186,6 +187,12 @@ test.group('Incidents — suites : action équipement (#815)', (group) => {
 
 test.group('Incidents — suites : page de détail et suppression (#815)', (group) => {
   group.each.setup(() => truncateDb())
+  // Supprimer l'incident supprime ses médias chez Cloudinary (#1070 : aucun
+  // appel réseau en test).
+  group.each.setup(() => {
+    swapFakeCloudinary()
+  })
+  group.each.teardown(() => restoreCloudinary())
 
   test('la page de détail ne liste que les suites de cet incident', async ({ client, assert }) => {
     const { admin, boat, incident } = await adminWithIncident()
