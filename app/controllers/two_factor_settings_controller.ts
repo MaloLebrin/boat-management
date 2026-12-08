@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import OrganizationPolicy from '#policies/organization_policy'
 import TwoFactorService from '#services/two_factor_service'
 import UserSessionService from '#services/user_session_service'
@@ -29,7 +30,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class TwoFactorSettingsController {
   constructor(
     private twoFactorService: TwoFactorService,
-    private userSessionService: UserSessionService
+    private userSessionService: UserSessionService,
+    private organizationService: OrganizationService
   ) {}
 
   /** Démarre l'activation : le QR code apparaît au rechargement. */
@@ -135,7 +137,7 @@ export default class TwoFactorSettingsController {
   async updateOrganizationPolicy({ auth, bouncer, request, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageOrganization')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const { requireTwoFactor, graceDays } = await request.validateUsing(
       organizationTwoFactorPolicyValidator

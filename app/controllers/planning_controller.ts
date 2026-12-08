@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import BoatPolicy from '#policies/boat_policy'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import BoatMaintenanceTaskService from '#services/boat_maintenance_task_service'
@@ -14,7 +15,8 @@ export default class PlanningController {
     private planningService: PlanningService,
     private taskService: BoatMaintenanceTaskService,
     private quotaService: QuotaService,
-    private crewService: CrewService
+    private crewService: CrewService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, bouncer, response }: HttpContext) {
@@ -29,7 +31,7 @@ export default class PlanningController {
 
     // Bandes de réservations (#869) : module Location actif, et droit de voir
     // les bateaux — sans lui le lien vers `/boats/:id/reservations` répondrait 403.
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const includeReservations =
       user.organization !== null &&
       (await this.quotaService.canManageReservations(user.organization)) &&

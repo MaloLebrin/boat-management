@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { SpotNotFoundError } from '#exceptions/port_errors'
 import { boatOwnerPortalRedirect } from '#utils/staff_route_guard'
 import AuditLogService from '#services/audit_log_service'
@@ -36,13 +37,14 @@ export default class BoatsController {
     private quotaService: QuotaService,
     private auditLogService: AuditLogService,
     private boatOwnerService: BoatOwnerService,
-    private boatCatalogService: BoatCatalogService
+    private boatCatalogService: BoatCatalogService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, request, bouncer, response }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const portalRedirect = await boatOwnerPortalRedirect(user)
     if (portalRedirect) return response.redirect(portalRedirect)
@@ -74,7 +76,7 @@ export default class BoatsController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(BoatPolicy).authorize('create')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     if (!user.organization || !(await this.quotaService.canAddBoat(user.organization))) {
       session.flash('error', i18n.t('flash.quota.boatsExceeded'))
@@ -130,7 +132,7 @@ export default class BoatsController {
     const user = auth.getUserOrFail()
     await bouncer.with(BoatPolicy).authorize('create')
 
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     await this.quotaService.assertCanAddBoat(user.organization)
 
     const payload = await request.validateUsing(createBoatValidator)

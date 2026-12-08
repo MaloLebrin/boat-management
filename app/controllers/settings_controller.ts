@@ -26,7 +26,6 @@ import {
 import { updateBrandingValidator, uploadLogoValidator } from '#validators/branding'
 import { AiProviderKeyMissingError } from '#exceptions/ai_errors'
 import { inject } from '@adonisjs/core'
-import hash from '@adonisjs/core/services/hash'
 import type { HttpContext } from '@adonisjs/core/http'
 import { isAiProvider, modelBelongsToProvider } from '#shared/types/ai'
 import { PLAN_LIMITS } from '#shared/types/plan'
@@ -39,6 +38,7 @@ import TwoFactorService from '#services/two_factor_service'
 import UserSessionService from '#services/user_session_service'
 import AccountService from '#services/account_service'
 import OrganizationDeletionService from '#services/organization_deletion_service'
+import OrganizationService from '#services/organization_service'
 import NotificationPreferenceService from '#services/notification_preference_service'
 import { TWO_FACTOR_RECOVERY_CODES_FLASH_KEY } from '#shared/constants/two_factor'
 import type { TwoFactorSettingsProps } from '#shared/types/two_factor'
@@ -64,7 +64,8 @@ export default class SettingsController {
     private userSessionService: UserSessionService,
     private accountService: AccountService,
     private organizationDeletionService: OrganizationDeletionService,
-    private notificationPreferenceService: NotificationPreferenceService
+    private notificationPreferenceService: NotificationPreferenceService,
+    private organizationService: OrganizationService
   ) {}
 
   async me({ inertia, auth, session }: HttpContext) {
@@ -102,7 +103,7 @@ export default class SettingsController {
   /** Gestion des notifications push et des appareils abonnés (#498). */
   async notifications({ inertia, auth }: HttpContext) {
     const user = await auth.authenticate()
-    if (user.organizationId !== null) await user.load('organization')
+    if (user.organizationId !== null) await this.organizationService.loadForUser(user)
     // Rapport mensuel par e-mail (#871) : proposé si le plan ouvre `/reports`.
     const canViewReports =
       user.organizationId !== null && this.quotaService.canViewReports(user.organization)
@@ -119,7 +120,7 @@ export default class SettingsController {
 
   async org({ inertia, auth, bouncer }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
+    const org = await this.organizationService.loadForUser(user)
     // Même audience que l'annuaire (#761) : `SettingsShell` n'affiche l'onglet
     // qu'à `members.view`, le backend le garde désormais aussi. Le formulaire
     // de renommage, lui, est gardé par `manageOrganization` sur le PUT.
@@ -127,20 +128,20 @@ export default class SettingsController {
 
     return inertia.render('settings/org', {
       organization: {
-        id: user.organization.id,
-        name: user.organization.name,
-        currency: user.organization.currency,
+        id: org.id,
+        name: org.name,
+        currency: org.currency,
       },
       // Politique 2FA (#884) : éditée par `organization.manage`, lue par tous.
-      twoFactorPolicy: await this.twoFactorService.organizationPolicy(user.organization),
+      twoFactorPolicy: await this.twoFactorService.organizationPolicy(org),
       // Suppression de l'organisation (#886) : zone dangereuse, admins seuls.
-      deletion: this.organizationDeletionService.stateFor(user.organization),
+      deletion: this.organizationDeletionService.stateFor(org),
     })
   }
 
   async members({ inertia, auth, bouncer }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
+    const org = await this.organizationService.loadForUser(user)
     // #761 — `allows('manageMembers')` plus bas ne sert qu'au flag d'affichage :
     // sans cette autorisation, tout membre authentifié récupérait l'annuaire
     // complet (e-mails, rôles, invitations en attente). Elle passe avant le
@@ -152,7 +153,7 @@ export default class SettingsController {
         this.memberService.listMembers(user.organizationId!),
         this.invitationService.listPending(user.organizationId!),
         bouncer.with(OrganizationPolicy).allows('manageMembers'),
-        this.quotaService.canAddMember(user.organization),
+        this.quotaService.canAddMember(org),
         this.boatListService.listNamesForOrg(user),
       ])
 
@@ -168,8 +169,7 @@ export default class SettingsController {
 
   async billing({ inertia, auth, bouncer }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
     const limits = PLAN_LIMITS[org.plan]
     const storageLimit = this.quotaService.storageLimitBytes(org)
 
@@ -217,8 +217,7 @@ export default class SettingsController {
     const user = await auth.authenticate()
     const { fullName } = await request.validateUsing(updateProfileValidator)
 
-    user.fullName = fullName
-    await user.save()
+    await this.accountService.updatePreferences(user, { fullName })
 
     session.flash('success', i18n.t('flash.settings.profileUpdated'))
     return response.redirect().back()
@@ -228,7 +227,7 @@ export default class SettingsController {
     const user = await auth.authenticate()
     const { currentPassword, password } = await request.validateUsing(changePasswordValidator)
 
-    const isValid = await hash.verify(user.password, currentPassword)
+    const isValid = await this.accountService.verifyPassword(user, currentPassword)
     if (!isValid) {
       session.flashAll()
       session.flash('inputErrorsBag', {
@@ -274,8 +273,7 @@ export default class SettingsController {
     const user = await auth.authenticate()
     const { locale } = await request.validateUsing(updateLocaleValidator)
 
-    user.locale = locale
-    await user.save()
+    await this.accountService.updatePreferences(user, { locale })
     this.#rememberLocale(response, locale)
 
     session.flash('success', i18n.t('flash.settings.localeUpdated'))
@@ -286,8 +284,7 @@ export default class SettingsController {
     const user = await auth.authenticate()
     const { theme } = await request.validateUsing(updateThemeValidator)
 
-    user.theme = theme
-    await user.save()
+    await this.accountService.updatePreferences(user, { theme })
     this.#rememberTheme(response, theme)
 
     session.flash('success', i18n.t('flash.settings.themeUpdated'))
@@ -311,8 +308,7 @@ export default class SettingsController {
     if (payload) {
       this.#rememberLocale(response, payload.locale)
       if (await auth.check()) {
-        auth.user!.locale = payload.locale
-        await auth.user!.save()
+        await this.accountService.updatePreferences(auth.user!, { locale: payload.locale })
       }
     }
     return response.redirect().back()
@@ -325,8 +321,7 @@ export default class SettingsController {
     if (payload) {
       this.#rememberTheme(response, payload.theme)
       if (await auth.check()) {
-        auth.user!.theme = payload.theme
-        await auth.user!.save()
+        await this.accountService.updatePreferences(auth.user!, { theme: payload.theme })
       }
     }
     return response.redirect().back()
@@ -334,16 +329,11 @@ export default class SettingsController {
 
   async updateOrganization({ request, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
+    const org = await this.organizationService.loadForUser(user)
     await bouncer.with(OrganizationPolicy).authorize('manageOrganization')
 
     const { name, currency } = await request.validateUsing(updateOrganizationValidator)
-
-    user.organization.name = name
-    // #627 — la devise ne s'applique qu'aux nouveaux documents : une facture
-    // émise garde la sienne (snapshot), un tarif existant aussi.
-    if (currency) user.organization.currency = currency
-    await user.organization.save()
+    await this.organizationService.updateDetails(org, { name, currency })
 
     session.flash('success', i18n.t('flash.settings.orgUpdated'))
     return response.redirect().back()
@@ -351,8 +341,7 @@ export default class SettingsController {
 
   async ai({ inertia, auth, bouncer, response, session, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     // La page est ouverte dès qu'un plan a l'IA (`canUseAI`) : la clé API BYOK
     // est un outil de maîtrise des coûts, pas une personnalisation enterprise.
@@ -381,8 +370,7 @@ export default class SettingsController {
 
   async updateAiSettings({ request, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canCustomizeAI', 'aiCustomizationRequiresPlan', {
@@ -410,9 +398,10 @@ export default class SettingsController {
       return response.redirect().back()
     }
 
-    org.aiSystemPrompt = aiSystemPrompt ?? null
-    org.aiModelOverride = model
-    await org.save()
+    await this.organizationService.updateAiSettings(org, {
+      aiSystemPrompt: aiSystemPrompt ?? null,
+      aiModelOverride: model,
+    })
 
     session.flash('success', i18n.t('flash.settings.aiSettingsUpdated'))
     return response.redirect().back()
@@ -421,8 +410,7 @@ export default class SettingsController {
   /** Enregistre la clé API du fournisseur `:provider` (BYOK) — chiffrée au repos. */
   async updateAiApiKey({ request, params, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canUseAI', 'aiSettingsRequirePlan', { response, session, i18n })
@@ -451,8 +439,7 @@ export default class SettingsController {
    */
   async removeAiApiKey({ params, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canUseAI', 'aiSettingsRequirePlan', { response, session, i18n })
@@ -475,8 +462,7 @@ export default class SettingsController {
   /** Sélectionne le fournisseur IA actif — refuse un fournisseur sans clé. */
   async updateAiProvider({ request, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canUseAI', 'aiSettingsRequirePlan', { response, session, i18n })
@@ -504,8 +490,7 @@ export default class SettingsController {
 
   async branding({ inertia, auth, bouncer, response, session, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canWhiteLabel', 'brandingRequiresPlan', {
@@ -525,8 +510,7 @@ export default class SettingsController {
 
   async updateBranding({ request, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canWhiteLabel', 'brandingRequiresPlan', {
@@ -548,8 +532,7 @@ export default class SettingsController {
 
   async uploadLogo({ request, response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canWhiteLabel', 'brandingRequiresPlan', {
@@ -571,8 +554,7 @@ export default class SettingsController {
 
   async deleteLogo({ response, session, auth, bouncer, i18n }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
-    const org = user.organization
+    const org = await this.organizationService.loadForUser(user)
 
     if (
       !this.guardPlanFeature(org, 'canWhiteLabel', 'brandingRequiresPlan', {

@@ -44,6 +44,25 @@ export interface OrganizationSettingsData {
   currency: CurrencyCode
 }
 
+/**
+ * Renommage et devise de travail de l'organisation (`PUT /settings/org`,
+ * `OrganizationService.updateDetails`). Sans `currency`, la devise ne bouge
+ * pas : un ancien formulaire ne remet pas l'organisation en euros (#627).
+ */
+export interface UpdateOrganizationDetailsInput {
+  name: string
+  currency?: CurrencyCode
+}
+
+/**
+ * Personnalisation du copilote (`PUT /settings/ai`,
+ * `OrganizationService.updateAiSettings`). `null` rend la valeur par défaut.
+ */
+export interface UpdateOrganizationAiSettingsInput {
+  aiSystemPrompt: string | null
+  aiModelOverride: string | null
+}
+
 export interface CreateOrganizationForSignupInput {
   name: string
   type?: OrganizationType | null

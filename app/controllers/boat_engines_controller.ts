@@ -20,23 +20,15 @@ import BoatMaintenanceTaskService from '#services/boat_maintenance_task_service'
 import EngineCatalogService from '#services/engine_catalog_service'
 import MediaService from '#services/media_service'
 import OrganizationService from '#services/organization_service'
-import SailLoftService from '#services/sail_loft_service'
 import {
   type BoatEngineFormBody,
-  type BoatRigFormBody,
-  type BoatSailFormBody,
   equipmentBodyToEnginePayload,
-  equipmentBodyToRigPayload,
-  equipmentBodyToSailPayload,
   incrementEngineHoursValidator,
   updateEngineInstrumentKeyValidator,
   storeBoatEngineValidator,
-  storeBoatSailValidator,
   updateBoatEngineValidator,
-  updateBoatSailValidator,
   updateEquipmentNotesValidator,
   updateEquipmentStatusValidator,
-  upsertBoatRigValidator,
 } from '#validators/boat_equipment'
 import { INCREMENT_ENGINE_HOURS_ACTION } from '#shared/constants/offline_queue'
 import { toAppLocale } from '#shared/helpers/locale_path'
@@ -47,8 +39,14 @@ import type { HttpContext } from '@adonisjs/core/http'
 import BoatContextService from '#services/boat_context_service'
 import { initialTabParam } from '#utils/inertia_tab'
 
+/**
+ * Moteurs d'un bateau : fiche, formulaires et actions rapides (statut, notes,
+ * heures, clé d'instrument). Extrait de l'ancien `BoatEquipmentController`
+ * (#1066) — mêmes routes, mêmes noms de route (`boat_equipment.*`, figés par
+ * `.as()` dans `start/routes/boats.ts`).
+ */
 @inject()
-export default class BoatEquipmentController {
+export default class BoatEnginesController {
   constructor(
     private boatContext: BoatContextService,
     private equipmentService: BoatEquipmentService,
@@ -59,7 +57,6 @@ export default class BoatEquipmentController {
     private organizationService: OrganizationService,
     private diagnosticService: BoatEngineDiagnosticService,
     private engineCatalogService: EngineCatalogService,
-    private sailLoftService: SailLoftService,
     private aiAnalysisService: AiAnalysisService,
     private inventoryService: InventoryService,
     private quotaService: QuotaService
@@ -201,267 +198,6 @@ export default class BoatEquipmentController {
     }
 
     session.flash('success', i18n.t('flash.engine.removed'))
-    response.redirect(`/boats/${boat.id}`)
-  }
-
-  async storeSail({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    const body = (await request.validateUsing(storeBoatSailValidator)) as BoatSailFormBody
-    await this.equipmentService.createSail(loaded.user, boat, equipmentBodyToSailPayload(body))
-
-    session.flash('success', i18n.t('flash.sail.added'))
-    response.redirect(`/boats/${boat.id}`)
-  }
-
-  async editSail({ inertia, response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    const sail = boat.sails.find((s) => s.id === Number(params.sailId))
-    if (!sail) {
-      session.flash('error', i18n.t('flash.sail.notFound'))
-      response.redirect(`/boats/${boat.id}`)
-      return
-    }
-
-    return inertia.render('boats/sail_edit', {
-      boat: { id: boat.id, name: boat.name },
-      sail: {
-        id: sail.id,
-        sailType: sail.sailType,
-        manufacturedAt: sail.manufacturedAt ? sail.manufacturedAt.toISODate() : null,
-        areaM2: sail.areaM2,
-        material: sail.material,
-        reefPoints: sail.reefPoints,
-        status: sail.status,
-        notes: sail.notes,
-        sailmaker: sail.sailmaker,
-        sailLoftId: sail.sailLoftId,
-      },
-      ...(await this.sailLoftService.formProps(sail)),
-    })
-  }
-
-  async showSail({
-    inertia,
-    request,
-    response,
-    auth,
-    params,
-    bouncer,
-    session,
-    i18n,
-  }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    // Même garde que `/boats/:id` : `resolveBoat` ne scope que par organisation,
-    // et mechanic/boat_owner n'ont pas `boats.view`.
-    await bouncer.with(BoatPolicy).authorize('view', boat)
-    const sail = boat.sails.find((s) => s.id === Number(params.sailId))
-    if (!sail) {
-      session.flash('error', i18n.t('flash.sail.notFound'))
-      response.redirect(`/boats/${boat.id}`)
-      return
-    }
-
-    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions] =
-      await Promise.all([
-        bouncer.with(BoatPolicy).allows('edit', boat),
-        bouncer.with(IncidentPolicy).allows('create', boat),
-        this.mediaService.listForEntity('boat_sail', sail.id),
-        this.taskService.listForEquipment(boat.id, { type: 'sail', id: sail.id }),
-        maintenanceTaskPermissions(bouncer, boat),
-      ])
-
-    return inertia.render('boats/sail_show', {
-      boat: { id: boat.id, name: boat.name },
-      initialTab: initialTabParam(request),
-      sail: {
-        id: sail.id,
-        sailType: sail.sailType,
-        manufacturedAt: sail.manufacturedAt ? sail.manufacturedAt.toISODate() : null,
-        areaM2: sail.areaM2,
-        material: sail.material,
-        reefPoints: sail.reefPoints,
-        status: sail.status,
-        notes: sail.notes,
-        sailmaker: sail.sailmaker,
-        sailLoftId: sail.sailLoftId,
-        photos: media.filter((m) => m.kind === 'photo').map(toMediaRow),
-      },
-      canManage,
-      canReportIncident,
-      maintenanceTasks: toMaintenanceTaskRows(maintenanceTasks),
-      taskEquipment: toTaskEquipmentSource({ sails: [sail] }),
-      taskPermissions,
-    })
-  }
-
-  async showRig({ inertia, request, response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    // Même garde que `/boats/:id` : `resolveBoat` ne scope que par organisation,
-    // et mechanic/boat_owner n'ont pas `boats.view`.
-    await bouncer.with(BoatPolicy).authorize('view', boat)
-    const rig = boat.rig
-    if (!rig) {
-      session.flash('error', i18n.t('flash.rig.notFound'))
-      response.redirect(`/boats/${boat.id}`)
-      return
-    }
-
-    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions] =
-      await Promise.all([
-        bouncer.with(BoatPolicy).allows('edit', boat),
-        bouncer.with(IncidentPolicy).allows('create', boat),
-        this.mediaService.listForEntity('boat_rig', rig.id),
-        this.taskService.listForEquipment(boat.id, { type: 'rig', id: rig.id }),
-        maintenanceTaskPermissions(bouncer, boat),
-      ])
-
-    return inertia.render('boats/rig_show', {
-      boat: { id: boat.id, name: boat.name },
-      initialTab: initialTabParam(request),
-      rig: {
-        id: rig.id,
-        rigType: rig.rigType,
-        manufacturedAt: rig.manufacturedAt ? rig.manufacturedAt.toISODate() : null,
-        mastCount: rig.mastCount,
-        spreaders: rig.spreaders,
-        status: rig.status,
-        notes: rig.notes,
-        photos: media.filter((m) => m.kind === 'photo').map(toMediaRow),
-      },
-      canManage,
-      canReportIncident,
-      maintenanceTasks: toMaintenanceTaskRows(maintenanceTasks),
-      taskEquipment: toTaskEquipmentSource({ rig }),
-      taskPermissions,
-    })
-  }
-
-  async updateSail({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    const body = (await request.validateUsing(updateBoatSailValidator)) as BoatSailFormBody
-
-    try {
-      await this.equipmentService.updateSail(
-        loaded.user,
-        boat,
-        Number(params.sailId),
-        equipmentBodyToSailPayload(body)
-      )
-    } catch (error) {
-      if (error instanceof BoatEquipmentNotFoundError) {
-        session.flash('error', i18n.t('flash.sail.notFound'))
-        response.redirect(`/boats/${boat.id}`)
-        return
-      }
-      throw error
-    }
-
-    session.flash('success', i18n.t('flash.sail.updated'))
-    response.redirect(`/boats/${boat.id}`)
-  }
-
-  async destroySail({ response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    const org = await this.organizationService.findOrFail(boat.organizationId)
-
-    try {
-      await this.equipmentService.deleteSail(loaded.user, boat, Number(params.sailId), org)
-    } catch (error) {
-      if (error instanceof BoatEquipmentNotFoundError) {
-        session.flash('error', i18n.t('flash.sail.notFound'))
-        response.redirect(`/boats/${boat.id}`)
-        return
-      }
-      throw error
-    }
-
-    session.flash('success', i18n.t('flash.sail.removed'))
-    response.redirect(`/boats/${boat.id}`)
-  }
-
-  async editRig({ inertia, response, auth, params, bouncer }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    return inertia.render('boats/rig_edit', {
-      boat: { id: boat.id, name: boat.name },
-      rig: boat.rig
-        ? {
-            id: boat.rig.id,
-            rigType: boat.rig.rigType,
-            manufacturedAt: boat.rig.manufacturedAt ? boat.rig.manufacturedAt.toISODate() : null,
-            mastCount: boat.rig.mastCount,
-            spreaders: boat.rig.spreaders,
-            status: boat.rig.status,
-            notes: boat.rig.notes,
-          }
-        : null,
-    })
-  }
-
-  async upsertRig({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    const body = (await request.validateUsing(upsertBoatRigValidator)) as BoatRigFormBody
-    await this.equipmentService.upsertRig(loaded.user, boat, equipmentBodyToRigPayload(body))
-
-    session.flash('success', i18n.t('flash.rig.saved'))
-    response.redirect(`/boats/${boat.id}`)
-  }
-
-  async destroyRig({ response, auth, params, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const loaded = await this.boatContext.resolveBoat({ auth, response, params })
-    if (!loaded) return
-
-    const { boat } = loaded
-    await bouncer.with(BoatPolicy).authorize('edit', boat)
-
-    const org = await this.organizationService.findOrFail(boat.organizationId)
-    await this.equipmentService.deleteRig(loaded.user, boat, org)
-
-    session.flash('success', i18n.t('flash.rig.removed'))
     response.redirect(`/boats/${boat.id}`)
   }
 

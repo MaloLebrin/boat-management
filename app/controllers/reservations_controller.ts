@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import BoatReservationService from '#services/boat_reservation_service'
 import InvoiceService from '#services/invoice_service'
 import PlanningService from '#services/planning_service'
@@ -25,13 +26,14 @@ export default class ReservationsController {
     private quotaService: QuotaService,
     private planningService: PlanningService,
     private calendarFeedService: CalendarFeedService,
-    private externalCalendarService: ExternalCalendarService
+    private externalCalendarService: ExternalCalendarService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, request, bouncer, response }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const portalRedirect = await boatOwnerPortalRedirect(user)
     if (portalRedirect) return response.redirect(portalRedirect)

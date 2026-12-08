@@ -1,0 +1,49 @@
+import PendingImport from '#models/pending_import'
+import type { PendingImportInput } from '#shared/types/csv'
+import { inject } from '@adonisjs/core'
+
+/**
+ * Attentes d'import CSV (#774) : les lignes validées par le `preview`
+ * attendent en base la confirmation de l'utilisateur. Une attente au plus par
+ * utilisateur. Sorti de `CsvImportController` (#1066) : le controller ne
+ * touche plus au modèle.
+ *
+ * La mise en file (`queued`, #934) reste dans `CsvImportQueueService`.
+ */
+@inject()
+export default class PendingImportService {
+  /** L'attente de l'utilisateur, ou `null`. */
+  async findForUser(userId: number): Promise<PendingImport | null> {
+    return await PendingImport.query().where('userId', userId).first()
+  }
+
+  /**
+   * L'attente `id` si elle appartient à `userId`. La propriété se prouve en
+   * base, pas par la seule session : un identifiant recopié ne doit pas
+   * confirmer l'import d'autrui.
+   */
+  async findOwned(id: number, userId: number): Promise<PendingImport | null> {
+    return await PendingImport.query().where('id', id).where('userId', userId).first()
+  }
+
+  /** Remplace l'attente de l'utilisateur par une nouvelle. */
+  async replaceForUser(input: PendingImportInput): Promise<PendingImport> {
+    await this.clearForUser(input.userId)
+    return await PendingImport.create({
+      userId: input.userId,
+      boatId: input.boatId,
+      type: input.type,
+      rows: input.rows,
+    })
+  }
+
+  /** Supprime une attente consommée par un import synchrone. */
+  async discard(pending: PendingImport): Promise<void> {
+    await pending.delete()
+  }
+
+  /** Supprime l'attente de l'utilisateur, s'il en a une. */
+  async clearForUser(userId: number): Promise<void> {
+    await PendingImport.query().where('userId', userId).delete()
+  }
+}

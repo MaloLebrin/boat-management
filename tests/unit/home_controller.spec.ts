@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import HomeController from '#controllers/home_controller'
+import OrganizationService from '#services/organization_service'
 import { ALL_WIDGETS_AVAILABLE, resolveDashboardLayout } from '#shared/helpers/dashboard_layout'
 import type {
   DashboardWidgetAvailability,
@@ -97,7 +98,9 @@ test.group('HomeController (unit)', () => {
       {} as any,
       {} as any,
       pwaLaunchCounter as any,
-      inventoryService as any
+      inventoryService as any,
+      // `user.load` est simulé par le faux utilisateur.
+      new OrganizationService()
     )
 
     const rendered: Array<{ component: string; props: any }> = []
@@ -253,7 +256,9 @@ test.group('HomeController (unit)', () => {
         { getMonthMarginForUser: async () => ({ margin: 0 }) } as any,
         { getDashboardCertifications: async () => ({ items: [] }) } as any,
         pwaLaunchCounter as any,
-        inventoryService as any
+        inventoryService as any,
+        // `user.load` est simulé par le faux utilisateur.
+        new OrganizationService()
       )
 
       const rendered: Array<{ component: string; props: any }> = []
@@ -376,7 +381,9 @@ test.group('HomeController (unit)', () => {
         {} as any,
         {} as any,
         pwaLaunchCounter as any,
-        inventoryService as any
+        inventoryService as any,
+        // `user.load` est simulé par le faux utilisateur.
+        new OrganizationService()
       )
 
       const rendered: Array<{ component: string; props: any }> = []
@@ -468,7 +475,9 @@ test.group('HomeController (unit)', () => {
       {} as any,
       {} as any,
       pwaLaunchCounter as any,
-      inventoryService as any
+      inventoryService as any,
+      // `user.load` est simulé par le faux utilisateur.
+      new OrganizationService()
     )
 
     const rendered: Array<{ component: string; props: any }> = []

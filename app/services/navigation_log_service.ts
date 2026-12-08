@@ -16,6 +16,7 @@ import type {
   UpdateNavigationLogPayload,
 } from '#shared/types/navigation_log'
 import { toUtcFromLocalInput } from '#shared/helpers/date'
+import type { NavigationLogCrewRole } from '#shared/types/crew'
 import db from '@adonisjs/lucid/services/db'
 
 export {
@@ -227,6 +228,18 @@ export default class NavigationLogService {
     const log = await NavigationLog.query().where('id', logId).where('boatId', boat.id).first()
     if (!log) throw new NavigationLogNotFoundError()
     return log
+  }
+
+  /**
+   * Équipage d'une sortie avec le rôle de chacun (pivot `role`), pour le rôle
+   * d'équipage PDF.
+   */
+  async crewWithRoles(log: NavigationLog) {
+    await log.load('crew')
+    return log.crew.map((member) => ({
+      member,
+      role: member.$extras.pivot_role as NavigationLogCrewRole,
+    }))
   }
 
   /** Sortie complète pour la page de détail : équipage préchargé + nombre de points. */

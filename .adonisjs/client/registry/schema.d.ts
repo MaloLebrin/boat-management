@@ -447,8 +447,8 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { boatId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').storeBoatEngineValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['storeEngine']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['storeEngine']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['storeEngine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['storeEngine']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boats.engines.show': {
@@ -459,8 +459,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['showEngine']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['showEngine']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['showEngine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['showEngine']>>>
     }
   }
   'boat_equipment.edit_engine': {
@@ -471,8 +471,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['editEngine']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['editEngine']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['editEngine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['editEngine']>>>
     }
   }
   'boat_equipment.update_engine': {
@@ -483,8 +483,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').updateBoatEngineValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngine']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngine']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngine']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.update_engine_status': {
@@ -495,8 +495,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').updateEquipmentStatusValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngineStatus']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngineStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngineStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngineStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.update_engine_notes': {
@@ -507,8 +507,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').updateEquipmentNotesValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngineNotes']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngineNotes']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngineNotes']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngineNotes']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.increment_engine_hours': {
@@ -519,8 +519,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').incrementEngineHoursValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['incrementEngineHours']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['incrementEngineHours']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['incrementEngineHours']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['incrementEngineHours']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.update_engine_instrument_key': {
@@ -531,8 +531,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').updateEngineInstrumentKeyValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngineInstrumentKey']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateEngineInstrumentKey']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngineInstrumentKey']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['updateEngineInstrumentKey']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.destroy_engine': {
@@ -543,8 +543,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; engineId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['destroyEngine']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['destroyEngine']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['destroyEngine']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['destroyEngine']>>>
     }
   }
   'boat_media.store_engine_document': {
@@ -735,8 +735,8 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { boatId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').storeBoatSailValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['storeSail']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['storeSail']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['storeSail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['storeSail']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.edit_sail': {
@@ -747,8 +747,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; sailId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['editSail']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['editSail']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['editSail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['editSail']>>>
     }
   }
   'boats.sails.show': {
@@ -759,8 +759,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; sailId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['showSail']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['showSail']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['showSail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['showSail']>>>
     }
   }
   'boat_equipment.update_sail': {
@@ -771,8 +771,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; sailId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').updateBoatSailValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateSail']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['updateSail']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['updateSail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['updateSail']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.destroy_sail': {
@@ -783,8 +783,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { boatId: ParamValue; sailId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['destroySail']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['destroySail']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['destroySail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_sails_controller').default['destroySail']>>>
     }
   }
   'boats.sails.photos.store': {
@@ -819,8 +819,8 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { boatId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['editRig']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['editRig']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['editRig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['editRig']>>>
     }
   }
   'boats.rig.show': {
@@ -831,8 +831,8 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { boatId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['showRig']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['showRig']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['showRig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['showRig']>>>
     }
   }
   'boat_equipment.upsert_rig': {
@@ -843,8 +843,8 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { boatId: ParamValue }
       query: ExtractQuery<InferInput<(typeof import('#validators/boat_equipment').upsertBoatRigValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['upsertRig']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['upsertRig']>>> | { status: 422; response: { errors: SimpleError[] } }
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['upsertRig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['upsertRig']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boat_equipment.destroy_rig': {
@@ -855,8 +855,8 @@ export interface Registry {
       paramsTuple: [ParamValue]
       params: { boatId: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['destroyRig']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_equipment_controller').default['destroyRig']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['destroyRig']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_rig_controller').default['destroyRig']>>>
     }
   }
   'boats.rig.photos.store': {

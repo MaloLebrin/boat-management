@@ -220,7 +220,7 @@ tests/
 ## Ne jamais faire
 
 - Modifier `start/kernel.ts` sans vérifier les effets de bord
-- Utiliser `Model.query()` dans un Controller (→ déléguer au Service)
+- Utiliser `Model.query()` ou tout autre accès ORM (`Model.find`, `user.load(…)`, `org.save()`, `db`) dans un Controller (→ déléguer au Service ; règle ESLint `no-restricted-syntax` sur `app/controllers/**`, #1066)
 - Committer des secrets ou `.env`
 - Supprimer des migrations existantes
 - Mettre de la logique de formatage dans les controllers (→ utiliser un transformer)

@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import QuotaService from '#services/quota_service'
@@ -9,7 +10,8 @@ export default class MarketingController {
   constructor(
     private content: MarketingContentService,
     private quotaService: QuotaService,
-    private simulatorLeadService: SimulatorLeadService
+    private simulatorLeadService: SimulatorLeadService,
+    private organizationService: OrganizationService
   ) {}
 
   async home({ inertia, i18n }: HttpContext) {
@@ -68,7 +70,7 @@ export default class MarketingController {
     let canAddBoat = true
     if (isAuthenticated) {
       const user = auth.getUserOrFail()
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       canAddBoat = user.organization ? await this.quotaService.canAddBoat(user.organization) : false
     }
     const benchmarks = await this.simulatorLeadService.getBenchmarks()

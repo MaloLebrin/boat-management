@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import ClientService from '#services/client_service'
 import { ClientAlreadyAnonymizedError, ClientNotFoundError } from '#exceptions/client_errors'
 import BoatReservationService from '#services/boat_reservation_service'
@@ -21,7 +22,8 @@ export default class ClientsController {
     private clientService: ClientService,
     private reservationService: BoatReservationService,
     private quotaService: QuotaService,
-    private mediaService: MediaService
+    private mediaService: MediaService,
+    private organizationService: OrganizationService
   ) {}
 
   /**
@@ -31,7 +33,7 @@ export default class ClientsController {
    */
   private async loadOrg(auth: HttpContext['auth']): Promise<Organization> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (user.organization === null) {
       throw new UserNotInOrganizationError()
     }
@@ -53,7 +55,7 @@ export default class ClientsController {
     canManage: boolean
   } | null> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const org = user.organization
 
     // Utilisateur sans organisation (#279) : ce n'est pas un défaut de module —

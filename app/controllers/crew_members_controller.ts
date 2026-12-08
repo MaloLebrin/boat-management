@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import CrewService from '#services/crew_service'
 import CrewPlanningService from '#services/crew_planning_service'
 import QuotaService from '#services/quota_service'
@@ -12,14 +13,15 @@ export default class CrewMembersController {
   constructor(
     private crewService: CrewService,
     private crewPlanningService: CrewPlanningService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, bouncer }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('create')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const [crewMembers, canDelete, planningEnabled] = await Promise.all([
       this.crewService.listForOrganization(user.organization),
@@ -39,7 +41,7 @@ export default class CrewMembersController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('create')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     let member
     try {
@@ -70,7 +72,7 @@ export default class CrewMembersController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('create')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const payload = await request.validateUsing(createCrewMemberValidator)
     await this.crewService.create(user.organization, payload)
@@ -83,7 +85,7 @@ export default class CrewMembersController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('update')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const member = await this.crewService.getForOrganizationOrFail(
@@ -109,7 +111,7 @@ export default class CrewMembersController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('delete')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const member = await this.crewService.getForOrganizationOrFail(

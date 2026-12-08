@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
 import QuotaService from '#services/quota_service'
@@ -9,7 +10,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class MaintenanceHistoryController {
   constructor(
     private maintenanceService: BoatMaintenanceService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, request, bouncer, response }: HttpContext) {
@@ -21,7 +23,7 @@ export default class MaintenanceHistoryController {
 
     // Historique de toute la flotte : même seuil que la maintenance d'un bateau (#845).
     await bouncer.with(MaintenancePolicy).authorize('view')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const { events, stats, filters, boatOptions } = await this.maintenanceService.getHistoryForOrg(
       user,

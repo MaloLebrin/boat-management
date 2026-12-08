@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import PricingSeasonService from '#services/pricing_season_service'
 import {
   PricingSeasonNotFoundError,
@@ -18,7 +19,10 @@ import { UserNotInOrganizationError } from '#exceptions/organization_errors'
 
 @inject()
 export default class PricingSeasonsController {
-  constructor(private pricingSeasonService: PricingSeasonService) {}
+  constructor(
+    private pricingSeasonService: PricingSeasonService,
+    private organizationService: OrganizationService
+  ) {}
 
   /**
    * Organisation de l'utilisateur. Le plan est déjà vérifié par la garde de
@@ -27,7 +31,7 @@ export default class PricingSeasonsController {
    */
   private async loadOrg(auth: HttpContext['auth']): Promise<Organization> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (user.organization === null) {
       throw new UserNotInOrganizationError()
     }

@@ -1,6 +1,5 @@
 import AuditLogService from '#services/audit_log_service'
 import DemoService from '#services/demo_service'
-import User from '#models/user'
 import UserService from '#services/user_service'
 import SessionLoginService from '#services/session_login_service'
 import UserSessionService from '#services/user_session_service'
@@ -72,12 +71,7 @@ export default class SessionController {
   }
 
   async #logLoginFailed(email: string): Promise<void> {
-    const normalized = email.trim().toLowerCase()
-    const existing = await User.query()
-      .where('email', normalized)
-      .whereNotNull('organizationId')
-      .select(['id', 'organizationId', 'email'])
-      .first()
+    const existing = await this.userService.findOrganizationAccountByEmail(email)
     if (!existing?.organizationId) return
 
     await this.auditLogService.log({

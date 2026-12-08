@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import {
   CheckoutSessionUrlMissingError,
   InvalidPromoCodeError,
@@ -28,7 +29,8 @@ export default class BillingController {
     private stripeWebhookService: StripeWebhookService,
     private organizationModuleService: OrganizationModuleService,
     private auditLogService: AuditLogService,
-    private promoCodeService: PromoCodeService
+    private promoCodeService: PromoCodeService,
+    private organizationService: OrganizationService
   ) {}
 
   async checkout({ request, inertia, auth, bouncer, response, session, i18n }: HttpContext) {
@@ -37,7 +39,7 @@ export default class BillingController {
       // Engager l'organisation sur un plan est un geste d'admin (#843) : le
       // contrôle passe avant la validation et avant tout appel Stripe.
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
 
       const { planTier, interval, modules, promoCode } =
         await request.validateUsing(checkoutValidator)
@@ -138,7 +140,7 @@ export default class BillingController {
       // Le portail Stripe permet de résilier l'abonnement et de consulter les
       // factures : réservé à `subscription.manage` comme le reste (#843).
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       const org = user.organization
 
       if (!org.stripeCustomerId) {
@@ -175,7 +177,7 @@ export default class BillingController {
     try {
       const user = await auth.authenticate()
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       const org = user.organization
       const { module } = await request.validateUsing(moduleActionValidator)
 
@@ -218,7 +220,7 @@ export default class BillingController {
     try {
       const user = await auth.authenticate()
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       const org = user.organization
       const { module } = await request.validateUsing(moduleActionValidator)
 
@@ -252,7 +254,7 @@ export default class BillingController {
   async activateEnterpriseModule({ request, auth, bouncer, response, session, i18n }: HttpContext) {
     try {
       const user = await auth.authenticate()
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       const org = user.organization
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
       const { module } = await request.validateUsing(moduleActionValidator)
@@ -290,7 +292,7 @@ export default class BillingController {
   }: HttpContext) {
     try {
       const user = await auth.authenticate()
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       const org = user.organization
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
       const { module } = await request.validateUsing(moduleActionValidator)
@@ -323,7 +325,7 @@ export default class BillingController {
     try {
       const user = await auth.authenticate()
       await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       const org = user.organization
       const { addon, quantity } = await request.validateUsing(addonActionValidator)
 

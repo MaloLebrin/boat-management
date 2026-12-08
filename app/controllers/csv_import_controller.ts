@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import BoatHullService from '#services/boat_hull_service'
 import QuotaService from '#services/quota_service'
 import CsvImportQueueService from '#services/csv_import_queue_service'
@@ -19,7 +20,7 @@ import {
   CSV_IMPORT_MAX_ROWS,
   CSV_IMPORT_QUEUED_STALE_HOURS,
 } from '#shared/constants/csv_import'
-import PendingImportModel from '#models/pending_import'
+import PendingImportService from '#services/pending_import_service'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type User from '#models/user'
@@ -31,7 +32,9 @@ export default class CsvImportController {
   constructor(
     private boatService: BoatHullService,
     private quotaService: QuotaService,
-    private importQueueService: CsvImportQueueService
+    private importQueueService: CsvImportQueueService,
+    private organizationService: OrganizationService,
+    private pendingImportService: PendingImportService
   ) {}
 
   /**
@@ -52,7 +55,7 @@ export default class CsvImportController {
    */
   async show({ inertia, session, auth, bouncer, response, i18n, request }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const importTypes: CsvImportType[] = (await bouncer
       .with(OrganizationPolicy)
@@ -74,9 +77,7 @@ export default class CsvImportController {
     // L'attente fait foi en base depuis #774, plus en session : un `confirm`
     // joué dans un autre onglet laissait `hasPendingImport` à `true` et
     // l'écran proposait de confirmer un import déjà consommé.
-    const pendingImport = canImport
-      ? await PendingImportModel.query().where('userId', user.id).first()
-      : null
+    const pendingImport = canImport ? await this.pendingImportService.findForUser(user.id) : null
     // Un import confié au job (#934) n'est plus confirmable : l'écran dit
     // qu'il tourne au lieu de proposer un nouveau fichier.
     const importInProgress = pendingImport?.status === 'queued'
@@ -131,7 +132,7 @@ export default class CsvImportController {
     bouncer,
   }: Pick<HttpContext, 'auth' | 'bouncer'>): Promise<User> {
     const user = await auth.authenticate()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     this.quotaService.assertCanImport(user.organization)
     await bouncer.with(OrganizationPolicy).authorize('runImport')
@@ -222,8 +223,7 @@ export default class CsvImportController {
     // ~4 Ko d'un cookie, et l'utilisateur obtenait un aperçu correct suivi
     // d'un `confirm` qui ne trouvait rien — sans message expliquant pourquoi.
     // La session ne garde plus que l'identifiant.
-    await PendingImportModel.query().where('userId', user.id).delete()
-    const pending = await PendingImportModel.create({
+    const pending = await this.pendingImportService.replaceForUser({
       userId: user.id,
       boatId: boat.id,
       type: payload.type,
@@ -245,14 +245,11 @@ export default class CsvImportController {
     await request.validateUsing(csvConfirmValidator)
 
     const pendingId = session.get('pendingImportId')
+    // La propriété se prouve en base, pas par la seule session : un
+    // identifiant recopié ne doit pas confirmer l'import d'autrui.
     const pending =
       typeof pendingId === 'number'
-        ? await PendingImportModel.query()
-            .where('id', pendingId)
-            // La propriété se prouve en base, pas par la seule session : un
-            // identifiant recopié ne doit pas confirmer l'import d'autrui.
-            .where('userId', user.id)
-            .first()
+        ? await this.pendingImportService.findOwned(pendingId, user.id)
         : null
 
     if (!pending) {
@@ -296,7 +293,7 @@ export default class CsvImportController {
     await runImport(pending.type, boat.id, pending.rows, i18n)
 
     const importedCount = pending.rows.length
-    await pending.delete()
+    await this.pendingImportService.discard(pending)
     session.forget('pendingImportId')
     session.forget('hasPendingImport')
     session.flash('success', i18n.t('flash.csv.imported', { count: String(importedCount) }))
@@ -316,7 +313,7 @@ export default class CsvImportController {
       return response.redirect('/settings/import')
     }
 
-    await PendingImportModel.query().where('userId', user.id).delete()
+    await this.pendingImportService.clearForUser(user.id)
     session.forget('pendingImportId')
     session.forget('hasPendingImport')
     return response.redirect('/settings/import')

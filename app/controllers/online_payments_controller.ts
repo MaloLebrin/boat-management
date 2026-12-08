@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import {
   OnlinePaymentsUnavailableError,
   StripeNotConfiguredError,
@@ -15,13 +16,16 @@ import type { HttpContext } from '@adonisjs/core/http'
  */
 @inject()
 export default class OnlinePaymentsController {
-  constructor(private onlinePaymentService: OnlinePaymentService) {}
+  constructor(
+    private onlinePaymentService: OnlinePaymentService,
+    private organizationService: OrganizationService
+  ) {}
 
   /** Lance (ou reprend) l'onboarding Stripe : redirection hors de l'app. */
   async connect({ auth, bouncer, inertia, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const url = await this.onlinePaymentService.startOnboarding(user.organization, user)
@@ -45,7 +49,7 @@ export default class OnlinePaymentsController {
   async refresh({ auth, bouncer, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const url = await this.onlinePaymentService.startOnboarding(user.organization, user)
@@ -66,7 +70,7 @@ export default class OnlinePaymentsController {
   async return({ auth, bouncer, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     const org = user.organization
 
     try {
@@ -87,7 +91,7 @@ export default class OnlinePaymentsController {
   async disconnect({ auth, bouncer, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('manageBilling')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     await this.onlinePaymentService.disconnect(user.organization, user.id)
 

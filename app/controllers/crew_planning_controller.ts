@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { CrewMemberNotFoundError, CrewUnavailabilityNotFoundError } from '#exceptions/crew_errors'
 import CrewMemberPolicy from '#policies/crew_member_policy'
 import CrewPlanningService from '#services/crew_planning_service'
@@ -19,7 +20,8 @@ const PLANNING_DAYS = 28
 export default class CrewPlanningController {
   constructor(
     private crewService: CrewService,
-    private crewPlanningService: CrewPlanningService
+    private crewPlanningService: CrewPlanningService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, bouncer, request }: HttpContext) {
@@ -46,7 +48,7 @@ export default class CrewPlanningController {
   }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('update')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     const payload = await request.validateUsing(createCrewUnavailabilityValidator)
     try {
@@ -72,7 +74,7 @@ export default class CrewPlanningController {
   async destroyUnavailability({ auth, params, bouncer, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('update')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const member = await this.crewService.getForOrganizationOrFail(

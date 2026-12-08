@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import DataExportService from '#services/data_export_service'
 import QuotaService from '#services/quota_service'
 import { BILLING_SETTINGS_PATH } from '#shared/constants/billing'
@@ -15,12 +16,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class DataExportsController {
   constructor(
     private dataExportService: DataExportService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async index({ inertia, auth, response }: HttpContext) {
     const user = await auth.authenticate()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (!user.organization || !this.quotaService.canExport(user.organization)) {
       return response.redirect(BILLING_SETTINGS_PATH)
     }

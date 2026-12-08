@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import AuditLogService from '#services/audit_log_service'
 import OrganizationInvitationService from '#services/organization_invitation_service'
 import EmailQueueService from '#services/email_queue_service'
@@ -29,7 +30,8 @@ export default class OrganizationInvitationsController {
     private emailQueueService: EmailQueueService,
     private quotaService: QuotaService,
     private brandingService: BrandingService,
-    private auditLogService: AuditLogService
+    private auditLogService: AuditLogService,
+    private organizationService: OrganizationService
   ) {}
 
   async store({ request, response, auth, bouncer, session, i18n }: HttpContext) {
@@ -40,7 +42,7 @@ export default class OrganizationInvitationsController {
     try {
       const payload = await request.validateUsing(inviteMemberValidator)
 
-      await user.load('organization')
+      await this.organizationService.loadForUser(user)
       await this.quotaService.assertCanAddMember(user.organization)
 
       const { invitation, plainToken } = await this.invitationService.create(

@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
 import BoatHullService from '#services/boat_hull_service'
@@ -14,13 +15,14 @@ export default class MaintenanceLogPdfController {
     private boatService: BoatHullService,
     private maintenanceService: BoatMaintenanceService,
     private pdfService: MaintenanceLogPdfService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private organizationService: OrganizationService
   ) {}
 
   async download({ request, response, auth, bouncer, params, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     this.quotaService.assertCanExport(user.organization)
 
@@ -39,7 +41,7 @@ export default class MaintenanceLogPdfController {
     // mechanic (`maintenance.view` sans `boats.view`) le garde, un boat_owner non.
     await bouncer.with(MaintenancePolicy).authorize('view', boat)
 
-    await boat.load('engines', (q) => q.preload('parts'))
+    await this.boatService.loadEnginesWithParts(boat)
 
     const events = await this.maintenanceService.listForBoat(boat)
     const eventsAsc = [...events].reverse()

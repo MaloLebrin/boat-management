@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import CrewService from '#services/crew_service'
 import { CrewMemberNotFoundError, CrewCertificationNotFoundError } from '#exceptions/crew_errors'
 import CrewMemberPolicy from '#policies/crew_member_policy'
@@ -7,13 +8,16 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class CrewCertificationsController {
-  constructor(private crewService: CrewService) {}
+  constructor(
+    private crewService: CrewService,
+    private organizationService: OrganizationService
+  ) {}
 
   async store({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('update')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const member = await this.crewService.getForOrganizationOrFail(
@@ -43,7 +47,7 @@ export default class CrewCertificationsController {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(CrewMemberPolicy).authorize('update')
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
 
     try {
       const member = await this.crewService.getForOrganizationOrFail(

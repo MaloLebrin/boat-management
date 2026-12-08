@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import { UserNotInOrganizationError } from '#exceptions/organization_errors'
 import type Organization from '#models/organization'
 import type User from '#models/user'
@@ -57,12 +58,13 @@ export default class FleetExportsController {
     private quotaService: QuotaService,
     private invoiceService: InvoiceService,
     private clientService: ClientService,
-    private auditLogService: AuditLogService
+    private auditLogService: AuditLogService,
+    private organizationService: OrganizationService
   ) {}
 
   async #loadUser(auth: HttpContext['auth']): Promise<{ user: User; org: Organization }> {
     const user = await auth.authenticate()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (user.organization === null) throw new UserNotInOrganizationError()
     this.quotaService.assertCanExport(user.organization)
     return { user, org: user.organization }

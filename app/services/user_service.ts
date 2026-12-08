@@ -5,6 +5,7 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { SignupInput } from '#shared/types/organization'
 import { joinFullName } from '#shared/helpers/full_name'
+import { DateTime } from 'luxon'
 
 @inject()
 export default class UserService {
@@ -16,6 +17,30 @@ export default class UserService {
    */
   async verifyCredentials(email: string, password: string): Promise<User> {
     return await User.verifyCredentials(email, password)
+  }
+
+  /** Compte par identifiant, ou `null` s'il n'existe plus. */
+  async find(id: number): Promise<User | null> {
+    return await User.find(id)
+  }
+
+  /**
+   * Compte rattaché à une organisation pour cet e-mail (normalisé), ou `null`.
+   * Sert au journal des échecs de connexion (#856) : seules les colonnes
+   * utiles sont lues.
+   */
+  async findOrganizationAccountByEmail(email: string): Promise<User | null> {
+    return await User.query()
+      .where('email', email.trim().toLowerCase())
+      .whereNotNull('organizationId')
+      .select(['id', 'organizationId', 'email'])
+      .first()
+  }
+
+  /** Horodate la dernière connexion. */
+  async recordLogin(user: User): Promise<void> {
+    user.lastLoginAt = DateTime.now()
+    await user.save()
   }
 
   /**

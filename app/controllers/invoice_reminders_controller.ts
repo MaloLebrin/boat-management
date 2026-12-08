@@ -1,3 +1,4 @@
+import OrganizationService from '#services/organization_service'
 import {
   CannotRemindInvoiceError,
   InvoiceNotFoundError,
@@ -26,12 +27,13 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class InvoiceRemindersController {
   constructor(
     private invoiceService: InvoiceService,
-    private invoiceReminderService: InvoiceReminderService
+    private invoiceReminderService: InvoiceReminderService,
+    private organizationService: OrganizationService
   ) {}
 
   private async loadOrg(auth: HttpContext['auth']): Promise<Organization> {
     const user = auth.getUserOrFail()
-    await user.load('organization')
+    await this.organizationService.loadForUser(user)
     if (user.organization === null) throw new UserNotInOrganizationError()
     return user.organization
   }

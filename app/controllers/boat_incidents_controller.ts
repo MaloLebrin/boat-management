@@ -79,8 +79,7 @@ export default class BoatIncidentsController {
         bouncer.with(IncidentPolicy).allows('delete', boat),
         bouncer.with(MaintenancePolicy).allows('create', boat),
         bouncer.with(EquipmentActionPolicy).allows('create', boat),
-        boat.load('safetyEquipment'),
-        boat.load('genericEquipment'),
+        this.boatService.loadSafetyAndGenericEquipment(boat),
       ])
 
     const photos = media.filter((m) => m.kind === 'photo').map(toMediaRow)

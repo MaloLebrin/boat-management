@@ -15,6 +15,51 @@ const MAX_LINES_EXCEPTIONS = Object.entries({
   ...COMPOSABLE_MAX_LINES_EXCEPTIONS,
 })
 
+/**
+ * Pas de bascule `locale === 'fr'` côté backend (#863) — voir le bloc
+ * `app/**\/*.ts` plus bas.
+ */
+const NO_LOCALE_FR_SWITCH = {
+  selector:
+    "BinaryExpression[operator=/^[!=]==?$/][right.type='Literal'][right.value='fr'], BinaryExpression[operator=/^[!=]==?$/][left.type='Literal'][left.value='fr']",
+  message:
+    "Pas de `locale === 'fr'` dans app/ : i18n.t() pour un texte, toAppLocale()/isAppLocale() pour normaliser une locale.",
+}
+
+const ORM_IN_CONTROLLER_MESSAGE =
+  "Pas d'accès ORM dans un controller (#1066) : déplacer la requête dans un service (app/services/)."
+
+/**
+ * Accès ORM interdits dans `app/controllers` (#1066). Les méthodes du
+ * controller (`this.save()`) et d'un service injecté (`this.xService.save()`)
+ * ne sont pas visées : seul l'appel direct sur un modèle ou une instance l'est.
+ */
+const NO_ORM_IN_CONTROLLERS = [
+  {
+    // `Boat.query()`, `User.find(id)`, `PendingImport.create({...})`… — un nom
+    // en PascalCase : une constante (`FLASH_BY_ERROR.find`) n'est pas un modèle.
+    selector:
+      "CallExpression[callee.type='MemberExpression'][callee.object.type='Identifier'][callee.object.name=/^[A-Z][a-z]/][callee.property.name=/^(query|find|findOrFail|findBy|findByOrFail|findMany|findManyBy|create|createMany|createQuietly|createManyQuietly|firstOrCreate|firstOrNew|updateOrCreate|updateOrCreateMany|fetchOrCreateMany|fetchOrNewUpMany|truncate)$/]",
+    message: ORM_IN_CONTROLLER_MESSAGE,
+  },
+  {
+    // `user.load('organization')`, `boat.related('engines')`, `org.save()`…
+    selector:
+      "CallExpression[callee.type='MemberExpression'][callee.property.name=/^(load|loadCount|loadAggregate|preload|related|refresh|save|saveQuietly|useTransaction)$/]:not([callee.object.type='ThisExpression']):not([callee.object.type='MemberExpression'][callee.object.object.type='ThisExpression'])",
+    message: ORM_IN_CONTROLLER_MESSAGE,
+  },
+  {
+    // `pending.delete()` — sans argument, pour laisser `map.delete(key)`.
+    selector:
+      "CallExpression[callee.type='MemberExpression'][callee.property.name='delete'][arguments.length=0]:not([callee.object.type='ThisExpression']):not([callee.object.type='MemberExpression'][callee.object.object.type='ThisExpression'])",
+    message: ORM_IN_CONTROLLER_MESSAGE,
+  },
+  {
+    selector: "ImportDeclaration[source.value='@adonisjs/lucid/services/db']",
+    message: ORM_IN_CONTROLLER_MESSAGE,
+  },
+]
+
 const adonisConfig = configApp()
 const tsParser = adonisConfig.find((c) => c.languageOptions?.parser)?.languageOptions?.parser
 
@@ -134,15 +179,19 @@ export default [
        * Exception : les fragments de prompt destinés au modèle IA, jamais
        * affichés tels quels — `eslint-disable-next-line` motivé.
        */
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector:
-            "BinaryExpression[operator=/^[!=]==?$/][right.type='Literal'][right.value='fr'], BinaryExpression[operator=/^[!=]==?$/][left.type='Literal'][left.value='fr']",
-          message:
-            "Pas de `locale === 'fr'` dans app/ : i18n.t() pour un texte, toAppLocale()/isAppLocale() pour normaliser une locale.",
-        },
-      ],
+      'no-restricted-syntax': ['error', NO_LOCALE_FR_SWITCH],
+    },
+  },
+  {
+    files: ['app/controllers/**/*.ts'],
+    rules: {
+      /**
+       * Controllers fins (#1066) : aucun accès ORM direct, la requête vit dans
+       * un service (`app/services/`). Une config ESLint plus tardive remplace
+       * la règle au lieu de la fusionner : le motif `locale === 'fr'` d'au-dessus
+       * est donc repris ici.
+       */
+      'no-restricted-syntax': ['error', NO_LOCALE_FR_SWITCH, ...NO_ORM_IN_CONTROLLERS],
     },
   },
   prettierConfig,

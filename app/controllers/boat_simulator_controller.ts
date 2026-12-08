@@ -1,6 +1,6 @@
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
-import Boat from '#models/boat'
+import BoatHullService from '#services/boat_hull_service'
 import BoatPolicy from '#policies/boat_policy'
 import {
   SIMULATOR_BOAT_TYPES,
@@ -10,13 +10,14 @@ import {
 
 @inject()
 export default class BoatSimulatorController {
+  constructor(private boatService: BoatHullService) {}
+
   async show({ params, inertia, bouncer, auth }: HttpContext) {
     const user = auth.getUserOrFail()
-    const boat = await Boat.query()
-      .where('id', params.id)
-      .where('organizationId', user.organizationId!)
-      .preload('engines')
-      .firstOrFail()
+    const boat = await this.boatService.getWithEnginesForOrganizationOrFail(
+      params.id,
+      user.organizationId!
+    )
 
     await bouncer.with(BoatPolicy).authorize('view', boat)
 
