@@ -6,6 +6,7 @@ import AuditLog from '#models/audit_log'
 import Boat from '#models/boat'
 import BoatBrand from '#models/boat_brand'
 import Client from '#models/client'
+import OrganizationMembership from '#models/organization_membership'
 import PendingImport from '#models/pending_import'
 import type User from '#models/user'
 import ImportTemplateService from '#services/import_template_service'
@@ -15,8 +16,14 @@ import type { BoatImportRow, ClientImportRow } from '#shared/types/csv'
 import {
   createAdminUser,
   createEnterpriseAdminUser,
+  createMechanicUser,
   createMemberUser,
 } from '#tests/functional/helpers'
+import app from '@adonisjs/core/services/app'
+import { DateTime } from 'luxon'
+import BoatImportService from '#services/boat_import_service'
+import CsvImportQueueService from '#services/csv_import_queue_service'
+import { QuotaExceededError } from '#exceptions/quota_errors'
 
 /**
  * Import de la flotte (#872) depuis `/settings/import` : bateaux (dès
@@ -454,5 +461,167 @@ test.group('Import — téléchargement des modèles', (group) => {
     const response = await client.get('/settings/import/template/unknown').loginAs(user)
 
     response.assertStatus(404)
+  })
+})
+
+test.group('Import de flotte — garde-fous de confirmation (revue #872)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('changer d’organisation entre l’aperçu et la confirmation annule l’import', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const originalOrgId = user.organizationId!
+    await previewFleet(client, user, 'boats', BOATS_CSV)
+    const pending = await PendingImport.findByOrFail('userId', user.id)
+    assert.equal(pending.organizationId, originalOrgId)
+
+    // Le demandeur rejoint une autre organisation, où il est admin aussi :
+    // seul le changement d'organisation peut l'arrêter.
+    const other = await createEnterpriseAdminUser()
+    await OrganizationMembership.create({
+      userId: user.id,
+      organizationId: other.organizationId!,
+      role: 'admin',
+    })
+    user.organizationId = other.organizationId
+    await user.save()
+
+    const response = await client
+      .post('/settings/import/confirm')
+      .loginAs(user)
+      .withSession({ pendingImportId: pending.id })
+      .fields({ type: 'boats' })
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertFlashMessage(
+      'error',
+      'You changed organization since the preview: nothing was imported. Run a new preview in your current organization.'
+    )
+    assert.lengthOf(await Boat.query().where('organizationId', other.organizationId!), 0)
+    assert.lengthOf(await Boat.query().where('organizationId', originalOrgId), 0)
+    assert.isNull(await PendingImport.find(pending.id))
+  })
+
+  test('le job refuse un import dont le demandeur a changé d’organisation', async ({ assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const originalOrgId = user.organizationId!
+    const other = await createEnterpriseAdminUser()
+    const pending = await PendingImport.create({
+      userId: user.id,
+      organizationId: originalOrgId,
+      boatId: null,
+      type: 'clients',
+      rows: [
+        {
+          firstName: 'Camille',
+          lastName: 'Martin',
+          email: null,
+          phone: null,
+          address: null,
+          notes: null,
+          gdprConsent: false,
+        },
+      ],
+      status: 'queued',
+      queuedAt: DateTime.now(),
+    })
+    user.organizationId = other.organizationId
+    await user.save()
+
+    const service = await app.container.make(CsvImportQueueService)
+    const error = await service.process(pending.id)
+
+    assert.isNotNull(error)
+    assert.lengthOf(await Client.query().where('organizationId', other.organizationId!), 0)
+    assert.lengthOf(await Client.query().where('organizationId', originalOrgId), 0)
+  })
+
+  test('un nom mis en corbeille entre l’aperçu et la confirmation bloque l’import', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    await previewFleet(client, user, 'boats', `name\nAlbatros\n`)
+    const pending = await PendingImport.findByOrFail('userId', user.id)
+    await BoatFactory.merge({
+      organizationId: user.organizationId!,
+      name: 'albatros',
+      deletedAt: DateTime.now(),
+    }).create()
+
+    const response = await client
+      .post('/settings/import/confirm')
+      .loginAs(user)
+      .withSession({ pendingImportId: pending.id })
+      .fields({ type: 'boats' })
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertFlashMessage(
+      'error',
+      'A boat in the file now conflicts with your fleet (name or registration already taken, trash included). Nothing was imported: run a new preview.'
+    )
+    assert.lengthOf(await Boat.query().where('organizationId', user.organizationId!), 0)
+  })
+
+  test('le plafond est recompté sous verrou par importRows, même sans pré-contrôle', async ({
+    assert,
+  }) => {
+    const user = await createAdminUser('starter')
+    const service = await app.container.make(BoatImportService)
+    const row = (name: string) => ({
+      name,
+      manufacturer: null,
+      model: null,
+      yearBuilt: null,
+      lengthM: null,
+      registrationNumber: null,
+      hullIdentificationNumber: null,
+      homePort: null,
+    })
+
+    const error = await service
+      .importRows({ organizationId: user.organizationId!, userId: user.id, boatId: null }, [
+        row('Un'),
+        row('Deux'),
+        row('Trois'),
+      ])
+      .catch((e: unknown) => e)
+
+    assert.instanceOf(error, QuotaExceededError)
+    assert.lengthOf(await Boat.query().where('organizationId', user.organizationId!), 0)
+  })
+
+  test('un alias du catalogue est reconnu', async ({ client, assert }) => {
+    const user = await createEnterpriseAdminUser()
+    await BoatBrand.create({
+      slug: 'beneteau',
+      name: 'Bénéteau',
+      country: 'FR',
+      categories: ['sailboat_monohull'],
+      aliases: ['Chantiers Bénéteau'],
+    })
+
+    await previewFleet(client, user, 'boats', `name;marque\nAlbatros;CHANTIERS BENETEAU\n`)
+
+    const pending = await PendingImport.findByOrFail('userId', user.id)
+    assert.equal((pending.rows as BoatImportRow[])[0].manufacturer, 'Bénéteau')
+  })
+
+  test('un mécanicien Starter est refusé par le rôle, sans upsell vers la facturation', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser('starter')
+    const mechanic = await createMechanicUser(admin.organizationId!)
+
+    const response = await previewFleet(client, mechanic, 'boats', BOATS_CSV)
+
+    response.assertStatus(302)
+    assert.notEqual(response.header('location'), '/settings/billing')
+    assert.isNull(await PendingImport.findBy('userId', mechanic.id))
   })
 })

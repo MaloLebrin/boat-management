@@ -342,9 +342,13 @@ Albatros;BENETEAU;Oceanis 40.1;2019;12,1;SM 123456;;La Trinité-sur-Mer
   (« 3 bateaux dans le fichier, votre plan n'en permet plus que 1 ») avec
   l'action vers la facturation, et aucune attente n'est écrite. Revérifié au
   `confirm` et dans le job (`QuotaService.assertCanAddBoats`).
-- Insertion par lots, transaction unique ; une immatriculation prise entre
-  l'aperçu et la confirmation lève `BoatImportConflictError` (DomainError,
-  `conflict`) : rien n'est importé.
+- Insertion par lots, transaction unique, **sous verrou** de la ligne
+  `organizations` (`SELECT … FOR UPDATE`) : le plafond `maxBoats` y est
+  recompté (deux confirmations concurrentes — deux onglets, ou le job et un
+  `confirm` — s'attendent au lieu de passer toutes deux), et les identités
+  (nom, immatriculation, **corbeille comprise**, #858) y sont revérifiées. Un
+  conflit apparu depuis l'aperçu lève `BoatImportConflictError` (DomainError,
+  `conflict`) : rien n'est importé, un nouvel aperçu marquera la ligne.
 
 **Clients** — `app/services/client_import_service.ts`, plan : le CRM
 (`canManageClients`, Entreprise ou module `crm_invoicing`).
@@ -364,6 +368,14 @@ Camille;Martin;camille@example.com;06 12 34 56 78;;;oui
 - **Doublons** : un client de l'organisation ayant déjà cet e-mail (casse
   ignorée) ou ce téléphone (normalisé : `+33 6…`, `0033 6…` et `06…` sont
   égaux).
+
+**Organisation figée à l'aperçu.** `pending_imports.organization_id` retient
+l'organisation contre laquelle l'aperçu a vérifié doublons et plafond. Si le
+demandeur change d'organisation avant la confirmation,
+`PendingImportService.assertSameOrganization` supprime l'attente et lève
+`ImportOrganizationChangedError` (flash `flash.csv.organizationChanged`) ; le
+job refuse de même et notifie l'échec. L'import ne s'écrit jamais dans une
+autre flotte que celle de l'aperçu.
 
 Les deux types laissent une entrée **`import.run`** au journal d'audit, avec
 le type et le nombre de lignes (`withConsent` en plus pour les clients).
@@ -474,6 +486,7 @@ un champ de notes. C'est la sortie vers un format évalué qui doit être
 
 - Les exports vérifient `QuotaService.assertCanExport(user.organization)` — lance `QuotaExceededError` si plan Starter
 - L'import suit `CSV_IMPORT_PLAN_FLAGS`, lu sur les **quotas effectifs** (`QuotaService.importableTypes`, async depuis #872) : `maintenance` → `canImport` (Entreprise), `expenses` → `canImportExpenses` (Pro), `boats` → `canImportFleet` (dès Starter), `clients` → `canManageClients` (Entreprise ou module `crm_invoicing`) ; puis la capability `import.run` (admin)
+- Comme tous les plans importent au moins leur flotte, la garde de plan sans type de `authorizeImport` ne refuse plus que l'utilisateur sans organisation : un non-admin (même Starter) est écarté par la capability `import.run` (refus de rôle Bouncer), plus par l'upsell vers la facturation
 - Le lien « Import » apparaît dans `SettingsShell` si `canExport` **ou** si l'utilisateur a `import.run` (un admin Starter importe sa flotte) ; la carte d'export de la page n'est rendue qu'avec `canExport`
 - L'appartenance du bateau à l'organisation est vérifiée via `BoatService.getForUserOrFail`
 

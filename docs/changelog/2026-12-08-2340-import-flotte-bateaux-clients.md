@@ -10,7 +10,7 @@ ligne, doublons, plafond de 2 000 lignes, `pending_imports`, job au-delà de
   sur l'organisation, pas sur un bateau : le formulaire masque le sélecteur de
   bateau, `boatId` n'est requis que pour `maintenance` / `expenses`
   (`requiredWhen`), et `pending_imports.boat_id` devient nullable (migration
-  `1900000000000_make_pending_imports_boat_id_nullable`).
+  `1900000000000_scope_pending_imports_to_organization`).
 - **Bateaux** (`BoatImportService`) : nom requis ; marque, modèle, année,
   longueur, immatriculation, HIN, port d'attache. En-têtes FR/EN tolérantes
   (`BOAT_HEADER_ALIASES`). Marque rapprochée du catalogue
@@ -37,6 +37,18 @@ ligne, doublons, plafond de 2 000 lignes, `pending_imports`, job au-delà de
   (`settings.import.template`) rend un `.xlsx` par type — en-têtes et une ligne
   d'exemple, en FR ou EN (`CSV_IMPORT_TEMPLATES`). Bouton « Télécharger le
   modèle » sous le formulaire.
+- **Garde-fous de confirmation** (revue de code) : `pending_imports.organization_id`
+  fige l'organisation de l'aperçu — un demandeur qui en change entre-temps voit
+  l'import refusé (`ImportOrganizationChangedError`), au `confirm` comme dans le
+  job. `BoatImportService.importRows` verrouille l'organisation
+  (`SELECT … FOR UPDATE`), y recompte le plafond et revérifie les identités,
+  corbeille comprise. `QuotaService.assertCanAddBoats` rend le compte réel et
+  `alreadyOverLimit`. Le rapprochement de marque passe par une table de jetons
+  normalisés une seule fois. L'aide montre le modèle de la langue courante et
+  une étape 1 sans bateau pour la flotte.
+- Un non-admin Starter qui poste sur l'import reçoit désormais le refus de
+  rôle (Bouncer), plus l'upsell vers la facturation : la garde de plan sans
+  type ne peut plus échouer, tous les plans important leur flotte.
 - Squelette commun des types aux en-têtes tolérantes extrait dans
   `app/services/aliased_table_service.ts`.
 

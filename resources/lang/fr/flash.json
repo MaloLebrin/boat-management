@@ -406,8 +406,9 @@
       "consentInvalid": "Oui ou non attendu (vide vaut non)"
     },
     "tooManyRows": "Votre fichier contient {count} lignes, la limite est de {limit}. Découpez-le.",
-    "boatsConflict": "Un bateau du fichier entre désormais en conflit avec votre flotte (immatriculation déjà prise). Rien n'a été importé : relancez un aperçu.",
-    "boatQuotaExceeded": "{count, plural, one {# bateau} other {# bateaux}} dans le fichier, mais votre plan n'en permet plus que {remaining} (plafond {limit}). Retirez des lignes ou changez de plan."
+    "boatsConflict": "Un bateau du fichier entre désormais en conflit avec votre flotte (nom ou immatriculation déjà pris, corbeille comprise). Rien n'a été importé : relancez un aperçu.",
+    "boatQuotaExceeded": "{count, plural, one {# bateau} other {# bateaux}} dans le fichier, mais votre plan n'en permet plus que {remaining} (plafond {limit}). Retirez des lignes ou changez de plan.",
+    "organizationChanged": "Vous avez changé d'organisation depuis l'aperçu : rien n'a été importé. Relancez un aperçu dans votre organisation actuelle."
   },
   "genericEquipment": {
     "created": "Équipement ajouté.",

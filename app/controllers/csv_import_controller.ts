@@ -123,12 +123,15 @@ export default class CsvImportController {
    * écrivaient en masse dans l'historique d'entretien de n'importe quel bateau
    * de leur organisation.
    *
-   * Le plan d'abord : sur une organisation qui n'a aucun import (Starter),
-   * l'upsell vers la facturation dit plus qu'un 403 de rôle. Le palier du
-   * **type** demandé (dépenses dès Pro, historique en Entreprise) se vérifie
-   * ensuite par `preview` et `confirm`, une fois le type connu — un admin Pro
-   * passe cette garde et se voit refuser un import de maintenance avec le
-   * flash dédié, pas un formulaire qui accepte pour rien.
+   * Depuis #872, tous les plans importent au moins leur flotte
+   * (`canImportFleet`) : la garde de plan sans type ne refuse plus que
+   * l'utilisateur sans organisation, et c'est la capability qui écarte un
+   * non-admin — un `mechanic` Starter reçoit le refus de rôle (flash et retour
+   * en arrière de Bouncer), plus l'upsell vers la facturation. Le palier du
+   * **type** demandé (dépenses dès Pro, historique en Entreprise, clients avec
+   * le CRM) se vérifie ensuite par `preview` et `confirm`, une fois le type
+   * connu — un admin Pro passe cette garde et se voit refuser un import de
+   * maintenance avec le flash dédié, pas un formulaire qui accepte pour rien.
    */
   private async authorizeImport({
     auth,
@@ -256,6 +259,7 @@ export default class CsvImportController {
     // La session ne garde plus que l'identifiant.
     const pending = await this.pendingImportService.replaceForUser({
       userId: user.id,
+      organizationId: user.organization.id,
       boatId: boat?.id ?? null,
       type: payload.type,
       // `prepareImportPreview` renvoie l'union ; la colonne `type` écrite
@@ -295,11 +299,18 @@ export default class CsvImportController {
       return response.redirect('/settings/import')
     }
 
+    // Doublons et plafond ont été vérifiés contre l'organisation de l'aperçu :
+    // un utilisateur qui a changé d'organisation depuis n'écrit pas dans la
+    // nouvelle (#872). L'attente est supprimée, l'erreur traduite par le handler.
+    await this.pendingImportService.assertSameOrganization(pending, user.organization.id)
+
     // Le type en attente se re-vérifie pour son propre compte : une
     // prévisualisation préparée avant un changement de plan ne doit pas
     // écrire un historique que le plan courant refuse.
     await this.quotaService.assertCanImport(user.organization, pending.type)
-    // La flotte a pu grossir depuis l'aperçu (#872).
+    // La flotte a pu grossir depuis l'aperçu (#872). Refus rapide ici, avant
+    // une éventuelle mise en file ; le contrôle qui fait foi est rejoué sous
+    // verrou dans `BoatImportService.importRows`.
     if (pending.type === 'boats') {
       await this.quotaService.assertCanAddBoats(user.organization, pending.rows.length)
     }
@@ -316,7 +327,7 @@ export default class CsvImportController {
         throw error
       }
     }
-    const organizationId = boat?.organizationId ?? user.organization.id
+    const organizationId = pending.organizationId ?? boat?.organizationId ?? user.organization.id
 
     // Au-delà du seuil, l'import quitte la requête HTTP (#934) : le job
     // l'exécute et notifie le demandeur à la fin.

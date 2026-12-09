@@ -1,8 +1,10 @@
 import { BoatImportConflictError } from '#exceptions/csv_errors'
 import Boat from '#models/boat'
+import Organization from '#models/organization'
 import { withTrashed } from '#models/mixins/soft_deletes'
 import AuditLogService from '#services/audit_log_service'
 import BoatCatalogService from '#services/boat_catalog_service'
+import QuotaService from '#services/quota_service'
 import {
   markDuplicatesByKeys,
   optionalText,
@@ -23,6 +25,7 @@ import {
 } from '#shared/types/csv'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 /** Bornes reprises de `createBoatValidator` (`app/validators/boat.ts`). */
 const NAME_MIN = 2
@@ -134,7 +137,8 @@ export function boatDuplicateKeys(boat: {
 export default class BoatImportService {
   constructor(
     private catalogService: BoatCatalogService,
-    private auditLogService: AuditLogService
+    private auditLogService: AuditLogService,
+    private quotaService: QuotaService
   ) {}
 
   /**
@@ -169,13 +173,27 @@ export default class BoatImportService {
 
   /**
    * Insertion par lots, transaction unique (rollback global, comme les autres
-   * types). Une immatriculation prise entre l'aperçu et la confirmation fait
-   * échouer la contrainte unique : tout est annulé et l'utilisateur relance
-   * un aperçu, qui marquera la ligne en doublon.
+   * types). Avant d'écrire, sous verrou de la ligne `organizations`
+   * (`SELECT … FOR UPDATE`) :
+   *
+   * - le plafond `maxBoats` est recompté **dans** la transaction : deux
+   *   confirmations concurrentes (deux onglets, ou le job et un `confirm`)
+   *   s'attendent au lieu de passer toutes deux le contrôle ;
+   * - les identités sont revérifiées, corbeille comprise (#858) : un nom ou
+   *   une immatriculation pris entre l'aperçu et la confirmation lève
+   *   `BoatImportConflictError`, rien n'est importé et un nouvel aperçu
+   *   marquera la ligne en doublon.
    */
   async importRows(target: CsvImportTarget, rows: BoatImportRow[]): Promise<void> {
     try {
       await db.transaction(async (trx) => {
+        const org = await Organization.query({ client: trx })
+          .where('id', target.organizationId)
+          .forUpdate()
+          .firstOrFail()
+        await this.quotaService.assertCanAddBoats(org, rows.length, trx)
+        await this.assertIdentitiesFree(target.organizationId, rows, trx)
+
         for (let start = 0; start < rows.length; start += CSV_IMPORT_INSERT_CHUNK) {
           const chunk = rows.slice(start, start + CSV_IMPORT_INSERT_CHUNK)
           await Boat.createMany(
@@ -206,5 +224,22 @@ export default class BoatImportService {
       action: 'import.run',
       metadata: { type: 'boats', rows: rows.length },
     })
+  }
+
+  /** Même règle de doublon qu'à l'aperçu, rejouée dans la transaction. */
+  private async assertIdentitiesFree(
+    organizationId: number,
+    rows: BoatImportRow[],
+    trx: TransactionClientContract
+  ): Promise<void> {
+    const existing = await withTrashed(
+      Boat.query({ client: trx })
+        .select('name', 'registrationNumber')
+        .where('organizationId', organizationId)
+    )
+    const taken = new Set(existing.flatMap((boat) => boatDuplicateKeys(boat)))
+    if (rows.some((row) => boatDuplicateKeys(row).some((key) => taken.has(key)))) {
+      throw new BoatImportConflictError()
+    }
   }
 }

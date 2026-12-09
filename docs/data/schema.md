@@ -963,6 +963,10 @@ Une ligne = l'**import CSV en attente de confirmation** d'un utilisateur (#774)
 
 - `id`, `userId` (CASCADE, **unique**), `boatId` (CASCADE, indexé, **nullable**
   depuis #872 : `NULL` pour un import de flotte, `boats` ou `clients`)
+- `organizationId` (CASCADE, indexé, nullable) — organisation contre laquelle
+  l'aperçu a vérifié doublons et plafond (#872). Le `confirm` et le job
+  refusent l'import si le demandeur en a changé depuis ; `NULL` seulement pour
+  une attente antérieure à la colonne
 - `type` — varchar(32), le type d'import : `maintenance`, `expenses`, `boats`
   ou `clients` (`CSV_IMPORT_TYPES`)
 - `rows` (jsonb) — les lignes validées, `MaintenanceImportRow[]`,

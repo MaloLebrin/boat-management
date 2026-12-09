@@ -41,6 +41,17 @@ const limits = {
   rows: String(CSV_IMPORT_MAX_ROWS),
 }
 
+/**
+ * L'étape 1 suit le type : la flotte et les clients n'ont pas de bateau à
+ * choisir (#872).
+ */
+function stepKey(n: number): string {
+  if (n === 1 && (props.type === 'boats' || props.type === 'clients')) {
+    return 'settings.import.help.step1Fleet'
+  }
+  return `settings.import.help.step${n}`
+}
+
 const MAINTENANCE_REQUIRED = ['date', 'title', 'subject'] as const
 
 /** Colonnes requises/optionnelles rendues depuis les constantes, pas en dur. */
@@ -80,7 +91,7 @@ const categoryValues = BUDGET_ENTRY_CATEGORIES.join(', ')
               class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand"
               >{{ n }}</span
             >
-            {{ t(`settings.import.help.step${n}`, limits) }}
+            {{ t(stepKey(n), limits) }}
           </li>
         </ol>
       </div>

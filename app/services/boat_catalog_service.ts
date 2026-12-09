@@ -117,16 +117,23 @@ export default class BoatCatalogService {
       'aliases',
     ])
 
+    // Chaque jeton du catalogue est normalisé **une** fois : la première
+    // marque (dans l'ordre de lecture) qui le porte le garde, comme le faisait
+    // le parcours marque par marque. Une ligne du fichier n'est plus qu'une
+    // normalisation et une recherche.
+    const byToken = new Map<string, BoatBrand>()
+    for (const brand of brands) {
+      for (const token of [brand.slug, brand.name, ...(brand.aliases ?? [])]) {
+        const normalized = normalizeCatalogText(token)
+        if (normalized && !byToken.has(normalized)) byToken.set(normalized, brand)
+      }
+    }
+
     return (freeText) => {
       if (!freeText) return null
       const needle = normalizeCatalogText(freeText)
       if (!needle) return null
-      for (const brand of brands) {
-        if (normalizeCatalogText(brand.slug) === needle) return brand
-        if (normalizeCatalogText(brand.name) === needle) return brand
-        if (brand.aliases?.some((alias) => normalizeCatalogText(alias) === needle)) return brand
-      }
-      return null
+      return byToken.get(needle) ?? null
     }
   }
 

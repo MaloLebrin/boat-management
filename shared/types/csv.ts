@@ -45,6 +45,8 @@ export type PendingImportStatus = (typeof PENDING_IMPORT_STATUSES)[number]
  */
 export interface PendingImportInput {
   userId: number
+  /** Organisation contre laquelle l'aperçu a vérifié doublons et plafond. */
+  organizationId: number
   /** `null` pour un import de flotte (`boats`, `clients`). */
   boatId: number | null
   type: CsvImportType
@@ -276,6 +278,34 @@ export interface ExpenseParseResult extends CsvParseResult<ExpenseImportRow> {
 export interface AliasedParseResult<TRow> extends CsvParseResult<TRow> {
   /** Aligné sur `previewRows` : la ligne validée, ou `null` si en erreur. */
   parsed: (TRow | null)[]
+}
+
+/**
+ * Descripteur d'un type aux en-têtes tolérantes, passé à `parseAliasedTable`
+ * (`app/services/aliased_table_service.ts`).
+ */
+export interface AliasedTableSpec<TKey extends string, TRow> {
+  keys: readonly TKey[]
+  aliases: Record<TKey, readonly string[]>
+  required: readonly TKey[]
+  validate: (raw: Record<string, string>) => { errors: CsvRowErrorKey[]; row: TRow | null }
+}
+
+/**
+ * Dépassement du plafond `maxBoats` par un import de bateaux (#872) :
+ * `current` est le nombre réel de bateaux actifs (il peut dépasser `limit`
+ * après un changement de plan), `remaining` la place restante, bornée à 0.
+ */
+export interface BoatImportOverflow {
+  limit: number
+  current: number
+  remaining: number
+}
+
+/** Modèle `.xlsx` d'un type d'import, pour une langue (`CSV_IMPORT_TEMPLATES`). */
+export interface CsvImportTemplate {
+  headers: readonly string[]
+  example: readonly (string | number)[]
 }
 
 /** Résultat prêt pour le contrôleur, une fois les doublons marqués. */

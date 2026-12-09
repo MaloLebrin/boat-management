@@ -456,6 +456,7 @@
       "openButton": "Aide",
       "stepsTitle": "Flux d'import CSV",
       "step1": "Sélectionnez un bateau et le type de données (maintenance ou dépenses).",
+      "step1Fleet": "Choisissez le type de données (bateaux ou clients) : les lignes s'ajoutent à toute l'organisation, aucun bateau à sélectionner.",
       "step2": "Uploadez votre fichier CSV (UTF-8, séparateur ;) ou classeur Excel (.xlsx, première feuille) — max {size} Mo et {rows} lignes.",
       "step3": "Vérifiez l'aperçu : les lignes valides sont surlignées, les erreurs signalées colonne par colonne, et les lignes déjà présentes sont ignorées.",
       "step4": "Confirmez pour persister les lignes valides en base de données.",

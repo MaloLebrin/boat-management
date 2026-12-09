@@ -93,7 +93,10 @@ export default class CsvImportQueueService {
     // l'organisation du demandeur.
     const boat = pending.boatId === null ? null : await Boat.find(pending.boatId)
     if (pending.boatId !== null && !boat) return null
-    const organizationId = boat?.organizationId ?? user?.organizationId ?? null
+    // L'organisation de l'aperçu fait foi (#872) — jamais celle que le
+    // demandeur aurait rejointe depuis.
+    const organizationId =
+      pending.organizationId ?? boat?.organizationId ?? user?.organizationId ?? null
     if (organizationId === null) {
       await pending.delete()
       return null
@@ -102,6 +105,9 @@ export default class CsvImportQueueService {
 
     try {
       if (!user) throw new Error('import requester no longer exists')
+      if (user.organizationId !== organizationId) {
+        throw new Error('import requester changed organization since the preview')
+      }
       // Le plan a pu baisser pendant l'attente : il se revérifie ici comme
       // au `confirm`, plafond de bateaux compris.
       const org = await Organization.find(organizationId)

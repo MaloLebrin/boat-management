@@ -1,5 +1,5 @@
 import type { AppLocale } from '#shared/helpers/locale_path'
-import type { CsvImportType } from '#shared/types/csv'
+import type { CsvImportTemplate, CsvImportType } from '#shared/types/csv'
 
 /**
  * Modèles téléchargeables de `/settings/import` (#872) : un classeur `.xlsx`
@@ -10,11 +10,6 @@ import type { CsvImportType } from '#shared/types/csv'
  * un modèle rempli puis renvoyé tel quel passe toujours. La maintenance garde
  * ses en-têtes canoniques, qu'elle exige à l'identique.
  */
-export interface CsvImportTemplate {
-  headers: readonly string[]
-  example: readonly (string | number)[]
-}
-
 export const CSV_IMPORT_TEMPLATES: Record<CsvImportType, Record<AppLocale, CsvImportTemplate>> = {
   maintenance: {
     fr: {

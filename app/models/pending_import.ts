@@ -20,6 +20,13 @@ export default class PendingImport extends BaseModel {
   @column()
   declare userId: number
 
+  /**
+   * Organisation contre laquelle l'aperçu a vérifié doublons et plafond
+   * (#872). `null` seulement pour une attente antérieure à la colonne.
+   */
+  @column()
+  declare organizationId: number | null
+
   /** `null` pour un import de flotte (`boats`, `clients`, #872). */
   @column()
   declare boatId: number | null

@@ -24,7 +24,7 @@ export class TableFileUnreadableError extends Error {
 
 /**
  * Un bateau importé entre en conflit avec la flotte (immatriculation déjà
- * prise entre l'aperçu et la confirmation, #872). Toute la transaction est
+ * ou nom pris entre l'aperçu et la confirmation, corbeille comprise, #872). Toute la transaction est
  * annulée : un nouvel aperçu marquera la ligne en doublon.
  */
 export class BoatImportConflictError extends DomainError {
@@ -42,5 +42,17 @@ export class ImportBoatRequiredError extends DomainError {
   name = 'ImportBoatRequiredError'
   readonly kind = 'validation'
   readonly flashKey = 'flash.csv.boatNotFound'
+  readonly redirectTo = '/settings/import'
+}
+
+/**
+ * Le demandeur a changé d'organisation entre l'aperçu et la confirmation
+ * (#872) : l'aperçu ne vaut que pour l'organisation contre laquelle doublons
+ * et plafond ont été vérifiés. L'attente est supprimée.
+ */
+export class ImportOrganizationChangedError extends DomainError {
+  name = 'ImportOrganizationChangedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.csv.organizationChanged'
   readonly redirectTo = '/settings/import'
 }

@@ -1,3 +1,4 @@
+import { ImportOrganizationChangedError } from '#exceptions/csv_errors'
 import PendingImport from '#models/pending_import'
 import type { PendingImportInput } from '#shared/types/csv'
 import { inject } from '@adonisjs/core'
@@ -31,10 +32,23 @@ export default class PendingImportService {
     await this.clearForUser(input.userId)
     return await PendingImport.create({
       userId: input.userId,
+      organizationId: input.organizationId,
       boatId: input.boatId,
       type: input.type,
       rows: input.rows,
     })
+  }
+
+  /**
+   * L'attente a été préparée contre une autre organisation que celle du
+   * demandeur aujourd'hui (#872) : doublons et plafond n'ont pas été vérifiés
+   * pour la nouvelle. L'attente est supprimée et l'import refusé. Une attente
+   * antérieure à la colonne (`organizationId` nul) passe.
+   */
+  async assertSameOrganization(pending: PendingImport, organizationId: number): Promise<void> {
+    if (pending.organizationId === null || pending.organizationId === organizationId) return
+    await pending.delete()
+    throw new ImportOrganizationChangedError()
   }
 
   /** Supprime une attente consommée par un import synchrone. */

@@ -2,6 +2,8 @@
 import { computed } from 'vue'
 import { useT } from '~/composables/use_t'
 import { BOAT_HEADER_ALIASES, CLIENT_HEADER_ALIASES } from '#shared/constants/csv_import'
+import { CSV_IMPORT_TEMPLATES } from '#shared/constants/csv_import_templates'
+import { toAppLocale } from '#shared/helpers/locale_path'
 import { CSV_IMPORT_HEADERS, CSV_IMPORT_REQUIRED_HEADERS } from '#shared/types/csv'
 
 /**
@@ -11,19 +13,22 @@ import { CSV_IMPORT_HEADERS, CSV_IMPORT_REQUIRED_HEADERS } from '#shared/types/c
  */
 const props = defineProps<{ type: 'boats' | 'clients' }>()
 
-const { t } = useT()
+const { t, locale } = useT()
 
 const ALIASES: Record<'boats' | 'clients', Record<string, readonly string[]>> = {
   boats: BOAT_HEADER_ALIASES,
   clients: CLIENT_HEADER_ALIASES,
 }
 
-const EXAMPLES: Record<'boats' | 'clients', string> = {
-  boats: `Nom;Marque;Modèle;Année;Longueur;Immatriculation
-Albatros;Bénéteau;Oceanis 40.1;2019;12,1;SM 123456`,
-  clients: `first_name;last_name;email;phone;gdpr_consent
-Camille;Martin;camille.martin@example.com;06 12 34 56 78;oui`,
-}
+/**
+ * Exemple tiré du modèle `.xlsx` de la langue courante
+ * (`CSV_IMPORT_TEMPLATES`) : l'aide montre exactement le fichier téléchargé,
+ * en-têtes FR pour un utilisateur FR, EN sinon.
+ */
+const example = computed(() => {
+  const template = CSV_IMPORT_TEMPLATES[props.type][toAppLocale(locale.value)]
+  return [template.headers.join(';'), template.example.join(';')].join('\n')
+})
 
 const requiredColumns = computed(() => CSV_IMPORT_REQUIRED_HEADERS[props.type].join(', '))
 const optionalColumns = computed(() =>
@@ -60,9 +65,7 @@ const notes = computed(() =>
         )
       }}
     </p>
-    <pre class="overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs text-fg">{{
-      EXAMPLES[type]
-    }}</pre>
+    <pre class="overflow-x-auto rounded-lg bg-surface-muted p-3 text-xs text-fg">{{ example }}</pre>
     <p class="mt-2 text-fg-muted">
       <strong class="text-fg">{{ t('settings.import.help.requiredColumns') }}</strong>
       : {{ requiredColumns }}

@@ -456,6 +456,7 @@
       "openButton": "Help",
       "stepsTitle": "CSV import flow",
       "step1": "Select a boat and the data type (maintenance or expenses).",
+      "step1Fleet": "Choose the data type (boats or clients): rows are added to the whole organization, no boat to select.",
       "step2": "Upload your CSV file (UTF-8, ; separator) or Excel workbook (.xlsx, first sheet) — max {size} MB and {rows} rows.",
       "step3": "Review the preview: valid rows are highlighted, errors are flagged column by column, and rows already present are skipped.",
       "step4": "Confirm to persist the valid rows to the database.",

@@ -1,6 +1,7 @@
 import { CSV_IMPORT_MAX_ROWS } from '#shared/constants/csv_import'
 import type {
   AliasedParseResult,
+  AliasedTableSpec,
   CsvPreviewRowKeys,
   CsvRowErrorKey,
   ParsedTable,
@@ -38,13 +39,6 @@ export function resolveAliasedHeaders<TKey extends string>(
   })
   const missingHeaders = required.filter((key) => !taken.has(key))
   return { canonical, missingHeaders }
-}
-
-export interface AliasedTableSpec<TKey extends string, TRow> {
-  keys: readonly TKey[]
-  aliases: Record<TKey, readonly string[]>
-  required: readonly TKey[]
-  validate: (raw: Record<string, string>) => { errors: CsvRowErrorKey[]; row: TRow | null }
 }
 
 /** Plafond, en-têtes puis validation ligne à ligne — voir `parseExpenseTable`. */

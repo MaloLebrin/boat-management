@@ -7,7 +7,13 @@ import OrganizationMembership from '#models/organization_membership'
 import OrganizationModuleService from '#services/organization_module_service'
 import { PLAN_LIMITS, getUpgradeTier, type QuotaUsage } from '#shared/types/plan'
 import { canManagePortsFor, isPortlessOrganizationProfile } from '#shared/helpers/plan'
-import { CSV_IMPORT_PLAN_FLAGS, CSV_IMPORT_TYPES, type CsvImportType } from '#shared/types/csv'
+import {
+  CSV_IMPORT_PLAN_FLAGS,
+  CSV_IMPORT_TYPES,
+  type BoatImportOverflow,
+  type CsvImportType,
+} from '#shared/types/csv'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { inject } from '@adonisjs/core'
 import StorageThresholdCrossed from '#events/storage_threshold_crossed'
 import db from '@adonisjs/lucid/services/db'
@@ -29,13 +35,13 @@ export default class QuotaService {
     }
   }
 
-  async countBoats(org: Organization | null): Promise<number> {
+  async countBoats(org: Organization | null, client?: TransactionClientContract): Promise<number> {
     this.#assertOrganization(org)
     // Un bateau vendu (#870) sort de la flotte active : il ne consomme plus de
     // place dans le quota. Le remettre en service repasse par ce plafond
     // (`BoatStatusService.change`). Un bateau en corbeille (#858) est déjà
     // exclu par le scope du modèle.
-    const rows = await Boat.query()
+    const rows = await Boat.query(client ? { client } : {})
       .where('organizationId', org.id)
       .whereNot('status', 'sold')
       .count('* as total')
@@ -334,30 +340,43 @@ export default class QuotaService {
 
   /**
    * Import de flotte (#872) : `count` bateaux de plus tiennent-ils dans le
-   * plafond `maxBoats` (quotas effectifs) ? Renvoie `null` s'ils tiennent, la
-   * place restante et le plafond sinon — l'aperçu le dit **avant** la
-   * confirmation (« 12 bateaux dans le fichier, votre plan en permet 8 »).
+   * plafond `maxBoats` (quotas effectifs) ? Renvoie `null` s'ils tiennent ; sinon
+   * le plafond, le nombre **réel** de bateaux et la place restante — l'aperçu
+   * le dit **avant** la confirmation (« 12 bateaux dans le fichier, votre plan
+   * en permet 8 »). Avec `client`, le comptage se fait dans cette transaction
+   * (voir `BoatImportService.importRows`, qui verrouille l'organisation).
    */
   async boatImportOverflow(
     org: Organization | null,
-    count: number
-  ): Promise<{ limit: number; remaining: number } | null> {
+    count: number,
+    client?: TransactionClientContract
+  ): Promise<BoatImportOverflow | null> {
     this.#assertOrganization(org)
     const { maxBoats } = await this.organizationModuleService.getEffectiveQuotas(org)
     if (maxBoats === null) return null
-    const remaining = Math.max(0, maxBoats - (await this.countBoats(org)))
-    return count > remaining ? { limit: maxBoats, remaining } : null
+    const current = await this.countBoats(org, client)
+    const remaining = Math.max(0, maxBoats - current)
+    return count > remaining ? { limit: maxBoats, current, remaining } : null
   }
 
-  /** Refus du `confirm` quand la flotte a grossi depuis l'aperçu. */
-  async assertCanAddBoats(org: Organization | null, count: number): Promise<void> {
+  /**
+   * Refus du `confirm` (et du job) quand la flotte a grossi depuis l'aperçu.
+   * `current` est le compte réel : une organisation déjà au-delà de son
+   * plafond (plan baissé) est signalée `alreadyOverLimit`.
+   */
+  async assertCanAddBoats(
+    org: Organization | null,
+    count: number,
+    client?: TransactionClientContract
+  ): Promise<void> {
     this.#assertOrganization(org)
-    const overflow = await this.boatImportOverflow(org, count)
+    const overflow = await this.boatImportOverflow(org, count, client)
     if (overflow === null) return
     throw new QuotaExceededError('boats', {
       limit: overflow.limit,
-      current: overflow.limit - overflow.remaining,
+      current: overflow.current,
       upgradeTo: getUpgradeTier(org.plan),
+      alreadyOverLimit: overflow.current > overflow.limit,
     })
   }
 

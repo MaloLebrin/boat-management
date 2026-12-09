@@ -346,11 +346,27 @@ test.group('QuotaService (unit)', () => {
     await BoatFactory.merge({ organizationId: org.id }).create()
 
     assert.isNull(await svc.boatImportOverflow(org, 1))
-    assert.deepEqual(await svc.boatImportOverflow(org, 3), { limit: 2, remaining: 1 })
+    assert.deepEqual(await svc.boatImportOverflow(org, 3), { limit: 2, current: 1, remaining: 1 })
 
     const error = await svc.assertCanAddBoats(org, 2).catch((e: unknown) => e)
     assert.instanceOf(error, QuotaExceededError)
     assert.equal((error as QuotaExceededError).feature, 'boats')
+  })
+
+  test('assertCanAddBoats rend le compte réel d’une organisation déjà au-delà du plafond', async ({
+    assert,
+  }) => {
+    const svc = await app.container.make(QuotaService)
+    const org = await OrganizationFactory.merge({ plan: 'starter' }).create()
+    await BoatFactory.merge({ organizationId: org.id }).createMany(4)
+
+    const error = (await svc
+      .assertCanAddBoats(org, 1)
+      .catch((e: unknown) => e)) as QuotaExceededError
+    assert.instanceOf(error, QuotaExceededError)
+    assert.equal(error.current, 4)
+    assert.equal(error.limit, 2)
+    assert.isTrue(error.alreadyOverLimit)
   })
 
   test('boatImportOverflow ne borne rien en enterprise', async ({ assert }) => {
