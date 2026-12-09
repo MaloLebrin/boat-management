@@ -111,6 +111,8 @@ export interface CrossOrgIds {
   inventoryItemId: number
   supplierId: number
   purchaseOrderId: number
+  /** Jeton de l'API publique de la victime (#873) : sonde la révocation. */
+  apiTokenId: number
   /** Conversation du copilote de la victime (#1070) : sonde les routes IA. */
   assistantToken: string
   /** Conversation du chat pièces de la victime, sur son moteur (#1070). */
@@ -363,6 +365,11 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     tokensUsed: 0,
   })
 
+  const victimOrg = await Organization.findOrFail(orgId)
+  const apiToken = await Organization.accessTokens.create(victimOrg, ['read:boats'], {
+    name: SENTINEL,
+  })
+
   return {
     boatId: boat.id,
     engineId: engine.id,
@@ -413,6 +420,7 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     purchaseOrderId: purchaseOrder.id,
     assistantToken: assistantConversation.token,
     partChatToken: partChat.token,
+    apiTokenId: Number(apiToken.identifier),
   }
 }
 

@@ -40,6 +40,7 @@ export default class extends BaseSchema {
       table.timestamp('expires_at', { useTz: true }).nullable()
 
       table.index(['tokenable_id', 'type'])
+      table.index(['created_by_user_id'])
     })
   }
 
