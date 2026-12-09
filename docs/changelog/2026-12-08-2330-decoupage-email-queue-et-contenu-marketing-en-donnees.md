@@ -19,21 +19,30 @@ déduplication et props de page.
   `emails`, déduplication inchangée). Les envois portés par leur propre job (facture,
   relance, contrat, état des lieux, rapport mensuel) passent par un seul `#enqueueJob`.
 - **Types.** Tous les `params` sont dans `shared/types/email.ts`
-  (`WelcomeEmailParams`, `ReminderTasksEmailParams`, `QuotaWarningEmailParams`…).
+  (`WelcomeEmailParams`, `ReminderTasksEmailParams`, `QuotaWarningEmailParams`…), avec
+  `RenderedEmail`, `DedicatedEmailJob` et `TaskReminderCopy` ; les types du résolveur
+  marketing (`MarketingContentNode`, `MarketingRenderScope`…) dans
+  `shared/types/marketing.ts`.
 - **Contenu marketing en données.** Les dix pages statiques (home, tarifs, à propos,
   guide, aide, contact, confidentialité, CGU, CGV, mentions légales) sont décrites
   dans `resources/content/marketing/<page>.json` : une chaîne est une clé i18n
   relative au `prefix` du document, le reste passe par des directives (`$t`/`$key`
-  avec jeux de paramètres `pricing`, `diagnosis`, `year` ; `$lit` ; `$ref` vers le
-  barème et les chemins localisés ; `$quota`, `$flagRow`, `$audit` pour le
+  avec jeux de paramètres `pricing`, `diagnosis`, `year` ; `$lit` ; `$ref` vers les
+  chemins localisés et routes fixes ; `$price` vers le barème ; `$list` ; `$quota`, `$flagRow`, `$audit` pour le
   comparatif ; `$legal`, `$tel`, `$mailto`, `$contactSubjects`). Format documenté
   sur `MarketingContentNode` (`shared/types/marketing.ts`) et dans
   `resources/content/marketing/README.md`.
 - **Service lecteur.** `MarketingContentService` (≈ 300 lignes) ne fait plus que lire
   ces documents et résoudre les directives ; montants et quotas viennent toujours de
   `PLAN_PRICES` / `PLAN_LIMITS` via `MarketingPricingTableService`. Une directive ou
-  une référence inconnue lève une erreur au rendu au lieu de produire une prop vide.
-- **Tailles.** Plus aucun fichier du périmètre au-delà de 311 lignes (façade
-  e-mail).
+  une référence inconnue lève une erreur au rendu au lieu de produire une prop vide
+  (contrôles en propriétés propres, `Object.hasOwn`). Les paramètres du barème sont
+  calculés une fois par rendu, comme avant. Toutes les pages reçoivent l'i18n complet
+  (locale comprise), si bien qu'un chemin localisé suit toujours la langue de la page.
+- **Contrat de props typé.** Le type rendu par chaque page est déduit de son JSON
+  (`ResolvedMarketingContent`) : `helpPage` est vérifié contre `HelpPageProps` et
+  `aboutPage` contre `AboutPageProps['t']`, sans cast.
+- **Tailles.** Plus aucun fichier du périmètre au-delà de 322 lignes (service
+  marketing).
 - **Tests.** Les fixtures `tests/integration/services/__fixtures__/email_queue/*` et
   `tests/functional/marketing/__fixtures__/*` (FR et EN) sont inchangées et passent.

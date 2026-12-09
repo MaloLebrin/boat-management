@@ -107,6 +107,18 @@ export interface ReminderCrewCertificationExpiryEmailParams extends NamedRecipie
   certifications: CrewCertificationAlert[]
 }
 
+/**
+ * Copie propre à chaque rappel de tâches (retard, moteur, inspection) : ils
+ * partagent leur forme, seuls ces éléments changent.
+ */
+export interface TaskReminderCopy {
+  subject: string
+  frIntro: string
+  enIntro: string
+  view: string
+  correlationPrefix: string
+}
+
 // — Abonnement et quotas —
 
 /** Stockage ou tokens IA : seuil atteint (80 % ou 100 %). */
@@ -182,6 +194,12 @@ export interface NotificationEmailFooter {
 }
 
 // — Envois portés par leur propre job (PDF joint, clé horodatée) —
+
+/** Job d'envoi dédié, tel que la façade le met en file. */
+export interface DedicatedEmailJob<TPayload> {
+  name: string
+  dispatch(payload: TPayload): PromiseLike<unknown>
+}
 
 export interface InvoiceEmailParams {
   invoiceId: number

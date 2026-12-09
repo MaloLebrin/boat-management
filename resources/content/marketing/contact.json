@@ -57,7 +57,7 @@
         "title": "form_title",
         "subjectLabel": "form_subject_label",
         "subjects": { "$contactSubjects": "form_subject_" },
-        "fleetSizes": { "$ref": "contactFleetSizes" },
+        "fleetSizes": { "$list": "contactFleetSizes" },
         "firstNameLabel": "form_first_name",
         "firstNamePlaceholder": "form_first_name_placeholder",
         "lastNameLabel": "form_last_name",

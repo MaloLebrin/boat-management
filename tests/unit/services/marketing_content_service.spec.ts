@@ -18,6 +18,8 @@ const DIRECTIVES = new Set([
   '$key',
   '$lit',
   '$ref',
+  '$price',
+  '$list',
   '$quota',
   '$flagRow',
   '$audit',

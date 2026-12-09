@@ -2,15 +2,19 @@ import { inject } from '@adonisjs/core'
 import { ADDON_PRICES, MODULE_PRICES, PLAN_LIMITS, PLAN_PRICES } from '#shared/types/plan'
 import type { BooleanQuotaKey, PlanTier } from '#shared/types/plan'
 import type {
+  AboutPageProps,
   HelpPageProps,
   LegalEntity,
   LegalEntry,
+  MarketingContentDirective,
   MarketingContentDocument,
   MarketingContentNode,
   MarketingContentValue,
   MarketingI18n,
   MarketingRenderOptions,
+  MarketingRenderScope,
   MarketingTranslate,
+  ResolvedMarketingContent,
 } from '#shared/types/marketing'
 import MarketingPricingTableService from '#services/marketing_pricing_table_service'
 import legalEntity from '#config/legal'
@@ -43,32 +47,30 @@ const SUPPORT_EMAIL = 'support@fleetai.app'
 const PRESS_EMAIL = 'press@fleetai.app'
 
 /**
- * Valeurs fixes adressables par `$ref` (chemin pointé, feuille texte ou
- * nombre) ; `paths.<page>`, `contactFormHref` et `contactFleetSizes` dépendent
- * de la requête et sont résolus à part.
+ * Textes fixes adressables par `$ref` ; `paths.<page>` et `contactFormHref`
+ * dépendent de la locale et sont résolus à part.
  */
-const STATIC_REFS: Record<string, unknown> = {
+const STATIC_REFS: Record<string, string> = {
   demoLoginPath: DEMO_LOGIN_PATH,
   contactFormAnchor: CONTACT_FORM_ANCHOR,
   contactFormAction: CONTACT_FORM_ACTION,
   supportMailto: `mailto:${SUPPORT_EMAIL}`,
   pressMailto: `mailto:${PRESS_EMAIL}`,
+}
+
+/** Barèmes adressables par `$price` (`planPrices.pro.monthly`). */
+const PRICES: Record<string, unknown> = {
   planPrices: PLAN_PRICES,
   modulePrices: MODULE_PRICES,
   addonPrices: ADDON_PRICES,
 }
 
-/** Rendu en cours : traduction de la page et valeurs dépendant de la requête. */
-interface RenderScope {
-  i18n: Pick<MarketingI18n, 't'> & Partial<Pick<MarketingI18n, 'locale'>>
-  options: MarketingRenderOptions
-  /** `t` relatif au préfixe, avec les paramètres par défaut de la page. */
-  t: MarketingTranslate
+/** Listes adressables par `$list`. */
+const LISTS: Record<string, () => string[]> = {
+  contactFleetSizes: () => [...CONTACT_FLEET_SIZES],
 }
 
-type Directive = Record<string, MarketingContentNode | undefined>
-
-function isDirective(node: Directive): boolean {
+function isDirective(node: MarketingContentDirective): boolean {
   return Object.keys(node)[0]?.startsWith('$') ?? false
 }
 
@@ -78,14 +80,28 @@ function asString(value: MarketingContentNode | undefined, what: string): string
 }
 
 function asPlan(value: string): PlanTier {
-  if (value in PLAN_LIMITS) return value as PlanTier
+  if (Object.hasOwn(PLAN_LIMITS, value)) return value as PlanTier
   throw new Error(`Marketing content: unknown plan "${value}"`)
 }
 
 function asFlag(value: string): BooleanQuotaKey {
   const limits: Record<string, unknown> = { ...PLAN_LIMITS.starter }
-  if (typeof limits[value] === 'boolean') return value as BooleanQuotaKey
+  if (Object.hasOwn(limits, value) && typeof limits[value] === 'boolean') {
+    return value as BooleanQuotaKey
+  }
   throw new Error(`Marketing content: unknown capability flag "${value}"`)
+}
+
+/** Lit `a.b.c` dans `root`, propriétés propres uniquement. */
+function readPath(root: Record<string, unknown>, path: string): unknown {
+  let value: unknown = root
+  for (const segment of path.split('.')) {
+    value =
+      value !== null && typeof value === 'object' && Object.hasOwn(value, segment)
+        ? (value as Record<string, unknown>)[segment]
+        : undefined
+  }
+  return value
 }
 
 /**
@@ -93,7 +109,9 @@ function asFlag(value: string): BooleanQuotaKey {
  * données dans `resources/content/marketing/<page>.json` (clés i18n et
  * directives, voir `MarketingContentNode`) ; ce service ne fait que le lire et
  * rendre exactement les props attendues par `inertia/pages/marketing/*`.
- * Le contrat est figé par `tests/functional/marketing/__fixtures__`.
+ * Le type de retour de chaque page est déduit de son JSON
+ * (`ResolvedMarketingContent`) ; le rendu est figé par
+ * `tests/functional/marketing/__fixtures__`.
  */
 @inject()
 export default class MarketingContentService {
@@ -109,7 +127,7 @@ export default class MarketingContentService {
     return this.#render(pricing, i18n, { pricingLocale: i18n.locale })
   }
 
-  aboutPage(i18n: Pick<MarketingI18n, 't'>) {
+  aboutPage(i18n: MarketingI18n): AboutPageProps['t'] {
     return this.#render(about, i18n)
   }
 
@@ -117,16 +135,16 @@ export default class MarketingContentService {
    * Le titre SEO porte l'année en cours (`"with": ["year"]`) : recopiée en
    * dur, elle affichait encore « 2025 » en août 2026 (#476).
    */
-  guidePage(i18n: Pick<MarketingI18n, 't'>) {
+  guidePage(i18n: MarketingI18n) {
     return this.#render(guide, i18n)
   }
 
-  privacyPage(i18n: Pick<MarketingI18n, 't'>) {
+  privacyPage(i18n: MarketingI18n) {
     return this.#render(privacy, i18n)
   }
 
   /** CGU (#455) : même gabarit que la politique de confidentialité. */
-  termsPage(i18n: Pick<MarketingI18n, 't'>) {
+  termsPage(i18n: MarketingI18n) {
     return this.#render(terms, i18n)
   }
 
@@ -134,12 +152,12 @@ export default class MarketingContentService {
    * Mentions légales (#466) : libellés i18n, valeurs de `config/legal.ts` —
    * une valeur absente est rendue « à compléter » plutôt que masquée.
    */
-  legalNoticePage(i18n: Pick<MarketingI18n, 't'>) {
+  legalNoticePage(i18n: MarketingI18n) {
     return this.#render(legalNotice, i18n)
   }
 
   /** CGV (#466) : prix, paiement, reconduction, rétractation, médiation. */
-  salesTermsPage(i18n: Pick<MarketingI18n, 't'>) {
+  salesTermsPage(i18n: MarketingI18n) {
     return this.#render(salesTerms, i18n)
   }
 
@@ -148,34 +166,32 @@ export default class MarketingContentService {
    * et de la FAQ tarifs (mêmes montants ICU) — zéro texte dupliqué.
    */
   helpPage(i18n: MarketingI18n): HelpPageProps {
-    // Forme figée par les fixtures `help.{fr,en}.json` du snapshot de props.
-    return this.#render(help, i18n) as unknown as HelpPageProps
+    return this.#render(help, i18n)
   }
 
-  contactPage(i18n: Pick<MarketingI18n, 't'>) {
+  contactPage(i18n: MarketingI18n) {
     return this.#render(contact, i18n)
   }
 
-  #render(
-    doc: MarketingContentDocument,
-    i18n: RenderScope['i18n'],
+  #render<TContent extends MarketingContentNode>(
+    doc: MarketingContentDocument<TContent>,
+    i18n: MarketingI18n,
     options: MarketingRenderOptions = {}
-  ): { [key: string]: MarketingContentValue } {
-    const defaults = doc.with ?? []
+  ): ResolvedMarketingContent<TContent> {
+    const sets = doc.with ?? []
+    // Calculés une fois par rendu : le barème construit ses `Intl.NumberFormat`.
+    const defaults = this.#params(sets, i18n, options)
     const t: MarketingTranslate = (key, params) =>
-      defaults.length === 0 && params === undefined
+      sets.length === 0 && params === undefined
         ? i18n.t(`${doc.prefix}${key}`)
-        : i18n.t(`${doc.prefix}${key}`, { ...this.#params(defaults, i18n, options), ...params })
-    const scope: RenderScope = { i18n, options, t }
+        : i18n.t(`${doc.prefix}${key}`, { ...defaults, ...params })
+    const scope: MarketingRenderScope = { i18n, options, t }
 
-    const resolved = this.#resolve(doc.content, scope)
-    if (resolved === null || typeof resolved !== 'object' || Array.isArray(resolved)) {
-      throw new Error('Marketing content: a page must resolve to an object')
-    }
-    return resolved
+    // Le résolveur suit les mêmes règles que `ResolvedMarketingContent`.
+    return this.#resolve(doc.content, scope) as ResolvedMarketingContent<TContent>
   }
 
-  #resolve(node: MarketingContentNode, scope: RenderScope): MarketingContentValue {
+  #resolve(node: MarketingContentNode, scope: MarketingRenderScope): MarketingContentValue {
     if (typeof node === 'string') return scope.t(node)
     if (node === null || typeof node !== 'object') return node
     if (Array.isArray(node)) return node.map((child) => this.#resolve(child, scope))
@@ -187,8 +203,8 @@ export default class MarketingContentService {
     return resolved
   }
 
-  #directive(node: Directive, scope: RenderScope): MarketingContentValue {
-    const { t } = scope
+  #directive(node: MarketingContentDirective, scope: MarketingRenderScope): MarketingContentValue {
+    const { t, i18n, options } = scope
     const name = Object.keys(node)[0]
     const arg = asString(node[name], name)
 
@@ -196,14 +212,20 @@ export default class MarketingContentService {
       case '$lit':
         return arg
       case '$ref':
-        return this.#ref(arg, scope)
+        return this.#ref(arg, i18n)
+      case '$price': {
+        const price = readPath(PRICES, arg)
+        if (typeof price !== 'number') throw new Error(`Marketing content: unknown price "${arg}"`)
+        return price
+      }
+      case '$list':
+        if (!Object.hasOwn(LISTS, arg)) throw new Error(`Marketing content: unknown list "${arg}"`)
+        return LISTS[arg]()
       case '$t':
-        return t(arg, this.#params(this.#with(node), scope.i18n, scope.options))
+        return t(arg, this.#params(this.#with(node), i18n, options))
       case '$key': {
         const sets = this.#with(node)
-        return sets.length === 0
-          ? scope.i18n.t(arg)
-          : scope.i18n.t(arg, this.#params(sets, scope.i18n, scope.options))
+        return sets.length === 0 ? i18n.t(arg) : i18n.t(arg, this.#params(sets, i18n, options))
       }
       case '$quota': {
         const [plan, field] = arg.split('.')
@@ -235,7 +257,7 @@ export default class MarketingContentService {
     }
   }
 
-  #with(node: Directive): string[] {
+  #with(node: MarketingContentDirective): string[] {
     const sets = node.with ?? []
     if (!Array.isArray(sets)) throw new Error('Marketing content: "with" must be a list')
     return sets.map((set) => asString(set, 'with'))
@@ -244,7 +266,7 @@ export default class MarketingContentService {
   /** Paramètres ICU des jeux nommés, fusionnés dans l'ordre. */
   #params(
     sets: string[],
-    i18n: RenderScope['i18n'],
+    i18n: MarketingI18n,
     options: MarketingRenderOptions
   ): Record<string, string> {
     const params: Record<string, string> = {}
@@ -264,41 +286,36 @@ export default class MarketingContentService {
     return params
   }
 
-  #ref(path: string, scope: RenderScope): MarketingContentValue {
-    const locale = toAppLocale(scope.i18n.locale, 'en')
+  #ref(path: string, i18n: MarketingI18n): string {
+    const locale = toAppLocale(i18n.locale, 'en')
     const [head, ...rest] = path.split('.')
 
-    if (head === 'paths') {
+    if (head === 'paths' && rest.length === 1) {
       const page = rest[0]
-      if (!(page in MARKETING_SLUGS)) throw new Error(`Marketing content: unknown page "${page}"`)
+      if (!Object.hasOwn(MARKETING_SLUGS, page)) {
+        throw new Error(`Marketing content: unknown page "${page}"`)
+      }
       return marketingPath(page as MarketingPage, locale)
     }
-    if (head === 'contactFormHref') {
+    if (path === 'contactFormHref') {
       return `${marketingPath('contact', locale)}#${CONTACT_FORM_ANCHOR}`
     }
-    if (head === 'contactFleetSizes') return [...CONTACT_FLEET_SIZES]
-
-    let value: unknown = STATIC_REFS[head]
-    for (const segment of rest) {
-      value =
-        value !== null && typeof value === 'object' && segment in value
-          ? (value as Record<string, unknown>)[segment]
-          : undefined
-    }
-    if (typeof value !== 'string' && typeof value !== 'number') {
+    if (!Object.hasOwn(STATIC_REFS, path)) {
       throw new Error(`Marketing content: unknown ref "${path}"`)
     }
-    return value
+    return STATIC_REFS[path]
   }
 
   #legalEntry(
     field: string,
     labelKey: string,
     t: MarketingTranslate
-  ): { [key in keyof LegalEntry]: string } {
+  ): { [K in keyof LegalEntry]: string } {
     // L'e-mail de l'éditeur retombe sur la boîte support (#466).
     const entity: LegalEntity = { ...legalEntity, email: legalEntity.email || SUPPORT_EMAIL }
-    if (!(field in entity)) throw new Error(`Marketing content: unknown legal field "${field}"`)
+    if (!Object.hasOwn(entity, field)) {
+      throw new Error(`Marketing content: unknown legal field "${field}"`)
+    }
     const value = entity[field as keyof LegalEntity]
     return { label: t(labelKey), value: value.trim() || t('pending_value') }
   }

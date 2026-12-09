@@ -110,7 +110,7 @@
         "subtitle": "home.modularOffer.subtitle",
         "baseName": "home.modularOffer.base_name",
         "baseDesc": "home.modularOffer.base_desc",
-        "basePrice": { "$ref": "planPrices.pro.monthly" },
+        "basePrice": { "$price": "planPrices.pro.monthly" },
         "pricePer": "home.modularOffer.price_per",
         "modulesLabel": "home.modularOffer.modules_label",
         "note": "home.modularOffer.note",
@@ -121,13 +121,13 @@
             "icon": { "$lit": "📅" },
             "name": "home.modularOffer.charter_name",
             "desc": "home.modularOffer.charter_desc",
-            "price": { "$ref": "modulePrices.charter.monthly" }
+            "price": { "$price": "modulePrices.charter.monthly" }
           },
           {
             "icon": { "$lit": "🧾" },
             "name": "home.modularOffer.crm_name",
             "desc": "home.modularOffer.crm_desc",
-            "price": { "$ref": "modulePrices.crm_invoicing.monthly" }
+            "price": { "$price": "modulePrices.crm_invoicing.monthly" }
           }
         ]
       },

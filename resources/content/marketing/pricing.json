@@ -23,7 +23,7 @@
         {
           "name": "tier_starter_name",
           "tag": "tier_starter_tag",
-          "price": { "$ref": "planPrices.starter.monthly" },
+          "price": { "$price": "planPrices.starter.monthly" },
           "pricePer": "tier_price_per",
           "sub": "tier_starter_sub",
           "feats": [
@@ -40,9 +40,9 @@
         {
           "name": "tier_pro_name",
           "tag": "tier_pro_tag",
-          "price": { "$ref": "planPrices.pro.monthly" },
+          "price": { "$price": "planPrices.pro.monthly" },
           "pricePer": "tier_price_per",
-          "priceAnnual": { "$ref": "planPrices.pro.annualMonthly" },
+          "priceAnnual": { "$price": "planPrices.pro.annualMonthly" },
           "priceAnnualPer": "tier_price_per",
           "sub": "tier_pro_sub",
           "featured": true,
@@ -63,9 +63,9 @@
         {
           "name": "tier_enterprise_name",
           "tag": "tier_enterprise_tag",
-          "price": { "$ref": "planPrices.enterprise.monthly" },
+          "price": { "$price": "planPrices.enterprise.monthly" },
           "pricePer": "tier_price_per",
-          "priceAnnual": { "$ref": "planPrices.enterprise.annualMonthly" },
+          "priceAnnual": { "$price": "planPrices.enterprise.annualMonthly" },
           "priceAnnualPer": "tier_price_per",
           "sub": "tier_enterprise_sub",
           "feats": [
@@ -180,8 +180,8 @@
         "subtitle": "config_subtitle",
         "baseName": "config_base_name",
         "baseDesc": "config_base_desc",
-        "basePriceMonthly": { "$ref": "planPrices.pro.monthly" },
-        "basePriceAnnual": { "$ref": "planPrices.pro.annualMonthly" },
+        "basePriceMonthly": { "$price": "planPrices.pro.monthly" },
+        "basePriceAnnual": { "$price": "planPrices.pro.annualMonthly" },
         "modulesLabel": "config_modules_label",
         "perMonth": "config_per_month",
         "perYear": "config_per_year",
@@ -196,8 +196,8 @@
             "icon": { "$lit": "📅" },
             "name": "modules_charter_name",
             "desc": "modules_charter_desc",
-            "priceMonthly": { "$ref": "modulePrices.charter.monthly" },
-            "priceAnnual": { "$ref": "modulePrices.charter.annualMonthly" },
+            "priceMonthly": { "$price": "modulePrices.charter.monthly" },
+            "priceAnnual": { "$price": "modulePrices.charter.annualMonthly" },
             "features": ["config_charter_feat1", "config_charter_feat2"]
           },
           {
@@ -205,23 +205,23 @@
             "icon": { "$lit": "🧾" },
             "name": "modules_crm_name",
             "desc": "modules_crm_desc",
-            "priceMonthly": { "$ref": "modulePrices.crm_invoicing.monthly" },
-            "priceAnnual": { "$ref": "modulePrices.crm_invoicing.annualMonthly" },
+            "priceMonthly": { "$price": "modulePrices.crm_invoicing.monthly" },
+            "priceAnnual": { "$price": "modulePrices.crm_invoicing.annualMonthly" },
             "features": ["config_crm_feat1", "config_crm_feat2"]
           }
         ],
         "enterprise": {
           "name": "config_enterprise_name",
-          "priceMonthly": { "$ref": "planPrices.enterprise.monthly" },
-          "priceAnnual": { "$ref": "planPrices.enterprise.annualMonthly" },
+          "priceMonthly": { "$price": "planPrices.enterprise.monthly" },
+          "priceAnnual": { "$price": "planPrices.enterprise.annualMonthly" },
           "note": "config_enterprise_note",
           "ctaLabel": "config_enterprise_cta"
         },
         "extraBoats": {
           "name": "config_extra_boats_name",
           "desc": "config_extra_boats_desc",
-          "priceMonthly": { "$ref": "addonPrices.extra_boats.monthly" },
-          "priceAnnual": { "$ref": "addonPrices.extra_boats.annualMonthly" },
+          "priceMonthly": { "$price": "addonPrices.extra_boats.monthly" },
+          "priceAnnual": { "$price": "addonPrices.extra_boats.annualMonthly" },
           "perBoatLabel": "config_per_boat",
           "decrementLabel": "config_extra_boats_decrement",
           "incrementLabel": "config_extra_boats_increment"
@@ -244,15 +244,15 @@
           },
           {
             "name": "table_plan_pro",
-            "priceMonthly": { "$ref": "planPrices.pro.monthly" },
-            "priceAnnual": { "$ref": "planPrices.pro.annualMonthly" },
+            "priceMonthly": { "$price": "planPrices.pro.monthly" },
+            "priceAnnual": { "$price": "planPrices.pro.annualMonthly" },
             "pricePer": "tier_price_per",
             "cta": "table_plan_pro_cta"
           },
           {
             "name": "table_plan_enterprise",
-            "priceMonthly": { "$ref": "planPrices.enterprise.monthly" },
-            "priceAnnual": { "$ref": "planPrices.enterprise.annualMonthly" },
+            "priceMonthly": { "$price": "planPrices.enterprise.monthly" },
+            "priceAnnual": { "$price": "planPrices.enterprise.annualMonthly" },
             "pricePer": "tier_price_per",
             "cta": "table_plan_enterprise_cta"
           }
@@ -437,13 +437,13 @@
             "icon": { "$lit": "📅" },
             "name": "modules_charter_name",
             "desc": "modules_charter_desc",
-            "price": { "$ref": "modulePrices.charter.monthly" }
+            "price": { "$price": "modulePrices.charter.monthly" }
           },
           {
             "icon": { "$lit": "🧾" },
             "name": "modules_crm_name",
             "desc": "modules_crm_desc",
-            "price": { "$ref": "modulePrices.crm_invoicing.monthly" }
+            "price": { "$price": "modulePrices.crm_invoicing.monthly" }
           }
         ]
       },

@@ -13,6 +13,7 @@ import type {
   ReminderIncompleteBoatsEmailParams,
   ReminderIncompletePortsEmailParams,
   ReminderTasksEmailParams,
+  TaskReminderCopy,
 } from '#shared/types/email'
 
 /**
@@ -99,16 +100,8 @@ export async function renderReminderInactiveLogin(
 /**
  * Les trois rappels de tâches (retard, moteur, inspection) partagent leur
  * forme : seuls le sujet, les deux phrases, le gabarit Edge et le préfixe de
- * corrélation changent.
+ * corrélation changent (`TaskReminderCopy`).
  */
-interface TaskReminderCopy {
-  subject: string
-  frIntro: string
-  enIntro: string
-  view: string
-  correlationPrefix: string
-}
-
 async function renderTaskReminder(
   params: ReminderTasksEmailParams,
   copy: TaskReminderCopy

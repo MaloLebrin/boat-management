@@ -12,6 +12,7 @@ import type { SendMonthlyFleetReportPayload } from '#shared/types/fleet_digest'
 import type {
   ContactMessageAckEmailParams,
   ContactMessageNotificationEmailParams,
+  DedicatedEmailJob,
   DeletionScheduledEmailParams,
   EmailVerificationEmailParams,
   InspectionEmailParams,
@@ -39,12 +40,6 @@ import type {
   WeeklyFleetDigestEmailParams,
   WelcomeEmailParams,
 } from '#shared/types/email'
-
-/** Job d'envoi dédié (PDF joint) : ce que la façade en utilise. */
-interface DedicatedEmailJob<TPayload> {
-  name: string
-  dispatch(payload: TPayload): PromiseLike<unknown>
-}
 
 /**
  * Façade de mise en file des e-mails (#1067). Le rendu vit dans un module de
