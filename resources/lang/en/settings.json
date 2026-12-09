@@ -35,6 +35,22 @@
       "save": "Save policy",
       "on": "Two-factor authentication required",
       "off": "Two-factor authentication optional"
+    },
+    "sso": {
+      "title": "SSO sign-in",
+      "subtitle": "Your members sign in with their Google Workspace or Microsoft 365 account.",
+      "unavailable": "SSO sign-in (Google, Microsoft) and domain sign-up are included in the Enterprise plan.",
+      "domainLabel": "Organization email domain",
+      "domainPlaceholder": "example.com",
+      "domainHint": "Your own address must belong to this domain. Public email domains (gmail.com, outlook.com…) are refused.",
+      "autoSignupLabel": "Domain sign-up",
+      "autoSignupHint": "Anyone whose address on this domain is verified by Google or Microsoft gets a member account on their first SSO sign-in.",
+      "providers": "Available providers: {list}",
+      "noProvider": "No provider is configured on this server yet.",
+      "save": "Save",
+      "on": "Domain sign-up enabled",
+      "off": "Domain sign-up disabled",
+      "domainNone": "No domain declared"
     }
   },
   "members": {
@@ -625,7 +641,11 @@
       "purchase_order_send": "Purchase order sent",
       "purchase_order_receive": "Purchase order received",
       "purchase_order_cancel": "Purchase order cancelled",
-      "purchase_order_delete": "Purchase order deleted"
+      "purchase_order_delete": "Purchase order deleted",
+      "auth_sso_login": "SSO sign-in",
+      "auth_sso_linked": "SSO identity linked to the account",
+      "auth_sso_signup": "Account created by domain sign-up (SSO)",
+      "sso_config_changed": "SSO settings changed"
     },
     "empty": {
       "title": "No activity yet",

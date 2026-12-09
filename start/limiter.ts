@@ -229,6 +229,21 @@ export const preferencesThrottle = limiter.define('preferences', (ctx) => {
  *
  * Par IP, monté sur `POST /login/2fa` : même budget que la connexion.
  */
+/**
+ * SSO OIDC (#874) : compteur propre, distinct de `login_ip`. Une organisation
+ * Entreprise se connecte souvent derrière une seule IP de sortie : partager les
+ * 10/min du POST /login plafonnait un bureau à ~5 connexions SSO par minute.
+ * Seul le callback est compté (l'aller ne fait qu'une redirection) ; l'échange
+ * du code avec l'IdP borne déjà le coût d'un essai.
+ */
+export const SSO_CALLBACK_LIMIT = 60
+export const ssoCallbackThrottle = limiter.define('sso_callback_ip', (ctx) => {
+  return limiter
+    .allowRequests(SSO_CALLBACK_LIMIT)
+    .every('1 minute')
+    .usingKey(`sso_callback_ip_${ctx.request.ip()}`)
+})
+
 export const twoFactorChallengeThrottle = limiter.define('two_factor_ip', (ctx) => {
   return limiter.allowRequests(10).every('1 minute').usingKey(`two_factor_ip_${ctx.request.ip()}`)
 })

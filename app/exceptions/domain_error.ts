@@ -32,4 +32,12 @@ export abstract class DomainError extends Error {
 
   /** Destination de la redirection Inertia. Absente : retour en arrière. */
   readonly redirectTo?: string
+
+  /**
+   * `false` : la redirection vers `redirectTo` ne recopie pas la query string
+   * de la requête (`forwardQueryString` est actif dans `config/app.ts`). Le
+   * retour d'un IdP SSO porte `code` et `state` : ils n'ont rien à faire dans
+   * l'URL de `/login` (#874). Absent : comportement par défaut, inchangé.
+   */
+  readonly forwardQueryString?: boolean
 }

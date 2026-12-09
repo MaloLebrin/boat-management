@@ -31,8 +31,8 @@ test.group('requiredPropsOf (unit)', () => {
   })
 
   test('returns nothing for a page that declares no props', ({ assert }) => {
-    // Cas légitime : la page de connexion ne reçoit rien du contrôleur
-    // (`inertia.render('auth/login', {})`). Son contrat se réduit au composant.
+    // Cas légitime : la page de connexion n'a qu'une prop **optionnelle**
+    // (`ssoProviders`, #874). Son contrat se réduit au composant.
     assert.deepEqual(requiredPropsOf('auth/login'), [])
   })
 

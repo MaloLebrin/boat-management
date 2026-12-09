@@ -1,3 +1,4 @@
+import type { SsoCompletedLogin } from '#shared/types/sso'
 /**
  * Double authentification TOTP (#884).
  */
@@ -40,6 +41,8 @@ export interface TwoFactorPendingChallenge {
   remember: boolean
   /** ISO. */
   expiresAt: string
+  /** Connexion arrivée par SSO (#874) : journalisée après le second facteur. */
+  sso?: SsoCompletedLogin
 }
 
 /** Politique d'organisation, éditée dans `/settings/org`. */

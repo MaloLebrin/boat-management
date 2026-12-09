@@ -10,6 +10,7 @@ import OrganizationMembership from '#models/organization_membership'
 import PushSubscription from '#models/push_subscription'
 import User from '#models/user'
 import UserSession from '#models/user_session'
+import UserSsoIdentity from '#models/user_sso_identity'
 import OrganizationMemberRemoved from '#events/organization_member_removed'
 import {
   DemoAccountProtectedError,
@@ -134,6 +135,7 @@ export default class AccountService {
       memberships,
       sessions,
       pushSubscriptions,
+      ssoIdentities,
       notifications,
       auditLogs,
       incidents,
@@ -149,6 +151,10 @@ export default class AccountService {
         .orderBy('createdAt', 'desc'),
       PushSubscription.query()
         .select('userAgent', 'createdAt', 'lastUsedAt')
+        .where('userId', user.id)
+        .orderBy('createdAt', 'desc'),
+      UserSsoIdentity.query()
+        .select('provider', 'subject', 'email', 'createdAt', 'lastLoginAt')
         .where('userId', user.id)
         .orderBy('createdAt', 'desc'),
       Notification.query()
@@ -222,6 +228,13 @@ export default class AccountService {
         userAgent: p.userAgent,
         createdAt: p.createdAt.toISO()!,
         lastUsedAt: iso(p.lastUsedAt),
+      })),
+      ssoIdentities: ssoIdentities.map((identity) => ({
+        provider: identity.provider,
+        subject: identity.subject,
+        email: identity.email,
+        createdAt: identity.createdAt.toISO()!,
+        lastLoginAt: iso(identity.lastLoginAt),
       })),
       notifications: notifications.map((n) => ({
         type: n.type,
@@ -431,6 +444,9 @@ export default class AccountService {
       await trx.from('user_sessions').where('user_id', user.id).delete()
       await trx.from('remember_me_tokens').where('tokenable_id', user.id).delete()
       await trx.from('two_factor_recovery_codes').where('user_id', user.id).delete()
+      // Identités SSO (#874) : elles portent l'ancienne adresse et le lien
+      // `(provider, subject)` ; les garder bloquerait un retour par SSO.
+      await trx.from('user_sso_identities').where('user_id', user.id).delete()
       await trx.from('pending_imports').where('user_id', user.id).delete()
       await trx.from('boat_owners').where('user_id', user.id).delete()
       await trx.from('password_reset_tokens').where('email', formerEmail).delete()
