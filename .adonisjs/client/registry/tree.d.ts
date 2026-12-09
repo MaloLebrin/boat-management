@@ -73,6 +73,21 @@ export interface ApiDefinition {
         }
       }
     }
+    batteries: {
+      store: typeof routes['boats.batteries.store']
+      update: typeof routes['boats.batteries.update']
+      instrumentKey: typeof routes['boats.batteries.instrumentKey']
+      destroy: typeof routes['boats.batteries.destroy']
+    }
+    tanks: {
+      store: typeof routes['boats.tanks.store']
+      update: typeof routes['boats.tanks.update']
+      instrumentKey: typeof routes['boats.tanks.instrumentKey']
+      destroy: typeof routes['boats.tanks.destroy']
+    }
+    instrumentMapping: {
+      apply: typeof routes['boats.instrumentMapping.apply']
+    }
     sails: {
       show: typeof routes['boats.sails.show']
       photos: {
@@ -238,6 +253,9 @@ export interface ApiDefinition {
       store: typeof routes['boats.instrumentIngestToken.store']
       destroy: typeof routes['boats.instrumentIngestToken.destroy']
     }
+    instrumentPairing: {
+      store: typeof routes['boats.instrumentPairing.store']
+    }
     telemetry: {
       store: typeof routes['boats.telemetry.store']
     }
@@ -347,152 +365,6 @@ export interface ApiDefinition {
   spots: {
     update: typeof routes['spots.update']
     destroy: typeof routes['spots.destroy']
-  }
-  planning: {
-    index: typeof routes['planning.index']
-  }
-  maintenance: {
-    history: typeof routes['maintenance.history'] & {
-      pdf: typeof routes['maintenance.history.pdf']
-      csv: typeof routes['maintenance.history.csv']
-    }
-  }
-  diagnostic: {
-    index: typeof routes['diagnostic.index']
-    firstContact: typeof routes['diagnostic.firstContact']
-    checklist: typeof routes['diagnostic.checklist']
-    sheet: typeof routes['diagnostic.sheet']
-    steps: {
-      toggle: typeof routes['diagnostic.steps.toggle']
-    }
-    reset: typeof routes['diagnostic.reset']
-  }
-  organization: {
-    members: {
-      index: typeof routes['organization.members.index']
-      store: typeof routes['organization.members.store']
-      update: typeof routes['organization.members.update']
-      destroy: typeof routes['organization.members.destroy']
-    }
-    invitations: {
-      store: typeof routes['organization.invitations.store']
-      destroy: typeof routes['organization.invitations.destroy']
-    }
-  }
-  invitations: {
-    show: typeof routes['invitations.show']
-    accept: typeof routes['invitations.accept']
-    decline: typeof routes['invitations.decline']
-  }
-  webhooks: {
-    stripe: typeof routes['webhooks.stripe'] & {
-      connect: typeof routes['webhooks.stripe.connect']
-    }
-  }
-  mailPreviews: {
-    index: typeof routes['mail_previews.index']
-    show: typeof routes['mail_previews.show']
-  }
-  pdfPreviews: {
-    index: typeof routes['pdf_previews.index']
-    show: typeof routes['pdf_previews.show']
-  }
-  signalkProbe: {
-    show: typeof routes['signalk_probe.show']
-  }
-  notifications: {
-    index: typeof routes['notifications.index']
-    markAllAsRead: typeof routes['notifications.markAllAsRead']
-    markAsRead: typeof routes['notifications.markAsRead']
-    destroy: typeof routes['notifications.destroy']
-    unsubscribe: typeof routes['notifications.unsubscribe'] & {
-      confirm: typeof routes['notifications.unsubscribe.confirm']
-    }
-  }
-  crew: {
-    index: typeof routes['crew.index']
-    store: typeof routes['crew.store']
-    show: typeof routes['crew.show']
-    update: typeof routes['crew.update']
-    destroy: typeof routes['crew.destroy']
-    certifications: {
-      store: typeof routes['crew.certifications.store']
-      destroy: typeof routes['crew.certifications.destroy']
-    }
-    planning: {
-      index: typeof routes['crew.planning.index']
-    }
-    unavailabilities: {
-      store: typeof routes['crew.unavailabilities.store']
-      destroy: typeof routes['crew.unavailabilities.destroy']
-    }
-  }
-  navigation: {
-    logbook: typeof routes['navigation.logbook']
-    fuel: typeof routes['navigation.fuel']
-    incidents: typeof routes['navigation.incidents']
-  }
-  clients: {
-    index: typeof routes['clients.index']
-    exportCsv: typeof routes['clients.exportCsv']
-    show: typeof routes['clients.show']
-    export: typeof routes['clients.export']
-    documents: {
-      store: typeof routes['clients.documents.store']
-    }
-    media: {
-      destroy: typeof routes['clients.media.destroy']
-      download: typeof routes['clients.media.download']
-    }
-    store: typeof routes['clients.store']
-    update: typeof routes['clients.update']
-    destroy: typeof routes['clients.destroy']
-    anonymize: typeof routes['clients.anonymize']
-  }
-  pricingSeasons: {
-    index: typeof routes['pricingSeasons.index']
-    store: typeof routes['pricingSeasons.store']
-    update: typeof routes['pricingSeasons.update']
-    destroy: typeof routes['pricingSeasons.destroy']
-  }
-  pwa: {
-    manifest: typeof routes['pwa.manifest']
-  }
-  reports: {
-    index: typeof routes['reports.index']
-    export: typeof routes['reports.export']
-    digest: {
-      unsubscribe: typeof routes['reports.digest.unsubscribe'] & {
-        confirm: typeof routes['reports.digest.unsubscribe.confirm']
-      }
-    }
-  }
-  inventory: {
-    index: typeof routes['inventory.index']
-    importEngineParts: typeof routes['inventory.importEngineParts']
-    store: typeof routes['inventory.store']
-    show: typeof routes['inventory.show']
-    update: typeof routes['inventory.update']
-    destroy: typeof routes['inventory.destroy']
-    adjust: typeof routes['inventory.adjust']
-  }
-  purchaseOrders: {
-    index: typeof routes['purchaseOrders.index']
-    store: typeof routes['purchaseOrders.store']
-    reorder: typeof routes['purchaseOrders.reorder']
-    update: typeof routes['purchaseOrders.update']
-    send: typeof routes['purchaseOrders.send']
-    receive: typeof routes['purchaseOrders.receive']
-    cancel: typeof routes['purchaseOrders.cancel']
-    destroy: typeof routes['purchaseOrders.destroy']
-  }
-  suppliers: {
-    store: typeof routes['suppliers.store']
-    update: typeof routes['suppliers.update']
-    destroy: typeof routes['suppliers.destroy']
-  }
-  install: {
-    signalkPlugin: typeof routes['install.signalkPlugin']
   }
   newAccount: {
     create: typeof routes['new_account.create']
@@ -607,6 +479,9 @@ export interface ApiDefinition {
     start: typeof routes['public_part_search.start']
     message: typeof routes['public_part_search.message']
   }
+  planning: {
+    index: typeof routes['planning.index']
+  }
   locale: {
     set: typeof routes['locale.set']
   }
@@ -694,6 +569,12 @@ export interface ApiDefinition {
       }
     }
     auditLog: typeof routes['settings.auditLog']
+    api: typeof routes['settings.api'] & {
+      tokens: {
+        store: typeof routes['settings.api.tokens.store']
+        destroy: typeof routes['settings.api.tokens.destroy']
+      }
+    }
     branding: typeof routes['settings.branding'] & {
       update: typeof routes['settings.branding.update']
       logo: {
@@ -711,6 +592,22 @@ export interface ApiDefinition {
   exports: {
     download: typeof routes['exports.download']
   }
+  maintenance: {
+    history: typeof routes['maintenance.history'] & {
+      pdf: typeof routes['maintenance.history.pdf']
+      csv: typeof routes['maintenance.history.csv']
+    }
+  }
+  diagnostic: {
+    index: typeof routes['diagnostic.index']
+    firstContact: typeof routes['diagnostic.firstContact']
+    checklist: typeof routes['diagnostic.checklist']
+    sheet: typeof routes['diagnostic.sheet']
+    steps: {
+      toggle: typeof routes['diagnostic.steps.toggle']
+    }
+    reset: typeof routes['diagnostic.reset']
+  }
   spareParts: {
     index: typeof routes['spareParts.index']
     identify: typeof routes['spareParts.identify']
@@ -727,8 +624,73 @@ export interface ApiDefinition {
       export: typeof routes['spareParts.cart.export']
     }
   }
+  organization: {
+    members: {
+      index: typeof routes['organization.members.index']
+      store: typeof routes['organization.members.store']
+      update: typeof routes['organization.members.update']
+      destroy: typeof routes['organization.members.destroy']
+    }
+    invitations: {
+      store: typeof routes['organization.invitations.store']
+      destroy: typeof routes['organization.invitations.destroy']
+    }
+  }
+  invitations: {
+    show: typeof routes['invitations.show']
+    accept: typeof routes['invitations.accept']
+    decline: typeof routes['invitations.decline']
+  }
+  webhooks: {
+    stripe: typeof routes['webhooks.stripe'] & {
+      connect: typeof routes['webhooks.stripe.connect']
+    }
+  }
+  mailPreviews: {
+    index: typeof routes['mail_previews.index']
+    show: typeof routes['mail_previews.show']
+  }
+  pdfPreviews: {
+    index: typeof routes['pdf_previews.index']
+    show: typeof routes['pdf_previews.show']
+  }
+  signalkProbe: {
+    show: typeof routes['signalk_probe.show']
+  }
   demo: {
     login: typeof routes['demo.login']
+  }
+  notifications: {
+    index: typeof routes['notifications.index']
+    markAllAsRead: typeof routes['notifications.markAllAsRead']
+    markAsRead: typeof routes['notifications.markAsRead']
+    destroy: typeof routes['notifications.destroy']
+    unsubscribe: typeof routes['notifications.unsubscribe'] & {
+      confirm: typeof routes['notifications.unsubscribe.confirm']
+    }
+  }
+  crew: {
+    index: typeof routes['crew.index']
+    store: typeof routes['crew.store']
+    show: typeof routes['crew.show']
+    update: typeof routes['crew.update']
+    destroy: typeof routes['crew.destroy']
+    certifications: {
+      store: typeof routes['crew.certifications.store']
+      destroy: typeof routes['crew.certifications.destroy']
+    }
+    planning: {
+      index: typeof routes['crew.planning.index']
+    }
+    unavailabilities: {
+      store: typeof routes['crew.unavailabilities.store']
+      destroy: typeof routes['crew.unavailabilities.destroy']
+    }
+  }
+  navigation: {
+    logbook: typeof routes['navigation.logbook']
+    fuel: typeof routes['navigation.fuel']
+    incidents: typeof routes['navigation.incidents']
   }
   calendar: {
     feed: typeof routes['calendar.feed']
@@ -746,6 +708,29 @@ export interface ApiDefinition {
       update: typeof routes['reservations.calendarFeed.update']
       revoke: typeof routes['reservations.calendarFeed.revoke']
     }
+  }
+  clients: {
+    index: typeof routes['clients.index']
+    exportCsv: typeof routes['clients.exportCsv']
+    show: typeof routes['clients.show']
+    export: typeof routes['clients.export']
+    documents: {
+      store: typeof routes['clients.documents.store']
+    }
+    media: {
+      destroy: typeof routes['clients.media.destroy']
+      download: typeof routes['clients.media.download']
+    }
+    store: typeof routes['clients.store']
+    update: typeof routes['clients.update']
+    destroy: typeof routes['clients.destroy']
+    anonymize: typeof routes['clients.anonymize']
+  }
+  pricingSeasons: {
+    index: typeof routes['pricingSeasons.index']
+    store: typeof routes['pricingSeasons.store']
+    update: typeof routes['pricingSeasons.update']
+    destroy: typeof routes['pricingSeasons.destroy']
   }
   invoices: {
     index: typeof routes['invoices.index']
@@ -786,9 +771,69 @@ export interface ApiDefinition {
       destroy: typeof routes['push.subscriptions.destroy']
     }
   }
+  pwa: {
+    manifest: typeof routes['pwa.manifest']
+  }
+  reports: {
+    index: typeof routes['reports.index']
+    export: typeof routes['reports.export']
+    digest: {
+      unsubscribe: typeof routes['reports.digest.unsubscribe'] & {
+        confirm: typeof routes['reports.digest.unsubscribe.confirm']
+      }
+    }
+  }
+  inventory: {
+    index: typeof routes['inventory.index']
+    importEngineParts: typeof routes['inventory.importEngineParts']
+    store: typeof routes['inventory.store']
+    show: typeof routes['inventory.show']
+    update: typeof routes['inventory.update']
+    destroy: typeof routes['inventory.destroy']
+    adjust: typeof routes['inventory.adjust']
+  }
+  purchaseOrders: {
+    index: typeof routes['purchaseOrders.index']
+    store: typeof routes['purchaseOrders.store']
+    reorder: typeof routes['purchaseOrders.reorder']
+    update: typeof routes['purchaseOrders.update']
+    send: typeof routes['purchaseOrders.send']
+    receive: typeof routes['purchaseOrders.receive']
+    cancel: typeof routes['purchaseOrders.cancel']
+    destroy: typeof routes['purchaseOrders.destroy']
+  }
+  suppliers: {
+    store: typeof routes['suppliers.store']
+    update: typeof routes['suppliers.update']
+    destroy: typeof routes['suppliers.destroy']
+  }
+  install: {
+    signalkPlugin: typeof routes['install.signalkPlugin']
+  }
   api: {
     instruments: {
       ingest: typeof routes['api.instruments.ingest']
+      inventory: typeof routes['api.instruments.inventory']
+      pairing: {
+        store: typeof routes['api.instruments.pairing.store']
+        poll: typeof routes['api.instruments.pairing.poll']
+      }
+    }
+    v1: {
+      boats: {
+        index: typeof routes['api.v1.boats.index']
+        show: typeof routes['api.v1.boats.show']
+        maintenanceTasks: typeof routes['api.v1.boats.maintenance_tasks']
+      }
+      reservations: {
+        index: typeof routes['api.v1.reservations.index']
+      }
+      invoices: {
+        index: typeof routes['api.v1.invoices.index']
+      }
+      clients: {
+        index: typeof routes['api.v1.clients.index']
+      }
     }
   }
 }

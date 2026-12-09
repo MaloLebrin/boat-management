@@ -138,7 +138,8 @@
     "settingsOrg": "Open organization settings",
     "settingsNotifications": "Open notification settings",
     "inventory": "Open the inventory",
-    "purchaseOrders": "See purchase orders"
+    "purchaseOrders": "See purchase orders",
+    "settingsApi": "Open API settings"
   },
   "usage": {
     "line": "AI this month: {used} / {limit} tokens.",

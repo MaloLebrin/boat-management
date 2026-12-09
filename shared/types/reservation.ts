@@ -123,6 +123,14 @@ export interface FleetMaintenanceWindow {
   endsOn: string
 }
 
+/** Filtres de la page des réservations de la flotte (#585, #1069). */
+export interface FleetReservationsFilters {
+  boatId?: number | null
+  type?: ReservationType | null
+  /** Borne basse de la fenêtre, `YYYY-MM-DD` : réservations terminées à partir de ce jour. */
+  since: string
+}
+
 export interface FleetBoatOption {
   id: number
   name: string

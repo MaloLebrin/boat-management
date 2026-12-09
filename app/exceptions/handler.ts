@@ -144,6 +144,9 @@ export default class HttpExceptionHandler extends ExceptionHandler {
         return ctx.response.status(DOMAIN_ERROR_STATUS[error.kind]).json(body)
       }
       ctx.session.flash('error', message)
+      if (error.redirectTo && error.forwardQueryString === false) {
+        return ctx.response.redirect().withQs(false).toPath(error.redirectTo)
+      }
       if (error.redirectTo) return ctx.response.redirect(error.redirectTo)
       return ctx.response.redirect().back()
     }

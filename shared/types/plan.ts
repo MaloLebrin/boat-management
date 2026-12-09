@@ -75,6 +75,19 @@ export interface PlanQuotas {
    * Capacité de tier pure, comme l'inventaire.
    */
   canConnectInstruments: boolean
+  /**
+   * API publique v1 (`/api/v1`, #873) et jetons d'accès de l'organisation
+   * (`/settings/api`) — Entreprise uniquement. Capacité de tier pure : aucun
+   * module ni add-on ne l'accorde. Un passage sous Entreprise coupe l'API
+   * sans supprimer les jetons, qui redeviennent valides au retour du plan.
+   */
+  canUseApi: boolean
+  /**
+   * Connexion SSO OIDC « Google / Microsoft » (#874, étape 1) et inscription
+   * par domaine e-mail — Entreprise uniquement. Capacité de tier pure : aucun
+   * module ni add-on ne l'accorde.
+   */
+  canUseSso: boolean
 }
 
 export interface QuotaUsage {
@@ -128,6 +141,8 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canViewReports: false,
     canManageInventory: false,
     canConnectInstruments: false,
+    canUseApi: false,
+    canUseSso: false,
   },
   pro: {
     maxBoats: 8,
@@ -151,6 +166,8 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canViewReports: true,
     canManageInventory: true,
     canConnectInstruments: true,
+    canUseApi: false,
+    canUseSso: false,
   },
   enterprise: {
     maxBoats: null,
@@ -174,6 +191,8 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canViewReports: true,
     canManageInventory: true,
     canConnectInstruments: true,
+    canUseApi: true,
+    canUseSso: true,
   },
 }
 

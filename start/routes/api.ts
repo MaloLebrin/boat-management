@@ -1,6 +1,7 @@
 import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import {
+  apiV1Throttle,
   instrumentIngestIpThrottle,
   instrumentIngestThrottle,
   instrumentPairingCreateThrottle,
@@ -11,6 +12,10 @@ const InstrumentIngestController = () => import('#controllers/instrument_ingest_
 const InstrumentInventoryController = () => import('#controllers/instrument_inventory_controller')
 const InstrumentPairingApiController = () =>
   import('#controllers/instrument_pairing_api_controller')
+const ApiV1BoatsController = () => import('#controllers/api_v1/boats_controller')
+const ApiV1ReservationsController = () => import('#controllers/api_v1/reservations_controller')
+const ApiV1InvoicesController = () => import('#controllers/api_v1/invoices_controller')
+const ApiV1ClientsController = () => import('#controllers/api_v1/clients_controller')
 
 // API machine-à-machine (JSON, sans session ni CSRF : `config/shield.ts`
 // `exceptRoutes`). Le Service Worker exclut déjà `/api/`.
@@ -48,3 +53,40 @@ router
       .use(instrumentPairingPollThrottle)
   })
   .prefix('/api')
+
+// API publique v1 (#873), réservée au plan Entreprise (`canUseApi`). Jeton
+// d'organisation en `Authorization: Bearer`, lecture seule pour cette version —
+// donc que des GET, hors du champ du CSRF de Shield. Ordre : limiteur par IP
+// (avant la vérification du jeton) → jeton + plan → limiteur par jeton →
+// portée exigée par la route. Contrat : `docs/api/README.md`.
+router
+  .group(() => {
+    router
+      .get('boats', [ApiV1BoatsController, 'index'])
+      .as('api.v1.boats.index')
+      .use(middleware.apiScope({ scope: 'read:boats' }))
+    router
+      .get('boats/:id', [ApiV1BoatsController, 'show'])
+      .where('id', router.matchers.number())
+      .as('api.v1.boats.show')
+      .use(middleware.apiScope({ scope: 'read:boats' }))
+    router
+      .get('boats/:id/maintenance-tasks', [ApiV1BoatsController, 'maintenanceTasks'])
+      .where('id', router.matchers.number())
+      .as('api.v1.boats.maintenance_tasks')
+      .use(middleware.apiScope({ scope: 'read:maintenance' }))
+    router
+      .get('reservations', [ApiV1ReservationsController, 'index'])
+      .as('api.v1.reservations.index')
+      .use(middleware.apiScope({ scope: 'read:reservations' }))
+    router
+      .get('invoices', [ApiV1InvoicesController, 'index'])
+      .as('api.v1.invoices.index')
+      .use(middleware.apiScope({ scope: 'read:invoices' }))
+    router
+      .get('clients', [ApiV1ClientsController, 'index'])
+      .as('api.v1.clients.index')
+      .use(middleware.apiScope({ scope: 'read:clients' }))
+  })
+  .prefix('/api/v1')
+  .use([middleware.apiIpThrottle(), middleware.apiToken(), apiV1Throttle])

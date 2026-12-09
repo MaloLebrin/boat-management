@@ -60,6 +60,14 @@ export interface PersonalDataExport {
     revokedAt: string | null
   }[]
   pushSubscriptions: { userAgent: string | null; createdAt: string; lastUsedAt: string | null }[]
+  /** Identités SSO Google / Microsoft liées au compte (#874). */
+  ssoIdentities: {
+    provider: string
+    subject: string
+    email: string | null
+    createdAt: string
+    lastLoginAt: string | null
+  }[]
   notifications: {
     type: string
     title: string

@@ -64,8 +64,24 @@ function routeFacts(): RouteFacts[] {
     })
 }
 
+/**
+ * API publique v1 (#873) : ni session ni `requireModulePlan` — elle est
+ * authentifiée par jeton d'organisation et réservée au plan Entreprise
+ * (`apiToken`, `canUseApi`), qui inclut le module Location. Sa garde propre est
+ * vérifiée par le dernier test de ce fichier.
+ */
+const PUBLIC_API_PREFIX = '/api/v1/'
+
 function charterRoutes(): RouteFacts[] {
-  return routeFacts().filter((route) => CHARTER_SEGMENT.test(route.pattern))
+  return routeFacts().filter(
+    (route) => CHARTER_SEGMENT.test(route.pattern) && !route.pattern.startsWith(PUBLIC_API_PREFIX)
+  )
+}
+
+function publicApiCharterRoutes(): RouteFacts[] {
+  return routeFacts().filter(
+    (route) => CHARTER_SEGMENT.test(route.pattern) && route.pattern.startsWith(PUBLIC_API_PREFIX)
+  )
 }
 
 function label(route: RouteFacts): string {
@@ -145,5 +161,15 @@ test.group('Hygiene — toute route du domaine réservations porte la garde de m
     assert.isDefined(bridge, 'le pont réservation → facture a disparu')
     assert.deepEqual(bridge!.moduleFeatures, ['invoices'])
     assert.isFalse(CHARTER_SEGMENT.test(bridge!.pattern))
+  })
+
+  test('les routes réservations de l’API publique exigent jeton Entreprise et portée', ({
+    assert,
+  }) => {
+    const routes = publicApiCharterRoutes()
+    assert.isAbove(routes.length, 0, 'GET /api/v1/reservations introuvable')
+    for (const route of routes) {
+      assert.includeMembers(route.middleware, ['apiToken', 'apiScope'], label(route))
+    }
   })
 })

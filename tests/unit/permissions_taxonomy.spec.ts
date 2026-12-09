@@ -7,6 +7,7 @@ const ADMIN_ONLY: Capability[] = [
   'invitations.manage',
   'ai.configure',
   'branding.configure',
+  'api.manage',
   'organization.manage',
   'import.run',
   'boats.delete',

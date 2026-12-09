@@ -52,3 +52,22 @@ test.group('Plan flag canConnectInstruments (#988)', () => {
     assert.isTrue(PLAN_LIMITS.enterprise.canConnectInstruments)
   })
 })
+
+test.group('Plan flag canUseApi (#873)', () => {
+  test('API publique : Entreprise seul, aucun module ne l’accorde', ({ assert }) => {
+    assert.isFalse(PLAN_LIMITS.starter.canUseApi)
+    assert.isFalse(PLAN_LIMITS.pro.canUseApi)
+    assert.isTrue(PLAN_LIMITS.enterprise.canUseApi)
+    for (const flags of Object.values(MODULE_FLAGS)) {
+      assert.notProperty(flags, 'canUseApi')
+    }
+  })
+})
+
+test.group('Plan flag canUseSso (#874)', () => {
+  test('Entreprise seulement', ({ assert }) => {
+    assert.isFalse(PLAN_LIMITS.starter.canUseSso)
+    assert.isFalse(PLAN_LIMITS.pro.canUseSso)
+    assert.isTrue(PLAN_LIMITS.enterprise.canUseSso)
+  })
+})

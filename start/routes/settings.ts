@@ -17,9 +17,11 @@ const InvoiceRemindersController = () => import('#controllers/invoice_reminders_
 const AccountingSettingsController = () => import('#controllers/accounting_settings_controller')
 const DataExportsController = () => import('#controllers/data_exports_controller')
 const TwoFactorSettingsController = () => import('#controllers/two_factor_settings_controller')
+const SsoSettingsController = () => import('#controllers/sso_settings_controller')
 const UserSessionsController = () => import('#controllers/user_sessions_controller')
 const AccountController = () => import('#controllers/account_controller')
 const OrganizationDeletionController = () => import('#controllers/organization_deletion_controller')
+const ApiTokensController = () => import('#controllers/api_tokens_controller')
 const NotificationPreferencesController = () =>
   import('#controllers/notification_preferences_controller')
 
@@ -84,6 +86,8 @@ router
     router
       .put('settings/org/two-factor', [TwoFactorSettingsController, 'updateOrganizationPolicy'])
       .as('settings.org.two_factor')
+    // Réglages SSO (#874) : domaine et inscription par domaine, Entreprise.
+    router.put('settings/org/sso', [SsoSettingsController, 'update']).as('settings.org.sso')
     router
       .get('settings/notifications', [SettingsController, 'notifications'])
       .as('settings.notifications')
@@ -168,6 +172,15 @@ router
       .as('settings.ai.apiKey.remove')
       .where('provider', AI_PROVIDER_MATCHER)
     router.get('settings/audit-log', [AuditLogsController, 'index']).as('settings.auditLog')
+    // Jetons de l'API publique v1 (#873) — admin, plan Entreprise.
+    router.get('settings/api', [ApiTokensController, 'index']).as('settings.api')
+    router
+      .post('settings/api/tokens', [ApiTokensController, 'store'])
+      .as('settings.api.tokens.store')
+    router
+      .delete('settings/api/tokens/:id', [ApiTokensController, 'destroy'])
+      .where('id', router.matchers.number())
+      .as('settings.api.tokens.destroy')
     router.get('settings/branding', [SettingsController, 'branding']).as('settings.branding')
     router
       .put('settings/branding', [SettingsController, 'updateBranding'])

@@ -8,6 +8,13 @@ import { createCharterAdminUser, createEnterprisePlanUser } from '#tests/functio
 import BoatReservation from '#models/boat_reservation'
 import OrganizationMembership from '#models/organization_membership'
 
+/**
+ * Les réservations de ces cas sont datées en dur (2025-2026) : la page flotte
+ * bornant désormais la liste à une fenêtre récente (#1069), on l'ouvre assez
+ * loin pour qu'elles restent visibles quelle que soit la date du jour.
+ */
+const FIXTURES_SINCE = '2024-01-01'
+
 const VALID_RESERVATION = {
   startsAt: '2025-08-01T10:00',
   endsAt: '2025-08-10T10:00',
@@ -868,7 +875,10 @@ test.group('Boat Reservations (functional)', (group) => {
       clientName: 'Fleet Client 2',
     })
 
-    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(user)
+      .withInertia()
 
     response.assertStatus(200)
     const props = response.inertiaProps as { reservations: unknown[] }
@@ -902,7 +912,10 @@ test.group('Boat Reservations (functional)', (group) => {
       clientName: 'Other Org Client',
     })
 
-    const response = await client.get('/reservations').loginAs(other).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(other)
+      .withInertia()
 
     response.assertStatus(200)
     const props = response.inertiaProps as { reservations: { clientName: string }[] }
@@ -942,7 +955,10 @@ test.group('Boat Reservations (functional)', (group) => {
       clientName: 'Calendar Client 3',
     })
 
-    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(user)
+      .withInertia()
 
     response.assertStatus(200)
 
@@ -987,7 +1003,10 @@ test.group('Boat Reservations (functional)', (group) => {
       clientName: 'Only Client',
     })
 
-    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(user)
+      .withInertia()
 
     response.assertStatus(200)
 
@@ -1011,7 +1030,10 @@ test.group('Boat Reservations (functional)', (group) => {
     const other = await createCharterAdminUser()
     await BoatFactory.merge({ organizationId: other.organizationId! }).create()
 
-    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(user)
+      .withInertia()
 
     response.assertStatus(200)
     type CalendarEntry = { boatId: number }
@@ -1029,7 +1051,7 @@ test.group('Boat Reservations (functional)', (group) => {
     await BoatFactory.merge({ organizationId: user.organizationId! }).create()
 
     const response = await client
-      .get(`/reservations?boatId=${boat1.id}`)
+      .get(`/reservations?boatId=${boat1.id}&since=${FIXTURES_SINCE}`)
       .loginAs(user)
       .withInertia()
 
@@ -1065,7 +1087,7 @@ test.group('Boat Reservations (functional)', (group) => {
     })
 
     const response = await client
-      .get(`/reservations?boatId=${boat1.id}`)
+      .get(`/reservations?boatId=${boat1.id}&since=${FIXTURES_SINCE}`)
       .loginAs(user)
       .withInertia()
 

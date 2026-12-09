@@ -94,8 +94,9 @@ sur chaque connexion :
 | `DB_SSL`                            | `false` | Active SSL (Postgres managé)                   |
 | `DB_SSL_REJECT_UNAUTHORIZED`        | `true`  | Vérifie la CA du serveur                       |
 
-**Dimensionnement.** Trois processus (`web`, `worker`, `worker-ai`) ×
-`DB_POOL_MAX` (10) = **30** connexions, sous les 100 de Postgres par défaut.
+**Dimensionnement.** Quatre processus (`web`, `worker`, `worker-ai`,
+`worker-ai-batch`) × `DB_POOL_MAX` (10) = **40** connexions, sous les 100 de
+Postgres par défaut.
 La marge couvre `pg_dump` (service `backup`), le `migrator` one-shot et un
 client admin. Monter le pool impose de monter `max_connections` côté Postgres
 (ou de baisser `DB_POOL_MAX` sur un des process).
@@ -171,7 +172,7 @@ migre au boot casse dès qu'il y a plus d'un conteneur. Elles tournent comme une
 étape distincte, avant le démarrage de la nouvelle version.
 
 - **Self-host** : le service one-shot `migrator` du `docker-compose.prod.yml`.
-  `web`, `worker` et `worker-ai` en dépendent via
+  `web`, `worker`, `worker-ai` et `worker-ai-batch` en dépendent via
   `depends_on: { condition: service_completed_successfully }` — ils ne démarrent
   donc qu'une fois les migrations passées, et un `migration:run` en échec fait
   échouer le déploiement (`restart: 'no'`).
@@ -196,15 +197,16 @@ docker compose -f docker-compose.prod.yml up -d
 
 Les services :
 
-| Service     | Rôle                                                                       |
-| ----------- | -------------------------------------------------------------------------- |
-| `postgres`  | `postgres:18-alpine`, volume `pg_data`, healthcheck `pg_isready`           |
-| `migrator`  | One-shot `migration:run --force` + seeders de catalogue, bloque le reste   |
-| `web`       | `node bin/server.js`, healthcheck sur `/up`, exposé au seul réseau Compose |
-| `worker`    | `queue:work --queue=default,emails,media,exports,push,imports`             |
-| `worker-ai` | `queue:work --queue=ai`, isolé (jobs Mistral longs)                        |
-| `backup`    | Dump quotidien de la base, rotation 7 j / 4 sem. / 6 mois (#847)           |
-| `caddy`     | HTTPS automatique (Let's Encrypt), reverse proxy vers `web`                |
+| Service           | Rôle                                                                                                          |
+| ----------------- | ------------------------------------------------------------------------------------------------------------- |
+| `postgres`        | `postgres:18-alpine`, volume `pg_data`, healthcheck `pg_isready`                                              |
+| `migrator`        | One-shot `migration:run --force` + seeders de catalogue, bloque le reste                                      |
+| `web`             | `node bin/server.js`, healthcheck sur `/up`, exposé au seul réseau Compose                                    |
+| `worker`          | `queue:work --queue=default,emails,media,exports,push,imports`                                                |
+| `worker-ai`       | `queue:work --queue=ai`, isolé (jobs Mistral longs)                                                           |
+| `worker-ai-batch` | `queue:work --queue=ai_batch --concurrency=1` : suggestions IA planifiées, une organisation à la fois (#1068) |
+| `backup`          | Dump quotidien de la base, rotation 7 j / 4 sem. / 6 mois (#847)                                              |
+| `caddy`           | HTTPS automatique (Let's Encrypt), reverse proxy vers `web`                                                   |
 
 ### Sauvegardes
 
@@ -214,14 +216,17 @@ de ces dumps hors de la machine. La procédure est dans
 [`docs/dev/runbook.md`](runbook.md) : copie hors site, alertes d'échec,
 restauration, test trimestriel.
 
-### Pourquoi deux workers, et pas `pnpm queue:work`
+### Pourquoi trois workers, et pas `pnpm queue:work`
 
-Les jobs de `app/jobs/` sont répartis sur **7 queues** : `default`, `emails`,
-`ai`, `media`, `exports`, `push`, `imports`. Or `node ace queue:work` sans `--queue` ne
+Les jobs de `app/jobs/` sont répartis sur **8 queues** : `default`, `emails`,
+`ai`, `ai_batch`, `media`, `exports`, `push`, `imports`. Or `node ace queue:work` sans `--queue` ne
 traite que `default` — lancé tel quel en production, **aucun mail, média,
 export ni notification push ne part jamais**, et aucun import CSV volumineux
 n'aboutit. Le service `worker` couvre donc explicitement les six queues courtes, et `worker-ai` isole la queue `ai` dont
-les jobs durent des dizaines de secondes. La queue `maintenance` n'existe plus :
+les jobs durent des dizaines de secondes. `worker-ai-batch` sert `ai_batch` en
+concurrence 1 : les suggestions IA planifiées (un job par organisation, #1068)
+passent une à une, sans prendre les places de l'assistant ni appeler Mistral en
+parallèle. La queue `maintenance` n'existe plus :
 elle ne servait que le stub `ProcessBoatMaintenanceImport`, retiré (#862) ; les
 imports CSV de plus de 500 lignes passent par la queue `imports` (#934).
 

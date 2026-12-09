@@ -1,0 +1,78 @@
+{
+  "prefix": "marketing.legalNotice.",
+  "content": {
+    "meta": {
+      "title": "meta_title",
+      "description": "meta_description"
+    },
+    "legalNotice": {
+      "hero": {
+        "eyebrow": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle",
+        "updatedLabel": "updated_label",
+        "updatedDate": "updated_date"
+      },
+      "sections": [
+        {
+          "title": "s1_title",
+          "body": "s1_body",
+          "entries": [
+            { "$legal": "companyName", "label": "s1_e1_label" },
+            { "$legal": "legalForm", "label": "s1_e2_label" },
+            { "$legal": "shareCapital", "label": "s1_e3_label" },
+            { "$legal": "address", "label": "s1_e4_label" },
+            { "$legal": "registrationNumber", "label": "s1_e5_label" },
+            { "$legal": "vatNumber", "label": "s1_e6_label" },
+            { "$legal": "email", "label": "s1_e7_label" },
+            { "$legal": "phone", "label": "s1_e8_label" }
+          ]
+        },
+        {
+          "title": "s2_title",
+          "body": "s2_body",
+          "entries": [{ "$legal": "publicationDirector", "label": "s2_e1_label" }]
+        },
+        {
+          "title": "s3_title",
+          "body": "s3_body",
+          "entries": [
+            { "$legal": "hostName", "label": "s3_e1_label" },
+            { "$legal": "hostAddress", "label": "s3_e2_label" },
+            { "$legal": "hostContact", "label": "s3_e3_label" }
+          ]
+        },
+        {
+          "title": "s4_title",
+          "body": "s4_body"
+        },
+        {
+          "title": "s5_title",
+          "body": "s5_body"
+        },
+        {
+          "title": "s6_title",
+          "body": "s6_body"
+        },
+        {
+          "title": "s7_title",
+          "body": "s7_body",
+          "entries": [
+            { "$legal": "mediatorName", "label": "s7_e1_label" },
+            { "$legal": "mediatorUrl", "label": "s7_e2_label" }
+          ]
+        },
+        {
+          "title": "s8_title",
+          "body": "s8_body"
+        }
+      ],
+      "contact": {
+        "title": "contact_title",
+        "body": "contact_body",
+        "email": "contact_email"
+      }
+    }
+  }
+}

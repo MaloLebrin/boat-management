@@ -138,7 +138,8 @@
     "settingsOrg": "Ouvrir les réglages de l’organisation",
     "settingsNotifications": "Ouvrir les réglages de notifications",
     "inventory": "Ouvrir l’inventaire",
-    "purchaseOrders": "Voir les bons de commande"
+    "purchaseOrders": "Voir les bons de commande",
+    "settingsApi": "Ouvrir les réglages de l'API"
   },
   "usage": {
     "line": "IA ce mois-ci : {used} / {limit} tokens.",

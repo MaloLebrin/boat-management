@@ -96,20 +96,35 @@ export default class NotificationScanService {
     private crewPlanningService: CrewPlanningService
   ) {}
 
-  async run(): Promise<{ created: number }> {
+  /**
+   * Organisations à scanner, une par job unitaire (#1068) : toutes, comme le
+   * scan global qu'elles remplacent.
+   */
+  async organizationIds(): Promise<number[]> {
+    const organizations = await Organization.query().select('id').orderBy('id', 'asc')
+    return organizations.map((organization) => organization.id)
+  }
+
+  /**
+   * @param organizationId limite le scan à une organisation (job unitaire du
+   * fan-out, #1068) ; sans lui, toute la flotte.
+   * @param now instant de référence (« aujourd'hui », « demain ») : celui du
+   * jour de distribution pour un job unitaire rejoué après minuit.
+   */
+  async run(organizationId?: number, now: DateTime = DateTime.now()): Promise<{ created: number }> {
     // Les scans sont indépendants → en parallèle.
     const scanned = await Promise.all([
-      this.scanMaintenance(),
-      this.scanDocuments(),
-      this.scanSafetyEquipment(),
-      this.scanReservationPayments(),
-      this.scanReservationsStartingTomorrow(),
+      this.scanMaintenance(now, organizationId),
+      this.scanDocuments(now, organizationId),
+      this.scanSafetyEquipment(now, organizationId),
+      this.scanReservationPayments(now, organizationId),
+      this.scanReservationsStartingTomorrow(now, organizationId),
     ])
     const groups = scanned.flat()
     // Rappels J-1 des équipiers embarqués demain (#883), par affectation.
     const crewCreated =
-      (await this.notifyCrewCertifications()) +
-      (await this.crewPlanningService.sendDayBeforeReminders())
+      (await this.notifyCrewCertifications(now, organizationId)) +
+      (await this.crewPlanningService.sendDayBeforeReminders(now, organizationId))
 
     if (groups.length === 0) return { created: crewCreated }
 
@@ -181,8 +196,8 @@ export default class NotificationScanService {
    * l'organisation. Une échéance n'alerte qu'une fois par fenêtre (60, 30,
    * 7 jours) ; une certification échue, une fois par mois.
    */
-  private async notifyCrewCertifications(): Promise<number> {
-    const groups = await this.scanCrewCertifications()
+  private async notifyCrewCertifications(now: DateTime, organizationId?: number): Promise<number> {
+    const groups = await this.scanCrewCertifications(now, organizationId)
     if (groups.length === 0) return 0
 
     const orgIds = [...new Set(groups.map((group) => group.organizationId))]
@@ -253,11 +268,17 @@ export default class NotificationScanService {
     return results.filter((notification) => notification !== null).length
   }
 
-  private async scanCrewCertifications(): Promise<CrewCertificationGroup[]> {
-    const horizon = DateTime.now().startOf('day').plus({ days: CREW_CERT_EXPIRING_SOON_DAYS })
+  private async scanCrewCertifications(
+    now: DateTime,
+    organizationId?: number
+  ): Promise<CrewCertificationGroup[]> {
+    const horizon = now.startOf('day').plus({ days: CREW_CERT_EXPIRING_SOON_DAYS })
     const certifications = await CrewCertification.query()
       .whereNotNull('expires_at')
       .where('expires_at', '<=', horizon.toISODate()!)
+      .if(organizationId !== undefined, (query) =>
+        query.whereHas('crewMember', (member) => member.where('organizationId', organizationId!))
+      )
       .preload('crewMember')
 
     const byKey = new Map<string, CrewCertificationGroup>()
@@ -297,8 +318,8 @@ export default class NotificationScanService {
     }))
   }
 
-  private async scanMaintenance(): Promise<ScanGroup[]> {
-    const today = DateTime.now().startOf('day')
+  private async scanMaintenance(now: DateTime, organizationId?: number): Promise<ScanGroup[]> {
+    const today = now.startOf('day')
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [overdue, dueSoon] = await Promise.all([
@@ -306,12 +327,18 @@ export default class NotificationScanService {
         .where('status', 'open')
         .whereNotNull('due_at')
         .where('due_at', '<', today.toISODate()!)
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat'),
       BoatMaintenanceTask.query()
         .where('status', 'open')
         .whereNotNull('due_at')
         .where('due_at', '>=', today.toISODate()!)
         .where('due_at', '<=', soon.toISODate()!)
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat'),
     ])
 
@@ -348,19 +375,25 @@ export default class NotificationScanService {
     )
   }
 
-  private async scanDocuments(): Promise<ScanGroup[]> {
-    const today = DateTime.now().startOf('day')
+  private async scanDocuments(now: DateTime, organizationId?: number): Promise<ScanGroup[]> {
+    const today = now.startOf('day')
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [expired, expiringSoon] = await Promise.all([
       BoatDocument.query()
         .whereNotNull('expires_at')
         .where('expires_at', '<', today.toISODate()!)
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat'),
       BoatDocument.query()
         .whereNotNull('expires_at')
         .where('expires_at', '>=', today.toISODate()!)
         .where('expires_at', '<=', soon.toISODate()!)
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat', (query) => query.preload('owners')),
     ])
 
@@ -400,23 +433,32 @@ export default class NotificationScanService {
    * `NotificationType` ne distingue pas les deux, et l'action attendue — ouvrir
    * la fiche bateau — est la même.
    */
-  private async scanSafetyEquipment(): Promise<ScanGroup[]> {
-    const today = DateTime.now().startOf('day')
+  private async scanSafetyEquipment(now: DateTime, organizationId?: number): Promise<ScanGroup[]> {
+    const today = now.startOf('day')
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [expired, expiringSoon, undated] = await Promise.all([
       BoatSafetyEquipment.query()
         .whereNotNull('expiry_date')
         .where('expiry_date', '<', today.toISODate()!)
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat'),
       BoatSafetyEquipment.query()
         .whereNotNull('expiry_date')
         .where('expiry_date', '>=', today.toISODate()!)
         .where('expiry_date', '<=', soon.toISODate()!)
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat'),
       BoatSafetyEquipment.query()
         .whereNull('expiry_date')
         .whereNotNull('purchased_at')
+        .if(organizationId !== undefined, (query) =>
+          query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
+        )
         .preload('boat'),
     ])
 
@@ -449,12 +491,15 @@ export default class NotificationScanService {
    * celle du badge de la liste (`paymentAttention`), pour que la notification
    * et l'écran disent la même chose.
    */
-  private async scanReservationPayments(): Promise<ScanGroup[]> {
-    const now = DateTime.now()
+  private async scanReservationPayments(
+    now: DateTime,
+    organizationId?: number
+  ): Promise<ScanGroup[]> {
     const reservations = await BoatReservation.query()
       .where('status', 'confirmed')
       .whereIn('paymentStatus', ['unpaid', 'deposit_paid'])
       .where('endsAt', '>', now.toISO()!)
+      .if(organizationId !== undefined, (query) => query.where('organizationId', organizationId!))
       .preload('boat')
 
     const charterOrgIds = await this.charterOrgIds(reservations)
@@ -511,12 +556,16 @@ export default class NotificationScanService {
    * Le scan est quotidien : une demi-journée d'anti-doublon couvre un second
    * passage le même jour sans masquer le départ du surlendemain.
    */
-  private async scanReservationsStartingTomorrow(): Promise<ScanGroup[]> {
-    const tomorrow = DateTime.now().setZone('Europe/Paris').plus({ days: 1 }).startOf('day')
+  private async scanReservationsStartingTomorrow(
+    now: DateTime,
+    organizationId?: number
+  ): Promise<ScanGroup[]> {
+    const tomorrow = now.setZone('Europe/Paris').plus({ days: 1 }).startOf('day')
     const reservations = await BoatReservation.query()
       .where('status', 'confirmed')
       .where('startsAt', '>=', tomorrow.toUTC().toISO()!)
       .where('startsAt', '<', tomorrow.plus({ days: 1 }).toUTC().toISO()!)
+      .if(organizationId !== undefined, (query) => query.where('organizationId', organizationId!))
       .preload('boat')
 
     const charterOrgIds = await this.charterOrgIds(reservations)

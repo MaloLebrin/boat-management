@@ -3420,6 +3420,8 @@ export class OrganizationSchema extends BaseModel {
     'requireTwoFactor',
     'secondaryColor',
     'slug',
+    'ssoAutoSignup',
+    'ssoDomain',
     'storageUsedBytes',
     'stripeConnectAccountId',
     'stripeConnectChargesEnabled',
@@ -3480,6 +3482,10 @@ export class OrganizationSchema extends BaseModel {
   declare secondaryColor: string | null
   @column()
   declare slug: string
+  @column()
+  declare ssoAutoSignup: boolean
+  @column()
+  declare ssoDomain: string | null
   @column()
   declare storageUsedBytes: bigint | number
   @column()
@@ -4309,6 +4315,36 @@ export class UserSessionSchema extends BaseModel {
   declare revokedAt: DateTime | null
   @column()
   declare userAgent: string | null
+  @column()
+  declare userId: number
+}
+
+export class UserSsoIdentitySchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'email',
+    'id',
+    'lastLoginAt',
+    'provider',
+    'subject',
+    'updatedAt',
+    'userId',
+  ] as const
+  $columns = UserSsoIdentitySchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare email: string | null
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastLoginAt: DateTime | null
+  @column()
+  declare provider: string
+  @column()
+  declare subject: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
   @column()
   declare userId: number
 }

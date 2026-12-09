@@ -20,6 +20,7 @@ Référence: `inertia/app.ts`.
   - `components/auth/signup/SignupOrganizationFields.vue` — `organizationName`, `organizationType`, `fleetSize` ; les options des deux selects sont générées depuis `ORGANIZATION_TYPES` / `FLEET_SIZES` (`shared/types/organization.ts`), les mêmes constantes que le validator
   - `pages/auth/verify_email.vue` (`/verify-email`) — écran de rappel et renvoi du lien (#768), layout applicatif. Le rappel permanent est `components/layout/EmailVerificationBanner.vue`, monté dans `layouts/default.vue` et piloté par le booléen `user.emailVerified` de la prop partagée : un visiteur anonyme n'a pas de `user`, la bannière ne s'affiche donc jamais sur les écrans publics. Sans ce rappel, l'utilisateur découvrirait la garde au moment d'envoyer sa première facture, sans savoir quoi faire
   - `pages/auth/login.vue` (`/login`) — la case « Rester connecté » est `components/auth/LoginRememberCheckbox.vue` (#951) : libellé interpolé depuis `REMEMBER_ME_DAYS`, cochée par défaut en PWA installée (`isStandalone()`, lu au montage — le SSR part décoché) avec un texte d'aide `data-test="remember-standalone-hint"`, décochée dans un onglet
+  - `pages/auth/login.vue` — boutons SSO (#874) : `components/auth/SsoButtons.vue`, prop de page `ssoProviders` (`LoginPageProps`, fournisseurs configurés). `BaseButton external-href` vers `/auth/sso/:provider/redirect` : navigation pleine page, la route répond par un 302 vers l'IdP
   - `pages/auth/two_factor_challenge.vue` (`/login/2fa`) — second facteur à la connexion (#884), layout auth : un seul champ `code` (TOTP à 6 chiffres ou code de secours `xxxxx-xxxxx`), `<Form route="login.two_factor.store">`. Atteinte seulement avec l'état pré-authentifié posé par `POST /login` ; sinon retour à `/login`
   - `components/auth/signup/SignupTermsCheckbox.vue` — case `acceptTerms` avec son propre emplacement d'erreur ; les mentions CGU / confidentialité sont des `<Link>` localisés (`/fr/cgu`•`/en/terms`, `/fr/confidentialite`•`/en/privacy`) ouverts dans un nouvel onglet pour ne pas perdre le formulaire (#455)
   - `components/auth/signup/SignupSectionHeader.vue` — en-tête numéroté « 01 / 02 »
@@ -55,6 +56,13 @@ Référence: `inertia/app.ts`.
     - Facturation: `DashboardInvoicingCard.vue` — module CRM/Facturation, 4 tuiles `<Link>` : encours `/invoices?status=sent`, impayées `/invoices?status=overdue` (`danger` si > 0), encaissé ce mois `/invoices?status=paid`, devis `/invoices?kind=quote`
     - Occupation location: `DashboardCharterOccupancyCard.vue` — module Location, taux en grand + barre `bg-brand` (`role="progressbar"`), jours-bateau, confirmées / options / CA confirmé, lien `/reservations`
 - Tests : `dashboard_page_layout.spec.ts` (ordre par défaut, ordre personnalisé, lignes `half`, mode édition), `dashboard_widget_frame`, `dashboard_edit_toolbar`, `dashboard_add_widget_modal`, `use_dashboard_layout`, `dashboard_planned_tasks_card`, `dashboard_notifications_card`, `dashboard_safety_compliance_card`, `dashboard_fuel_card`, `dashboard_low_stock_card`, `dashboard_invoicing_card`, `dashboard_charter_occupancy_card`, `dashboard_attention_card`, `dashboard_stats_grid`, `dashboard_at_sea_card`, `dashboard_upcoming_reservations_card`, `dashboard_activity_card`, `dashboard_spend_card`, `dashboard_ai_panel_analysed_at`, `dashboard_header`, `dashboard_boats_card`, `dashboard_ports_card_plan` ; fonctionnel `tests/functional/dashboard/dashboard_props.spec.ts` (gardes, groupes différés), `dashboard_layout.spec.ts` (PUT/DELETE, assainissement, props omises, `plannedTasks`, widgets de la galerie masqués par défaut puis différés une fois ajoutés) ; navigateur `dashboard_card_links.spec.ts` (KPI, À traiter → planning), `mobile_field.spec.ts` (non-débordement, cartes bateaux), `touch_targets.spec.ts`
+
+### Réservations de la flotte (`/reservations`)
+
+- Page `inertia/pages/reservations/index.vue` : filtres bateau/type, bascule frise (`ReservationTimeline.vue`) / liste (`FleetReservationList.vue`), export, flux iCal
+- Fenêtre de dates (#1069) : `ReservationsWindowBar.vue` (« Réservations affichées à partir du … », bouton « Afficher plus ancien » → `router.get` en partial reload, `?since=`) ; la frise signale un mois antérieur à la fenêtre (`timeline-before-window`)
+- Tests : `tests/inertia/reservations_index.spec.ts` ; fonctionnel `tests/functional/reservations/fleet_window.spec.ts`
+- Doc : `docs/domain/reservations-and-pricing.md`
 
 ### Planning (`/planning`, #869)
 
@@ -127,6 +135,16 @@ Référence: `inertia/app.ts`.
   `undefined` au premier rendu. `BoatShowTabContent.vue` affiche un skeleton
   tant que le groupe dont dépend l'onglet actif n'est pas arrivé ; la table
   onglet → groupe vit dans `inertia/utils/boat_show_tab_data.ts`.
+- Historiques bornés (#1069) : Journal de bord, Historique (entretien), Carburant
+  et Incidents ne reçoivent que leurs lignes les plus récentes. Chaque onglet lit
+  sa fenêtre (`<liste>Window` : total, reste-t-il plus ancien) par
+  `inertia/composables/use_boat_history_window.ts` (`usePage`, sans passer par
+  `BoatShowTabContent`) et pose en pied de liste
+  `inertia/components/boats/show/BoatHistoryWindowBar.vue` — « N sur M affichés »
+  et « Afficher plus ancien » (`router.reload({ only: [liste, fenêtre], data: { <liste>Limit } })`).
+  Les en-têtes (nombre de sorties, d'avitaillements, d'incidents, litres) et les
+  compteurs 12 mois de l'Historique viennent de la fenêtre. Textes
+  `boats.show.historyWindow.*`.
 - Onglet initial : la prop `initialTab` (le `?tab=` vu par le serveur) fait foi,
   `window.location` n'est lu qu'en repli — c'est ce qui évite le flash d'Aperçu
   sur un lien profond rendu en SSR.
@@ -494,6 +512,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - Les deux gardes sont côté backend, pas seulement dans le rendu : `authorize('viewMembers')` sur le `GET`, `authorize('manageOrganization')` sur le `PUT` — un mechanic ou un boat_owner qui tape l'URL reçoit la page 403.
 - Le logo de l'organisation ne vit **pas** ici mais sur `/settings/branding` (`branding.configure`), avec le reste de la marque.
 - **Double authentification obligatoire (#884)** : `components/settings/org/TwoFactorPolicyCard.vue` (prop `twoFactorPolicy` : `requireTwoFactor`, `graceEndsAt`, `membersWithoutTwoFactor`). Formulaire `PUT /settings/org/two-factor` (case `requireTwoFactor`, `graceDays` 0–30) sous `organization.manage`, lecture seule (badge + échéance) sinon.
+- **Connexion SSO (#874)** : `components/settings/org/SsoSettingsCard.vue` (prop `sso` : `OrganizationSsoSettings` — `available`, `domain`, `autoSignup`, `providers`). Hors Entreprise : texte d'offre sans formulaire. Sinon `<Form>` `PUT /settings/org/sso` (`domain`, case `autoSignup`) sous `organization.manage`, lecture seule (domaine + badge) pour les autres rôles.
 
 ### Settings — double authentification (`/settings/me`, #884)
 
@@ -554,6 +573,14 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - `/reservations` : `ReservationsExportDialog.vue` (bateau, statut, statut de paiement) ; `/clients` : `ClientsExportDialog.vue` (période sur la création, clients anonymisés exclus).
 - `/maintenance/history` : bouton « Exporter CSV » à côté du PDF, avec les filtres de l'écran.
 - `/settings/exports` (`inertia/pages/settings/exports.vue` → `components/settings/tabs/SettingsExportsTab.vue`, props `exports: DataExportRow[]`, `threshold`, `retentionDays`, servies par `DataExportsController.index`) : exports générés en arrière-plan **du demandeur** — type, période (`useDateFormat`), statut (`pending`/`ready`/`failed`), lignes, dates de création et d'expiration, bouton « Télécharger » vers le lien signé. Entrée « Exports » de `SettingsShell` conditionnée à `canExport`. La notification `export.ready` y mène.
+
+### Settings — API publique (`/settings/api`, #873)
+
+- Page : `inertia/pages/settings/api.vue` → `components/settings/tabs/SettingsApiTab.vue` (props `SettingsApiProps` : `tokens: ApiTokenRow[]`, `createdToken`, `maxTokens`, `rateLimitPerMinute`, servies par `ApiTokensController.index`).
+- `components/settings/api/SettingsApiTokenForm.vue` : nom, portées (cases à cocher), validité ; `useForm` + `form.post('/settings/api/tokens')`. Masqué au plafond de jetons actifs.
+- `components/settings/api/SettingsApiTokenList.vue` : nom, créateur, portées en badges, dernière utilisation, expiration (badge « Expiré »), bouton « Révoquer » → `BaseConfirmModal` → `router.delete`.
+- Le secret d'un jeton créé s'affiche une fois dans un `BaseAlert` avec `BaseCopyField`, puis disparaît au rechargement.
+- Entrée « API » de `SettingsShell` conditionnée à `canUseApi` (plan Entreprise) et à la capability `api.manage`.
 
 ### Settings — import / export CSV (`/settings/import`)
 

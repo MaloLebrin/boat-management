@@ -49,6 +49,15 @@ export type ScannedRoutes = {
     'boat_equipment.increment_engine_hours': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boat_equipment.update_engine_instrument_key': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boat_equipment.destroy_engine': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'boats.batteries.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.batteries.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'batteryId': ParamValue} }
+    'boats.batteries.instrumentKey': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'batteryId': ParamValue} }
+    'boats.batteries.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'batteryId': ParamValue} }
+    'boats.tanks.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.tanks.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'tankId': ParamValue} }
+    'boats.tanks.instrumentKey': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'tankId': ParamValue} }
+    'boats.tanks.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'tankId': ParamValue} }
+    'boats.instrumentMapping.apply': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boat_media.store_engine_document': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boat_media.destroy_engine_media': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'mediaId': ParamValue} }
     'boats.engines.photos.store': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
@@ -198,98 +207,6 @@ export type ScannedRoutes = {
     'ports.mooringContracts.terminate': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'contractId': ParamValue} }
     'ports.mooringContracts.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'contractId': ParamValue} }
     'boats.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'planning.index': { paramsTuple?: []; params?: {} }
-    'maintenance.history': { paramsTuple?: []; params?: {} }
-    'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
-    'maintenance.history.csv': { paramsTuple?: []; params?: {} }
-    'diagnostic.index': { paramsTuple?: []; params?: {} }
-    'diagnostic.firstContact': { paramsTuple?: []; params?: {} }
-    'diagnostic.checklist': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
-    'diagnostic.sheet': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'sheetSlug': ParamValue} }
-    'diagnostic.steps.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
-    'diagnostic.reset': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
-    'organization.members.index': { paramsTuple?: []; params?: {} }
-    'organization.members.store': { paramsTuple?: []; params?: {} }
-    'organization.members.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organization.members.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organization.invitations.store': { paramsTuple?: []; params?: {} }
-    'organization.invitations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'invitations.show': { paramsTuple?: []; params?: {} }
-    'invitations.accept': { paramsTuple?: []; params?: {} }
-    'invitations.decline': { paramsTuple?: []; params?: {} }
-    'webhooks.stripe': { paramsTuple?: []; params?: {} }
-    'webhooks.stripe.connect': { paramsTuple?: []; params?: {} }
-    'mail_previews.index': { paramsTuple?: []; params?: {} }
-    'mail_previews.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'pdf_previews.index': { paramsTuple?: []; params?: {} }
-    'pdf_previews.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'signalk_probe.show': { paramsTuple?: []; params?: {} }
-    'notifications.index': { paramsTuple?: []; params?: {} }
-    'notifications.markAllAsRead': { paramsTuple?: []; params?: {} }
-    'notifications.markAsRead': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'notifications.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'notifications.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'crew.index': { paramsTuple?: []; params?: {} }
-    'crew.store': { paramsTuple?: []; params?: {} }
-    'crew.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.certifications.store': { paramsTuple: [ParamValue]; params: {'memberId': ParamValue} }
-    'crew.certifications.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'memberId': ParamValue,'certId': ParamValue} }
-    'crew.planning.index': { paramsTuple?: []; params?: {} }
-    'crew.unavailabilities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.unavailabilities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'unavailabilityId': ParamValue} }
-    'navigation.logbook': { paramsTuple?: []; params?: {} }
-    'navigation.fuel': { paramsTuple?: []; params?: {} }
-    'navigation.incidents': { paramsTuple?: []; params?: {} }
-    'clients.index': { paramsTuple?: []; params?: {} }
-    'clients.exportCsv': { paramsTuple?: []; params?: {} }
-    'clients.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.export': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.media.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
-    'clients.media.download': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
-    'clients.store': { paramsTuple?: []; params?: {} }
-    'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.anonymize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'pricingSeasons.index': { paramsTuple?: []; params?: {} }
-    'pricingSeasons.store': { paramsTuple?: []; params?: {} }
-    'pricingSeasons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'pricingSeasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'pwa.manifest': { paramsTuple?: []; params?: {} }
-    'reports.index': { paramsTuple?: []; params?: {} }
-    'reports.export': { paramsTuple?: []; params?: {} }
-    'reports.digest.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'reports.digest.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'inventory.index': { paramsTuple?: []; params?: {} }
-    'inventory.importEngineParts': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.index': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.store': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.reorder': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.receive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'suppliers.store': { paramsTuple?: []; params?: {} }
-    'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'inventory.store': { paramsTuple?: []; params?: {} }
-    'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'inventory.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'inventory.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'inventory.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentSource.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentAlertRules.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
-    'boats.instrumentAlertRules.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
-    'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'signup.store': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
@@ -364,6 +281,7 @@ export type ScannedRoutes = {
     'simulator.share.store': { paramsTuple?: []; params?: {} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'planning.index': { paramsTuple?: []; params?: {} }
     'locale.set': { paramsTuple?: []; params?: {} }
     'theme.set': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
@@ -411,6 +329,9 @@ export type ScannedRoutes = {
     'settings.ai.apiKey.update': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'settings.ai.apiKey.remove': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'settings.auditLog': { paramsTuple?: []; params?: {} }
+    'settings.api': { paramsTuple?: []; params?: {} }
+    'settings.api.tokens.store': { paramsTuple?: []; params?: {} }
+    'settings.api.tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.branding': { paramsTuple?: []; params?: {} }
     'settings.branding.update': { paramsTuple?: []; params?: {} }
     'settings.branding.logo.upload': { paramsTuple?: []; params?: {} }
@@ -422,6 +343,15 @@ export type ScannedRoutes = {
     'settings.import.preview': { paramsTuple?: []; params?: {} }
     'settings.import.confirm': { paramsTuple?: []; params?: {} }
     'settings.import.cancel': { paramsTuple?: []; params?: {} }
+    'maintenance.history': { paramsTuple?: []; params?: {} }
+    'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
+    'maintenance.history.csv': { paramsTuple?: []; params?: {} }
+    'diagnostic.index': { paramsTuple?: []; params?: {} }
+    'diagnostic.firstContact': { paramsTuple?: []; params?: {} }
+    'diagnostic.checklist': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'diagnostic.sheet': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'sheetSlug': ParamValue} }
+    'diagnostic.steps.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'diagnostic.reset': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.index': { paramsTuple?: []; params?: {} }
     'spareParts.identify': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.assembly': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'assemblySlug': ParamValue} }
@@ -432,7 +362,42 @@ export type ScannedRoutes = {
     'spareParts.cart.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'itemId': ParamValue} }
     'spareParts.cart.remove': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'itemId': ParamValue} }
     'spareParts.cart.export': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'organization.members.index': { paramsTuple?: []; params?: {} }
+    'organization.members.store': { paramsTuple?: []; params?: {} }
+    'organization.members.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organization.members.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organization.invitations.store': { paramsTuple?: []; params?: {} }
+    'organization.invitations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'invitations.show': { paramsTuple?: []; params?: {} }
+    'invitations.accept': { paramsTuple?: []; params?: {} }
+    'invitations.decline': { paramsTuple?: []; params?: {} }
+    'webhooks.stripe': { paramsTuple?: []; params?: {} }
+    'webhooks.stripe.connect': { paramsTuple?: []; params?: {} }
+    'mail_previews.index': { paramsTuple?: []; params?: {} }
+    'mail_previews.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'pdf_previews.index': { paramsTuple?: []; params?: {} }
+    'pdf_previews.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'signalk_probe.show': { paramsTuple?: []; params?: {} }
     'demo.login': { paramsTuple?: []; params?: {} }
+    'notifications.index': { paramsTuple?: []; params?: {} }
+    'notifications.markAllAsRead': { paramsTuple?: []; params?: {} }
+    'notifications.markAsRead': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notifications.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'notifications.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'crew.index': { paramsTuple?: []; params?: {} }
+    'crew.store': { paramsTuple?: []; params?: {} }
+    'crew.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.certifications.store': { paramsTuple: [ParamValue]; params: {'memberId': ParamValue} }
+    'crew.certifications.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'memberId': ParamValue,'certId': ParamValue} }
+    'crew.planning.index': { paramsTuple?: []; params?: {} }
+    'crew.unavailabilities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.unavailabilities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'unavailabilityId': ParamValue} }
+    'navigation.logbook': { paramsTuple?: []; params?: {} }
+    'navigation.fuel': { paramsTuple?: []; params?: {} }
+    'navigation.incidents': { paramsTuple?: []; params?: {} }
     'calendar.feed': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
     'book.fleet': { paramsTuple: [ParamValue]; params: {'orgSlug': ParamValue} }
     'book.show': { paramsTuple: [ParamValue,ParamValue]; params: {'orgSlug': ParamValue,'boatSlug': ParamValue} }
@@ -442,6 +407,21 @@ export type ScannedRoutes = {
     'reservations.calendarFeed.regenerate': { paramsTuple?: []; params?: {} }
     'reservations.calendarFeed.update': { paramsTuple?: []; params?: {} }
     'reservations.calendarFeed.revoke': { paramsTuple?: []; params?: {} }
+    'clients.index': { paramsTuple?: []; params?: {} }
+    'clients.exportCsv': { paramsTuple?: []; params?: {} }
+    'clients.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.export': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.media.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
+    'clients.media.download': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
+    'clients.store': { paramsTuple?: []; params?: {} }
+    'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.anonymize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pricingSeasons.index': { paramsTuple?: []; params?: {} }
+    'pricingSeasons.store': { paramsTuple?: []; params?: {} }
+    'pricingSeasons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pricingSeasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.index': { paramsTuple?: []; params?: {} }
     'invoices.export': { paramsTuple?: []; params?: {} }
     'invoices.export.fec': { paramsTuple?: []; params?: {} }
@@ -467,7 +447,49 @@ export type ScannedRoutes = {
     'push.subscriptions.store': { paramsTuple?: []; params?: {} }
     'push.subscriptions.destroyByEndpoint': { paramsTuple?: []; params?: {} }
     'push.subscriptions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pwa.manifest': { paramsTuple?: []; params?: {} }
+    'reports.index': { paramsTuple?: []; params?: {} }
+    'reports.export': { paramsTuple?: []; params?: {} }
+    'reports.digest.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'reports.digest.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'inventory.index': { paramsTuple?: []; params?: {} }
+    'inventory.importEngineParts': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.index': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.store': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.reorder': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.receive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.store': { paramsTuple?: []; params?: {} }
+    'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.store': { paramsTuple?: []; params?: {} }
+    'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentSource.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentAlertRules.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
+    'boats.instrumentAlertRules.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
+    'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentPairing.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
+    'api.instruments.inventory': { paramsTuple?: []; params?: {} }
+    'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
+    'api.instruments.pairing.poll': { paramsTuple?: []; params?: {} }
+    'api.v1.boats.index': { paramsTuple?: []; params?: {} }
+    'api.v1.boats.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.v1.boats.maintenance_tasks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.v1.reservations.index': { paramsTuple?: []; params?: {} }
+    'api.v1.invoices.index': { paramsTuple?: []; params?: {} }
+    'api.v1.clients.index': { paramsTuple?: []; params?: {} }
   }
   GET: {
     'event_stream': { paramsTuple?: []; params?: {} }
@@ -518,43 +540,6 @@ export type ScannedRoutes = {
     'ports.create': { paramsTuple?: []; params?: {} }
     'ports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'ports.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'planning.index': { paramsTuple?: []; params?: {} }
-    'maintenance.history': { paramsTuple?: []; params?: {} }
-    'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
-    'maintenance.history.csv': { paramsTuple?: []; params?: {} }
-    'diagnostic.index': { paramsTuple?: []; params?: {} }
-    'diagnostic.firstContact': { paramsTuple?: []; params?: {} }
-    'diagnostic.checklist': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
-    'diagnostic.sheet': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'sheetSlug': ParamValue} }
-    'organization.members.index': { paramsTuple?: []; params?: {} }
-    'invitations.show': { paramsTuple?: []; params?: {} }
-    'mail_previews.index': { paramsTuple?: []; params?: {} }
-    'mail_previews.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'pdf_previews.index': { paramsTuple?: []; params?: {} }
-    'pdf_previews.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'signalk_probe.show': { paramsTuple?: []; params?: {} }
-    'notifications.index': { paramsTuple?: []; params?: {} }
-    'notifications.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'crew.index': { paramsTuple?: []; params?: {} }
-    'crew.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.planning.index': { paramsTuple?: []; params?: {} }
-    'navigation.logbook': { paramsTuple?: []; params?: {} }
-    'navigation.fuel': { paramsTuple?: []; params?: {} }
-    'navigation.incidents': { paramsTuple?: []; params?: {} }
-    'clients.index': { paramsTuple?: []; params?: {} }
-    'clients.exportCsv': { paramsTuple?: []; params?: {} }
-    'clients.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.export': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.media.download': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
-    'pricingSeasons.index': { paramsTuple?: []; params?: {} }
-    'pwa.manifest': { paramsTuple?: []; params?: {} }
-    'reports.index': { paramsTuple?: []; params?: {} }
-    'reports.export': { paramsTuple?: []; params?: {} }
-    'reports.digest.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'inventory.index': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.index': { paramsTuple?: []; params?: {} }
-    'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'login.two_factor.create': { paramsTuple?: []; params?: {} }
@@ -603,6 +588,7 @@ export type ScannedRoutes = {
     'marketing.contact': { paramsTuple?: []; params?: {} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'planning.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.me': { paramsTuple?: []; params?: {} }
     'settings.account.export': { paramsTuple?: []; params?: {} }
@@ -614,20 +600,49 @@ export type ScannedRoutes = {
     'settings.billing.onlinePayments.return': { paramsTuple?: []; params?: {} }
     'settings.ai': { paramsTuple?: []; params?: {} }
     'settings.auditLog': { paramsTuple?: []; params?: {} }
+    'settings.api': { paramsTuple?: []; params?: {} }
     'settings.branding': { paramsTuple?: []; params?: {} }
     'settings.exports': { paramsTuple?: []; params?: {} }
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
+    'maintenance.history': { paramsTuple?: []; params?: {} }
+    'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
+    'maintenance.history.csv': { paramsTuple?: []; params?: {} }
+    'diagnostic.index': { paramsTuple?: []; params?: {} }
+    'diagnostic.firstContact': { paramsTuple?: []; params?: {} }
+    'diagnostic.checklist': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'diagnostic.sheet': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'sheetSlug': ParamValue} }
     'spareParts.index': { paramsTuple?: []; params?: {} }
     'spareParts.identify': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.assembly': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'assemblySlug': ParamValue} }
     'spareParts.chat.show': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.cart.export': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'organization.members.index': { paramsTuple?: []; params?: {} }
+    'invitations.show': { paramsTuple?: []; params?: {} }
+    'mail_previews.index': { paramsTuple?: []; params?: {} }
+    'mail_previews.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'pdf_previews.index': { paramsTuple?: []; params?: {} }
+    'pdf_previews.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'signalk_probe.show': { paramsTuple?: []; params?: {} }
+    'notifications.index': { paramsTuple?: []; params?: {} }
+    'notifications.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'crew.index': { paramsTuple?: []; params?: {} }
+    'crew.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.planning.index': { paramsTuple?: []; params?: {} }
+    'navigation.logbook': { paramsTuple?: []; params?: {} }
+    'navigation.fuel': { paramsTuple?: []; params?: {} }
+    'navigation.incidents': { paramsTuple?: []; params?: {} }
     'calendar.feed': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
     'book.fleet': { paramsTuple: [ParamValue]; params: {'orgSlug': ParamValue} }
     'book.show': { paramsTuple: [ParamValue,ParamValue]; params: {'orgSlug': ParamValue,'boatSlug': ParamValue} }
     'reservations.index': { paramsTuple?: []; params?: {} }
     'reservations.export': { paramsTuple?: []; params?: {} }
+    'clients.index': { paramsTuple?: []; params?: {} }
+    'clients.exportCsv': { paramsTuple?: []; params?: {} }
+    'clients.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.export': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.media.download': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
+    'pricingSeasons.index': { paramsTuple?: []; params?: {} }
     'invoices.index': { paramsTuple?: []; params?: {} }
     'invoices.export': { paramsTuple?: []; params?: {} }
     'invoices.export.fec': { paramsTuple?: []; params?: {} }
@@ -637,6 +652,20 @@ export type ScannedRoutes = {
     'invoices.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.creditNotes.create': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.pay.public.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'pwa.manifest': { paramsTuple?: []; params?: {} }
+    'reports.index': { paramsTuple?: []; params?: {} }
+    'reports.export': { paramsTuple?: []; params?: {} }
+    'reports.digest.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'inventory.index': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.index': { paramsTuple?: []; params?: {} }
+    'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'install.signalkPlugin': { paramsTuple?: []; params?: {} }
+    'api.v1.boats.index': { paramsTuple?: []; params?: {} }
+    'api.v1.boats.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.v1.boats.maintenance_tasks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.v1.reservations.index': { paramsTuple?: []; params?: {} }
+    'api.v1.invoices.index': { paramsTuple?: []; params?: {} }
+    'api.v1.clients.index': { paramsTuple?: []; params?: {} }
   }
   HEAD: {
     'event_stream': { paramsTuple?: []; params?: {} }
@@ -687,43 +716,6 @@ export type ScannedRoutes = {
     'ports.create': { paramsTuple?: []; params?: {} }
     'ports.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'ports.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'planning.index': { paramsTuple?: []; params?: {} }
-    'maintenance.history': { paramsTuple?: []; params?: {} }
-    'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
-    'maintenance.history.csv': { paramsTuple?: []; params?: {} }
-    'diagnostic.index': { paramsTuple?: []; params?: {} }
-    'diagnostic.firstContact': { paramsTuple?: []; params?: {} }
-    'diagnostic.checklist': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
-    'diagnostic.sheet': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'sheetSlug': ParamValue} }
-    'organization.members.index': { paramsTuple?: []; params?: {} }
-    'invitations.show': { paramsTuple?: []; params?: {} }
-    'mail_previews.index': { paramsTuple?: []; params?: {} }
-    'mail_previews.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
-    'pdf_previews.index': { paramsTuple?: []; params?: {} }
-    'pdf_previews.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'signalk_probe.show': { paramsTuple?: []; params?: {} }
-    'notifications.index': { paramsTuple?: []; params?: {} }
-    'notifications.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'crew.index': { paramsTuple?: []; params?: {} }
-    'crew.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.planning.index': { paramsTuple?: []; params?: {} }
-    'navigation.logbook': { paramsTuple?: []; params?: {} }
-    'navigation.fuel': { paramsTuple?: []; params?: {} }
-    'navigation.incidents': { paramsTuple?: []; params?: {} }
-    'clients.index': { paramsTuple?: []; params?: {} }
-    'clients.exportCsv': { paramsTuple?: []; params?: {} }
-    'clients.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.export': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.media.download': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
-    'pricingSeasons.index': { paramsTuple?: []; params?: {} }
-    'pwa.manifest': { paramsTuple?: []; params?: {} }
-    'reports.index': { paramsTuple?: []; params?: {} }
-    'reports.export': { paramsTuple?: []; params?: {} }
-    'reports.digest.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'inventory.index': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.index': { paramsTuple?: []; params?: {} }
-    'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'login.two_factor.create': { paramsTuple?: []; params?: {} }
@@ -772,6 +764,7 @@ export type ScannedRoutes = {
     'marketing.contact': { paramsTuple?: []; params?: {} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'planning.index': { paramsTuple?: []; params?: {} }
     'settings.index': { paramsTuple?: []; params?: {} }
     'settings.me': { paramsTuple?: []; params?: {} }
     'settings.account.export': { paramsTuple?: []; params?: {} }
@@ -783,20 +776,49 @@ export type ScannedRoutes = {
     'settings.billing.onlinePayments.return': { paramsTuple?: []; params?: {} }
     'settings.ai': { paramsTuple?: []; params?: {} }
     'settings.auditLog': { paramsTuple?: []; params?: {} }
+    'settings.api': { paramsTuple?: []; params?: {} }
     'settings.branding': { paramsTuple?: []; params?: {} }
     'settings.exports': { paramsTuple?: []; params?: {} }
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
+    'maintenance.history': { paramsTuple?: []; params?: {} }
+    'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
+    'maintenance.history.csv': { paramsTuple?: []; params?: {} }
+    'diagnostic.index': { paramsTuple?: []; params?: {} }
+    'diagnostic.firstContact': { paramsTuple?: []; params?: {} }
+    'diagnostic.checklist': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'diagnostic.sheet': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'sheetSlug': ParamValue} }
     'spareParts.index': { paramsTuple?: []; params?: {} }
     'spareParts.identify': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.assembly': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'assemblySlug': ParamValue} }
     'spareParts.chat.show': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.cart.export': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'organization.members.index': { paramsTuple?: []; params?: {} }
+    'invitations.show': { paramsTuple?: []; params?: {} }
+    'mail_previews.index': { paramsTuple?: []; params?: {} }
+    'mail_previews.show': { paramsTuple: [ParamValue]; params: {'name': ParamValue} }
+    'pdf_previews.index': { paramsTuple?: []; params?: {} }
+    'pdf_previews.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'signalk_probe.show': { paramsTuple?: []; params?: {} }
+    'notifications.index': { paramsTuple?: []; params?: {} }
+    'notifications.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'crew.index': { paramsTuple?: []; params?: {} }
+    'crew.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.planning.index': { paramsTuple?: []; params?: {} }
+    'navigation.logbook': { paramsTuple?: []; params?: {} }
+    'navigation.fuel': { paramsTuple?: []; params?: {} }
+    'navigation.incidents': { paramsTuple?: []; params?: {} }
     'calendar.feed': { paramsTuple: [ParamValue]; params: {'file': ParamValue} }
     'book.fleet': { paramsTuple: [ParamValue]; params: {'orgSlug': ParamValue} }
     'book.show': { paramsTuple: [ParamValue,ParamValue]; params: {'orgSlug': ParamValue,'boatSlug': ParamValue} }
     'reservations.index': { paramsTuple?: []; params?: {} }
     'reservations.export': { paramsTuple?: []; params?: {} }
+    'clients.index': { paramsTuple?: []; params?: {} }
+    'clients.exportCsv': { paramsTuple?: []; params?: {} }
+    'clients.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.export': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.media.download': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
+    'pricingSeasons.index': { paramsTuple?: []; params?: {} }
     'invoices.index': { paramsTuple?: []; params?: {} }
     'invoices.export': { paramsTuple?: []; params?: {} }
     'invoices.export.fec': { paramsTuple?: []; params?: {} }
@@ -806,6 +828,20 @@ export type ScannedRoutes = {
     'invoices.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.creditNotes.create': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.pay.public.show': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'pwa.manifest': { paramsTuple?: []; params?: {} }
+    'reports.index': { paramsTuple?: []; params?: {} }
+    'reports.export': { paramsTuple?: []; params?: {} }
+    'reports.digest.unsubscribe': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'inventory.index': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.index': { paramsTuple?: []; params?: {} }
+    'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'install.signalkPlugin': { paramsTuple?: []; params?: {} }
+    'api.v1.boats.index': { paramsTuple?: []; params?: {} }
+    'api.v1.boats.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.v1.boats.maintenance_tasks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'api.v1.reservations.index': { paramsTuple?: []; params?: {} }
+    'api.v1.invoices.index': { paramsTuple?: []; params?: {} }
+    'api.v1.clients.index': { paramsTuple?: []; params?: {} }
   }
   POST: {
     'subscribe': { paramsTuple?: []; params?: {} }
@@ -816,6 +852,9 @@ export type ScannedRoutes = {
     'boats.restore': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boats.owners.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boat_equipment.store_engine': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.batteries.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.tanks.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentMapping.apply': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boat_media.store_engine_document': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boats.engines.photos.store': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boat_engine_parts.store': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
@@ -865,33 +904,6 @@ export type ScannedRoutes = {
     'ports.marinaStays.store': { paramsTuple: [ParamValue]; params: {'portId': ParamValue} }
     'ports.marinaStays.invoice': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'marinaStayId': ParamValue} }
     'ports.mooringContracts.store': { paramsTuple: [ParamValue]; params: {'portId': ParamValue} }
-    'organization.members.store': { paramsTuple?: []; params?: {} }
-    'organization.invitations.store': { paramsTuple?: []; params?: {} }
-    'invitations.accept': { paramsTuple?: []; params?: {} }
-    'invitations.decline': { paramsTuple?: []; params?: {} }
-    'webhooks.stripe': { paramsTuple?: []; params?: {} }
-    'webhooks.stripe.connect': { paramsTuple?: []; params?: {} }
-    'notifications.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'crew.store': { paramsTuple?: []; params?: {} }
-    'crew.certifications.store': { paramsTuple: [ParamValue]; params: {'memberId': ParamValue} }
-    'crew.unavailabilities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.store': { paramsTuple?: []; params?: {} }
-    'clients.anonymize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'pricingSeasons.store': { paramsTuple?: []; params?: {} }
-    'reports.digest.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
-    'inventory.importEngineParts': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.store': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.reorder': { paramsTuple?: []; params?: {} }
-    'purchaseOrders.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.receive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'suppliers.store': { paramsTuple?: []; params?: {} }
-    'inventory.store': { paramsTuple?: []; params?: {} }
-    'inventory.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'boats.instrumentAlertRules.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'signup.store': { paramsTuple?: []; params?: {} }
     'login.store': { paramsTuple?: []; params?: {} }
     'login.two_factor.store': { paramsTuple?: []; params?: {} }
@@ -930,6 +942,7 @@ export type ScannedRoutes = {
     'settings.billing.module.enterprise.activate': { paramsTuple?: []; params?: {} }
     'settings.billing.addon.set': { paramsTuple?: []; params?: {} }
     'settings.billing.onlinePayments.connect': { paramsTuple?: []; params?: {} }
+    'settings.api.tokens.store': { paramsTuple?: []; params?: {} }
     'settings.branding.logo.upload': { paramsTuple?: []; params?: {} }
     'settings.import.preview': { paramsTuple?: []; params?: {} }
     'settings.import.confirm': { paramsTuple?: []; params?: {} }
@@ -937,9 +950,23 @@ export type ScannedRoutes = {
     'spareParts.chat.start': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.chat.message': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'token': ParamValue} }
     'spareParts.cart.add': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'organization.members.store': { paramsTuple?: []; params?: {} }
+    'organization.invitations.store': { paramsTuple?: []; params?: {} }
+    'invitations.accept': { paramsTuple?: []; params?: {} }
+    'invitations.decline': { paramsTuple?: []; params?: {} }
+    'webhooks.stripe': { paramsTuple?: []; params?: {} }
+    'webhooks.stripe.connect': { paramsTuple?: []; params?: {} }
     'demo.login': { paramsTuple?: []; params?: {} }
+    'notifications.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'crew.store': { paramsTuple?: []; params?: {} }
+    'crew.certifications.store': { paramsTuple: [ParamValue]; params: {'memberId': ParamValue} }
+    'crew.unavailabilities.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'book.request': { paramsTuple: [ParamValue,ParamValue]; params: {'orgSlug': ParamValue,'boatSlug': ParamValue} }
     'reservations.calendarFeed.regenerate': { paramsTuple?: []; params?: {} }
+    'clients.documents.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.store': { paramsTuple?: []; params?: {} }
+    'clients.anonymize': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pricingSeasons.store': { paramsTuple?: []; params?: {} }
     'invoices.store': { paramsTuple?: []; params?: {} }
     'invoices.fromReservation': { paramsTuple: [ParamValue]; params: {'reservationId': ParamValue} }
     'invoices.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -950,13 +977,32 @@ export type ScannedRoutes = {
     'invoices.reminders.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.pay.public.checkout': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'push.subscriptions.store': { paramsTuple?: []; params?: {} }
+    'reports.digest.unsubscribe.confirm': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
+    'inventory.importEngineParts': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.store': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.reorder': { paramsTuple?: []; params?: {} }
+    'purchaseOrders.send': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.receive': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.cancel': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.store': { paramsTuple?: []; params?: {} }
+    'inventory.store': { paramsTuple?: []; params?: {} }
+    'inventory.adjust': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'boats.instrumentAlertRules.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentPairing.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
+    'api.instruments.inventory': { paramsTuple?: []; params?: {} }
+    'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
+    'api.instruments.pairing.poll': { paramsTuple?: []; params?: {} }
   }
   PUT: {
     'dashboard.layout.update': { paramsTuple?: []; params?: {} }
     'boats.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boats.pricing.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boat_equipment.update_engine': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'boats.batteries.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'batteryId': ParamValue} }
+    'boats.tanks.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'tankId': ParamValue} }
     'boat_engine_parts.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'partId': ParamValue} }
     'boat_equipment.update_sail': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'sailId': ParamValue} }
     'boat_equipment.upsert_rig': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
@@ -973,15 +1019,6 @@ export type ScannedRoutes = {
     'ports.pontoons.update': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'pontoonId': ParamValue} }
     'ports.mouillages.update': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'mouillageId': ParamValue} }
     'spots.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organization.members.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'pricingSeasons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'inventory.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
     'settings.sessions.notifications': { paramsTuple?: []; params?: {} }
     'settings.org.two_factor': { paramsTuple?: []; params?: {} }
     'settings.notifications.preferences': { paramsTuple?: []; params?: {} }
@@ -995,7 +1032,16 @@ export type ScannedRoutes = {
     'settings.ai.apiKey.update': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'settings.branding.update': { paramsTuple?: []; params?: {} }
     'settings.billing.accounting.update': { paramsTuple?: []; params?: {} }
+    'organization.members.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pricingSeasons.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
   }
   DELETE: {
     'dashboard.layout.destroy': { paramsTuple?: []; params?: {} }
@@ -1005,6 +1051,8 @@ export type ScannedRoutes = {
     'boats.forceDestroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boats.owners.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'userId': ParamValue} }
     'boat_equipment.destroy_engine': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'boats.batteries.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'batteryId': ParamValue} }
+    'boats.tanks.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'tankId': ParamValue} }
     'boat_media.destroy_engine_media': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'mediaId': ParamValue} }
     'boats.engines.photos.destroy': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'mediaId': ParamValue} }
     'boat_engine_parts.destroy': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'partId': ParamValue} }
@@ -1044,22 +1092,6 @@ export type ScannedRoutes = {
     'spots.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'ports.marinaStays.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'marinaStayId': ParamValue} }
     'ports.mooringContracts.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'contractId': ParamValue} }
-    'diagnostic.reset': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
-    'organization.members.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'organization.invitations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'crew.certifications.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'memberId': ParamValue,'certId': ParamValue} }
-    'crew.unavailabilities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'unavailabilityId': ParamValue} }
-    'clients.media.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
-    'clients.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'pricingSeasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'purchaseOrders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'inventory.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'boats.instrumentSource.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
-    'boats.instrumentAlertRules.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
-    'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'settings.two_factor.cancel': { paramsTuple?: []; params?: {} }
     'settings.two_factor.destroy': { paramsTuple?: []; params?: {} }
     'settings.sessions.destroy_others': { paramsTuple?: []; params?: {} }
@@ -1072,12 +1104,29 @@ export type ScannedRoutes = {
     'settings.billing.module.enterprise.deactivate': { paramsTuple?: []; params?: {} }
     'settings.billing.onlinePayments.disconnect': { paramsTuple?: []; params?: {} }
     'settings.ai.apiKey.remove': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'settings.api.tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.branding.logo.delete': { paramsTuple?: []; params?: {} }
+    'diagnostic.reset': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.cart.remove': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'itemId': ParamValue} }
+    'organization.members.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'organization.invitations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'notifications.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'crew.certifications.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'memberId': ParamValue,'certId': ParamValue} }
+    'crew.unavailabilities.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'unavailabilityId': ParamValue} }
     'reservations.calendarFeed.revoke': { paramsTuple?: []; params?: {} }
+    'clients.media.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'mediaId': ParamValue} }
+    'clients.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'pricingSeasons.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'push.subscriptions.destroyByEndpoint': { paramsTuple?: []; params?: {} }
     'push.subscriptions.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'purchaseOrders.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'suppliers.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'inventory.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'boats.instrumentSource.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentAlertRules.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
+    'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
   }
   PATCH: {
     'boats.portStays.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'stayId': ParamValue} }
@@ -1087,6 +1136,8 @@ export type ScannedRoutes = {
     'boat_equipment.update_engine_notes': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boat_equipment.increment_engine_hours': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'boat_equipment.update_engine_instrument_key': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'boats.batteries.instrumentKey': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'batteryId': ParamValue} }
+    'boats.tanks.instrumentKey': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'tankId': ParamValue} }
     'boats.maintenanceTasks.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'taskId': ParamValue} }
     'boats.navigationLogs.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'logId': ParamValue} }
     'boats.navigationLogs.close': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'logId': ParamValue} }
@@ -1103,11 +1154,11 @@ export type ScannedRoutes = {
     'ports.marinaStays.updateStatus': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'marinaStayId': ParamValue} }
     'ports.mooringContracts.terminate': { paramsTuple: [ParamValue,ParamValue]; params: {'portId': ParamValue,'contractId': ParamValue} }
     'boats.assign': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.billing.invoiceReminders.update': { paramsTuple?: []; params?: {} }
     'diagnostic.steps.toggle': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
+    'spareParts.cart.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'itemId': ParamValue} }
     'notifications.markAllAsRead': { paramsTuple?: []; params?: {} }
     'notifications.markAsRead': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
-    'settings.billing.invoiceReminders.update': { paramsTuple?: []; params?: {} }
-    'spareParts.cart.update': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'itemId': ParamValue} }
     'reservations.calendarFeed.update': { paramsTuple?: []; params?: {} }
     'invoices.reminders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.payment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

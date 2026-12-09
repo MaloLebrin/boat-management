@@ -1,0 +1,263 @@
+{
+  "prefix": "marketing.about2.",
+  "content": {
+    "meta": {
+      "title": "meta_title",
+      "description": "meta_description"
+    },
+    "about": {
+      "hero": {
+        "line1": "hero_line1",
+        "line1Highlight": "hero_line1_highlight",
+        "line2": "hero_line2",
+        "line2Highlight": "hero_line2_highlight",
+        "subtitle": "hero_subtitle"
+      },
+      "origin": {
+        "eyebrow": "origin_eyebrow",
+        "title": "origin_title",
+        "paragraphs": ["origin_p1", "origin_p2", "origin_p3", "origin_p4"],
+        "captionDate": "origin_caption_date",
+        "captionSub": "origin_caption_sub"
+      },
+      "values": {
+        "eyebrow": "values_eyebrow",
+        "title": "values_title",
+        "titleHighlight": "values_title_highlight",
+        "items": [
+          {
+            "n": "values_1_n",
+            "title": "values_1_title",
+            "desc": "values_1_desc",
+            "extra": "values_1_extra"
+          },
+          {
+            "n": "values_2_n",
+            "title": "values_2_title",
+            "desc": "values_2_desc",
+            "extra": "values_2_extra"
+          },
+          {
+            "n": "values_3_n",
+            "title": "values_3_title",
+            "desc": "values_3_desc",
+            "extra": "values_3_extra"
+          },
+          {
+            "n": "values_4_n",
+            "title": "values_4_title",
+            "desc": "values_4_desc",
+            "extra": "values_4_extra"
+          }
+        ]
+      },
+      "team": {
+        "eyebrow": "team_eyebrow",
+        "title": "team_title",
+        "titleHighlight": "team_title_highlight",
+        "subtitle": "team_subtitle",
+        "members": [
+          {
+            "n": "team_m1_n",
+            "r": "team_m1_r",
+            "b": "team_m1_b",
+            "emoji": { "$lit": "⛵" },
+            "color": { "$lit": "coral" }
+          },
+          {
+            "n": "team_m2_n",
+            "r": "team_m2_r",
+            "b": "team_m2_b",
+            "emoji": { "$lit": "💻" },
+            "color": { "$lit": "navy" }
+          },
+          {
+            "n": "team_m3_n",
+            "r": "team_m3_r",
+            "b": "team_m3_b",
+            "emoji": { "$lit": "✏️" },
+            "color": { "$lit": "mint" }
+          },
+          {
+            "n": "team_m4_n",
+            "r": "team_m4_r",
+            "b": "team_m4_b",
+            "emoji": { "$lit": "⚡" },
+            "color": { "$lit": "navy" }
+          },
+          {
+            "n": "team_m5_n",
+            "r": "team_m5_r",
+            "b": "team_m5_b",
+            "emoji": { "$lit": "🔧" },
+            "color": { "$lit": "coral" }
+          },
+          {
+            "n": "team_m6_n",
+            "r": "team_m6_r",
+            "b": "team_m6_b",
+            "emoji": { "$lit": "📱" },
+            "color": { "$lit": "mint" }
+          },
+          {
+            "n": "team_m7_n",
+            "r": "team_m7_r",
+            "b": "team_m7_b",
+            "emoji": { "$lit": "🤖" },
+            "color": { "$lit": "navy" }
+          },
+          {
+            "n": "team_m8_n",
+            "r": "team_m8_r",
+            "b": "team_m8_b",
+            "emoji": { "$lit": "🎨" },
+            "color": { "$lit": "coral" }
+          }
+        ],
+        "hiringTitle": "team_hiring_title",
+        "hiringSubtitle": "team_hiring_subtitle"
+      },
+      "numbers": {
+        "eyebrow": "numbers_eyebrow",
+        "title": "numbers_title",
+        "titleHighlight": "numbers_title_highlight",
+        "stats": [
+          {
+            "value": "numbers_stat1_value",
+            "label": "numbers_stat1_label"
+          },
+          {
+            "value": "numbers_stat2_value",
+            "label": "numbers_stat2_label"
+          },
+          {
+            "value": "numbers_stat3_value",
+            "label": "numbers_stat3_label"
+          },
+          {
+            "value": "numbers_stat4_value",
+            "label": "numbers_stat4_label"
+          }
+        ],
+        "investorsLabel": "numbers_investors_label",
+        "investors": [
+          "numbers_inv1",
+          "numbers_inv2",
+          "numbers_inv3",
+          "numbers_inv4",
+          "numbers_inv5"
+        ]
+      },
+      "timeline": {
+        "eyebrow": "timeline_eyebrow",
+        "title": "timeline_title",
+        "titleHighlight": "timeline_title_highlight",
+        "subtitle": "timeline_subtitle",
+        "items": [
+          {
+            "d": "timeline_i1_d",
+            "t": "timeline_i1_t",
+            "sub": "timeline_i1_sub",
+            "tone": { "$lit": "coral" }
+          },
+          {
+            "d": "timeline_i2_d",
+            "t": "timeline_i2_t",
+            "sub": "timeline_i2_sub",
+            "tone": { "$lit": "mint" }
+          },
+          {
+            "d": "timeline_i3_d",
+            "t": "timeline_i3_t",
+            "sub": "timeline_i3_sub",
+            "tone": { "$lit": "coral" }
+          },
+          {
+            "d": "timeline_i4_d",
+            "t": "timeline_i4_t",
+            "sub": "timeline_i4_sub",
+            "tone": { "$lit": "mint" }
+          },
+          {
+            "d": "timeline_i5_d",
+            "t": "timeline_i5_t",
+            "sub": "timeline_i5_sub",
+            "tone": { "$lit": "mint" }
+          },
+          {
+            "d": "timeline_i6_d",
+            "t": "timeline_i6_t",
+            "sub": "timeline_i6_sub",
+            "tone": { "$lit": "" }
+          },
+          {
+            "d": "timeline_i7_d",
+            "t": "timeline_i7_t",
+            "sub": "timeline_i7_sub",
+            "tone": { "$lit": "" }
+          },
+          {
+            "d": "timeline_i8_d",
+            "t": "timeline_i8_t",
+            "sub": "timeline_i8_sub",
+            "tone": { "$lit": "coral" }
+          }
+        ]
+      },
+      "office": {
+        "eyebrow": "office_eyebrow",
+        "title": "office_title",
+        "titleHighlight": "office_title_highlight",
+        "body": "office_body",
+        "locationLabel": "office_location_label",
+        "hoursLabel": "office_hours_label",
+        "teamLabel": "office_team_label",
+        "locations": [
+          {
+            "city": "office_loc1_city",
+            "addr": "office_loc1_addr",
+            "role": "office_loc1_role"
+          },
+          {
+            "city": "office_loc2_city",
+            "addr": "office_loc2_addr",
+            "role": "office_loc2_role"
+          },
+          {
+            "city": "office_loc3_city",
+            "addr": "office_loc3_addr",
+            "role": "office_loc3_role"
+          }
+        ],
+        "officeCards": [
+          {
+            "city": "office_card1_city",
+            "role": "office_card1_role",
+            "addr": "office_card1_addr",
+            "hours": "office_card1_hours",
+            "team": "office_card1_team",
+            "hint": "office_card1_hint",
+            "gradient": { "$lit": "from-navy-900 to-navy-800" }
+          },
+          {
+            "city": "office_card2_city",
+            "role": "office_card2_role",
+            "addr": "office_card2_addr",
+            "hours": "office_card2_hours",
+            "team": "office_card2_team",
+            "hint": "office_card2_hint",
+            "gradient": { "$lit": "from-coral-500 to-coral-400" }
+          }
+        ]
+      },
+      "finalCta": {
+        "title": "final_cta_title",
+        "titleHighlight": "final_cta_highlight",
+        "subtitle": "final_cta_subtitle",
+        "primaryCta": "final_cta_primary",
+        "secondaryCta": "final_cta_secondary",
+        "demoLoginPath": { "$ref": "demoLoginPath" }
+      }
+    }
+  }
+}

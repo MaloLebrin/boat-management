@@ -6,12 +6,18 @@ import {
   loginThrottle,
   resetPasswordThrottle,
   signupThrottle,
+  ssoCallbackThrottle,
   twoFactorChallengeThrottle,
 } from '#start/limiter'
 import { controllers } from '#generated/controllers'
 import router from '@adonisjs/core/services/router'
+import { SSO_PROVIDERS } from '#shared/types/sso'
 
 const TwoFactorChallengeController = () => import('#controllers/two_factor_challenge_controller')
+const SsoController = () => import('#controllers/sso_controller')
+
+// Fournisseurs SSO (#874) : un segment inconnu ne matche pas → 404 natif.
+const SSO_PROVIDER_MATCHER = new RegExp(`^(${SSO_PROVIDERS.join('|')})$`)
 
 router
   .group(() => {
@@ -28,6 +34,19 @@ router
       .post('login/2fa', [TwoFactorChallengeController, 'store'])
       .as('login.two_factor.store')
       .use(twoFactorChallengeThrottle)
+
+    // SSO OIDC Google / Microsoft (#874) : `guest()` — un compte déjà connecté
+    // n'a rien à lier ici. Seul le callback est throttlé, par un compteur
+    // distinct de celui du POST /login (bureaux derrière une même IP).
+    router
+      .get('auth/sso/:provider/redirect', [SsoController, 'redirect'])
+      .where('provider', SSO_PROVIDER_MATCHER)
+      .as('sso.redirect')
+    router
+      .get('auth/sso/:provider/callback', [SsoController, 'callback'])
+      .where('provider', SSO_PROVIDER_MATCHER)
+      .as('sso.callback')
+      .use(ssoCallbackThrottle)
 
     router.get('forgot-password', [controllers.PasswordReset, 'create']).as('password.forgot')
     router.post('forgot-password', [controllers.PasswordReset, 'store']).use(forgotPasswordThrottle)

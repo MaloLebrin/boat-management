@@ -11,6 +11,13 @@ import BoatReservation from '#models/boat_reservation'
 import Client from '#models/client'
 import Invoice from '#models/invoice'
 
+/**
+ * La réservation du fixture est datée en dur (août 2026) : la page flotte la
+ * bornant à une fenêtre récente (#1069), on ouvre la fenêtre assez loin pour
+ * que le test ne dépende pas de la date du jour.
+ */
+const FIXTURES_SINCE = '2024-01-01'
+
 async function createReservation(
   organizationId: number,
   opts: { clientEmail?: string | null; clientName?: string; totalPrice?: string | null } = {}
@@ -145,7 +152,10 @@ test.group('Invoice from reservation (functional)', (group) => {
     await client.post(`/invoices/from-reservation/${reservation.id}`).loginAs(user).redirects(0)
     const quote = await Invoice.query().where('reservationId', reservation.id).firstOrFail()
 
-    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(user)
+      .withInertia()
     response.assertInertiaComponent('reservations/index')
     const props = response.inertiaProps as {
       canCreateQuote: boolean
@@ -164,7 +174,10 @@ test.group('Invoice from reservation (functional)', (group) => {
     const user = await createCharterAdminUser() // pro + module Location, sans facturation
     await createReservation(user.organizationId!, { totalPrice: '100.00' })
 
-    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const response = await client
+      .get(`/reservations?since=${FIXTURES_SINCE}`)
+      .loginAs(user)
+      .withInertia()
     const props = response.inertiaProps as { canCreateQuote: boolean }
     assert.isFalse(props.canCreateQuote)
   })

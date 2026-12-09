@@ -547,6 +547,114 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engines_controller').default['destroyEngine']>>>
     }
   }
+  'boats.batteries.store': {
+    methods: ["POST"]
+    pattern: '/boats/:boatId/batteries'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').boatBatteryValidator)>>
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').boatBatteryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.batteries.update': {
+    methods: ["PUT"]
+    pattern: '/boats/:boatId/batteries/:batteryId'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').boatBatteryValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; batteryId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').boatBatteryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.batteries.instrumentKey': {
+    methods: ["PATCH"]
+    pattern: '/boats/:boatId/batteries/:batteryId/instrument-key'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').batteryInstrumentKeyValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; batteryId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').batteryInstrumentKeyValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['updateInstrumentKey']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['updateInstrumentKey']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.batteries.destroy': {
+    methods: ["DELETE"]
+    pattern: '/boats/:boatId/batteries/:batteryId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; batteryId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_batteries_controller').default['destroy']>>>
+    }
+  }
+  'boats.tanks.store': {
+    methods: ["POST"]
+    pattern: '/boats/:boatId/tanks'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').boatTankValidator)>>
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').boatTankValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.tanks.update': {
+    methods: ["PUT"]
+    pattern: '/boats/:boatId/tanks/:tankId'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').boatTankValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; tankId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').boatTankValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.tanks.instrumentKey': {
+    methods: ["PATCH"]
+    pattern: '/boats/:boatId/tanks/:tankId/instrument-key'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').tankInstrumentKeyValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; tankId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').tankInstrumentKeyValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['updateInstrumentKey']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['updateInstrumentKey']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.tanks.destroy': {
+    methods: ["DELETE"]
+    pattern: '/boats/:boatId/tanks/:tankId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; tankId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_tanks_controller').default['destroy']>>>
+    }
+  }
+  'boats.instrumentMapping.apply': {
+    methods: ["POST"]
+    pattern: '/boats/:id/instrument-mapping/apply'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_instrument_equipment').instrumentMappingApplyValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_instrument_equipment').instrumentMappingApplyValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_mapping_controller').default['apply']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_mapping_controller').default['apply']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'boat_media.store_engine_document': {
     methods: ["POST"]
     pattern: '/boats/:boatId/engines/:engineId/documents'
@@ -2335,1110 +2443,6 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boats_controller').default['assign']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
-  'planning.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/planning'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['index']>>>
-    }
-  }
-  'maintenance.history': {
-    methods: ["GET","HEAD"]
-    pattern: '/maintenance/history'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_history_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_history_controller').default['index']>>>
-    }
-  }
-  'maintenance.history.pdf': {
-    methods: ["GET","HEAD"]
-    pattern: '/maintenance/history.pdf'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_history_pdf_controller').default['download']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_history_pdf_controller').default['download']>>>
-    }
-  }
-  'maintenance.history.csv': {
-    methods: ["GET","HEAD"]
-    pattern: '/maintenance/history.csv'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['maintenanceHistory']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['maintenanceHistory']>>>
-    }
-  }
-  'diagnostic.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/diagnostic'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['index']>>>
-    }
-  }
-  'diagnostic.firstContact': {
-    methods: ["GET","HEAD"]
-    pattern: '/diagnostic/first-contact'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['firstContact']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['firstContact']>>>
-    }
-  }
-  'diagnostic.checklist': {
-    methods: ["GET","HEAD"]
-    pattern: '/boats/:boatId/engines/:engineId/diagnostic'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { boatId: ParamValue; engineId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['checklist']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['checklist']>>>
-    }
-  }
-  'diagnostic.sheet': {
-    methods: ["GET","HEAD"]
-    pattern: '/boats/:boatId/engines/:engineId/diagnostic/sheets/:sheetSlug'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue, ParamValue]
-      params: { boatId: ParamValue; engineId: ParamValue; sheetSlug: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['sheet']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['sheet']>>>
-    }
-  }
-  'diagnostic.steps.toggle': {
-    methods: ["PATCH"]
-    pattern: '/boats/:boatId/engines/:engineId/diagnostic/steps'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/boat_engine_diagnostic').toggleDiagnosticStepValidator)>>
-      paramsTuple: [ParamValue, ParamValue]
-      params: { boatId: ParamValue; engineId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/boat_engine_diagnostic').toggleDiagnosticStepValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['toggleStep']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['toggleStep']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'diagnostic.reset': {
-    methods: ["DELETE"]
-    pattern: '/boats/:boatId/engines/:engineId/diagnostic/checks'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/boat_engine_diagnostic').resetDiagnosticValidator)>>
-      paramsTuple: [ParamValue, ParamValue]
-      params: { boatId: ParamValue; engineId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/boat_engine_diagnostic').resetDiagnosticValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['reset']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['reset']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'organization.members.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/organization/members'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['index']>>>
-    }
-  }
-  'organization.members.store': {
-    methods: ["POST"]
-    pattern: '/organization/members'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'organization.members.update': {
-    methods: ["PUT"]
-    pattern: '/organization/members/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').updateMemberRoleValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').updateMemberRoleValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'organization.members.destroy': {
-    methods: ["DELETE"]
-    pattern: '/organization/members/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['destroy']>>>
-    }
-  }
-  'organization.invitations.store': {
-    methods: ["POST"]
-    pattern: '/organization/invitations'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'organization.invitations.destroy': {
-    methods: ["DELETE"]
-    pattern: '/organization/invitations/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['destroy']>>>
-    }
-  }
-  'invitations.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/invitations/accept'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['show']>>>
-    }
-  }
-  'invitations.accept': {
-    methods: ["POST"]
-    pattern: '/invitations/accept'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').acceptInvitationValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').acceptInvitationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['accept']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['accept']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'invitations.decline': {
-    methods: ["POST"]
-    pattern: '/invitations/decline'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').declineInvitationValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').declineInvitationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['decline']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['decline']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'webhooks.stripe': {
-    methods: ["POST"]
-    pattern: '/webhooks/stripe'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['webhook']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['webhook']>>>
-    }
-  }
-  'webhooks.stripe.connect': {
-    methods: ["POST"]
-    pattern: '/webhooks/stripe/connect'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['connectWebhook']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['connectWebhook']>>>
-    }
-  }
-  'mail_previews.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/dev/mails'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['index']>>>
-    }
-  }
-  'mail_previews.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/dev/mails/:name'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { name: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['show']>>>
-    }
-  }
-  'pdf_previews.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/dev/pdfs'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['index']>>>
-    }
-  }
-  'pdf_previews.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/dev/pdfs/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['show']>>>
-    }
-  }
-  'signalk_probe.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/dev/signalk-probe'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/signalk_probe_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/signalk_probe_controller').default['show']>>>
-    }
-  }
-  'notifications.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/notifications'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/notification').notificationPageValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'notifications.markAllAsRead': {
-    methods: ["PATCH"]
-    pattern: '/notifications/read-all'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAllAsRead']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAllAsRead']>>>
-    }
-  }
-  'notifications.markAsRead': {
-    methods: ["PATCH"]
-    pattern: '/notifications/:id/read'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAsRead']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAsRead']>>>
-    }
-  }
-  'notifications.destroy': {
-    methods: ["DELETE"]
-    pattern: '/notifications/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['destroy']>>>
-    }
-  }
-  'notifications.unsubscribe': {
-    methods: ["GET","HEAD"]
-    pattern: '/notifications/unsubscribe/:token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['confirmUnsubscribe']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['confirmUnsubscribe']>>>
-    }
-  }
-  'notifications.unsubscribe.confirm': {
-    methods: ["POST"]
-    pattern: '/notifications/unsubscribe/:token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['unsubscribe']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['unsubscribe']>>>
-    }
-  }
-  'crew.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/crew'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['index']>>>
-    }
-  }
-  'crew.store': {
-    methods: ["POST"]
-    pattern: '/crew'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/crew').createCrewMemberValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/crew').createCrewMemberValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'crew.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/crew/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['show']>>>
-    }
-  }
-  'crew.update': {
-    methods: ["PUT"]
-    pattern: '/crew/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/crew').updateCrewMemberValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/crew').updateCrewMemberValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'crew.destroy': {
-    methods: ["DELETE"]
-    pattern: '/crew/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['destroy']>>>
-    }
-  }
-  'crew.certifications.store': {
-    methods: ["POST"]
-    pattern: '/crew/:memberId/certifications'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/crew').createCrewCertificationValidator)>>
-      paramsTuple: [ParamValue]
-      params: { memberId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/crew').createCrewCertificationValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'crew.certifications.destroy': {
-    methods: ["DELETE"]
-    pattern: '/crew/:memberId/certifications/:certId'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { memberId: ParamValue; certId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['destroy']>>>
-    }
-  }
-  'crew.planning.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/crew/planning'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/crew').crewPlanningQueryValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'crew.unavailabilities.store': {
-    methods: ["POST"]
-    pattern: '/crew/:id/unavailabilities'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/crew').createCrewUnavailabilityValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/crew').createCrewUnavailabilityValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['storeUnavailability']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['storeUnavailability']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'crew.unavailabilities.destroy': {
-    methods: ["DELETE"]
-    pattern: '/crew/:id/unavailabilities/:unavailabilityId'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { id: ParamValue; unavailabilityId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['destroyUnavailability']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['destroyUnavailability']>>>
-    }
-  }
-  'navigation.logbook': {
-    methods: ["GET","HEAD"]
-    pattern: '/navigation/logbook'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['logbook']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['logbook']>>>
-    }
-  }
-  'navigation.fuel': {
-    methods: ["GET","HEAD"]
-    pattern: '/navigation/fuel'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['fuel']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['fuel']>>>
-    }
-  }
-  'navigation.incidents': {
-    methods: ["GET","HEAD"]
-    pattern: '/navigation/incidents'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['incidents']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['incidents']>>>
-    }
-  }
-  'clients.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/clients'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['index']>>>
-    }
-  }
-  'clients.exportCsv': {
-    methods: ["GET","HEAD"]
-    pattern: '/clients/export.csv'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/export').clientExportValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['clients']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['clients']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'clients.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/clients/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['show']>>>
-    }
-  }
-  'clients.export': {
-    methods: ["GET","HEAD"]
-    pattern: '/clients/:id/export'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['exportData']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['exportData']>>>
-    }
-  }
-  'clients.documents.store': {
-    methods: ["POST"]
-    pattern: '/clients/:id/documents'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/media').storeBoatDocumentsValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/media').storeBoatDocumentsValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['storeDocument']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['storeDocument']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'clients.media.destroy': {
-    methods: ["DELETE"]
-    pattern: '/clients/:id/media/:mediaId'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { id: ParamValue; mediaId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['destroy']>>>
-    }
-  }
-  'clients.media.download': {
-    methods: ["GET","HEAD"]
-    pattern: '/clients/:id/media/:mediaId/download'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { id: ParamValue; mediaId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['downloadMedia']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['downloadMedia']>>>
-    }
-  }
-  'clients.store': {
-    methods: ["POST"]
-    pattern: '/clients'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/client').createClientValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/client').createClientValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'clients.update': {
-    methods: ["PUT"]
-    pattern: '/clients/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/client').updateClientValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/client').updateClientValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'clients.destroy': {
-    methods: ["DELETE"]
-    pattern: '/clients/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['destroy']>>>
-    }
-  }
-  'clients.anonymize': {
-    methods: ["POST"]
-    pattern: '/clients/:id/anonymize'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['anonymize']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['anonymize']>>>
-    }
-  }
-  'pricingSeasons.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/pricing/seasons'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['index']>>>
-    }
-  }
-  'pricingSeasons.store': {
-    methods: ["POST"]
-    pattern: '/pricing/seasons'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/pricing_season').createPricingSeasonValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/pricing_season').createPricingSeasonValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'pricingSeasons.update': {
-    methods: ["PUT"]
-    pattern: '/pricing/seasons/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/pricing_season').updatePricingSeasonValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/pricing_season').updatePricingSeasonValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'pricingSeasons.destroy': {
-    methods: ["DELETE"]
-    pattern: '/pricing/seasons/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['destroy']>>>
-    }
-  }
-  'pwa.manifest': {
-    methods: ["GET","HEAD"]
-    pattern: '/site.webmanifest'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pwa_manifest_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pwa_manifest_controller').default['show']>>>
-    }
-  }
-  'reports.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/reports'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
-    }
-  }
-  'reports.export': {
-    methods: ["GET","HEAD"]
-    pattern: '/reports/export.csv'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['export']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['export']>>>
-    }
-  }
-  'reports.digest.unsubscribe': {
-    methods: ["GET","HEAD"]
-    pattern: '/reports/digest/unsubscribe/:token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['show']>>>
-    }
-  }
-  'reports.digest.unsubscribe.confirm': {
-    methods: ["POST"]
-    pattern: '/reports/digest/unsubscribe/:token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { token: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['store']>>>
-    }
-  }
-  'inventory.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/inventory'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: ExtractQueryForGet<InferInput<(typeof import('#validators/inventory').inventoryQueryValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'inventory.importEngineParts': {
-    methods: ["POST"]
-    pattern: '/inventory/import-engine-parts'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['importEngineParts']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['importEngineParts']>>>
-    }
-  }
-  'purchaseOrders.index': {
-    methods: ["GET","HEAD"]
-    pattern: '/inventory/orders'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['index']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['index']>>>
-    }
-  }
-  'purchaseOrders.store': {
-    methods: ["POST"]
-    pattern: '/inventory/orders'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'purchaseOrders.reorder': {
-    methods: ["POST"]
-    pattern: '/inventory/orders/reorder'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').reorderValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').reorderValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['reorder']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['reorder']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'purchaseOrders.update': {
-    methods: ["PUT"]
-    pattern: '/inventory/orders/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'purchaseOrders.send': {
-    methods: ["POST"]
-    pattern: '/inventory/orders/:id/send'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['send']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['send']>>>
-    }
-  }
-  'purchaseOrders.receive': {
-    methods: ["POST"]
-    pattern: '/inventory/orders/:id/receive'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['receive']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['receive']>>>
-    }
-  }
-  'purchaseOrders.cancel': {
-    methods: ["POST"]
-    pattern: '/inventory/orders/:id/cancel'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['cancel']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['cancel']>>>
-    }
-  }
-  'purchaseOrders.destroy': {
-    methods: ["DELETE"]
-    pattern: '/inventory/orders/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['destroy']>>>
-    }
-  }
-  'suppliers.store': {
-    methods: ["POST"]
-    pattern: '/inventory/suppliers'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'suppliers.update': {
-    methods: ["PUT"]
-    pattern: '/inventory/suppliers/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'suppliers.destroy': {
-    methods: ["DELETE"]
-    pattern: '/inventory/suppliers/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['destroy']>>>
-    }
-  }
-  'inventory.store': {
-    methods: ["POST"]
-    pattern: '/inventory'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'inventory.show': {
-    methods: ["GET","HEAD"]
-    pattern: '/inventory/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['show']>>>
-    }
-  }
-  'inventory.update': {
-    methods: ["PUT"]
-    pattern: '/inventory/:id'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'inventory.destroy': {
-    methods: ["DELETE"]
-    pattern: '/inventory/:id'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['destroy']>>>
-    }
-  }
-  'inventory.adjust': {
-    methods: ["POST"]
-    pattern: '/inventory/:id/adjust'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryAdjustmentValidator)>>
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryAdjustmentValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['adjust']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['adjust']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'boats.instrumentSource.upsert': {
-    methods: ["PUT"]
-    pattern: '/boats/:boatId/instrument-source'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/instruments').upsertInstrumentSourceValidator)>>
-      paramsTuple: [ParamValue]
-      params: { boatId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').upsertInstrumentSourceValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['upsert']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['upsert']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'boats.instrumentSource.destroy': {
-    methods: ["DELETE"]
-    pattern: '/boats/:boatId/instrument-source'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { boatId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['destroy']>>>
-    }
-  }
-  'boats.instrumentAlertRules.store': {
-    methods: ["POST"]
-    pattern: '/boats/:boatId/instrument-alert-rules'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { boatId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['store']>>>
-    }
-  }
-  'boats.instrumentAlertRules.update': {
-    methods: ["PUT"]
-    pattern: '/boats/:boatId/instrument-alert-rules/:ruleId'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { boatId: ParamValue; ruleId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['update']>>>
-    }
-  }
-  'boats.instrumentAlertRules.destroy': {
-    methods: ["DELETE"]
-    pattern: '/boats/:boatId/instrument-alert-rules/:ruleId'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue, ParamValue]
-      params: { boatId: ParamValue; ruleId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['destroy']>>>
-    }
-  }
-  'boats.instrumentIngestToken.store': {
-    methods: ["POST"]
-    pattern: '/boats/:boatId/instrument-source/ingest-token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { boatId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['store']>>>
-    }
-  }
-  'boats.instrumentIngestToken.destroy': {
-    methods: ["DELETE"]
-    pattern: '/boats/:boatId/instrument-source/ingest-token'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { boatId: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['destroy']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['destroy']>>>
-    }
-  }
-  'boats.telemetry.store': {
-    methods: ["POST"]
-    pattern: '/boats/:boatId/telemetry'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/instruments').ingestTelemetryValidator)>>
-      paramsTuple: [ParamValue]
-      params: { boatId: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').ingestTelemetryValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_telemetry_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_telemetry_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'install.signalkPlugin': {
-    methods: ["GET","HEAD"]
-    pattern: '/install/signalk-plugin.sh'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/install_scripts_controller').default['signalkPlugin']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/install_scripts_controller').default['signalkPlugin']>>>
-    }
-  }
   'new_account.create': {
     methods: ["GET","HEAD"]
     pattern: '/signup'
@@ -4327,6 +3331,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_share_controller').default['show']>>>
     }
   }
+  'planning.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/planning'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/planning_controller').default['index']>>>
+    }
+  }
   'locale.set': {
     methods: ["POST"]
     pattern: '/locale'
@@ -4891,6 +3907,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/audit_logs_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'settings.api': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings/api'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_tokens_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_tokens_controller').default['index']>>>
+    }
+  }
+  'settings.api.tokens.store': {
+    methods: ["POST"]
+    pattern: '/settings/api/tokens'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/api_token').createApiTokenValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/api_token').createApiTokenValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_tokens_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_tokens_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.api.tokens.destroy': {
+    methods: ["DELETE"]
+    pattern: '/settings/api/tokens/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_tokens_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_tokens_controller').default['destroy']>>>
+    }
+  }
   'settings.branding': {
     methods: ["GET","HEAD"]
     pattern: '/settings/branding'
@@ -5023,6 +4075,114 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['cancel']>>>
     }
   }
+  'maintenance.history': {
+    methods: ["GET","HEAD"]
+    pattern: '/maintenance/history'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_history_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_history_controller').default['index']>>>
+    }
+  }
+  'maintenance.history.pdf': {
+    methods: ["GET","HEAD"]
+    pattern: '/maintenance/history.pdf'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/maintenance_history_pdf_controller').default['download']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/maintenance_history_pdf_controller').default['download']>>>
+    }
+  }
+  'maintenance.history.csv': {
+    methods: ["GET","HEAD"]
+    pattern: '/maintenance/history.csv'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['maintenanceHistory']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['maintenanceHistory']>>>
+    }
+  }
+  'diagnostic.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/diagnostic'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['index']>>>
+    }
+  }
+  'diagnostic.firstContact': {
+    methods: ["GET","HEAD"]
+    pattern: '/diagnostic/first-contact'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['firstContact']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['firstContact']>>>
+    }
+  }
+  'diagnostic.checklist': {
+    methods: ["GET","HEAD"]
+    pattern: '/boats/:boatId/engines/:engineId/diagnostic'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; engineId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['checklist']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['checklist']>>>
+    }
+  }
+  'diagnostic.sheet': {
+    methods: ["GET","HEAD"]
+    pattern: '/boats/:boatId/engines/:engineId/diagnostic/sheets/:sheetSlug'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue, ParamValue]
+      params: { boatId: ParamValue; engineId: ParamValue; sheetSlug: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['sheet']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['sheet']>>>
+    }
+  }
+  'diagnostic.steps.toggle': {
+    methods: ["PATCH"]
+    pattern: '/boats/:boatId/engines/:engineId/diagnostic/steps'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_engine_diagnostic').toggleDiagnosticStepValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; engineId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_engine_diagnostic').toggleDiagnosticStepValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['toggleStep']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['toggleStep']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'diagnostic.reset': {
+    methods: ["DELETE"]
+    pattern: '/boats/:boatId/engines/:engineId/diagnostic/checks'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/boat_engine_diagnostic').resetDiagnosticValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; engineId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/boat_engine_diagnostic').resetDiagnosticValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['reset']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_diagnostic_controller').default['reset']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'spareParts.index': {
     methods: ["GET","HEAD"]
     pattern: '/spare-parts'
@@ -5143,6 +4303,198 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_engine_spare_parts_controller').default['exportCart']>>>
     }
   }
+  'organization.members.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/organization/members'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['index']>>>
+    }
+  }
+  'organization.members.store': {
+    methods: ["POST"]
+    pattern: '/organization/members'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'organization.members.update': {
+    methods: ["PUT"]
+    pattern: '/organization/members/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').updateMemberRoleValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').updateMemberRoleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'organization.members.destroy': {
+    methods: ["DELETE"]
+    pattern: '/organization/members/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['destroy']>>>
+    }
+  }
+  'organization.invitations.store': {
+    methods: ["POST"]
+    pattern: '/organization/invitations'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'organization.invitations.destroy': {
+    methods: ["DELETE"]
+    pattern: '/organization/invitations/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['destroy']>>>
+    }
+  }
+  'invitations.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/invitations/accept'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['show']>>>
+    }
+  }
+  'invitations.accept': {
+    methods: ["POST"]
+    pattern: '/invitations/accept'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').acceptInvitationValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').acceptInvitationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['accept']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['accept']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'invitations.decline': {
+    methods: ["POST"]
+    pattern: '/invitations/decline'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').declineInvitationValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').declineInvitationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['decline']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['decline']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'webhooks.stripe': {
+    methods: ["POST"]
+    pattern: '/webhooks/stripe'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['webhook']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['webhook']>>>
+    }
+  }
+  'webhooks.stripe.connect': {
+    methods: ["POST"]
+    pattern: '/webhooks/stripe/connect'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['connectWebhook']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/billing_controller').default['connectWebhook']>>>
+    }
+  }
+  'mail_previews.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/dev/mails'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['index']>>>
+    }
+  }
+  'mail_previews.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/dev/mails/:name'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { name: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/mail_previews_controller').default['show']>>>
+    }
+  }
+  'pdf_previews.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/dev/pdfs'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['index']>>>
+    }
+  }
+  'pdf_previews.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/dev/pdfs/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/pdf_previews_controller').default['show']>>>
+    }
+  }
+  'signalk_probe.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/dev/signalk-probe'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/dev/signalk_probe_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/dev/signalk_probe_controller').default['show']>>>
+    }
+  }
   'demo.login': {
     methods: ["POST"]
     pattern: '/demo'
@@ -5153,6 +4505,234 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/demo_controller').default['login']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/demo_controller').default['login']>>>
+    }
+  }
+  'notifications.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/notifications'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/notification').notificationPageValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'notifications.markAllAsRead': {
+    methods: ["PATCH"]
+    pattern: '/notifications/read-all'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAllAsRead']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAllAsRead']>>>
+    }
+  }
+  'notifications.markAsRead': {
+    methods: ["PATCH"]
+    pattern: '/notifications/:id/read'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAsRead']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['markAsRead']>>>
+    }
+  }
+  'notifications.destroy': {
+    methods: ["DELETE"]
+    pattern: '/notifications/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notifications_controller').default['destroy']>>>
+    }
+  }
+  'notifications.unsubscribe': {
+    methods: ["GET","HEAD"]
+    pattern: '/notifications/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['confirmUnsubscribe']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['confirmUnsubscribe']>>>
+    }
+  }
+  'notifications.unsubscribe.confirm': {
+    methods: ["POST"]
+    pattern: '/notifications/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['unsubscribe']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['unsubscribe']>>>
+    }
+  }
+  'crew.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/crew'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['index']>>>
+    }
+  }
+  'crew.store': {
+    methods: ["POST"]
+    pattern: '/crew'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/crew').createCrewMemberValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/crew').createCrewMemberValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'crew.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/crew/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['show']>>>
+    }
+  }
+  'crew.update': {
+    methods: ["PUT"]
+    pattern: '/crew/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/crew').updateCrewMemberValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/crew').updateCrewMemberValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'crew.destroy': {
+    methods: ["DELETE"]
+    pattern: '/crew/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_members_controller').default['destroy']>>>
+    }
+  }
+  'crew.certifications.store': {
+    methods: ["POST"]
+    pattern: '/crew/:memberId/certifications'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/crew').createCrewCertificationValidator)>>
+      paramsTuple: [ParamValue]
+      params: { memberId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/crew').createCrewCertificationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'crew.certifications.destroy': {
+    methods: ["DELETE"]
+    pattern: '/crew/:memberId/certifications/:certId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { memberId: ParamValue; certId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_certifications_controller').default['destroy']>>>
+    }
+  }
+  'crew.planning.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/crew/planning'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/crew').crewPlanningQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'crew.unavailabilities.store': {
+    methods: ["POST"]
+    pattern: '/crew/:id/unavailabilities'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/crew').createCrewUnavailabilityValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/crew').createCrewUnavailabilityValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['storeUnavailability']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['storeUnavailability']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'crew.unavailabilities.destroy': {
+    methods: ["DELETE"]
+    pattern: '/crew/:id/unavailabilities/:unavailabilityId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; unavailabilityId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['destroyUnavailability']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/crew_planning_controller').default['destroyUnavailability']>>>
+    }
+  }
+  'navigation.logbook': {
+    methods: ["GET","HEAD"]
+    pattern: '/navigation/logbook'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['logbook']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['logbook']>>>
+    }
+  }
+  'navigation.fuel': {
+    methods: ["GET","HEAD"]
+    pattern: '/navigation/fuel'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['fuel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['fuel']>>>
+    }
+  }
+  'navigation.incidents': {
+    methods: ["GET","HEAD"]
+    pattern: '/navigation/incidents'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['incidents']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/navigation_controller').default['incidents']>>>
     }
   }
   'calendar.feed': {
@@ -5261,6 +4841,186 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/calendar_feeds_controller').default['revokeForFleet']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/calendar_feeds_controller').default['revokeForFleet']>>>
+    }
+  }
+  'clients.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/clients'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['index']>>>
+    }
+  }
+  'clients.exportCsv': {
+    methods: ["GET","HEAD"]
+    pattern: '/clients/export.csv'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/export').clientExportValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['clients']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_exports_controller').default['clients']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'clients.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/clients/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['show']>>>
+    }
+  }
+  'clients.export': {
+    methods: ["GET","HEAD"]
+    pattern: '/clients/:id/export'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['exportData']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['exportData']>>>
+    }
+  }
+  'clients.documents.store': {
+    methods: ["POST"]
+    pattern: '/clients/:id/documents'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/media').storeBoatDocumentsValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/media').storeBoatDocumentsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['storeDocument']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['storeDocument']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'clients.media.destroy': {
+    methods: ["DELETE"]
+    pattern: '/clients/:id/media/:mediaId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; mediaId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['destroy']>>>
+    }
+  }
+  'clients.media.download': {
+    methods: ["GET","HEAD"]
+    pattern: '/clients/:id/media/:mediaId/download'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { id: ParamValue; mediaId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['downloadMedia']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/client_media_controller').default['downloadMedia']>>>
+    }
+  }
+  'clients.store': {
+    methods: ["POST"]
+    pattern: '/clients'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/client').createClientValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/client').createClientValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'clients.update': {
+    methods: ["PUT"]
+    pattern: '/clients/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/client').updateClientValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/client').updateClientValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'clients.destroy': {
+    methods: ["DELETE"]
+    pattern: '/clients/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['destroy']>>>
+    }
+  }
+  'clients.anonymize': {
+    methods: ["POST"]
+    pattern: '/clients/:id/anonymize'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['anonymize']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/clients_controller').default['anonymize']>>>
+    }
+  }
+  'pricingSeasons.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/pricing/seasons'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['index']>>>
+    }
+  }
+  'pricingSeasons.store': {
+    methods: ["POST"]
+    pattern: '/pricing/seasons'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/pricing_season').createPricingSeasonValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/pricing_season').createPricingSeasonValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'pricingSeasons.update': {
+    methods: ["PUT"]
+    pattern: '/pricing/seasons/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/pricing_season').updatePricingSeasonValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/pricing_season').updatePricingSeasonValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'pricingSeasons.destroy': {
+    methods: ["DELETE"]
+    pattern: '/pricing/seasons/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pricing_seasons_controller').default['destroy']>>>
     }
   }
   'invoices.index': {
@@ -5563,6 +5323,402 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/push_subscriptions_controller').default['destroy']>>>
     }
   }
+  'pwa.manifest': {
+    methods: ["GET","HEAD"]
+    pattern: '/site.webmanifest'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/pwa_manifest_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/pwa_manifest_controller').default['show']>>>
+    }
+  }
+  'reports.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/reports'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['index']>>>
+    }
+  }
+  'reports.export': {
+    methods: ["GET","HEAD"]
+    pattern: '/reports/export.csv'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['export']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/reports_controller').default['export']>>>
+    }
+  }
+  'reports.digest.unsubscribe': {
+    methods: ["GET","HEAD"]
+    pattern: '/reports/digest/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['show']>>>
+    }
+  }
+  'reports.digest.unsubscribe.confirm': {
+    methods: ["POST"]
+    pattern: '/reports/digest/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/fleet_digest_unsubscribe_controller').default['store']>>>
+    }
+  }
+  'inventory.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/inventory'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: ExtractQueryForGet<InferInput<(typeof import('#validators/inventory').inventoryQueryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['index']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'inventory.importEngineParts': {
+    methods: ["POST"]
+    pattern: '/inventory/import-engine-parts'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['importEngineParts']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['importEngineParts']>>>
+    }
+  }
+  'purchaseOrders.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/inventory/orders'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['index']>>>
+    }
+  }
+  'purchaseOrders.store': {
+    methods: ["POST"]
+    pattern: '/inventory/orders'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'purchaseOrders.reorder': {
+    methods: ["POST"]
+    pattern: '/inventory/orders/reorder'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').reorderValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').reorderValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['reorder']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['reorder']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'purchaseOrders.update': {
+    methods: ["PUT"]
+    pattern: '/inventory/orders/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').purchaseOrderValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'purchaseOrders.send': {
+    methods: ["POST"]
+    pattern: '/inventory/orders/:id/send'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['send']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['send']>>>
+    }
+  }
+  'purchaseOrders.receive': {
+    methods: ["POST"]
+    pattern: '/inventory/orders/:id/receive'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['receive']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['receive']>>>
+    }
+  }
+  'purchaseOrders.cancel': {
+    methods: ["POST"]
+    pattern: '/inventory/orders/:id/cancel'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['cancel']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['cancel']>>>
+    }
+  }
+  'purchaseOrders.destroy': {
+    methods: ["DELETE"]
+    pattern: '/inventory/orders/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/purchase_orders_controller').default['destroy']>>>
+    }
+  }
+  'suppliers.store': {
+    methods: ["POST"]
+    pattern: '/inventory/suppliers'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'suppliers.update': {
+    methods: ["PUT"]
+    pattern: '/inventory/suppliers/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').supplierValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'suppliers.destroy': {
+    methods: ["DELETE"]
+    pattern: '/inventory/suppliers/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/suppliers_controller').default['destroy']>>>
+    }
+  }
+  'inventory.store': {
+    methods: ["POST"]
+    pattern: '/inventory'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'inventory.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/inventory/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['show']>>>
+    }
+  }
+  'inventory.update': {
+    methods: ["PUT"]
+    pattern: '/inventory/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'inventory.destroy': {
+    methods: ["DELETE"]
+    pattern: '/inventory/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['destroy']>>>
+    }
+  }
+  'inventory.adjust': {
+    methods: ["POST"]
+    pattern: '/inventory/:id/adjust'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryAdjustmentValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryAdjustmentValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['adjust']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['adjust']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.instrumentSource.upsert': {
+    methods: ["PUT"]
+    pattern: '/boats/:boatId/instrument-source'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').upsertInstrumentSourceValidator)>>
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').upsertInstrumentSourceValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['upsert']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['upsert']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.instrumentSource.destroy': {
+    methods: ["DELETE"]
+    pattern: '/boats/:boatId/instrument-source'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_sources_controller').default['destroy']>>>
+    }
+  }
+  'boats.instrumentAlertRules.store': {
+    methods: ["POST"]
+    pattern: '/boats/:boatId/instrument-alert-rules'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['store']>>>
+    }
+  }
+  'boats.instrumentAlertRules.update': {
+    methods: ["PUT"]
+    pattern: '/boats/:boatId/instrument-alert-rules/:ruleId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; ruleId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['update']>>>
+    }
+  }
+  'boats.instrumentAlertRules.destroy': {
+    methods: ["DELETE"]
+    pattern: '/boats/:boatId/instrument-alert-rules/:ruleId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; ruleId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_alert_rules_controller').default['destroy']>>>
+    }
+  }
+  'boats.instrumentIngestToken.store': {
+    methods: ["POST"]
+    pattern: '/boats/:boatId/instrument-source/ingest-token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['store']>>>
+    }
+  }
+  'boats.instrumentIngestToken.destroy': {
+    methods: ["DELETE"]
+    pattern: '/boats/:boatId/instrument-source/ingest-token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_tokens_controller').default['destroy']>>>
+    }
+  }
+  'boats.instrumentPairing.store': {
+    methods: ["POST"]
+    pattern: '/boats/:boatId/instrument-source/pairing'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').attachInstrumentPairingValidator)>>
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').attachInstrumentPairingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_pairings_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_pairings_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.telemetry.store': {
+    methods: ["POST"]
+    pattern: '/boats/:boatId/telemetry'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').ingestTelemetryValidator)>>
+      paramsTuple: [ParamValue]
+      params: { boatId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').ingestTelemetryValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/boat_telemetry_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/boat_telemetry_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'install.signalkPlugin': {
+    methods: ["GET","HEAD"]
+    pattern: '/install/signalk-plugin.sh'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/install_scripts_controller').default['signalkPlugin']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/install_scripts_controller').default['signalkPlugin']>>>
+    }
+  }
   'api.instruments.ingest': {
     methods: ["POST"]
     pattern: '/api/instruments/ingest'
@@ -5573,6 +5729,114 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/instruments').ingestTelemetryApiValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_ingest_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'api.instruments.inventory': {
+    methods: ["POST"]
+    pattern: '/api/instruments/inventory'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').ingestInventoryApiValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').ingestInventoryApiValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_inventory_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_inventory_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'api.instruments.pairing.store': {
+    methods: ["POST"]
+    pattern: '/api/instruments/pairing'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').createInstrumentPairingValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').createInstrumentPairingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_pairing_api_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_pairing_api_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'api.instruments.pairing.poll': {
+    methods: ["POST"]
+    pattern: '/api/instruments/pairing/poll'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').pollInstrumentPairingValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').pollInstrumentPairingValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_pairing_api_controller').default['poll']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_pairing_api_controller').default['poll']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'api.v1.boats.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/boats'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_v1/boats_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_v1/boats_controller').default['index']>>>
+    }
+  }
+  'api.v1.boats.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/boats/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_v1/boats_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_v1/boats_controller').default['show']>>>
+    }
+  }
+  'api.v1.boats.maintenance_tasks': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/boats/:id/maintenance-tasks'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_v1/boats_controller').default['maintenanceTasks']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_v1/boats_controller').default['maintenanceTasks']>>>
+    }
+  }
+  'api.v1.reservations.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/reservations'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_v1/reservations_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_v1/reservations_controller').default['index']>>>
+    }
+  }
+  'api.v1.invoices.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/invoices'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_v1/invoices_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_v1/invoices_controller').default['index']>>>
+    }
+  }
+  'api.v1.clients.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/api/v1/clients'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/api_v1/clients_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/api_v1/clients_controller').default['index']>>>
     }
   }
 }

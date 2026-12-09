@@ -3,8 +3,10 @@ import { computed, onMounted, ref, watch } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BoatEquipmentActionModal from '~/components/boats/equipment_actions/BoatEquipmentActionModal.vue'
 import BoatIncidentCard from '~/components/boats/incidents/BoatIncidentCard.vue'
+import BoatHistoryWindowBar from '~/components/boats/show/BoatHistoryWindowBar.vue'
 import BoatIncidentModal from '~/components/boats/incidents/BoatIncidentModal.vue'
 import BoatMaintenanceTaskModal from '~/components/boats/maintenance/BoatMaintenanceTaskModal.vue'
+import { useBoatHistoryWindow } from '~/composables/use_boat_history_window'
 import { useT } from '~/composables/use_t'
 import type {
   BoatCreateIntent,
@@ -53,6 +55,10 @@ const props = withDefaults(
 const emit = defineEmits<{ createIntentConsumed: [] }>()
 
 const { t } = useT()
+
+// Liste bornée (#1069) : l'en-tête compte tous les incidents du bateau.
+const { historyWindow } = useBoatHistoryWindow('incidents')
+const totalCount = computed(() => historyWindow.value?.total ?? props.incidents.length)
 
 const isModalOpen = ref(false)
 const editingIncident = ref<BoatIncidentRow | null>(null)
@@ -119,7 +125,7 @@ const followUpCounts = computed(() => {
     <!-- Header -->
     <div class="flex items-center justify-between">
       <p class="text-sm text-fg-muted">
-        {{ t('incidents.count', { count: String(incidents.length) }) }}
+        {{ t('incidents.count', { count: String(totalCount) }) }}
       </p>
       <BaseButton v-if="canCreate" variant="primary" size="sm" type="button" @click="openCreate">
         {{ t('incidents.addIncident') }}
@@ -169,6 +175,7 @@ const followUpCounts = computed(() => {
         @create-task="openTaskModal"
         @create-action="openActionModal"
       />
+      <BoatHistoryWindowBar list="incidents" :shown="incidents.length" />
     </div>
 
     <!-- Empty state -->

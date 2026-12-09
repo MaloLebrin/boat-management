@@ -157,7 +157,11 @@ Toutes les mutations répondent par redirection Inertia + flash (`flash.navigati
 
 - **Onglet fiche bateau** `inertia/components/boats/show/tabs/BoatShowTabNavigationLogs.vue`
   (données différées, groupe `navigation`) : liste des sorties, création, clôture,
-  équipage ; lien « N points · détail » vers la page de détail.
+  équipage ; lien « N points · détail » vers la page de détail. Liste bornée aux
+  30 sorties les plus récentes, plus la sortie en cours si elle est plus ancienne,
+  avec « Afficher plus ancien » (`navigationLogsLimit`, #1069 — voir
+  `docs/domain/boats.md#historiques-bornés-de-la-fiche-bateau-1069`). L'en-tête
+  compte toutes les sorties (`navigationLogsWindow.total`).
 - **Carte « En navigation »** `NavigationActiveCard.vue` (page bateau) : durée écoulée,
   mise à jour, avitaillement, clôture, bouton **« Ajouter un point »**
   (`NavigationLogEntryQuickAdd.vue` : rafale GPS → formulaire pré-rempli).

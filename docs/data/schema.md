@@ -20,6 +20,10 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
 - `currency` — devise de travail, code ISO 4217 (string(3), défaut `EUR`, #627) :
   défaut des montants sans devise propre et des nouvelles factures / nouveaux
   tarifs — voir [`docs/domain/currencies.md`](../domain/currencies.md)
+- SSO OIDC (#874) : `ssoDomain` (string(253), nullable, **unique** — domaine
+  e-mail de l'organisation, en minuscules) et `ssoAutoSignup` (booléen, défaut
+  `false` — inscription par domaine au premier login SSO) — voir
+  [`docs/domain/auth-acl.md`](../domain/auth-acl.md) « Connexion SSO »
 - profil déclaré à l'inscription, nullables (#448) :
   - `type` (`rental` | `school` | `marina` | `private`)
   - `fleetSize` (`1-4` | `5-20` | `21-50` | `51+`)
@@ -620,6 +624,15 @@ Appairage par code d'un boîtier Signal K (D11). Créé **sans compte** par le b
 - `expiresAt` (indexée ; 10 min, repoussée de 5 min au rattachement), `approvedAt`, `consumedAt` (jeton livré — plus rien n'est livré après)
 - `createdAt`, `updatedAt` ; purge quotidienne des lignes expirées
 
+### auth_access_tokens (#873)
+
+Jetons de l'API publique v1, portés par l'organisation (`DbAccessTokensProvider` d'`@adonisjs/auth`, `Organization.accessTokens`). Seul le hash du secret est stocké.
+
+- `id`, `tokenableId` (FK `organizations`, `CASCADE`), `type` (`organization_api_token`), `name`, `hash`, `abilities` (JSON texte des portées `read:*`)
+- `createdByUserId` (FK `users`, `SET NULL`, nullable) — admin qui a créé le jeton
+- `createdAt`, `updatedAt`, `lastUsedAt` (mis à jour à chaque vérification), `expiresAt` (nullable = sans expiration)
+- Index `(tokenable_id, type)`. Révoquer = supprimer la ligne.
+
 ### boat_instrument_alert_rules (#993)
 
 Règle de seuil définie par un admin sur un chemin numérique. Unique `(boat_id, path, operator)`.
@@ -916,6 +929,19 @@ moment le moins cher pour le faire sans cron.
 antérieurs à #768 sont marqués vérifiés par la migration : pas une preuve
 rétroactive, mais le seul choix qui ne casse pas des comptes en service derrière
 une garde qu'ils n'ont jamais eu l'occasion de franchir.
+
+### user_sso_identities
+
+Identités SSO Google / Microsoft liées à un compte (#874) — doc de domaine :
+`docs/domain/auth-acl.md` « Connexion SSO ».
+
+- `id`
+- `userId` (FK `users`, `CASCADE`, indexé)
+- `provider` (`google` | `microsoft`)
+- `subject` — identifiant stable chez l'IdP (`sub` Google, `tid:oid` Microsoft) ;
+  **unique avec `provider`**
+- `email` (nullable) — instantané de la dernière connexion, jamais une clé
+- `lastLoginAt` (nullable), `createdAt`, `updatedAt`
 
 ### two_factor_recovery_codes
 

@@ -356,7 +356,8 @@
     "storageExceeded": "You have reached the storage limit of your plan. Upgrade to upload new files.",
     "storageOverflow": "Your storage usage exceeds your current plan limit. Free up space or upgrade your plan.",
     "inventoryExceeded": "The parts inventory (central stock, suppliers, purchase orders) is available on the Pro and Enterprise plans.",
-    "instrumentsExceeded": "Connecting a boat's instruments (Signal K) is available on the Pro and Enterprise plans."
+    "instrumentsExceeded": "Connecting a boat's instruments (Signal K) is available on the Pro and Enterprise plans.",
+    "apiExceeded": "The public API is available on the Enterprise plan only."
   },
   "organization": {
     "required": "You must belong to an organization to perform this action."
@@ -695,5 +696,33 @@
     "notFound": "Tank not found.",
     "instrumentKeySaved": "Tank linked to the instrument identifier.",
     "instrumentKeyTaken": "Another tank on this boat already uses this instrument identifier."
+  },
+  "api": {
+    "tokenCreated": "API token created.",
+    "tokenRevoked": "API token revoked.",
+    "tokenNotFound": "This API token does not exist or has already been revoked.",
+    "tokenLimitReached": "Maximum number of active tokens reached: revoke one to create a new one.",
+    "notFound": "Resource not found.",
+    "unauthorized": "Missing, invalid, revoked or expired API token.",
+    "planNotAllowed": "The public API is available on the Enterprise plan only.",
+    "insufficientScope": "This token does not have the {scope} access.",
+    "invalidCursor": "Invalid pagination cursor: use the nextCursor value from the previous page."
+  },
+  "sso": {
+    "providerUnavailable": "This sign-in provider is not available.",
+    "accessDenied": "Sign-in was cancelled at the identity provider.",
+    "stateMismatch": "The sign-in could not be verified (expired link or opened in another browser). Start again from the sign-in page.",
+    "providerFailed": "The identity provider could not confirm your sign-in. Please try again.",
+    "emailNotVerified": "Your identity provider does not vouch for your email address: no account was linked.",
+    "localAccountNotVerified": "The FleetAi account for this address has not confirmed its email yet. Sign in with your password and confirm it before using SSO.",
+    "planNotAllowed": "SSO sign-in is available to organizations on the Enterprise plan. Sign in with your password.",
+    "accountNotFound": "No FleetAi account is linked to this address. Ask your administrator for an invitation.",
+    "signupQuota": "Your organization has reached its member limit: contact your administrator.",
+    "settingsPlan": "SSO sign-in is available on the Enterprise plan.",
+    "publicDomain": "A public email domain cannot be reserved for an organization.",
+    "domainNotOwned": "Your own confirmed address must belong to this domain to declare it.",
+    "domainTaken": "This domain is already declared by another organization.",
+    "autoSignupWithoutDomain": "Declare a domain to enable domain sign-up.",
+    "settingsSaved": "SSO settings saved."
   }
 }

@@ -17,6 +17,11 @@ export const AUDIT_ACTIONS = [
   // « déconnecter partout sauf ici ».
   'auth.session_revoked',
   'auth.logout_all',
+  // SSO OIDC (#874) : connexion par Google / Microsoft, identité liée à un
+  // compte existant par e-mail vérifié, compte créé par inscription de domaine.
+  'auth.sso_login',
+  'auth.sso_linked',
+  'auth.sso_signup',
   // Gestion du compte en libre-service (#886) : export de ses données,
   // suppression demandée, annulée (reconnexion) puis purgée. Le journal
   // survit à la purge, rattaché à un compte anonymisé.
@@ -25,6 +30,8 @@ export const AUDIT_ACTIONS = [
   'account.delete_cancelled',
   'account.purged',
   'organization.2fa_required',
+  // Réglages SSO de l'organisation (#874) : domaine et inscription par domaine.
+  'sso.config_changed',
   // Suppression d'organisation (#886), récupérable pendant la période de grâce.
   'organization.delete_requested',
   'organization.delete_cancelled',
@@ -158,6 +165,9 @@ export const AUDIT_ACTIONS = [
   'purchase_order.receive',
   'purchase_order.cancel',
   'purchase_order.delete',
+  // API publique v1 (#873) : jetons d'accès de l'organisation.
+  'api_token.create',
+  'api_token.revoke',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -184,6 +194,7 @@ export const AUDIT_FAMILIES = [
   'export',
   'calendar',
   'inventory',
+  'api',
 ] as const
 
 export type AuditFamily = (typeof AUDIT_FAMILIES)[number]
@@ -204,6 +215,9 @@ export const AUDIT_ACTIONS_BY_FAMILY: Record<AuditFamily, readonly AuditAction[]
     'auth.2fa_failed',
     'auth.session_revoked',
     'auth.logout_all',
+    'auth.sso_login',
+    'auth.sso_linked',
+    'auth.sso_signup',
     'account.export',
     'account.delete_requested',
     'account.delete_cancelled',
@@ -298,6 +312,7 @@ export const AUDIT_ACTIONS_BY_FAMILY: Record<AuditFamily, readonly AuditAction[]
     'organization.update',
     'organization.branding',
     'organization.2fa_required',
+    'sso.config_changed',
     'organization.delete_requested',
     'organization.delete_cancelled',
   ],
@@ -320,6 +335,7 @@ export const AUDIT_ACTIONS_BY_FAMILY: Record<AuditFamily, readonly AuditAction[]
     'purchase_order.cancel',
     'purchase_order.delete',
   ],
+  api: ['api_token.create', 'api_token.revoke'],
 }
 
 export function familyOfAction(action: AuditAction): AuditFamily | null {

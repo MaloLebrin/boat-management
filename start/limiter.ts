@@ -1,4 +1,5 @@
 import limiter from '@adonisjs/limiter/services/main'
+import { API_RATE_LIMIT_PER_MINUTE } from '#shared/constants/public_api'
 
 /**
  * Les trois POST d'authentification ont chacun **leur** compteur (#767).
@@ -229,6 +230,21 @@ export const preferencesThrottle = limiter.define('preferences', (ctx) => {
  *
  * Par IP, monté sur `POST /login/2fa` : même budget que la connexion.
  */
+/**
+ * SSO OIDC (#874) : compteur propre, distinct de `login_ip`. Une organisation
+ * Entreprise se connecte souvent derrière une seule IP de sortie : partager les
+ * 10/min du POST /login plafonnait un bureau à ~5 connexions SSO par minute.
+ * Seul le callback est compté (l'aller ne fait qu'une redirection) ; l'échange
+ * du code avec l'IdP borne déjà le coût d'un essai.
+ */
+export const SSO_CALLBACK_LIMIT = 60
+export const ssoCallbackThrottle = limiter.define('sso_callback_ip', (ctx) => {
+  return limiter
+    .allowRequests(SSO_CALLBACK_LIMIT)
+    .every('1 minute')
+    .usingKey(`sso_callback_ip_${ctx.request.ip()}`)
+})
+
 export const twoFactorChallengeThrottle = limiter.define('two_factor_ip', (ctx) => {
   return limiter.allowRequests(10).every('1 minute').usingKey(`two_factor_ip_${ctx.request.ip()}`)
 })
@@ -295,4 +311,18 @@ export const instrumentPairingPollThrottle = limiter.define('instrument_pairing_
     .allowRequests(120)
     .every('1 minute')
     .usingKey(`instrument_pairing_poll_${ctx.request.ip()}`)
+})
+
+/**
+ * API publique v1 (#873) : `API_RATE_LIMIT_PER_MINUTE` requêtes par jeton,
+ * après l'authentification. Ce compteur pose les en-têtes `X-RateLimit-*` que
+ * lisent les intégrations. Le compteur par IP qui le précède
+ * (`ApiV1IpThrottleMiddleware`) n'en pose pas : il s'exécute à l'extérieur et
+ * écraserait ceux-ci au retour de la requête.
+ */
+export const apiV1Throttle = limiter.define('api_v1_token', (ctx) => {
+  return limiter
+    .allowRequests(API_RATE_LIMIT_PER_MINUTE)
+    .every('1 minute')
+    .usingKey(`api_v1_token_${ctx.apiToken.identifier}`)
 })

@@ -1,0 +1,88 @@
+{
+  "prefix": "marketing.salesTerms.",
+  "content": {
+    "meta": {
+      "title": "meta_title",
+      "description": "meta_description"
+    },
+    "salesTerms": {
+      "hero": {
+        "eyebrow": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle",
+        "updatedLabel": "updated_label",
+        "updatedDate": "updated_date"
+      },
+      "sections": [
+        {
+          "title": "s1_title",
+          "body": "s1_body"
+        },
+        {
+          "title": "s2_title",
+          "body": "s2_body",
+          "bullets": ["s2_b1", "s2_b2", "s2_b3", "s2_b4"]
+        },
+        {
+          "title": "s3_title",
+          "body": "s3_body"
+        },
+        {
+          "title": "s4_title",
+          "body": "s4_body",
+          "bullets": ["s4_b1", "s4_b2", "s4_b3", "s4_b4"]
+        },
+        {
+          "title": "s5_title",
+          "body": "s5_body"
+        },
+        {
+          "title": "s6_title",
+          "body": "s6_body"
+        },
+        {
+          "title": "s7_title",
+          "body": "s7_body"
+        },
+        {
+          "title": "s8_title",
+          "body": "s8_body"
+        },
+        {
+          "title": "s9_title",
+          "body": "s9_body"
+        },
+        {
+          "title": "s10_title",
+          "body": "s10_body"
+        },
+        {
+          "title": "s11_title",
+          "body": "s11_body"
+        },
+        {
+          "title": "s12_title",
+          "body": "s12_body"
+        },
+        {
+          "title": "s13_title",
+          "body": "s13_body"
+        },
+        {
+          "title": "s14_title",
+          "body": "s14_body"
+        },
+        {
+          "title": "s15_title",
+          "body": "s15_body"
+        }
+      ],
+      "contact": {
+        "title": "contact_title",
+        "body": "contact_body",
+        "email": "contact_email"
+      }
+    }
+  }
+}

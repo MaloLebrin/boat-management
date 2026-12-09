@@ -101,6 +101,87 @@ export default class QueueDedupService {
     return row !== null
   }
 
+  /**
+   * Réserve l'exécution d'une clé, en une instruction (#1068) : `pending` ou
+   * `failed` (un retry) passent `running`. `false` si la clé n'existe pas, est
+   * déjà `completed`, ou est `running` depuis moins de `staleAfterMinutes` —
+   * deux livraisons simultanées du même job ne s'exécutent donc pas deux fois.
+   * Au-delà de ce délai, une clé `running` est celle d'un worker tombé en
+   * cours de route : elle se reprend.
+   */
+  async claimRun(key: string, staleAfterMinutes: number): Promise<boolean> {
+    const now = DateTime.now()
+    const staleBefore = now.minus({ minutes: staleAfterMinutes }).toSQL()!
+    const claimed = await db
+      .from(QueueDedupKey.table)
+      .where('key', key)
+      .where((query) => {
+        query
+          .whereIn('status', [QUEUE_DEDUP_KEY_STATUSES.PENDING, QUEUE_DEDUP_KEY_STATUSES.FAILED])
+          .orWhere((running) => {
+            running
+              .where('status', QUEUE_DEDUP_KEY_STATUSES.RUNNING)
+              .where('updated_at', '<', staleBefore)
+          })
+      })
+      .update({
+        status: QUEUE_DEDUP_KEY_STATUSES.RUNNING,
+        last_error: null,
+        updated_at: now.toSQL(),
+      })
+      .returning('key')
+
+    return claimed.length > 0
+  }
+
+  /**
+   * Remet en file une clé `failed` (#1068) : un relancement manuel du même
+   * travail le même jour doit pouvoir reprendre ce qui a échoué. La clé
+   * repasse `pending` avant le dispatch ; si le dispatch échoue, elle redevient
+   * `failed` avec cette nouvelle erreur.
+   */
+  async requeueFailed<TPayload>(options: {
+    key: string
+    payload: TPayload
+    dispatch: (payload: TPayload) => Promise<unknown>
+  }): Promise<boolean> {
+    const reclaimed = await db
+      .from(QueueDedupKey.table)
+      .where('key', options.key)
+      .where('status', QUEUE_DEDUP_KEY_STATUSES.FAILED)
+      .update({
+        status: QUEUE_DEDUP_KEY_STATUSES.PENDING,
+        last_error: null,
+        updated_at: DateTime.now().toSQL(),
+      })
+      .returning('key')
+    if (reclaimed.length === 0) return false
+
+    try {
+      await options.dispatch(options.payload)
+    } catch (error) {
+      await this.markFailed(options.key, error instanceof Error ? error : new Error(String(error)))
+      throw error
+    }
+    return true
+  }
+
+  /**
+   * Supprime les clés réglées (`completed`, `failed`) dont le préfixe
+   * correspond et qui n'ont pas bougé depuis `olderThanDays` jours. Les clés
+   * datées (`<job>:org:<id>:<jour>`) ne servent plus une fois leur jour passé.
+   */
+  async purgeSettled(keyPrefix: string, olderThanDays: number): Promise<number> {
+    const cutoff = DateTime.now().minus({ days: olderThanDays }).toSQL()!
+    const deleted = await db
+      .from(QueueDedupKey.table)
+      .where('key', 'like', `${keyPrefix}%`)
+      .whereIn('status', [QUEUE_DEDUP_KEY_STATUSES.COMPLETED, QUEUE_DEDUP_KEY_STATUSES.FAILED])
+      .where('updated_at', '<', cutoff)
+      .delete()
+    return Number(deleted)
+  }
+
   async markRunning(key: string) {
     await QueueDedupKey.query()
       .where('key', key)
@@ -112,6 +193,7 @@ export default class QueueDedupService {
       status: QUEUE_DEDUP_KEY_STATUSES.COMPLETED,
       completedAt: DateTime.now(),
       lastError: null,
+      updatedAt: DateTime.now(),
     })
   }
 
@@ -119,6 +201,7 @@ export default class QueueDedupService {
     await QueueDedupKey.query().where('key', key).update({
       status: QUEUE_DEDUP_KEY_STATUSES.FAILED,
       lastError: error.message,
+      updatedAt: DateTime.now(),
     })
   }
 }

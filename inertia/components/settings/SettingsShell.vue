@@ -24,6 +24,7 @@ type SettingsSection =
   | 'branding'
   | 'import'
   | 'exports'
+  | 'api'
 
 /**
  * `route` porte un nom de route généré (`.adonisjs/server/routes.d.ts`) et non
@@ -96,6 +97,13 @@ const canWhiteLabel = computed(() => {
   return PLAN_LIMITS[plan as PlanTier].canWhiteLabel
 })
 
+// API publique v1 (#873) : Entreprise seul, jetons gérés par l'admin.
+const canUseApi = computed(() => {
+  const plan = page.props.currentPlan
+  if (typeof plan !== 'string' || !VALID_PLANS.has(plan)) return false
+  return PLAN_LIMITS[plan as PlanTier].canUseApi
+})
+
 const sections = computed(() => {
   const result = [...baseSections.value]
   // L'import de la flotte est ouvert dès Starter à l'admin (#872) : l'écran
@@ -133,6 +141,13 @@ const sections = computed(() => {
       key: 'branding' as SettingsSection,
       route: 'settings.branding',
       label: () => t('settings.sections.branding'),
+    })
+  }
+  if (canUseApi.value && can('api.manage')) {
+    result.push({
+      key: 'api' as SettingsSection,
+      route: 'settings.api',
+      label: () => t('settings.sections.api'),
     })
   }
   return result

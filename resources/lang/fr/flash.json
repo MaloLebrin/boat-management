@@ -356,7 +356,8 @@
     "storageExceeded": "Vous avez atteint la limite de stockage de votre plan. Passez à un plan supérieur pour uploader de nouveaux fichiers.",
     "storageOverflow": "Votre usage de stockage dépasse la limite de votre plan actuel. Libérez de l'espace ou passez à un plan supérieur.",
     "inventoryExceeded": "L'inventaire de pièces (stock central, fournisseurs, bons de commande) est réservé aux plans Pro et Entreprise.",
-    "instrumentsExceeded": "La connexion aux instruments de bord (Signal K) est réservée aux plans Pro et Entreprise."
+    "instrumentsExceeded": "La connexion aux instruments de bord (Signal K) est réservée aux plans Pro et Entreprise.",
+    "apiExceeded": "L'API publique est réservée au plan Entreprise."
   },
   "organization": {
     "required": "Vous devez appartenir à une organisation pour effectuer cette action."
@@ -695,5 +696,33 @@
     "notFound": "Réservoir introuvable.",
     "instrumentKeySaved": "Réservoir relié à l’identifiant d’instrument.",
     "instrumentKeyTaken": "Un autre réservoir de ce bateau utilise déjà cet identifiant d’instrument."
+  },
+  "api": {
+    "tokenCreated": "Jeton d'API créé.",
+    "tokenRevoked": "Jeton d'API révoqué.",
+    "tokenNotFound": "Ce jeton d'API n'existe pas ou a déjà été révoqué.",
+    "tokenLimitReached": "Nombre maximal de jetons actifs atteint : révoquez-en un pour en créer un nouveau.",
+    "notFound": "Ressource introuvable.",
+    "unauthorized": "Jeton d'API absent, invalide, révoqué ou expiré.",
+    "planNotAllowed": "L'API publique est réservée au plan Entreprise.",
+    "insufficientScope": "Ce jeton n'a pas l'accès {scope}.",
+    "invalidCursor": "Curseur de pagination invalide : reprenez la valeur nextCursor de la page précédente."
+  },
+  "sso": {
+    "providerUnavailable": "Ce fournisseur de connexion n'est pas disponible.",
+    "accessDenied": "Connexion annulée chez le fournisseur d'identité.",
+    "stateMismatch": "La connexion n'a pas pu être vérifiée (lien expiré ou ouvert dans un autre navigateur). Recommencez depuis la page de connexion.",
+    "providerFailed": "Le fournisseur d'identité n'a pas pu confirmer votre connexion. Réessayez.",
+    "emailNotVerified": "Votre fournisseur d'identité ne garantit pas votre adresse e-mail : aucun compte n'a été lié.",
+    "localAccountNotVerified": "Le compte FleetAi de cette adresse n'a pas encore confirmé son e-mail. Connectez-vous avec votre mot de passe et confirmez-le avant d'utiliser le SSO.",
+    "planNotAllowed": "La connexion SSO est réservée aux organisations au plan Entreprise. Connectez-vous avec votre mot de passe.",
+    "accountNotFound": "Aucun compte FleetAi n'est associé à cette adresse. Demandez une invitation à votre administrateur.",
+    "signupQuota": "Votre organisation a atteint son nombre maximal de membres : contactez votre administrateur.",
+    "settingsPlan": "La connexion SSO est disponible avec le plan Entreprise.",
+    "publicDomain": "Un domaine de messagerie grand public ne peut pas être réservé à une organisation.",
+    "domainNotOwned": "Votre propre adresse, confirmée, doit appartenir à ce domaine pour le déclarer.",
+    "domainTaken": "Ce domaine est déjà déclaré par une autre organisation.",
+    "autoSignupWithoutDomain": "Déclarez un domaine pour activer l'inscription par domaine.",
+    "settingsSaved": "Réglages SSO enregistrés."
   }
 }
