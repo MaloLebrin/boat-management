@@ -75,6 +75,22 @@ test.group('API v1 — authentification par jeton (#873)', (group) => {
     assert.isNotNull(row.last_used_at)
   })
 
+  test('un secret faux sur un identifiant valide ne touche pas last_used_at', async ({
+    client,
+    assert,
+  }) => {
+    const { token } = await enterpriseWithToken()
+    const [identifier] = token.split('.')
+
+    const response = await client
+      .get('/api/v1/boats')
+      .header('Authorization', `Bearer ${identifier}.faux-secret`)
+
+    response.assertStatus(401)
+    const row = await db.from('auth_access_tokens').first()
+    assert.isNull(row.last_used_at)
+  })
+
   test('un jeton révoqué est refusé', async ({ client }) => {
     const { user, token } = await enterpriseWithToken()
     const service = await app.container.make(ApiTokenService)
@@ -242,6 +258,45 @@ test.group('API v1 — ressources, pagination, ETag, débit (#873)', (group) => 
       seen,
       boats.map((b) => b.id).sort((a, b) => a - b)
     )
+  })
+
+  test('un curseur illisible répond 422 au lieu de repartir de la première page', async ({
+    client,
+  }) => {
+    const { token, organizationId } = await enterpriseWithToken()
+    await BoatFactory.merge({ organizationId }).create()
+
+    const response = await client
+      .get('/api/v1/boats')
+      .qs({ cursor: '%%%tronqué' })
+      .header('Authorization', `Bearer ${token}`)
+
+    response.assertStatus(422)
+    response.assertBodyContains({ error: 'validation' })
+  })
+
+  test('les réservations d’un bateau à la corbeille ne sont plus servies', async ({
+    client,
+    assert,
+  }) => {
+    const { token, organizationId } = await enterpriseWithToken()
+    const kept = await BoatFactory.merge({ organizationId, name: 'Gardé' }).create()
+    const trashed = await BoatFactory.merge({ organizationId }).create()
+    await BoatReservationFactory.merge({ organizationId, boatId: kept.id }).create()
+    await BoatReservationFactory.merge({ organizationId, boatId: trashed.id }).create()
+    await db.from('boats').where('id', trashed.id).update({ deleted_at: new Date() })
+
+    const response = await client
+      .get('/api/v1/reservations')
+      .header('Authorization', `Bearer ${token}`)
+
+    response.assertStatus(200)
+    const data = response.body().data as Array<{ boatId: number; boatName: string }>
+    assert.deepEqual(
+      data.map((r) => r.boatId),
+      [kept.id]
+    )
+    assert.equal(data[0].boatName, 'Gardé')
   })
 
   test('ETag : If-None-Match identique répond 304', async ({ client, assert }) => {

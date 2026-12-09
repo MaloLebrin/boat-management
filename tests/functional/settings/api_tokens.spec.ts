@@ -1,5 +1,9 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
+import Organization from '#models/organization'
+import ApiTokenService from '#services/api_token_service'
+import { ApiTokenLimitReachedError } from '#exceptions/api_errors'
 import AuditLog from '#models/audit_log'
 import { truncateDb } from '#tests/utils/db'
 import {
@@ -164,6 +168,27 @@ test.group('Settings — jetons de l’API publique (#873)', (group) => {
       'error',
       'Maximum number of active tokens reached: revoke one to create a new one.'
     )
+    const rows = await db.from('auth_access_tokens').count('* as total').first()
+    assert.equal(Number(rows.total), API_MAX_TOKENS_PER_ORGANIZATION)
+  })
+
+  test('deux créations simultanées au plafond n’en laissent passer qu’une', async ({ assert }) => {
+    const admin = await createEnterpriseAdminUser()
+    const organization = await Organization.findOrFail(admin.organizationId)
+    const service = await app.container.make(ApiTokenService)
+    const input = { name: 'jeton', scopes: ['read:boats' as const], expiresInDays: null }
+    for (let i = 0; i < API_MAX_TOKENS_PER_ORGANIZATION - 1; i++) {
+      await service.create(organization, admin, input)
+    }
+
+    const results = await Promise.allSettled([
+      service.create(organization, admin, input),
+      service.create(organization, admin, input),
+    ])
+
+    assert.equal(results.filter((r) => r.status === 'fulfilled').length, 1)
+    const rejected = results.find((r) => r.status === 'rejected')
+    assert.instanceOf(rejected?.reason, ApiTokenLimitReachedError)
     const rows = await db.from('auth_access_tokens').count('* as total').first()
     assert.equal(Number(rows.total), API_MAX_TOKENS_PER_ORGANIZATION)
   })

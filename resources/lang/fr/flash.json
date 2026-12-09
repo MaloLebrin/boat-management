@@ -695,6 +695,7 @@
     "notFound": "Ressource introuvable.",
     "unauthorized": "Jeton d'API absent, invalide, révoqué ou expiré.",
     "planNotAllowed": "L'API publique est réservée au plan Entreprise.",
-    "insufficientScope": "Ce jeton n'a pas l'accès {scope}."
+    "insufficientScope": "Ce jeton n'a pas l'accès {scope}.",
+    "invalidCursor": "Curseur de pagination invalide : reprenez la valeur nextCursor de la page précédente."
   }
 }

@@ -33,6 +33,7 @@ Authorization: Bearer fai_…
 | 401    | `unauthorized`       | jeton absent, mal formé, inconnu, révoqué ou expiré (même réponse)   |
 | 403    | `plan_not_allowed`   | l'organisation n'est plus au plan Entreprise (le jeton est conservé) |
 | 403    | `insufficient_scope` | le jeton ne porte pas la portée de la route                          |
+| 422    | `validation`         | `?cursor=` illisible (tronqué, mal encodé)                           |
 | 404    | `not_found`          | ressource absente **ou appartenant à une autre organisation**        |
 | 429    | `rate_limited`       | limite de débit atteinte (`Retry-After` en secondes)                 |
 
@@ -59,7 +60,7 @@ Les objets reprennent les transformers des écrans : `toApiBoat` (bâti sur `toB
 
 - `?limit=` : 50 par défaut, 100 au plus.
 - `?cursor=` : la valeur `nextCursor` de la page précédente. `null` = fin de liste.
-- Tri par identifiant croissant : une ligne créée pendant le parcours arrive en fin de liste, aucune n'est servie deux fois. Le curseur est opaque ; un curseur invalide repart du début.
+- Tri par identifiant croissant : une ligne créée pendant le parcours arrive en fin de liste, aucune n'est servie deux fois. Le curseur est opaque ; un curseur présent mais illisible répond `422 validation` (plutôt que de repartir en silence de la première page).
 
 ### Cache
 
@@ -90,7 +91,11 @@ curl -H "Authorization: Bearer $FLEETAI_TOKEN" \
 
 ## Notes d'implémentation
 
-- **Jetons** : `DbAccessTokensProvider` d'`@adonisjs/auth` sur `Organization` (`Organization.accessTokens`, table `auth_access_tokens`, type `organization_api_token`). La colonne `created_by_user_id` trace l'admin créateur.
+- **Jetons** : format et table du `DbAccessTokensProvider` d'`@adonisjs/auth` (`Organization.accessTokens`, table `auth_access_tokens`, type `organization_api_token`, classe `AccessToken`). Deux opérations sont réécrites dans `ApiTokenService` :
+  - **création** dans une transaction, la ligne de l'organisation verrouillée (`FOR UPDATE`) : le plafond de 20 ne peut pas être dépassé par deux créations simultanées, et l'insertion (avec `created_by_user_id`) et l'audit partent ensemble ;
+  - **vérification** : le provider écrit `last_used_at` avant de comparer le hash ; ici, seulement après un hash juste et un jeton non expiré.
+- **Secret dans l'historique** : Inertia écrit les props dans `history.state`. `SettingsApiTab` recopie le secret dans un état local puis appelle `router.replaceProp('createdToken', null)` au montage : Précédent / Suivant ne le réaffichent pas.
+- **Bateaux à la corbeille** : leurs réservations sont exclues de `GET /reservations` (`whereBoatAlive`), comme le bateau l'est de `GET /boats`.
 - **Pas de guard dans `config/auth.ts`.** Un guard dont l'utilisateur est une `Organization` ferait passer `ctx.auth.user` au type `User | Organization` dans tout le code (plus de 200 usages). Le middleware `apiToken` (`app/middleware/api_token_middleware.ts`) joue ce rôle : il vérifie le jeton, contrôle le plan et pose `ctx.apiOrganization` / `ctx.apiToken`. `apiScope({ scope })` contrôle la portée par route.
 - **Ordre des middlewares** : compteur IP → jeton + plan → compteur par jeton → portée.
 - **Isolation** : chaque requête de `PublicApiService` est filtrée par `organization_id` ; un id d'ailleurs lève `ApiResourceNotFoundError` (404).

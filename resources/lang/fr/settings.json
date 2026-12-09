@@ -840,6 +840,7 @@
     "expired": "Expiré",
     "revoke": "Révoquer",
     "revokeTitle": "Révoquer ce jeton ?",
-    "revokeMessage": "Le jeton « {name} » cessera immédiatement de fonctionner. Les logiciels qui l'utilisent n'auront plus accès à l'API."
+    "revokeMessage": "Le jeton « {name} » cessera immédiatement de fonctionner. Les logiciels qui l'utilisent n'auront plus accès à l'API.",
+    "unknownCreator": "un utilisateur supprimé"
   }
 }

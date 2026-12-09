@@ -695,6 +695,7 @@
     "notFound": "Resource not found.",
     "unauthorized": "Missing, invalid, revoked or expired API token.",
     "planNotAllowed": "The public API is available on the Enterprise plan only.",
-    "insufficientScope": "This token does not have the {scope} access."
+    "insufficientScope": "This token does not have the {scope} access.",
+    "invalidCursor": "Invalid pagination cursor: use the nextCursor value from the previous page."
   }
 }

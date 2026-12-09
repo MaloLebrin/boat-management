@@ -84,6 +84,31 @@ export interface ApiV1Boat extends BoatOwnerBoatSummary {
   updatedAt: string | null
 }
 
+/**
+ * Ligne brute de `auth_access_tokens` jointe à son créateur, telle que la lit
+ * `ApiTokenService.listForOrganization` avant `toApiTokenRow`.
+ */
+export interface ApiTokenDbRow {
+  id: number
+  name: string | null
+  abilities: string
+  created_at: Date | string | null
+  last_used_at: Date | string | null
+  expires_at: Date | string | null
+  creator_full_name: string | null
+  creator_email: string | null
+}
+
+/**
+ * Jeton vérifié et son organisation (`ApiTokenService.verifyBearer`). Générique
+ * parce que `shared/` n'importe ni les modèles ni `@adonisjs/auth` : le service
+ * l'instancie avec `Organization` et `AccessToken`.
+ */
+export interface VerifiedApiToken<TOrganization, TToken> {
+  token: TToken
+  organization: TOrganization
+}
+
 /** Codes d'erreur propres à l'authentification de `/api/v1`. */
 export type ApiV1AuthErrorCode = 'unauthorized' | 'plan_not_allowed' | 'insufficient_scope'
 

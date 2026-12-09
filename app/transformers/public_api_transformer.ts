@@ -1,6 +1,11 @@
 import type Boat from '#models/boat'
 import { toBoatOwnerSummary } from '#transformers/boat_transformer'
-import { isApiTokenScope, type ApiTokenRow, type ApiV1Boat } from '#shared/types/public_api'
+import {
+  isApiTokenScope,
+  type ApiTokenDbRow,
+  type ApiTokenRow,
+  type ApiV1Boat,
+} from '#shared/types/public_api'
 
 /**
  * Formatage de l'API publique v1 (#873). Les ressources reprennent les
@@ -17,18 +22,6 @@ export function toApiBoat(boat: Boat): ApiV1Boat {
     createdAt: boat.createdAt?.toISO() ?? null,
     updatedAt: boat.updatedAt?.toISO() ?? null,
   }
-}
-
-/** Ligne brute de `auth_access_tokens`, jointe à son créateur. */
-export interface ApiTokenDbRow {
-  id: number
-  name: string | null
-  abilities: string
-  created_at: Date | string | null
-  last_used_at: Date | string | null
-  expires_at: Date | string | null
-  creator_full_name: string | null
-  creator_email: string | null
 }
 
 function toIso(value: Date | string | null): string | null {

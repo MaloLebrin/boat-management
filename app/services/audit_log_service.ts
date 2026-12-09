@@ -10,6 +10,7 @@ import type {
 import { AUDIT_ACTIONS_BY_FAMILY } from '#shared/types/audit_log'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 const PER_PAGE = 25
 const EXPORT_CHUNK = 500
@@ -23,15 +24,20 @@ export default class AuditLogService {
     entityType?: string
     entityId?: number
     metadata?: Record<string, unknown>
+    /** Transaction de l'écriture journalisée : l'audit part ou reste avec elle. */
+    client?: TransactionClientContract
   }) {
-    await AuditLog.create({
-      organizationId: params.organizationId,
-      userId: params.userId,
-      action: params.action,
-      entityType: params.entityType ?? null,
-      entityId: params.entityId ?? null,
-      metadata: params.metadata ?? null,
-    })
+    await AuditLog.create(
+      {
+        organizationId: params.organizationId,
+        userId: params.userId,
+        action: params.action,
+        entityType: params.entityType ?? null,
+        entityId: params.entityId ?? null,
+        metadata: params.metadata ?? null,
+      },
+      { client: params.client }
+    )
   }
 
   async list(organizationId: number, filters: AuditLogFilters): Promise<AuditLogPage> {

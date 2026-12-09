@@ -840,6 +840,7 @@
     "expired": "Expired",
     "revoke": "Revoke",
     "revokeTitle": "Revoke this token?",
-    "revokeMessage": "The token “{name}” will stop working immediately. Software using it will lose access to the API."
+    "revokeMessage": "The token “{name}” will stop working immediately. Software using it will lose access to the API.",
+    "unknownCreator": "a deleted user"
   }
 }

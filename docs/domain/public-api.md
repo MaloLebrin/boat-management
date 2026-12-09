@@ -19,7 +19,7 @@ Routes (`start/routes/settings.ts`, groupe `auth()`) :
 
 - Garde : `manageApi`, puis plan. `index` sous Entreprise redirige vers `/settings/billing` ; `store`/`destroy` lèvent `QuotaExceededError`.
 - Validation : `createApiTokenValidator` (`app/validators/api_token.ts`) — `name` (1–100), `scopes` (≥ 1, `API_TOKEN_SCOPES`), `expiresIn` (`30`, `90`, `365`, `never`).
-- Service : `ApiTokenService` (`create`, `revoke`, `listForOrganization`, `verifyBearer`, `settingsProps`). Le secret passe par le flash `apiTokenSecret` et n'est lu qu'au rendu suivant.
+- Service : `ApiTokenService` (`create`, `revoke`, `listForOrganization`, `verifyBearer`, `settingsProps`). Création et révocation en transaction avec leur audit (`AuditLogService.log` accepte un `client`) ; création sous verrou de la ligne `organizations`. La vérification n'écrit `last_used_at` qu'après un hash juste. Le secret passe par le flash `apiTokenSecret`, puis `SettingsApiTab` le retire de l'historique Inertia (`router.replaceProp`).
 - Erreurs (`app/exceptions/api_errors.ts`, `DomainError`) : `ApiTokenNotFoundError` (révocation d'un id d'une autre organisation), `ApiTokenLimitReachedError` (20 jetons actifs).
 - Audit : `api_token.create` (nom, portées, durée), `api_token.revoke` — famille `api`.
 
@@ -38,7 +38,8 @@ Routes (`start/routes/settings.ts`, groupe `auth()`) :
 
 - Controllers : `app/controllers/api_v1/*` — `response.json(page, true)` pose l'`ETag` et répond 304 sur `If-None-Match`.
 - Chaque requête filtre par `organization_id` ; un bateau d'une autre organisation lève `ApiResourceNotFoundError` (404 JSON par le handler).
-- Pagination : curseur base64url de l'id, tri croissant, `limit` ≤ 100.
+- Pagination : curseur base64url de l'id, tri croissant, `limit` ≤ 100. Curseur illisible : `ApiInvalidCursorError` (422).
+- Colonnes explicites pour chaque ressource (`BOAT_COLUMNS`, `MAINTENANCE_TASK_COLUMNS`, `RESERVATION_COLUMNS`, `INVOICE_COLUMNS`, `CLIENT_COLUMNS`). Réservations : bateaux à la corbeille exclus (`whereBoatAlive`).
 
 ## Tests
 

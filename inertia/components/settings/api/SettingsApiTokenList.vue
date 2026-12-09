@@ -60,7 +60,7 @@ function revoke() {
               {{
                 t('settings.api.createdBy', {
                   date: formatDate(token.createdAt),
-                  name: token.createdByName ?? '-',
+                  name: token.createdByName ?? t('settings.api.unknownCreator'),
                 })
               }}
             </p>

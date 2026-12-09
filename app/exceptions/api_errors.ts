@@ -18,6 +18,13 @@ export class ApiResourceNotFoundError extends DomainError {
   readonly flashKey = 'flash.api.notFound'
 }
 
+/** `?cursor=` présent mais illisible (tronqué, mal encodé, forgé). */
+export class ApiInvalidCursorError extends DomainError {
+  name = 'ApiInvalidCursorError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.api.invalidCursor'
+}
+
 /** Jeton à révoquer introuvable dans l'organisation de l'admin. */
 export class ApiTokenNotFoundError extends DomainError {
   name = 'ApiTokenNotFoundError'

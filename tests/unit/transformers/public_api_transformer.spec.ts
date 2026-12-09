@@ -1,5 +1,7 @@
 import { test } from '@japa/runner'
-import { toApiTokenRow, type ApiTokenDbRow } from '#transformers/public_api_transformer'
+import { ApiInvalidCursorError } from '#exceptions/api_errors'
+import { toApiTokenRow } from '#transformers/public_api_transformer'
+import type { ApiTokenDbRow } from '#shared/types/public_api'
 import { decodeCursor, encodeCursor, toPageParams } from '#services/public_api_service'
 import { API_PAGE_DEFAULT_LIMIT, API_PAGE_MAX_LIMIT } from '#shared/constants/public_api'
 
@@ -36,11 +38,17 @@ test.group('toApiTokenRow (#873)', () => {
 })
 
 test.group('Pagination de /api/v1 (#873)', () => {
-  test('le curseur fait l’aller-retour, un curseur forgé est ignoré', ({ assert }) => {
+  test('le curseur fait l’aller-retour, un curseur forgé ne se décode pas', ({ assert }) => {
     assert.equal(decodeCursor(encodeCursor(42)), 42)
     assert.isNull(decodeCursor('pas-un-curseur'))
     assert.isNull(decodeCursor(encodeCursor(-1)))
     assert.isNull(decodeCursor(undefined))
+  })
+
+  test('un curseur présent mais illisible lève ApiInvalidCursorError', ({ assert }) => {
+    assert.throws(() => toPageParams({ cursor: 'pas-un-curseur' }), ApiInvalidCursorError)
+    assert.isNull(toPageParams({ cursor: '' }).cursor)
+    assert.equal(toPageParams({ cursor: encodeCursor(7) }).cursor, 7)
   })
 
   test('limit est borné, une valeur invalide prend le défaut', ({ assert }) => {

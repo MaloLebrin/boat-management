@@ -5,6 +5,7 @@ import BaseConfirmModal from '../../inertia/components/base/BaseConfirmModal.vue
 import type { ApiTokenRow, SettingsApiProps } from '../../shared/types/public_api'
 
 const routerDelete = vi.fn()
+const routerReplaceProp = vi.fn()
 const formPost = vi.fn()
 
 vi.mock('~/composables/use_t', () => ({
@@ -16,7 +17,10 @@ vi.mock('~/composables/use_t', () => ({
 }))
 
 vi.mock('@inertiajs/vue3', () => ({
-  router: { delete: (...args: unknown[]) => routerDelete(...args) },
+  router: {
+    delete: (...args: unknown[]) => routerDelete(...args),
+    replaceProp: (...args: unknown[]) => routerReplaceProp(...args),
+  },
   usePage: () => ({ props: { appT: {}, locale: 'en' } }),
   useForm: (data: Record<string, unknown>) => ({
     ...data,
@@ -58,6 +62,7 @@ describe('SettingsApiTab (#873)', () => {
   beforeEach(() => {
     routerDelete.mockReset()
     formPost.mockReset()
+    routerReplaceProp.mockReset()
   })
 
   test('shows the freshly created secret once, and nothing otherwise', () => {
@@ -67,6 +72,20 @@ describe('SettingsApiTab (#873)', () => {
 
     const without = mountTab()
     expect(without.find('[data-testid="api-token-created"]').exists()).toBe(false)
+  })
+
+  test('removes the secret from Inertia history once shown, but keeps displaying it', async () => {
+    const w = mountTab({ createdToken: { name: 'Port', secret: 'fai_abc.def' } })
+    expect(routerReplaceProp).toHaveBeenCalledWith('createdToken', null)
+
+    // La prop revient à `null` (historique nettoyé) : l'écran garde le secret.
+    await w.setProps({ createdToken: null })
+    expect(w.html()).toContain('fai_abc.def')
+  })
+
+  test('does not touch history when no secret was flashed', () => {
+    mountTab()
+    expect(routerReplaceProp).not.toHaveBeenCalled()
   })
 
   test('lists tokens with scopes and flags expired ones, never a secret', () => {
