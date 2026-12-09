@@ -2225,8 +2225,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Importer sa flotte et ses clients (CSV ou Excel)',
     },
     body: {
-      en: 'From Settings → Import (/settings/import), an administrator loads boats and clients from a CSV or Excel file exported from Excel, Google Sheets or Airtable (no direct connector). Download the .xlsx template, fill it, upload it: a preview validates each row before anything is created. Boats (from Starter): name required, brand matched with the catalog, year, length, registration, home port; existing name or registration is skipped as a duplicate, and the plan boat limit is checked at preview. Clients (Enterprise or CRM module): first and last name required, email, phone, GDPR consent recorded only when the column says yes; duplicates by email or phone are skipped. Each import is audit-logged.',
-      fr: 'Depuis Paramètres → Import (/settings/import), un administrateur charge bateaux et clients depuis un CSV ou un Excel exporté d’Excel, Google Sheets ou Airtable (sans connecteur direct). Téléchargez le modèle .xlsx, remplissez-le, envoyez-le : un aperçu valide chaque ligne avant toute création. Bateaux (dès Starter) : nom requis, marque rapprochée du catalogue, année, longueur, immatriculation, port ; un nom ou une immatriculation déjà présents sont ignorés, et le plafond de bateaux est vérifié dès l’aperçu. Clients (Entreprise ou module CRM) : prénom et nom requis, e-mail, téléphone, consentement RGPD enregistré seulement si la colonne dit oui ; doublons par e-mail ou téléphone ignorés. Chaque import est tracé à l’audit.',
+      en: 'From Settings → Import (/settings/import), an administrator loads boats and clients from a CSV or Excel file exported from Excel, Google Sheets or Airtable (no direct connector). Download the .xlsx template, fill it, upload it: a preview validates each row before anything is created. Boats (from Starter): name required, brand matched with the catalog, year, length, registration, home port; existing name or registration is skipped as a duplicate, and the plan boat limit is checked at preview. Clients (Enterprise or CRM module): first and last name required, email, phone, GDPR consent recorded only when the column says yes; duplicates by email or phone are skipped. Each import is audit-logged. Full preparation guide: /settings/import/guide.',
+      fr: 'Depuis Paramètres → Import (/settings/import), un administrateur charge bateaux et clients depuis un CSV ou un Excel exporté d’Excel, Google Sheets ou Airtable (sans connecteur direct). Téléchargez le modèle .xlsx, remplissez-le, envoyez-le : un aperçu valide chaque ligne avant toute création. Bateaux (dès Starter) : nom requis, marque rapprochée du catalogue, année, longueur, immatriculation, port ; un nom ou une immatriculation déjà présents sont ignorés, et le plafond de bateaux est vérifié dès l’aperçu. Clients (Entreprise ou module CRM) : prénom et nom requis, e-mail, téléphone, consentement RGPD enregistré seulement si la colonne dit oui ; doublons par e-mail ou téléphone ignorés. Chaque import est tracé à l’audit. Guide complet de préparation : /settings/import/guide.',
     },
     keywords: [
       'import',
@@ -2259,6 +2259,9 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'consentement',
       'consent',
       'plafond',
+      'guide',
+      'aide',
+      'help',
       'quota',
     ],
     navTarget: 'settings.import',

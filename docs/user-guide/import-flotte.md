@@ -5,6 +5,10 @@ Ce guide explique comment charger en une fois vos **bateaux** et vos
 fichier CSV, au lieu de les créer un par un. C'est le moyen le plus rapide de
 démarrer quand votre flotte vit aujourd'hui dans un tableur.
 
+> Ce guide existe aussi **dans l'application** : **Réglages › Import /
+> Export › Aide › « Guide complet de préparation du fichier »**, ou
+> directement `/settings/import/guide`.
+
 ## À qui s'adresse l'import
 
 | Type de données | Plans                                                      | Rôle                                 |

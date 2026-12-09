@@ -484,7 +484,8 @@
         "boatsQuota": "Your plan boat limit is checked at preview, before anything is created.",
         "clientsDuplicates": "A client whose email or phone already exists is marked as a duplicate and skipped.",
         "clientsConsent": "GDPR consent must be explicit: only “yes” (oui, 1, x…) records it. Empty means no consent."
-      }
+      },
+      "fullGuide": "Full file preparation guide"
     },
     "inProgress": {
       "title": "Import in progress",
@@ -814,6 +815,154 @@
         "undo": "Until then, an admin can cancel the deletion from the organization's settings.",
         "cta": "Open organization settings"
       }
+    }
+  },
+  "importGuide": {
+    "title": "Fleet import guide",
+    "intro": "Load all your boats and clients at once from an Excel workbook (.xlsx) or a CSV file instead of creating them one by one. This guide explains how to prepare the file so it goes through the first time.",
+    "backToImport": "Back to import",
+    "goToImport": "Open the import screen",
+    "access": {
+      "title": "Who can import",
+      "boats": "Boats: every plan, organization administrators only.",
+      "clients": "Clients: Enterprise plan or active CRM & invoicing module, administrators only.",
+      "scope": "Imported rows join the whole organization: there is no boat to pick. Once imported, boats and clients are edited as if they had been created by hand."
+    },
+    "steps": {
+      "title": "In two minutes",
+      "s1": "Open Settings › Import / Export.",
+      "s2": "Choose the “Boats” or “Clients” type.",
+      "s3": "Download the template (.xlsx), fill it in — one row per boat or client — and save it.",
+      "s4": "Select your file and click “Preview”.",
+      "s5": "Check the preview: each row is marked OK, Error or Already present.",
+      "s6": "Confirm: only OK rows are saved. Nothing is written before this step.",
+      "order": "Tip: import boats first, then clients."
+    },
+    "common": {
+      "title": "Preparing the file",
+      "template": "Start from the template: its headers are always recognized, in your language.",
+      "firstSheet": "Only the first sheet of the workbook is read.",
+      "headerRow": "Row 1 holds the headers; each following row is one boat or one client. Empty rows are ignored.",
+      "aliases": "Headers are recognized in English or French, ignoring case and accents. Column order is free.",
+      "unknown": "Columns that match nothing (color, berth…) are ignored: no need to delete them.",
+      "empty": "An optional cell can stay empty."
+    },
+    "columns": {
+      "column": "Column",
+      "required": "Required",
+      "headers": "Recognized headers",
+      "content": "Expected content",
+      "yes": "Yes",
+      "no": "No",
+      "example": "Example"
+    },
+    "boats": {
+      "title": "Boats",
+      "rules": {
+        "name": "{min} to {max} characters",
+        "manufacturer": "Text, {max} characters max",
+        "model": "Text, {max} characters max (e.g. Oceanis 40.1)",
+        "year_built": "4-digit year, between {min} and {max}",
+        "length_m": "In meters: 12.1, 12,1 or 12.1 m — {max} max",
+        "registration_number": "Text, {max} characters max",
+        "hull_identification_number": "Text, {max} characters max",
+        "home_port": "Text, {max} characters max"
+      },
+      "catalog": "The brand is matched against the FleetAi catalog: BENETEAU, beneteau or Bénéteau all become Bénéteau. A brand outside the catalog is kept as written.",
+      "duplicates": "Duplicates: a boat that already has this name (case ignored) or this registration is marked “Already present” and skipped — sold and trashed boats included. Restore them from the trash rather than re-importing them.",
+      "quota": "Plan limit: if the file holds more boats than your plan still allows, the preview tells you before anything is created.",
+      "notImported": "Engines, equipment and crew are not imported by this file: add them afterwards from each boat page."
+    },
+    "clients": {
+      "title": "Clients",
+      "nameWarning": "Careful: in a French clients file, the “Nom” column means the last name. In a boats file, it means the boat name.",
+      "rules": {
+        "first_name": "{max} characters max",
+        "last_name": "{max} characters max",
+        "email": "Valid address, one per cell",
+        "phone": "Free format: 06 12 34 56 78, +33 6 12 34 56 78…",
+        "address": "Text, {max} characters max",
+        "notes": "Text, {max} characters max",
+        "gdpr_consent": "yes or no — see below"
+      },
+      "consentTitle": "GDPR consent",
+      "consentYes": "Yes: {values}. The import date is recorded as the consent date.",
+      "consentNo": "No: {values}, or an empty cell.",
+      "consentOther": "Any other value puts the row in error instead of assuming consent. Only write “yes” if the client actually agreed.",
+      "duplicates": "Duplicates: a client who already has this email or phone is marked “Already present” and skipped. Phones are compared digit by digit: 06 12 34 56 78 and +33 6 12 34 56 78 are the same number."
+    },
+    "csv": {
+      "title": "CSV file",
+      "intro": "Same columns and rules as an Excel workbook, plus:",
+      "separator": "semicolon (;) separator — Excel's “CSV” format in French locales;",
+      "encoding": "UTF-8 encoding, with or without BOM;",
+      "quotes": "a value containing a semicolon must be wrapped in double quotes."
+    },
+    "limits": {
+      "title": "Limits",
+      "size": "At most {size} MB and {rows} rows per file: split it beyond that.",
+      "async": "Above {threshold} rows, the confirmed import runs in the background; a notification tells you when it is done.",
+      "preview": "The preview shows the first {count} rows and the full count.",
+      "allOrNothing": "The import is all or nothing: if something fails while saving, no row is written. Just run it again."
+    },
+    "statuses": {
+      "title": "Reading the preview",
+      "ok": "OK: the row will be saved on confirmation.",
+      "error": "Error: a column is invalid, the message says which one. Fix the file and preview again, or import the OK rows right away.",
+      "duplicate": "Already present: the boat or client already exists, the row is skipped. Re-importing the same file is therefore safe."
+    },
+    "errors": {
+      "title": "Common errors",
+      "problem": "Problem",
+      "fix": "Fix",
+      "missingHeader": {
+        "problem": "Missing headers in the file",
+        "fix": "Rename the column with one of the recognized headers above, or start again from the template."
+      },
+      "year": {
+        "problem": "Invalid year (2019-2020, circa 2010, 19)",
+        "fix": "A single 4-digit year."
+      },
+      "length": {
+        "problem": "Length in feet (40') or centimeters (1210)",
+        "fix": "Convert to meters: 1 foot = 0.3048 m."
+      },
+      "email": {
+        "problem": "Invalid email (two addresses, a space, a typo)",
+        "fix": "One address per cell; put the other one in the notes."
+      },
+      "consent": {
+        "problem": "Unrecognized consent",
+        "fix": "yes, no or an empty cell."
+      },
+      "quota": {
+        "problem": "Plan boat limit exceeded",
+        "fix": "Remove rows or upgrade your plan."
+      },
+      "conflict": {
+        "problem": "Conflict with the fleet on confirmation",
+        "fix": "An identical boat was created in the meantime: preview again, the row will show as “Already present”."
+      },
+      "organization": {
+        "problem": "Organization switched since the preview",
+        "fix": "Preview again in the right organization."
+      },
+      "unreadable": {
+        "problem": "The file could not be read",
+        "fix": "Save it again as “Excel Workbook (.xlsx)”, or export it as CSV."
+      },
+      "tooManyRows": {
+        "problem": "Too many rows",
+        "fix": "Split the file into several imports."
+      }
+    },
+    "tips": {
+      "title": "Good practices",
+      "clean": "Clean the spreadsheet: no merged cells, no title or subtotal above the headers.",
+      "uniqueNames": "Keep boat names unique: the name is used to detect duplicates (Zodiac 1, Zodiac 2).",
+      "registration": "Fill in the registration when you have it: it prevents creating the same boat twice under two names.",
+      "test": "Try with 3 or 4 rows first before sending the whole fleet.",
+      "after": "After the import, complete each boat page: engines, safety equipment, documents."
     }
   }
 }

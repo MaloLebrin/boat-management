@@ -19,6 +19,7 @@ import {
 import {
   CSV_IMPORT_ASYNC_THRESHOLD,
   CSV_IMPORT_MAX_ROWS,
+  CSV_IMPORT_PREVIEW_ROWS,
   CSV_IMPORT_QUEUED_STALE_HOURS,
 } from '#shared/constants/csv_import'
 import PendingImportService from '#services/pending_import_service'
@@ -38,6 +39,16 @@ export default class CsvImportController {
     private organizationService: OrganizationService,
     private pendingImportService: PendingImportService
   ) {}
+
+  /**
+   * Guide de préparation d'un fichier bateaux ou clients (#872). Contenu
+   * statique : colonnes, alias et bornes sont lus côté page dans les
+   * constantes partagées que le parse applique. Aucune donnée de
+   * l'organisation, donc aucun garde au-delà de l'authentification.
+   */
+  async guide({ inertia }: HttpContext) {
+    return inertia.render('settings/import_guide', {})
+  }
 
   /**
    * L'écran `/settings/import` sert **deux** fonctions : les exports CSV
@@ -231,7 +242,7 @@ export default class CsvImportController {
       }
     }
 
-    const rows: CsvPreviewRow[] = previewRows.slice(0, 50).map((row) => ({
+    const rows: CsvPreviewRow[] = previewRows.slice(0, CSV_IMPORT_PREVIEW_ROWS).map((row) => ({
       line: row.line,
       raw: row.raw,
       status: row.status,

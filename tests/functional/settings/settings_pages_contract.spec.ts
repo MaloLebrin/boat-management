@@ -88,6 +88,16 @@ test.group('Settings pages contract (functional)', (group) => {
     )
   })
 
+  test('GET /settings/import/guide renders settings/import_guide', async ({ client, assert }) => {
+    const user = await createAdminUser()
+
+    assertPageContract(
+      assert,
+      await client.get('/settings/import/guide').loginAs(user).withInertia(),
+      'settings/import_guide'
+    )
+  })
+
   test('GET /settings/exports renders settings/exports', async ({ client, assert }) => {
     const user = await createEnterpriseAdminUser()
 

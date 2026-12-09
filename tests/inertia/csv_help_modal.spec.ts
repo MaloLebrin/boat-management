@@ -4,6 +4,10 @@ import { ref } from 'vue'
 import CsvHelpModal from '../../inertia/components/settings/CsvHelpModal.vue'
 
 const locale = ref('en')
+vi.mock('@adonisjs/inertia/vue', () => ({
+  Link: { name: 'Link', props: ['href'], template: '<a :href="href"><slot /></a>' },
+}))
+
 vi.mock('~/composables/use_t', () => ({
   useT: () => ({ t: (k: string) => k, locale }),
 }))
@@ -46,5 +50,13 @@ describe('CsvHelpModal — types de flotte', () => {
     const maintenance = mountModal('maintenance')
     expect(maintenance.text()).not.toContain('step1Fleet')
     expect(maintenance.text()).toContain('settings.import.help.step1')
+  })
+
+  test('les types de flotte renvoient vers le guide complet, pas la maintenance', () => {
+    for (const type of ['boats', 'clients'] as const) {
+      const link = mountModal(type).find('[data-testid="help-full-guide"]')
+      expect(link.attributes('href')).toBe('/settings/import/guide')
+    }
+    expect(mountModal('maintenance').find('[data-testid="help-full-guide"]').exists()).toBe(false)
   })
 })

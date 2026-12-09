@@ -186,6 +186,9 @@ router
     router.get('settings/exports', [DataExportsController, 'index']).as('settings.exports')
     router.get('exports/:id/download', [DataExportsController, 'download']).as('exports.download')
     router.get('settings/import', [CsvImportController, 'show']).as('settings.import')
+    // Guide de préparation d'un fichier de flotte (#872) : contenu statique,
+    // ouvert à tout membre connecté — lire le guide n'importe rien.
+    router.get('settings/import/guide', [CsvImportController, 'guide']).as('settings.import.guide')
     router
       .post('settings/import/preview', [CsvImportController, 'preview'])
       .as('settings.import.preview')

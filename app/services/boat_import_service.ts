@@ -12,7 +12,11 @@ import {
   requiredText,
 } from '#services/aliased_table_service'
 import { parseImportAmount } from '#services/expense_import_service'
-import { BOAT_HEADER_ALIASES, CSV_IMPORT_INSERT_CHUNK } from '#shared/constants/csv_import'
+import {
+  BOAT_HEADER_ALIASES,
+  BOAT_IMPORT_LIMITS,
+  CSV_IMPORT_INSERT_CHUNK,
+} from '#shared/constants/csv_import'
 import {
   BOAT_CSV_HEADERS,
   BOAT_CSV_REQUIRED_HEADERS,
@@ -27,15 +31,16 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
-/** Bornes reprises de `createBoatValidator` (`app/validators/boat.ts`). */
-const NAME_MIN = 2
-const NAME_MAX = 120
-const TEXT_MAX = 120
-const IDENTIFIER_MAX = 64
-const YEAR_MIN = 1800
-const YEAR_MAX = 2200
-/** `boats.length_m` — au-delà, c'est une erreur d'unité (centimètres, pieds…). */
-const LENGTH_MAX_M = 500
+/** Bornes partagées avec le guide d'import (`BOAT_IMPORT_LIMITS`). */
+const {
+  nameMin: NAME_MIN,
+  nameMax: NAME_MAX,
+  textMax: TEXT_MAX,
+  identifierMax: IDENTIFIER_MAX,
+  yearMin: YEAR_MIN,
+  yearMax: YEAR_MAX,
+  lengthMaxM: LENGTH_MAX_M,
+} = BOAT_IMPORT_LIMITS
 
 /** Année : un entier, éventuellement saisi `2015.0` par un tableur. */
 function parseYear(value: string): number | null {

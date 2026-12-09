@@ -28,6 +28,12 @@ export const CSV_IMPORT_ASYNC_THRESHOLD = 500
  */
 export const CSV_IMPORT_QUEUED_STALE_HOURS = 1
 
+/**
+ * Lignes montrées par l'aperçu d'import : le décompte porte sur tout le
+ * fichier, le tableau sur ces premières lignes. Affiché par le guide.
+ */
+export const CSV_IMPORT_PREVIEW_ROWS = 50
+
 /** Taille des lots d'insertion — voir `importMaintenanceRows`. */
 export const CSV_IMPORT_INSERT_CHUNK = 200
 
@@ -135,3 +141,34 @@ export const CONSENT_YES_TOKENS: readonly string[] = [
   'x',
 ]
 export const CONSENT_NO_TOKENS: readonly string[] = ['', 'non', 'no', 'n', 'false', 'faux', '0']
+
+/**
+ * Bornes des colonnes du type `boats` (#872), reprises de
+ * `createBoatValidator` (`app/validators/boat.ts`). Partagées : le parse les
+ * applique et le guide d'import (`/settings/import/guide`) les affiche — une
+ * seule source, le guide ne peut pas annoncer une autre limite que celle
+ * appliquée.
+ */
+export const BOAT_IMPORT_LIMITS = {
+  nameMin: 2,
+  nameMax: 120,
+  textMax: 120,
+  identifierMax: 64,
+  yearMin: 1800,
+  yearMax: 2200,
+  /** `boats.length_m` — au-delà, c'est une erreur d'unité (centimètres, pieds…). */
+  lengthMaxM: 500,
+} as const
+
+/**
+ * Bornes des colonnes du type `clients` (#872), reprises de
+ * `createClientValidator` (`app/validators/client.ts`). Même usage que
+ * `BOAT_IMPORT_LIMITS`.
+ */
+export const CLIENT_IMPORT_LIMITS = {
+  nameMax: 100,
+  emailMax: 255,
+  phoneMax: 50,
+  addressMax: 1000,
+  notesMax: 5000,
+} as const

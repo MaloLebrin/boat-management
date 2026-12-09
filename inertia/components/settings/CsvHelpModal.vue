@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Link } from '@adonisjs/inertia/vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import CsvHelpFleetFormat from '~/components/settings/CsvHelpFleetFormat.vue'
 import { useT } from '~/composables/use_t'
@@ -129,7 +130,19 @@ date;label;amount;category;description
         </ul>
       </div>
 
-      <CsvHelpFleetFormat v-else-if="type === 'boats' || type === 'clients'" :type="type" />
+      <div v-else-if="type === 'boats' || type === 'clients'" class="space-y-3">
+        <CsvHelpFleetFormat :type="type" />
+        <!-- Le détail (bornes par colonne, erreurs fréquentes, bonnes pratiques)
+             vit sur sa page : la popup reste un résumé (#872). -->
+        <Link
+          href="/settings/import/guide"
+          class="inline-block font-medium text-brand hover:underline"
+          data-testid="help-full-guide"
+          @click="$emit('update:open', false)"
+        >
+          {{ t('settings.import.help.fullGuide') }} →
+        </Link>
+      </div>
 
       <div v-else data-testid="help-format-maintenance">
         <p class="mb-2 font-semibold text-fg">{{ t('settings.import.help.formatTitle') }}</p>

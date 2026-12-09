@@ -9,6 +9,7 @@ import {
 import { normalizeImportToken } from '#services/table_file_parser_service'
 import {
   CLIENT_HEADER_ALIASES,
+  CLIENT_IMPORT_LIMITS,
   CONSENT_NO_TOKENS,
   CONSENT_YES_TOKENS,
   CSV_IMPORT_INSERT_CHUNK,
@@ -27,12 +28,14 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
-/** Bornes reprises de `createClientValidator` (`app/validators/client.ts`). */
-const NAME_MAX = 100
-const EMAIL_MAX = 255
-const PHONE_MAX = 50
-const ADDRESS_MAX = 1000
-const NOTES_MAX = 5000
+/** Bornes partagées avec le guide d'import (`CLIENT_IMPORT_LIMITS`). */
+const {
+  nameMax: NAME_MAX,
+  emailMax: EMAIL_MAX,
+  phoneMax: PHONE_MAX,
+  addressMax: ADDRESS_MAX,
+  notesMax: NOTES_MAX,
+} = CLIENT_IMPORT_LIMITS
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
