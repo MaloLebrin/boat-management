@@ -5,6 +5,7 @@ import {
   normalizeImportToken,
   parseCsvContent,
   parseXlsxBuffer,
+  tableLineNumber,
 } from '#services/table_file_parser_service'
 
 /** Classeur minimal : une feuille, une ligne d'en-têtes, des lignes de données. */
@@ -30,6 +31,32 @@ test.group('parseCsvContent (unit)', () => {
 
     assert.deepEqual(table.headers, ['date', 'libellé', 'montant'])
     assert.deepEqual(table.rows, [['2024-01-15', 'Plein; gasoil', '120,50']])
+  })
+
+  test('une cellule entre guillemets peut contenir un retour à la ligne', ({ assert }) => {
+    const table = parseCsvContent(
+      'Prénom;Nom;Adresse\r\nCamille;Martin;"1 quai du Port\r\n56470 La Trinité"\r\nAlex;Smith;Southampton\r\n'
+    )
+
+    assert.deepEqual(table.rows, [
+      ['Camille', 'Martin', '1 quai du Port\n56470 La Trinité'],
+      ['Alex', 'Smith', 'Southampton'],
+    ])
+    assert.deepEqual(table.lines, [2, 4])
+  })
+
+  test('les lignes vides sautées ne décalent pas les numéros de ligne', ({ assert }) => {
+    const table = parseCsvContent('nom;année\nAlbatros;2019\n\n  \nZodiac 1;1800x\n')
+
+    assert.deepEqual(table.rows, [
+      ['Albatros', '2019'],
+      ['Zodiac 1', '1800x'],
+    ])
+    assert.equal(tableLineNumber(table, 1), 5)
+  })
+
+  test('sans relevé de lignes, la position fait foi', ({ assert }) => {
+    assert.equal(tableLineNumber({ headers: ['a'], rows: [['1'], ['2']] }, 1), 3)
   })
 })
 
@@ -92,6 +119,7 @@ test.group('parseXlsxBuffer (unit)', () => {
       ['2026-01-15', 'Antifouling', ''],
       ['2026-01-16', 'Bouée', '45'],
     ])
+    assert.deepEqual(table.lines, [2, 4])
   })
 
   test('le résultat d’une formule est pris, pas la formule', async ({ assert }) => {

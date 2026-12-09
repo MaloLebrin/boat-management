@@ -43,6 +43,8 @@ const RULE_PARAMS: Record<string, Record<string, string>> = {
   'boats.home_port': { max: String(BOAT_IMPORT_LIMITS.textMax) },
   'clients.first_name': { max: String(CLIENT_IMPORT_LIMITS.nameMax) },
   'clients.last_name': { max: String(CLIENT_IMPORT_LIMITS.nameMax) },
+  'clients.email': { max: String(CLIENT_IMPORT_LIMITS.emailMax) },
+  'clients.phone': { max: String(CLIENT_IMPORT_LIMITS.phoneMax) },
   'clients.address': { max: String(CLIENT_IMPORT_LIMITS.addressMax) },
   'clients.notes': { max: String(CLIENT_IMPORT_LIMITS.notesMax) },
 }

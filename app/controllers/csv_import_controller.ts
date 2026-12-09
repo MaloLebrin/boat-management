@@ -11,6 +11,7 @@ import { csvPreviewValidator, csvConfirmValidator } from '#validators/csv_import
 import {
   isBoatScopedImportType,
   type CsvBoatOption,
+  type CsvImportGuideProps,
   type CsvImportPreviewData,
   type CsvImportRows,
   type CsvImportType,
@@ -45,9 +46,23 @@ export default class CsvImportController {
    * statique : colonnes, alias et bornes sont lus côté page dans les
    * constantes partagées que le parse applique. Aucune donnée de
    * l'organisation, donc aucun garde au-delà de l'authentification.
+   * `canOpenImport` reprend la règle d'entrée de `show` : sans import ni
+   * export, la page ne propose pas un écran qui renverrait sur la facturation.
    */
-  async guide({ inertia }: HttpContext) {
-    return inertia.render('settings/import_guide', {})
+  async guide({ inertia, auth, bouncer }: HttpContext) {
+    const user = await auth.authenticate()
+    await this.organizationService.loadForUser(user)
+
+    const importTypes: CsvImportType[] = (await bouncer
+      .with(OrganizationPolicy)
+      .allows('runImport'))
+      ? await this.quotaService.importableTypes(user.organization)
+      : []
+    const canImport = importTypes.length > 0
+    const props: CsvImportGuideProps = {
+      canOpenImport: canImport || this.quotaService.canExport(user.organization),
+    }
+    return inertia.render('settings/import_guide', props)
   }
 
   /**

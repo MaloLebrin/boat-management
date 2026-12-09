@@ -150,9 +150,22 @@ export const CSV_IMPORT_REQUIRED_HEADERS: Record<CsvImportType, readonly string[
  * en texte. Tout ce qui suit (validation, aperçu, doublons) ignore le format
  * d'origine.
  */
+/** Enregistrement brut d'un CSV : cellules, ligne de départ, blanc ou non. */
+export interface CsvRecord {
+  cells: string[]
+  line: number
+  blank: boolean
+}
+
 export interface ParsedTable {
   headers: string[]
   rows: string[][]
+  /**
+   * Numéro de ligne, dans le fichier, de chaque entrée de `rows` (en-têtes en
+   * ligne 1). Les lignes vides sont sautées par le parseur : sans ce relevé,
+   * l'aperçu décalerait ses numéros. Absent, la position fait foi.
+   */
+  lines?: number[]
 }
 
 export interface CsvRowError {
@@ -197,6 +210,16 @@ export interface CsvImportPreviewData {
   invalidRows: number
   duplicateRows: number
   rows: CsvPreviewRow[]
+}
+
+/**
+ * Props de `settings/import_guide` (#872). `canOpenImport` : l'écran
+ * `/settings/import` s'ouvre à cet utilisateur (un type importable ou les
+ * exports) — sinon il repartirait sur la facturation, et le guide n'y
+ * renvoie pas.
+ */
+export interface CsvImportGuideProps {
+  canOpenImport: boolean
 }
 
 export interface CsvBoatOption {

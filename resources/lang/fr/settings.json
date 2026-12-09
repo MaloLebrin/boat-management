@@ -879,8 +879,8 @@
       "rules": {
         "first_name": "{max} caractères max",
         "last_name": "{max} caractères max",
-        "email": "Adresse valide, une seule par cellule",
-        "phone": "Format libre : 06 12 34 56 78, +33 6 12 34 56 78…",
+        "email": "Adresse valide, une seule par cellule, {max} caractères max",
+        "phone": "Format libre, {max} caractères max : 06 12 34 56 78, +33 6 12 34 56 78…",
         "address": "Texte, {max} caractères max",
         "notes": "Texte, {max} caractères max",
         "gdpr_consent": "oui ou non — voir ci-dessous"

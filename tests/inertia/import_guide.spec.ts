@@ -70,7 +70,7 @@ describe('Guide d’import de flotte', () => {
   })
 
   test('la page reprend les limites et les jetons de consentement partagés', () => {
-    const wrapper = mount(ImportGuidePage, { global: { stubs } })
+    const wrapper = mount(ImportGuidePage, { props: { canOpenImport: true }, global: { stubs } })
     expect(wrapper.text()).toContain(`"rows":"${String(CSV_IMPORT_MAX_ROWS)}"`)
     expect(wrapper.find('[data-testid="import-guide-consent"]').text()).toContain(
       CONSENT_YES_TOKENS.join(', ')
@@ -79,5 +79,21 @@ describe('Guide d’import de flotte', () => {
     expect(wrapper.find('[data-testid="import-guide-columns-clients"]').exists()).toBe(true)
     expect(wrapper.find('[data-testid="import-guide-errors"]').exists()).toBe(true)
     expect(wrapper.find('a[href="/settings/import"]').exists()).toBe(true)
+  })
+
+  test('les limites e-mail et téléphone sont affichées', () => {
+    const wrapper = mount(ImportGuideColumns, { props: { type: 'clients' } })
+    expect(wrapper.find('[data-testid="column-email"]').text()).toContain(
+      `"max":"${CLIENT_IMPORT_LIMITS.emailMax}"`
+    )
+    expect(wrapper.find('[data-testid="column-phone"]').text()).toContain(
+      `"max":"${CLIENT_IMPORT_LIMITS.phoneMax}"`
+    )
+  })
+
+  test('sans accès à l’écran d’import, le guide n’y renvoie pas', () => {
+    const wrapper = mount(ImportGuidePage, { props: { canOpenImport: false }, global: { stubs } })
+    expect(wrapper.find('a[href="/settings/import"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="import-guide-columns-boats"]').exists()).toBe(true)
   })
 })

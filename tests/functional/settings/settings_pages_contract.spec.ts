@@ -1,7 +1,12 @@
 import { test } from '@japa/runner'
 import { truncateDb } from '#tests/utils/db'
-import { createAdminUser, createEnterpriseAdminUser } from '#tests/functional/helpers'
+import {
+  createAdminUser,
+  createEnterpriseAdminUser,
+  createMechanicUser,
+} from '#tests/functional/helpers'
 import { assertPageContract } from '#tests/support/inertia_page'
+import type { CsvImportGuideProps } from '#shared/types/csv'
 
 /**
  * Contrat des pages de réglages (#689).
@@ -94,8 +99,23 @@ test.group('Settings pages contract (functional)', (group) => {
     assertPageContract(
       assert,
       await client.get('/settings/import/guide').loginAs(user).withInertia(),
-      'settings/import_guide'
+      'settings/import_guide',
+      // Props déclarées par un type nommé (`CsvImportGuideProps`) : le test
+      // suivant épingle `canOpenImport`.
+      { derive: false }
     )
+  })
+
+  test('le guide ne renvoie vers l’import que si l’écran s’ouvre', async ({ client, assert }) => {
+    const admin = await createAdminUser('starter')
+    const adminPage = await client.get('/settings/import/guide').loginAs(admin).withInertia()
+    assert.isTrue((adminPage.inertiaProps as CsvImportGuideProps).canOpenImport)
+
+    // Mécanicien Starter : ni import (rôle) ni export (plan) — `/settings/import`
+    // le renverrait sur la facturation.
+    const mechanic = await createMechanicUser(admin.organizationId!)
+    const mechanicPage = await client.get('/settings/import/guide').loginAs(mechanic).withInertia()
+    assert.isFalse((mechanicPage.inertiaProps as CsvImportGuideProps).canOpenImport)
   })
 
   test('GET /settings/exports renders settings/exports', async ({ client, assert }) => {

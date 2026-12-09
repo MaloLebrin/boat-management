@@ -6,7 +6,7 @@ import type {
   CsvRowErrorKey,
   ParsedTable,
 } from '#shared/types/csv'
-import { normalizeImportToken } from '#services/table_file_parser_service'
+import { normalizeImportToken, tableLineNumber } from '#services/table_file_parser_service'
 
 /**
  * Squelette commun des imports aux en-têtes tolérantes (#872) : `boats` et
@@ -78,7 +78,7 @@ export function parseAliasedTable<TKey extends string, TRow>(
     const { errors, row } =
       missingHeaders.length === 0 ? spec.validate(raw) : { errors: [], row: null }
     previewRows.push({
-      line: i + 2,
+      line: tableLineNumber(table, i),
       raw,
       errors,
       status: errors.length === 0 ? 'valid' : 'invalid',

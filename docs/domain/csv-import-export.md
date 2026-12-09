@@ -137,6 +137,21 @@ Routes (`start/routes/settings.ts`) → controller `app/controllers/csv_import_c
 | `POST /settings/import/confirm`       | `CsvImportController.confirm`       | Import effectif depuis le `pending_imports` de l'utilisateur, en file au-delà de 500 lignes |
 | `POST /settings/import/cancel`        | `CsvImportController.cancel`        | Supprime le `pending_imports` de l'utilisateur, redirige                                    |
 | `GET /settings/import/template/:type` | `CsvImportTemplatesController.show` | Modèle `.xlsx` du type (#872), en-têtes + une ligne d'exemple, langue de l'utilisateur      |
+| `GET /settings/import/guide`          | `CsvImportController.guide`         | Guide de préparation d'un fichier de flotte (#872), prop `canOpenImport`                    |
+
+#### Lecture du fichier (`table_file_parser_service`)
+
+- **CSV** : séparateur `;`, BOM toléré, `""` pour un guillemet. Une cellule
+  entre guillemets peut contenir un `;` **ou un retour à la ligne** (adresse
+  sur deux lignes exportée par Excel) : le découpage suit les guillemets d'une
+  ligne à l'autre.
+- **Numéros de ligne** : les lignes vides sont sautées, mais `ParsedTable.lines`
+  garde le numéro réel de chaque ligne (en-têtes en ligne 1) ;
+  `tableLineNumber()` le donne à l'aperçu, qui désigne donc la bonne ligne du
+  fichier.
+- **Modèles de flotte** : les colonnes dont l'exemple est du texte sont au
+  format Texte (`numFmt '@'`), sinon Excel lit `0612345678` comme un nombre et
+  perd le zéro de tête (téléphone, immatriculation, HIN).
 
 #### Import en arrière-plan (#934)
 

@@ -23,6 +23,7 @@ import {
   CSV_IMPORT_MAX_ROWS,
   CSV_IMPORT_PREVIEW_ROWS,
 } from '#shared/constants/csv_import'
+import type { CsvImportGuideProps } from '#shared/types/csv'
 
 /**
  * Guide de préparation d'un fichier de flotte, bateaux et clients (#872).
@@ -30,6 +31,8 @@ import {
  * de l'écran d'import. Les chiffres (limites, jetons de consentement) sont
  * lus dans les constantes que l'import applique.
  */
+const props = defineProps<CsvImportGuideProps>()
+
 const { t } = useT()
 
 const G = 'settings.importGuide'
@@ -68,7 +71,11 @@ const tips = computed(() => list('tips', ['clean', 'uniqueNames', 'registration'
   <SettingsShell>
     <div class="space-y-6" data-testid="import-guide">
       <div class="space-y-3">
-        <Link href="/settings/import" class="text-sm font-medium text-brand hover:underline">
+        <Link
+          v-if="props.canOpenImport"
+          href="/settings/import"
+          class="text-sm font-medium text-brand hover:underline"
+        >
           ← {{ t(`${G}.backToImport`) }}
         </Link>
         <BaseHeading level="2" as="h1">{{ t(`${G}.title`) }}</BaseHeading>
@@ -114,7 +121,7 @@ const tips = computed(() => list('tips', ['clean', 'uniqueNames', 'registration'
       <ImportGuideErrors />
 
       <ImportGuideCard :title="t(`${G}.tips.title`)" :items="tips">
-        <BaseButton href="/settings/import" variant="primary">
+        <BaseButton v-if="props.canOpenImport" href="/settings/import" variant="primary">
           {{ t(`${G}.goToImport`) }}
         </BaseButton>
       </ImportGuideCard>

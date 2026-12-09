@@ -444,6 +444,29 @@ test.group('Import — téléchargement des modèles', (group) => {
     assert.lengthOf(pending.rows, 1)
   })
 
+  test('les colonnes texte des modèles de flotte sont au format Texte', async ({ assert }) => {
+    const service = new ImportTemplateService()
+    const load = async (buffer: Buffer) => {
+      const workbook = new ExcelJS.Workbook()
+      await workbook.xlsx.load(buffer as unknown as ExcelJS.Buffer)
+      return workbook.worksheets[0]
+    }
+
+    // Téléphone : sans format Texte, Excel lit 0612345678 comme 612345678.
+    const clients = await load(await service.build('clients', 'fr'))
+    assert.equal(clients.getColumn(4).numFmt, '@')
+
+    // Bateaux : immatriculation et HIN en texte, l'année reste un nombre.
+    const boats = await load(await service.build('boats', 'fr'))
+    assert.equal(boats.getColumn(6).numFmt, '@')
+    assert.equal(boats.getColumn(7).numFmt, '@')
+    assert.notEqual(boats.getColumn(4).numFmt, '@')
+
+    // Dépenses : format Standard inchangé, dates et montants restent des valeurs Excel.
+    const expenses = await load(await service.build('expenses', 'fr'))
+    assert.notEqual(expenses.getColumn(1).numFmt, '@')
+  })
+
   test('le modèle d’un type fermé par le plan est refusé', async ({ client }) => {
     const user = await createAdminUser('starter')
 

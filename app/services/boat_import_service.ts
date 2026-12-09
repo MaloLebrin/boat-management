@@ -50,8 +50,16 @@ function parseYear(value: string): number | null {
   return year >= YEAR_MIN && year <= YEAR_MAX ? year : null
 }
 
+/**
+ * Pieds ou pouces : `40'`, `40′`, `40"`, `40 ft`, `40 pieds`, `40 pi`. À
+ * refuser **avant** `parseImportAmount`, qui retire l'apostrophe comme
+ * séparateur de milliers et lirait `40'` comme 40 m.
+ */
+const IMPERIAL_LENGTH = /['′"″]|\b(ft|feet|foot|pi|pieds?|in|inch(es)?)\b/i
+
 /** Longueur en mètres, virgule ou point, unité `m` tolérée. */
 function parseLength(value: string): number | null {
+  if (IMPERIAL_LENGTH.test(value)) return null
   const parsed = parseImportAmount(value.replace(/m$/i, ''))
   if (parsed === null || parsed <= 0 || parsed > LENGTH_MAX_M) return null
   return parsed

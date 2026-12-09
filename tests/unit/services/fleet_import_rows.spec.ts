@@ -36,6 +36,34 @@ test.group('Import de flotte — en-têtes', () => {
 })
 
 test.group('Import de flotte — ligne bateau', () => {
+  test('une longueur en pieds ou en pouces est refusée, pas lue en mètres', ({ assert }) => {
+    for (const length of ["40'", '40′', '40 ft', '40 pieds', '40 pi', '480"', "12'6"]) {
+      const { errors, row } = validateBoatRow({ name: 'Albatros', length_m: length })
+      assert.isNull(row, length)
+      assert.deepEqual(
+        errors.map((error) => error.column),
+        ['length_m'],
+        length
+      )
+    }
+    assert.equal(validateBoatRow({ name: 'Albatros', length_m: '12,1 m' }).row?.lengthM, 12.1)
+  })
+
+  test('le numéro de ligne de l’aperçu suit le fichier, lignes vides comprises', ({ assert }) => {
+    const result = parseBoatTable({
+      headers: ['nom', 'année'],
+      rows: [
+        ['Albatros', '2019'],
+        ['Zodiac', '19'],
+      ],
+      lines: [2, 6],
+    })
+    assert.deepEqual(
+      result.previewRows.map((row) => row.line),
+      [2, 6]
+    )
+  })
+
   test('une ligne complète est normalisée', ({ assert }) => {
     const { errors, row } = validateBoatRow({
       name: ' Albatros ',

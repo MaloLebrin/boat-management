@@ -18,7 +18,7 @@ import {
 } from '#shared/types/csv'
 import BoatBudgetEntry from '#models/boat_budget_entry'
 import { roundMoney } from '#shared/helpers/money'
-import { normalizeImportToken } from '#services/table_file_parser_service'
+import { normalizeImportToken, tableLineNumber } from '#services/table_file_parser_service'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
@@ -201,7 +201,7 @@ export function parseExpenseTable(table: ParsedTable): ExpenseParseResult {
     const { errors, row } =
       missingHeaders.length === 0 ? validateExpenseRow(raw) : { errors: [], row: null }
     previewRows.push({
-      line: i + 2,
+      line: tableLineNumber(table, i),
       raw,
       errors,
       status: errors.length === 0 ? 'valid' : 'invalid',

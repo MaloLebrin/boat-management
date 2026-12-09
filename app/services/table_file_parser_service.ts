@@ -1,5 +1,5 @@
 import { TableFileUnreadableError } from '#exceptions/csv_errors'
-import type { ParsedTable } from '#shared/types/csv'
+import type { CsvRecord, ParsedTable } from '#shared/types/csv'
 import type { MultipartFile } from '@adonisjs/core/bodyparser'
 import ExcelJS from 'exceljs'
 import { DateTime } from 'luxon'
@@ -28,39 +28,83 @@ export function normalizeImportToken(value: string): string {
     .replace(/\s+/g, ' ')
 }
 
-function splitCsvLine(line: string): string[] {
-  const result: string[] = []
+/**
+ * Découpe un CSV séparé par `;` en enregistrements. Les guillemets se suivent
+ * d'une ligne à l'autre : une cellule entre guillemets peut contenir un `;`
+ * ou un retour à la ligne (une adresse sur deux lignes exportée par Excel),
+ * et `""` y vaut un guillemet. Chaque enregistrement garde la ligne physique
+ * où il commence, et s'il n'avait que des blancs.
+ */
+function splitCsvRecords(content: string): CsvRecord[] {
+  const records: CsvRecord[] = []
+  let cells: string[] = []
   let current = ''
   let inQuotes = false
+  let line = 1
+  let startLine = 1
+  let blank = true
 
-  for (let i = 0; i < line.length; i++) {
-    const ch = line[i]
+  const endRecord = () => {
+    cells.push(current.trim())
+    records.push({ cells, line: startLine, blank })
+    cells = []
+    current = ''
+    blank = true
+  }
+
+  for (let i = 0; i < content.length; i++) {
+    const ch = content[i]
     if (ch === '"') {
-      if (inQuotes && line[i + 1] === '"') {
+      blank = false
+      if (inQuotes && content[i + 1] === '"') {
         current += '"'
         i++
       } else {
         inQuotes = !inQuotes
       }
+    } else if (ch === '\n' || (ch === '\r' && content[i + 1] === '\n')) {
+      if (ch === '\r') i++
+      line++
+      if (inQuotes) {
+        current += '\n'
+      } else {
+        endRecord()
+        startLine = line
+      }
     } else if (ch === ';' && !inQuotes) {
-      result.push(current.trim())
+      blank = false
+      cells.push(current.trim())
       current = ''
     } else {
+      if (ch.trim() !== '') blank = false
       current += ch
     }
   }
-  result.push(current.trim())
-  return result
+  if (current !== '' || cells.length > 0 || !blank) endRecord()
+  return records
 }
 
-/** CSV séparé par `;`, guillemets doublés, BOM UTF-8 toléré. */
+/**
+ * CSV séparé par `;`, guillemets doublés, BOM UTF-8 toléré. Les lignes
+ * blanches sont ignorées ; `lines` garde le numéro de ligne réel de chaque
+ * enregistrement, pour que l'aperçu désigne la bonne ligne du fichier.
+ */
 export function parseCsvContent(content: string): ParsedTable {
   const cleaned = content.startsWith('\uFEFF') ? content.slice(1) : content
-  const lines = cleaned.split(/\r?\n/).filter((l) => l.trim())
-  if (lines.length === 0) return { headers: [], rows: [] }
-  const headers = splitCsvLine(lines[0]).map((h) => h.toLowerCase())
-  const rows = lines.slice(1).map((l) => splitCsvLine(l))
-  return { headers, rows }
+  const records = splitCsvRecords(cleaned).filter((record) => !record.blank)
+  if (records.length === 0) return { headers: [], rows: [], lines: [] }
+  const headers = records[0].cells.map((h) => h.toLowerCase())
+  const data = records.slice(1)
+  return { headers, rows: data.map((r) => r.cells), lines: data.map((r) => r.line) }
+}
+
+/**
+ * Numéro de ligne, dans le fichier, de la ligne de données `index` : celui
+ * qu'a relevé le parseur (les lignes vides sautées ne décalent rien), sinon
+ * la position (en-têtes en ligne 1).
+ */
+export function tableLineNumber(table: ParsedTable, index: number): number {
+  return table.lines?.[index] ?? index + 2
 }
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -121,14 +165,16 @@ export async function parseXlsxBuffer(buffer: Buffer): Promise<ParsedTable> {
   if (headers.length === 0) return { headers: [], rows: [] }
 
   const rows: string[][] = []
+  const lines: number[] = []
   for (let r = 2; r <= sheet.rowCount; r++) {
     const row = sheet.getRow(r)
     const cells = headers.map((_, index) => cellToString(row.getCell(index + 1).value))
     if (cells.every((cell) => cell === '')) continue
     rows.push(cells)
+    lines.push(r)
   }
 
-  return { headers, rows }
+  return { headers, rows, lines }
 }
 
 /**

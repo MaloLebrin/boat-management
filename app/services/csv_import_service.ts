@@ -22,7 +22,7 @@ import {
   markExpenseDuplicates,
   parseExpenseTable,
 } from '#services/expense_import_service'
-import { parseCsvContent } from '#services/table_file_parser_service'
+import { parseCsvContent, tableLineNumber } from '#services/table_file_parser_service'
 import BoatImportService from '#services/boat_import_service'
 import ClientImportService from '#services/client_import_service'
 import { ImportBoatRequiredError } from '#exceptions/csv_errors'
@@ -124,7 +124,7 @@ export function parseMaintenanceTable(table: ParsedTable): CsvParseResult<Mainte
 
     const errors = missingHeaders.length === 0 ? validateMaintenanceRow(raw) : []
     previewRows.push({
-      line: i + 2,
+      line: tableLineNumber(table, i),
       raw,
       errors,
       status: errors.length === 0 ? 'valid' : 'invalid',
