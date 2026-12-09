@@ -2547,6 +2547,48 @@ export class ExternalCalendarSchema extends BaseModel {
   declare url: string
 }
 
+export class FeatureFlagOverrideSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'enabled',
+    'flag',
+    'id',
+    'organizationId',
+    'updatedAt',
+    'updatedBy',
+  ] as const
+  $columns = FeatureFlagOverrideSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare enabled: boolean
+  @column()
+  declare flag: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare organizationId: number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedBy: number | null
+}
+
+export class FeatureFlagSchema extends BaseModel {
+  static $columns = ['createdAt', 'enabled', 'flag', 'updatedAt', 'updatedBy'] as const
+  $columns = FeatureFlagSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare enabled: boolean
+  @column({ isPrimary: true })
+  declare flag: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+  @column()
+  declare updatedBy: number | null
+}
+
 export class InstrumentPairingSchema extends BaseModel {
   static $columns = [
     'approvedAt',
@@ -4359,6 +4401,7 @@ export class UserSchema extends BaseModel {
     'emailVerifiedAt',
     'fullName',
     'id',
+    'isPlatformAdmin',
     'lastLoginAt',
     'locale',
     'monthlyReportEmail',
@@ -4393,6 +4436,8 @@ export class UserSchema extends BaseModel {
   declare fullName: string | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare isPlatformAdmin: boolean
   @column.dateTime()
   declare lastLoginAt: DateTime | null
   @column()

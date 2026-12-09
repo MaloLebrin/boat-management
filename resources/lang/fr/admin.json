@@ -1,0 +1,42 @@
+{
+  "featureFlags": {
+    "title": "Feature flags",
+    "intro": "Activez plus tard une feature cachée, coupez-en une en urgence ou ouvrez une bêta à quelques organisations. Résolution : exception d'organisation > état global > défaut déclaré dans le code.",
+    "overrideCount": "{count, plural, one {# exception d'organisation} other {# exceptions d'organisation}}",
+    "forcedOnCount": "{count, plural, one {# forcée active} other {# forcées actives}}",
+    "state": {
+      "on": "Actif",
+      "off": "Coupé",
+      "defaultOn": "Actif (défaut)",
+      "defaultOff": "Coupé (défaut)"
+    },
+    "global": {
+      "title": "État global",
+      "help": "S'applique à toutes les organisations sans exception.",
+      "enable": "Activer pour tous",
+      "disable": "Couper pour tous",
+      "forcedOnWarning": "{count, plural, one {# organisation garde cette feature grâce à une exception forcée active.} other {# organisations gardent cette feature grâce à des exceptions forcées actives.}} Retirez-les ci-dessous pour la couper aussi chez elles."
+    },
+    "confirm": {
+      "enableTitle": "Activer cette feature pour tous ?",
+      "enableMessage": "Toutes les organisations sans exception l'obtiennent immédiatement.",
+      "disableTitle": "Couper cette feature pour tous ?",
+      "disableMessage": "Toutes les organisations sans exception la perdent immédiatement, sans redéploiement. Les exceptions forcées actives restent actives.",
+      "confirm": "Confirmer"
+    },
+    "overrides": {
+      "title": "Exceptions d'organisation",
+      "help": "Une exception l'emporte sur l'état global, dans un sens comme dans l'autre.",
+      "empty": "Aucune exception.",
+      "forcedOn": "Forcé actif",
+      "forcedOff": "Forcé coupé",
+      "remove": "Retirer",
+      "searchLabel": "Trouver une organisation",
+      "searchPlaceholder": "Nom ou slug",
+      "search": "Rechercher",
+      "noResult": "Aucune organisation trouvée.",
+      "forceOn": "Forcer actif",
+      "forceOff": "Forcer coupé"
+    }
+  }
+}

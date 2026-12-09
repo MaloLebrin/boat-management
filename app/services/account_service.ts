@@ -473,6 +473,8 @@ export default class AccountService {
         lastLoginAt: null,
         notifyNewLogin: false,
         dashboardLayout: null,
+        // Un compte purgé ne garde aucun accès au back-office plateforme (#1104).
+        isPlatformAdmin: false,
         twoFactorSecret: null,
         twoFactorConfirmedAt: null,
         twoFactorLastUsedStep: null,

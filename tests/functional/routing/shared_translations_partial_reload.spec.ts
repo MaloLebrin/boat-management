@@ -30,7 +30,7 @@ test.group('Props partagées — appT hors des partial reloads (functional, #105
     assert.isObject(appT)
     assert.isString(appT['auth.login.title'])
     const namespaces = new Set(Object.keys(appT).map((key) => key.split('.')[0]))
-    for (const backendOnly of ['flash', 'marketing', 'validator', 'csv']) {
+    for (const backendOnly of ['flash', 'marketing', 'validator', 'csv', 'featureFlags']) {
       assert.isFalse(namespaces.has(backendOnly), `${backendOnly} ne doit pas partir au front`)
     }
   })

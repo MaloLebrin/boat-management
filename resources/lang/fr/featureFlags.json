@@ -1,0 +1,8 @@
+{
+  "flags": {
+    "csvImport": {
+      "label": "Import CSV / Excel",
+      "description": "Import des dépenses du budget et de l'historique d'entretien (aperçu, confirmation, jobs en file). Les exports restent toujours disponibles."
+    }
+  }
+}

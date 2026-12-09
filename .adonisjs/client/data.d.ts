@@ -20,6 +20,7 @@ import type BudgetTransformer from '#transformers/budget_transformer'
 import type ClientTransformer from '#transformers/client_transformer'
 import type DiagnosticTransformer from '#transformers/diagnostic_transformer'
 import type EngineListTransformer from '#transformers/engine_list_transformer'
+import type FeatureFlagTransformer from '#transformers/feature_flag_transformer'
 import type InstrumentTransformer from '#transformers/instrument_transformer'
 import type InvoiceTransformer from '#transformers/invoice_transformer'
 import type MaintenanceTransformer from '#transformers/maintenance_transformer'
@@ -100,6 +101,10 @@ export namespace Data {
   export type EngineList = InferData<EngineListTransformer>
   export namespace EngineList {
     export type Variants = InferVariants<EngineListTransformer>
+  }
+  export type FeatureFlag = InferData<FeatureFlagTransformer>
+  export namespace FeatureFlag {
+    export type Variants = InferVariants<FeatureFlagTransformer>
   }
   export type Instrument = InferData<InstrumentTransformer>
   export namespace Instrument {

@@ -41,9 +41,11 @@ const budget: BudgetData = {
   previousYearTotals: null,
 }
 
-function mountPage(canImport: boolean) {
+function mountPage(canImport: boolean, featureFlags: string[] = ['csvImport']) {
   return mountWithStubs(BudgetPage, {
     stubs: budgetStubs,
+    // Prop partagée `featureFlags` (#1104) : seules les clés actives y figurent.
+    pageProps: { featureFlags },
     props: {
       boat: { id: 7, name: 'Ariane' },
       budget,
@@ -83,6 +85,13 @@ describe('Budget — bouton d’import de dépenses', () => {
 
   test('absent sans canImport, l’export reste', () => {
     const w = mountPage(false)
+
+    expect(w.text()).not.toContain('budget.importButton')
+    expect(w.text()).toContain('budget.exportCsv')
+  })
+
+  test('absent quand le flag csvImport est coupé, même avec canImport (#1104)', () => {
+    const w = mountPage(true, [])
 
     expect(w.text()).not.toContain('budget.importButton')
     expect(w.text()).toContain('budget.exportCsv')

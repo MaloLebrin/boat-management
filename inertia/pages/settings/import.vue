@@ -17,6 +17,7 @@ defineProps<{
   hasPendingImport: boolean
   importInProgress: boolean
   canImport: boolean
+  importUnavailable: boolean
   importTypes: CsvImportType[]
   initialType: CsvImportType | null
   initialBoatId: number | null
@@ -35,6 +36,7 @@ const { t } = useT()
       :has-pending-import="hasPendingImport"
       :import-in-progress="importInProgress"
       :can-import="canImport"
+      :import-unavailable="importUnavailable"
       :import-types="importTypes"
       :initial-type="initialType"
       :initial-boat-id="initialBoatId"

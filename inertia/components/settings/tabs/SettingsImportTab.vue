@@ -50,11 +50,17 @@ const props = withDefaults(
      */
     initialType?: CsvImportType | null
     initialBoatId?: number | null
+    /**
+     * Flag `csvImport` coupé (#1104) : l'import est momentanément indisponible
+     * — message dédié, sans renvoi vers un plan. Les exports restent proposés.
+     */
+    importUnavailable?: boolean
   }>(),
   {
     importTypes: () => [...CSV_IMPORT_TYPES],
     canExport: true,
     importInProgress: false,
+    importUnavailable: false,
     initialType: null,
     initialBoatId: null,
   }
@@ -110,7 +116,18 @@ const boatOptions = computed(() => props.boats.map((b) => ({ value: String(b.id)
     <BaseCard>
       <BaseHeading level="3" class="mb-4">{{ t('settings.import.importSection') }}</BaseHeading>
 
-      <p v-if="!canImport" class="text-sm text-fg-muted">{{ t('settings.import.restricted') }}</p>
+      <p
+        v-if="importUnavailable"
+        class="text-sm text-fg-muted"
+        role="status"
+        data-testid="import-unavailable"
+      >
+        {{ t('settings.import.unavailable') }}
+      </p>
+
+      <p v-else-if="!canImport" class="text-sm text-fg-muted">
+        {{ t('settings.import.restricted') }}
+      </p>
 
       <div
         v-else-if="importInProgress"

@@ -2,6 +2,7 @@ import OrganizationService from '#services/organization_service'
 import BoatHullService from '#services/boat_hull_service'
 import QuotaService from '#services/quota_service'
 import CsvImportQueueService from '#services/csv_import_queue_service'
+import FeatureFlagService from '#services/feature_flag_service'
 import OrganizationPolicy from '#policies/organization_policy'
 import { BoatNotFoundError } from '#exceptions/boat_errors'
 import { TableFileUnreadableError } from '#exceptions/csv_errors'
@@ -38,7 +39,8 @@ export default class CsvImportController {
     private quotaService: QuotaService,
     private importQueueService: CsvImportQueueService,
     private organizationService: OrganizationService,
-    private pendingImportService: PendingImportService
+    private pendingImportService: PendingImportService,
+    private featureFlagService: FeatureFlagService
   ) {}
 
   /**
@@ -85,14 +87,19 @@ export default class CsvImportController {
     const user = await auth.authenticate()
     await this.organizationService.loadForUser(user)
 
-    const importTypes: CsvImportType[] = (await bouncer
-      .with(OrganizationPolicy)
-      .allows('runImport'))
-      ? await this.quotaService.importableTypes(user.organization)
-      : []
+    // Flag `csvImport` (#1104) : coupé, l'écran reste ouvert pour les exports
+    // mais l'import n'est plus proposé — sans upsell, ce n'est pas le plan.
+    const importUnavailable = !(await this.featureFlagService.isEnabled(
+      'csvImport',
+      user.organizationId
+    ))
+    const importTypes: CsvImportType[] =
+      !importUnavailable && (await bouncer.with(OrganizationPolicy).allows('runImport'))
+        ? await this.quotaService.importableTypes(user.organization)
+        : []
     const canImport = importTypes.length > 0
 
-    if (!canImport && !this.quotaService.canExport(user.organization)) {
+    if (!importUnavailable && !canImport && !this.quotaService.canExport(user.organization)) {
       session.flash('error', i18n.t('flash.quota.exportExceeded'))
       session.flash('errorAction', BILLING_SETTINGS_PATH)
       return response.redirect(BILLING_SETTINGS_PATH)
@@ -120,6 +127,7 @@ export default class CsvImportController {
       hasPendingImport,
       importInProgress,
       canImport,
+      importUnavailable,
       importTypes,
       initialType,
       initialBoatId,

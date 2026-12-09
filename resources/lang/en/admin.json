@@ -1,0 +1,42 @@
+{
+  "featureFlags": {
+    "title": "Feature flags",
+    "intro": "Enable a hidden feature later, cut one off in an emergency, or open a beta to a few organizations. Resolution: organization exception > global state > default declared in the code.",
+    "overrideCount": "{count, plural, one {# organization exception} other {# organization exceptions}}",
+    "forcedOnCount": "{count, plural, one {# forced on} other {# forced on}}",
+    "state": {
+      "on": "Enabled",
+      "off": "Disabled",
+      "defaultOn": "Enabled (default)",
+      "defaultOff": "Disabled (default)"
+    },
+    "global": {
+      "title": "Global state",
+      "help": "Applies to every organization without an exception.",
+      "enable": "Enable for everyone",
+      "disable": "Disable for everyone",
+      "forcedOnWarning": "{count, plural, one {# organization keeps this feature through an exception forced on.} other {# organizations keep this feature through exceptions forced on.}} Remove them below to cut it off for them too."
+    },
+    "confirm": {
+      "enableTitle": "Enable this feature globally?",
+      "enableMessage": "Every organization without an exception will get it immediately.",
+      "disableTitle": "Disable this feature globally?",
+      "disableMessage": "Every organization without an exception loses it immediately, without a redeploy. Exceptions forced on stay active.",
+      "confirm": "Confirm"
+    },
+    "overrides": {
+      "title": "Organization exceptions",
+      "help": "An exception wins over the global state, whichever way it goes.",
+      "empty": "No exception.",
+      "forcedOn": "Forced on",
+      "forcedOff": "Forced off",
+      "remove": "Remove",
+      "searchLabel": "Find an organization",
+      "searchPlaceholder": "Name or slug",
+      "search": "Search",
+      "noResult": "No organization found.",
+      "forceOn": "Force on",
+      "forceOff": "Force off"
+    }
+  }
+}

@@ -54,6 +54,9 @@ const REVIEWED_SHARED_KEYS = [
   'notifications',
   'vapidPublicKey',
   'permissions',
+  // #1104 — clés des feature flags actifs pour l'organisation de l'utilisateur ;
+  // tableau vide pour un visiteur anonyme (aucune requête sur les pages publiques).
+  'featureFlags',
   'assistantConversation',
 ]
 

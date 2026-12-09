@@ -509,7 +509,8 @@
       "body": "Votre fichier est en cours d'import en arrière-plan. Vous recevrez une notification dès qu'il sera terminé ; vous pourrez alors en importer un autre."
     },
     "templateButton": "Télécharger le modèle (.xlsx)",
-    "fleetTarget": "Les bateaux et les clients s'ajoutent à toute l'organisation : aucun bateau à choisir."
+    "fleetTarget": "Les bateaux et les clients s'ajoutent à toute l'organisation : aucun bateau à choisir.",
+    "unavailable": "L'import est momentanément indisponible. Les exports ci-dessus restent disponibles."
   },
   "auditLog": {
     "title": "Journal d'activité",

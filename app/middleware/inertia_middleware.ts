@@ -23,6 +23,8 @@ import PermissionService from '#services/permission_service'
 import { DEMO_SESSION_DURATION_MS } from '#shared/constants/demo'
 import DemoService from '#services/demo_service'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
+import FeatureFlagService from '#services/feature_flag_service'
+import type { FeatureFlagsSharedProps } from '#shared/types/feature_flag'
 import AssistantChatService from '#services/assistant_chat_service'
 import AssistantStarterService from '#services/assistant_starter_service'
 import { toAssistantConversationProps } from '#transformers/assistant_transformer'
@@ -101,7 +103,7 @@ export async function resolveSharedBranding(
 }
 
 /** Namespaces lus uniquement côté serveur : jamais envoyés au navigateur. */
-const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv'])
+const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv', 'featureFlags'])
 
 /**
  * Dictionnaires client déjà filtrés, indexés par l'objet de traductions du
@@ -140,7 +142,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     private demoService: DemoService,
     private assistantChatService: AssistantChatService,
     private assistantStarterService: AssistantStarterService,
-    private aiTokenQuotaService: AiTokenQuotaService
+    private aiTokenQuotaService: AiTokenQuotaService,
+    private featureFlagService: FeatureFlagService
   ) {
     super()
   }
@@ -218,6 +221,12 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       ? await this.notificationService.sharedProps(auth.user.id)
       : { unreadCount: 0, recent: [] }
     const permissions: PermissionsSharedProps = await this.permissionService.sharedProps(auth?.user)
+    // Feature flags (#1104) : clés actives pour l'organisation courante. Un
+    // visiteur anonyme n'a pas d'organisation et aucun flag à lire : pas de
+    // requête sur les pages publiques.
+    const featureFlags: FeatureFlagsSharedProps = auth?.user
+      ? await this.featureFlagService.activeKeys(auth.user.organizationId)
+      : []
 
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
@@ -276,6 +285,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
         pushConfig.enabled ? pushConfig.vapidPublicKey : undefined
       ),
       permissions: ctx.inertia.always(permissions),
+      // Clés des feature flags actifs (#1104) — seulement les actifs : un flag
+      // coupé ou caché n'apparaît pas dans les props d'un client.
+      featureFlags: ctx.inertia.always(featureFlags),
       // Conversation du copilote FleetAi : prop « optional » — évaluée
       // uniquement quand le panneau la demande via un partial reload
       // (`only: ['assistantConversation']`), zéro coût sur les pages normales.

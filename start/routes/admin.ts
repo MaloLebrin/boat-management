@@ -1,0 +1,33 @@
+import { middleware } from '#start/kernel'
+import { controllers } from '#generated/controllers'
+import router from '@adonisjs/core/services/router'
+
+/**
+ * Back-office plateforme (#1104). `platformAdmin` répond 404 à tout autre
+ * visiteur, anonyme compris : il n'est donc **pas** précédé de `auth()`, dont
+ * la redirection vers `/login` trahirait l'existence de `/admin`.
+ */
+router
+  .group(() => {
+    router
+      .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])
+      .as('admin.featureFlags.index')
+    router
+      .get('feature-flags/:flag', [controllers.AdminFeatureFlags, 'show'])
+      .as('admin.featureFlags.show')
+    router
+      .put('feature-flags/:flag', [controllers.AdminFeatureFlags, 'update'])
+      .as('admin.featureFlags.update')
+    router
+      .put('feature-flags/:flag/overrides', [controllers.AdminFeatureFlags, 'storeOverride'])
+      .as('admin.featureFlags.overrides.store')
+    router
+      .delete('feature-flags/:flag/overrides/:organizationId', [
+        controllers.AdminFeatureFlags,
+        'destroyOverride',
+      ])
+      .where('organizationId', /^\d+$/)
+      .as('admin.featureFlags.overrides.destroy')
+  })
+  .prefix('admin')
+  .use(middleware.platformAdmin())
