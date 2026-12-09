@@ -3,6 +3,7 @@ import {
   SSO_DOMAIN_PATTERN,
   emailDomain,
   isGoogleEmailAuthoritative,
+  isMicrosoftConsumerEmailDomain,
   isPublicEmailDomain,
   normalizeSsoDomain,
 } from '#shared/constants/sso'
@@ -31,11 +32,19 @@ test.group('Domaines SSO (#874)', () => {
     assert.notMatch('-bad.fr', SSO_DOMAIN_PATTERN)
     assert.notMatch('a b.fr', SSO_DOMAIN_PATTERN)
   })
-  test('Google ne fait autorité que sur gmail.com ou le domaine Workspace (hd)', ({ assert }) => {
+  test('Google ne fait autorité que sur gmail.com ou un compte Workspace (hd)', ({ assert }) => {
     assert.isTrue(isGoogleEmailAuthoritative('marin@gmail.com', null))
     assert.isTrue(isGoogleEmailAuthoritative('marin@port-exemple.fr', 'Port-Exemple.fr'))
+    // Domaine secondaire du Workspace : `hd` porte le domaine principal.
+    assert.isTrue(isGoogleEmailAuthoritative('marin@port-exemple.fr', 'groupe-exemple.com'))
     assert.isFalse(isGoogleEmailAuthoritative('marin@port-exemple.fr', null))
-    assert.isFalse(isGoogleEmailAuthoritative('marin@port-exemple.fr', 'autre.example'))
+    assert.isFalse(isGoogleEmailAuthoritative('marin@port-exemple.fr', '  '))
+  })
+
+  test('Microsoft personnel : autorité limitée à ses domaines de messagerie', ({ assert }) => {
+    assert.isTrue(isMicrosoftConsumerEmailDomain('marin@outlook.fr'))
+    assert.isTrue(isMicrosoftConsumerEmailDomain('marin@Hotmail.com'))
+    assert.isFalse(isMicrosoftConsumerEmailDomain('marin@port-exemple.fr'))
   })
 
   test('la liste couvre les grandes messageries européennes', ({ assert }) => {

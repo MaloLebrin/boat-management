@@ -13,8 +13,12 @@ livre la connexion OIDC « Continuer avec Google / Microsoft » via
   avant tout échange du code. Un compte existant n'est lié que par une adresse
   **vérifiée par l'IdP** et **confirmée chez FleetAi** (#768). Microsoft :
   l'adresse n'est tenue pour vérifiée qu'avec la revendication `xms_edov`
-  (parade « nOAuth ») ; Google : seulement pour gmail.com ou quand le domaine
-  Workspace (`hd`) est celui de l'adresse. Les identités SSO sont supprimées à
+  (parade « nOAuth »), ou pour un compte personnel sur un domaine Microsoft ;
+  Google : seulement pour gmail.com ou un compte Workspace (`hd`).
+  `auth.sso_login` n'est journalisé qu'une fois la session ouverte (après la
+  2FA si elle est active). L'export « Mes données » liste les identités SSO.
+  Une autre organisation Entreprise du compte devient courante si la courante
+  n'ouvre pas le SSO. Les identités SSO sont supprimées à
   la purge du compte. Le callback a son propre limiteur (60/min par IP). Chaque connexion revérifie le plan Entreprise. Une 2FA
   FleetAi active reste exigée. `code`/`state` ne sont jamais recopiés dans
   l'URL de redirection.

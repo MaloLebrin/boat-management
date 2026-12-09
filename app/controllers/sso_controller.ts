@@ -5,6 +5,7 @@ import { beginTwoFactorChallenge, clearTwoFactorChallenge } from '#utils/two_fac
 import { TWO_FACTOR_CHALLENGE_PATH } from '#shared/constants/two_factor'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
+import type { SsoCompletedLogin } from '#shared/types/sso'
 
 /**
  * Connexion SSO OIDC « Google / Microsoft » (#874, étape 1).
@@ -34,14 +35,16 @@ export default class SsoController {
       provider,
       this.driverResolver.callbackDriver(ctx, provider)
     )
-    const { user } = await this.ssoService.resolveUser(profile)
+    const { user, resolution } = await this.ssoService.resolveUser(profile)
+    const login: SsoCompletedLogin = { provider, subject: profile.subject, resolution }
 
     // Un compte qui a activé la 2FA FleetAi (#884) la garde : l'IdP ne dit pas
     // si un second facteur a été demandé chez lui.
     // `withQs(false)` partout : `code` et `state` du callback ne doivent pas
     // être recopiés dans l'URL suivante (`forwardQueryString` est global).
     if (user.hasTwoFactorEnabled) {
-      beginTwoFactorChallenge(session, user.id, false)
+      // `auth.sso_login` attend le code : journalisé par le second facteur.
+      beginTwoFactorChallenge(session, user.id, false, login)
       return response.redirect().withQs(false).toPath(TWO_FACTOR_CHALLENGE_PATH)
     }
 
@@ -51,6 +54,7 @@ export default class SsoController {
       user,
       false
     )
+    await this.ssoService.recordLogin(user, login)
     if (redirectTo) return response.redirect().withQs(false).toPath(redirectTo)
     return response.redirect().withQs(false).toRoute('dashboard')
   }

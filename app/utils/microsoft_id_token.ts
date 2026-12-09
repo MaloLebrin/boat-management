@@ -11,11 +11,15 @@
  * la tient pour vérifiée que si :
  * - `xms_edov` est vrai (« email domain owner verified », revendication
  *   facultative à activer sur l'application), ou
- * - le compte est un compte Microsoft personnel (locataire `consumers`), dont
- *   l'adresse est vérifiée par Microsoft.
+ * - le compte est un compte Microsoft personnel (locataire `consumers`) **et**
+ *   l'adresse est sur un domaine de messagerie Microsoft (outlook, hotmail,
+ *   live, msn). Un compte personnel peut être créé avec n'importe quelle
+ *   adresse tierce, vérifiée une seule fois à la création : un ancien salarié
+ *   garderait sinon l'accès par son ancienne adresse professionnelle.
  */
 
 import { InvalidMicrosoftIdTokenError } from '#exceptions/sso_errors'
+import { isMicrosoftConsumerEmailDomain } from '#shared/constants/sso'
 
 /** Locataire des comptes Microsoft personnels (MSA). */
 export const MICROSOFT_CONSUMERS_TENANT_ID = '9188040d-6c67-4c5b-b112-36a304b66dad'
@@ -70,7 +74,8 @@ export function parseMicrosoftIdToken(
 
   const email = stringClaim(claims, 'email')?.toLowerCase() ?? null
   const domainOwnerVerified = claims.xms_edov === true || claims.xms_edov === '1'
-  const personalAccount = tid === MICROSOFT_CONSUMERS_TENANT_ID
+  const personalAccount =
+    tid === MICROSOFT_CONSUMERS_TENANT_ID && email !== null && isMicrosoftConsumerEmailDomain(email)
 
   return {
     subject: `${tid}:${oid}`,

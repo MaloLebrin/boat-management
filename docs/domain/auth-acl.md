@@ -314,13 +314,14 @@ derrière une seule IP ne doit pas être plafonné à 5 connexions par minute) :
    (`SsoStateMismatchError`) **avant** l'échange du code ;
 2. **e-mail vérifié par l'IdP** obligatoire, même pour une identité déjà liée
    (`SsoEmailNotVerifiedError`). Google : `email_verified` **et** autorité de
-   Google sur l'adresse — `gmail.com`/`googlemail.com`, ou `hd` (domaine
-   Workspace) égal au domaine de l'adresse ; une adresse d'entreprise
+   Google sur l'adresse — `gmail.com`/`googlemail.com`, ou compte Workspace
+   (`hd` présent, domaines secondaires compris) ; une adresse d'entreprise
    rattachée à un compte Google grand public n'est jamais tenue pour vérifiée
-   (`isGoogleEmailAuthoritative`). Microsoft : la
-   revendication `email` est modifiable par l'admin du locataire (« nOAuth ») ;
-   elle n'est tenue pour vérifiée qu'avec `xms_edov` ou pour un compte
-   personnel (`app/utils/microsoft_id_token.ts`) ;
+   (`isGoogleEmailAuthoritative`). Microsoft : la revendication `email` est
+   modifiable par l'admin du locataire (« nOAuth ») ; elle n'est tenue pour
+   vérifiée qu'avec `xms_edov`, ou pour un compte personnel sur un domaine de
+   messagerie Microsoft (outlook, hotmail, live, msn —
+   `app/utils/microsoft_id_token.ts`) ;
 3. identité déjà liée → retrouvée par `(provider, subject)` ;
 4. sinon **liaison par e-mail** à un compte existant, seulement si
    `users.email_verified_at` est posé (#768) — sinon
@@ -333,7 +334,8 @@ derrière une seule IP ne doit pas être plafonné à 5 connexions par minute) :
    relu dans la transaction, sous verrou de la ligne `organizations` ;
 6. l'organisation doit avoir `canUseSso` à chaque connexion
    (`SsoPlanNotAllowedError`) : repasser en Pro coupe le SSO, le mot de passe
-   reste.
+   reste. Si l'organisation courante ne l'a pas mais qu'une autre organisation
+   du compte l'a, celle-ci devient l'organisation courante.
 
 Deux retours concurrents (double clic, deux onglets) : le second bute sur un
 index unique, `resolveUser` rejoue une fois et trouve ce que le premier a
@@ -342,9 +344,15 @@ index unique, `resolveUser` rejoue une fois et trouve ce que le premier a
 Purge du compte (#886) : `AccountService.anonymize` supprime les lignes
 `user_sso_identities` (ancienne adresse, lien `(provider, subject)`).
 
-Puis : 2FA FleetAi active → `/login/2fa` comme une connexion par mot de passe ;
-sinon `SessionLoginService.complete` (registre des sessions, audit `login`,
-politique 2FA de l'organisation). Pas de remember-me par SSO.
+Puis : 2FA FleetAi active → `/login/2fa` comme une connexion par mot de passe,
+l'état pré-authentifié portant la connexion SSO ; sinon
+`SessionLoginService.complete` (registre des sessions, audit `login`,
+politique 2FA de l'organisation). `auth.sso_login` et
+`user_sso_identities.last_login_at` ne sont écrits par
+`SsoService.recordLogin` qu'**une fois la session ouverte** (après le code si
+la 2FA est active). Pas de remember-me par SSO.
+
+L'export « Mes données » (#886) liste les identités SSO (`ssoIdentities`).
 
 Les erreurs étendent `DomainError` (`app/exceptions/sso_errors.ts`) et
 reviennent sur `/login` **sans recopier** `code`/`state` (option

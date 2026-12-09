@@ -1,4 +1,4 @@
-import type { SsoCallbackDriver, SsoProvider } from '#shared/types/sso'
+import type { SsoCallbackDriver, SsoProvider, SsoRedirectDriver } from '#shared/types/sso'
 import type { HttpContext } from '@adonisjs/core/http'
 
 /**
@@ -16,7 +16,7 @@ export default class SsoDriverResolver {
   async redirect(ctx: HttpContext, provider: SsoProvider): Promise<void> {
     // Typé par sa seule méthode utile : le projet `inertia/` atteint ce fichier
     // par import transitif sans voir l'augmentation de `config/ally.ts`.
-    const driver: { redirect(): Promise<void> } = ctx.ally.use(provider)
+    const driver: SsoRedirectDriver = ctx.ally.use(provider)
     await driver.redirect()
   }
 }

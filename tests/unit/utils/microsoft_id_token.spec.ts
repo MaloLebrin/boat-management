@@ -49,13 +49,25 @@ test.group('parseMicrosoftIdToken (#874)', () => {
     assert.isFalse(parse({ xms_edov: false }).emailVerified)
   })
 
-  test('un compte Microsoft personnel est tenu pour vérifié', ({ assert }) => {
+  test('un compte Microsoft personnel est vérifié sur un domaine Microsoft', ({ assert }) => {
     const profile = parse({
       xms_edov: undefined,
+      email: 'marin@outlook.fr',
       tid: MICROSOFT_CONSUMERS_TENANT_ID,
       iss: `https://login.microsoftonline.com/${MICROSOFT_CONSUMERS_TENANT_ID}/v2.0`,
     })
     assert.isTrue(profile.emailVerified)
+  })
+
+  test('un compte Microsoft personnel sur une adresse tierce n’est pas vérifié', ({ assert }) => {
+    // Ancien salarié : compte personnel créé avec son adresse professionnelle.
+    const profile = parse({
+      xms_edov: undefined,
+      email: 'marin@port-exemple.fr',
+      tid: MICROSOFT_CONSUMERS_TENANT_ID,
+      iss: `https://login.microsoftonline.com/${MICROSOFT_CONSUMERS_TENANT_ID}/v2.0`,
+    })
+    assert.isFalse(profile.emailVerified)
   })
 
   test('sans e-mail, rien n’est vérifié', ({ assert }) => {

@@ -35,8 +35,8 @@ import {
   type SsoCallbackDriver,
   type SsoProfile,
   type SsoProvider,
-  type SsoResolution,
   type SsoUserResolution,
+  type SsoCompletedLogin,
 } from '#shared/types/sso'
 import env from '#start/env'
 import { PLAN_LIMITS } from '#shared/types/plan'
@@ -170,9 +170,7 @@ export default class SsoService {
     if (identity) {
       await this.#assertOrganizationAllowsSso(identity.user)
       identity.email = email
-      identity.lastLoginAt = DateTime.now()
       await identity.save()
-      await this.#logLogin(identity.user, profile, 'existing_identity')
       return { user: identity.user, resolution: 'existing_identity' }
     }
 
@@ -185,7 +183,6 @@ export default class SsoService {
         provider: profile.provider,
         subject: profile.subject,
         email,
-        lastLoginAt: DateTime.now(),
       })
       await this.auditLogService.log({
         organizationId: existing.organizationId!,
@@ -193,21 +190,38 @@ export default class SsoService {
         action: 'auth.sso_linked',
         metadata: { provider: profile.provider, email },
       })
-      await this.#logLogin(existing, profile, 'linked_by_email')
       return { user: existing, resolution: 'linked_by_email' }
     }
 
     const user = await this.#createFromDomain(profile, email)
-    await this.#logLogin(user, profile, 'created_by_domain')
     return { user, resolution: 'created_by_domain' }
   }
 
+  /**
+   * L'organisation courante doit ouvrir le SSO. Sinon, une autre organisation
+   * dont le compte est membre et qui l'ouvre devient l'organisation courante :
+   * c'est elle qui paie le SSO, la session s'ouvre chez elle.
+   */
   async #assertOrganizationAllowsSso(user: User): Promise<void> {
-    if (user.organizationId === null) throw new SsoPlanNotAllowedError()
-    if (user.organization === undefined) await user.load('organization')
-    if (!user.organization || !this.quotaService.canUseSso(user.organization)) {
-      throw new SsoPlanNotAllowedError()
+    if (user.organizationId !== null) {
+      if (user.organization === undefined) await user.load('organization')
+      if (user.organization && this.quotaService.canUseSso(user.organization)) return
     }
+
+    const memberships = await OrganizationMembership.query()
+      .select('organizationId')
+      .where('userId', user.id)
+      .preload('organization')
+      .orderBy('id', 'asc')
+    const allowed = memberships.find(
+      (membership) =>
+        membership.organization && this.quotaService.canUseSso(membership.organization)
+    )
+    if (!allowed) throw new SsoPlanNotAllowedError()
+
+    user.organizationId = allowed.organizationId
+    await user.save()
+    user.$setRelated('organization', allowed.organization)
   }
 
   /** Inscription par domaine : compte membre, adresse tenue pour vérifiée. */
@@ -222,7 +236,7 @@ export default class SsoService {
     const { user, membership } = await db.transaction(async (trx) => {
       // Quota relu sous verrou de la ligne `organizations` : deux premières
       // connexions simultanées ne peuvent pas dépasser le plafond de membres.
-      await trx.from('organizations').where('id', organization.id).forUpdate().first()
+      await trx.from('organizations').select('id').where('id', organization.id).forUpdate().first()
       const maxMembers = PLAN_LIMITS[organization.plan].maxMembers
       if (maxMembers !== null) {
         const row = await trx
@@ -255,7 +269,6 @@ export default class SsoService {
           provider: profile.provider,
           subject: profile.subject,
           email,
-          lastLoginAt: DateTime.now(),
         },
         { client: trx }
       )
@@ -275,13 +288,24 @@ export default class SsoService {
     return user
   }
 
-  async #logLogin(user: User, profile: SsoProfile, resolution: SsoResolution): Promise<void> {
+  /**
+   * Journalise la connexion SSO **une fois la session ouverte** — appelée par
+   * `SsoController` ou, si la 2FA FleetAi est active, par
+   * `TwoFactorChallengeController` après le code. Un second facteur abandonné
+   * ne laisse donc ni `auth.sso_login` ni date de dernière connexion.
+   */
+  async recordLogin(user: User, login: SsoCompletedLogin): Promise<void> {
+    await UserSsoIdentity.query()
+      .where('provider', login.provider)
+      .where('subject', login.subject)
+      .where('userId', user.id)
+      .update({ lastLoginAt: DateTime.now().toSQL() })
     if (user.organizationId === null) return
     await this.auditLogService.log({
       organizationId: user.organizationId,
       userId: user.id,
       action: 'auth.sso_login',
-      metadata: { provider: profile.provider, resolution },
+      metadata: { provider: login.provider, resolution: login.resolution },
     })
   }
 

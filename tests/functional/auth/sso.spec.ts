@@ -11,7 +11,13 @@ import UserSsoIdentity from '#models/user_sso_identity'
 import { UserFactory } from '#database/factories/user_factory'
 import AccountService from '#services/account_service'
 import SsoDriverResolver from '#services/sso_driver_resolver'
-import { TWO_FACTOR_CHALLENGE_PATH } from '#shared/constants/two_factor'
+import {
+  TWO_FACTOR_CHALLENGE_PATH,
+  TWO_FACTOR_PENDING_SESSION_KEY,
+} from '#shared/constants/two_factor'
+import TwoFactorService from '#services/two_factor_service'
+import { totpCode } from '#utils/totp'
+import db from '@adonisjs/lucid/services/db'
 import type { SsoCallbackDriver, SsoDriverUser } from '#shared/types/sso'
 import { truncateDb } from '#tests/utils/db'
 import { createAdminUser, createMemberUser } from '#tests/functional/helpers'
@@ -278,14 +284,20 @@ test.group('SSO — résolution du compte (driver simulé)', (group) => {
     assert.isNull(user.lastLoginAt)
   })
 
-  test('Google : un hd d’un autre domaine ne vaut pas vérification', async ({ client, assert }) => {
-    await enterpriseUser('marin@port-exemple.fr')
-    swapDriver({ original: { hd: 'autre.example' } })
+  test('Google Workspace : une adresse sur un domaine secondaire est liée', async ({
+    client,
+    assert,
+  }) => {
+    // `hd` porte le domaine principal du Workspace ; l'adresse peut être sur un
+    // domaine secondaire vérifié par la même organisation.
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    swapDriver({ original: { hd: 'groupe-exemple.com' } })
 
     const response = await callback(client)
 
-    response.assertFlashMessage('error', flash('emailNotVerified'))
-    assert.lengthOf(await UserSsoIdentity.all(), 0)
+    response.assertHeader('location', '/dashboard')
+    const identity = await UserSsoIdentity.findByOrFail('userId', user.id)
+    assert.equal(identity.provider, 'google')
   })
 
   test('Google : une adresse gmail.com vérifiée est liée', async ({ client, assert }) => {
@@ -435,6 +447,88 @@ test.group('SSO — résolution du compte (driver simulé)', (group) => {
     response.assertHeader('location', TWO_FACTOR_CHALLENGE_PATH)
     await user.refresh()
     assert.isNull(user.lastLoginAt)
+    // Second facteur pas encore passé : aucune connexion SSO journalisée.
+    assert.isNull(await AuditLog.findBy('action', 'auth.sso_login'))
+    const identity = await UserSsoIdentity.findByOrFail('userId', user.id)
+    assert.isNull(identity.lastLoginAt)
+  })
+
+  test('2FA validée : la connexion SSO est journalisée après le code', async ({
+    client,
+    assert,
+  }) => {
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    await UserSsoIdentity.create({
+      userId: user.id,
+      provider: 'google',
+      subject: 'google-subject-1',
+      email: 'marin@port-exemple.fr',
+    })
+    const twoFactor = await app.container.make(TwoFactorService)
+    const setup = await twoFactor.beginSetup(user)
+    await twoFactor.confirmSetup(user, totpCode(setup.secret))
+    await db
+      .from('users')
+      .where('id', user.id)
+      .update({ two_factor_last_used_step: null, sessions_valid_after: null })
+
+    const response = await client
+      .post('/login/2fa')
+      .withSession({
+        [TWO_FACTOR_PENDING_SESSION_KEY]: {
+          userId: user.id,
+          remember: false,
+          expiresAt: DateTime.now().plus({ minutes: 5 }).toISO(),
+          sso: { provider: 'google', subject: 'google-subject-1', resolution: 'existing_identity' },
+        },
+      })
+      .header('x-forwarded-for', nextIp())
+      .form({ code: totpCode(setup.secret) })
+      .redirects(0)
+
+    response.assertHeader('location', '/dashboard')
+    const audit = await AuditLog.findByOrFail('action', 'auth.sso_login')
+    assert.equal(audit.userId, user.id)
+    const identity = await UserSsoIdentity.findByOrFail('userId', user.id)
+    assert.isNotNull(identity.lastLoginAt)
+  })
+
+  test('organisation courante en Pro : bascule vers l’organisation Entreprise du compte', async ({
+    client,
+    assert,
+  }) => {
+    const enterpriseAdmin = await enterpriseUser('admin@port-exemple.fr')
+    const user = await createAdminUser('pro')
+    user.email = 'marin@port-exemple.fr'
+    await user.save()
+    await OrganizationMembership.create({
+      userId: user.id,
+      organizationId: enterpriseAdmin.organizationId!,
+      role: 'member',
+    })
+    swapDriver()
+
+    const response = await callback(client)
+
+    response.assertHeader('location', '/dashboard')
+    await user.refresh()
+    assert.equal(user.organizationId, enterpriseAdmin.organizationId)
+    assert.isNotNull(user.lastLoginAt)
+  })
+
+  test('la connexion réussie date l’identité et journalise auth.sso_login', async ({
+    client,
+    assert,
+  }) => {
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    swapDriver()
+
+    await callback(client)
+
+    const identity = await UserSsoIdentity.findByOrFail('userId', user.id)
+    assert.isNotNull(identity.lastLoginAt)
+    const audit = await AuditLog.findByOrFail('action', 'auth.sso_login')
+    assert.deepEqual(audit.metadata, { provider: 'google', resolution: 'linked_by_email' })
   })
 })
 
@@ -604,5 +698,25 @@ test.group('SSO — purge du compte', (group) => {
     await service.anonymize(user)
 
     assert.lengthOf(await UserSsoIdentity.all(), 0)
+  })
+
+  test('l’export des données personnelles liste les identités SSO', async ({ assert }) => {
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    await UserSsoIdentity.create({
+      userId: user.id,
+      provider: 'microsoft',
+      subject: 'tenant:oid',
+      email: 'marin@port-exemple.fr',
+    })
+
+    const service = await app.container.make(AccountService)
+    const data = await service.exportData(user)
+
+    assert.lengthOf(data.ssoIdentities, 1)
+    assert.include(data.ssoIdentities[0], {
+      provider: 'microsoft',
+      subject: 'tenant:oid',
+      email: 'marin@port-exemple.fr',
+    })
   })
 })

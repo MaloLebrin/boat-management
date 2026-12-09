@@ -1,5 +1,6 @@
 import UserService from '#services/user_service'
 import SessionLoginService from '#services/session_login_service'
+import SsoService from '#services/sso_service'
 import TwoFactorService from '#services/two_factor_service'
 import { InvalidTwoFactorCodeError } from '#exceptions/two_factor_errors'
 import { twoFactorAccountKey, twoFactorAccountLimiter } from '#start/limiter'
@@ -17,7 +18,8 @@ export default class TwoFactorChallengeController {
   constructor(
     private twoFactorService: TwoFactorService,
     private sessionLoginService: SessionLoginService,
-    private userService: UserService
+    private userService: UserService,
+    private ssoService: SsoService
   ) {}
 
   async create({ inertia, session, response, i18n }: HttpContext) {
@@ -77,6 +79,9 @@ export default class TwoFactorChallengeController {
       user,
       pending.remember
     )
+    // Connexion arrivée par SSO (#874) : journalisée maintenant que la
+    // session est réellement ouverte.
+    if (pending.sso) await this.ssoService.recordLogin(user, pending.sso)
     if (redirectTo) return response.redirect().toPath(redirectTo)
     return response.redirect().toRoute('dashboard')
   }

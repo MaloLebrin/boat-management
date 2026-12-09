@@ -115,12 +115,45 @@ export const GOOGLE_CONSUMER_EMAIL_DOMAINS: readonly string[] = ['gmail.com', 'g
 
 /**
  * Google ne fait autorité sur une adresse que pour ses propres domaines ou
- * quand le compte appartient au domaine Workspace (`hd`) de l'adresse
- * (recommandation Google « Sign in with Google », #874).
+ * pour un compte Google Workspace (`hd` présent) — recommandation Google
+ * « Sign in with Google » (#874). Un compte Workspace ne peut porter qu'une
+ * adresse d'un domaine vérifié par l'organisation, alias secondaires compris :
+ * `hd` (domaine principal) n'a donc pas à égaler le domaine de l'adresse.
  */
 export function isGoogleEmailAuthoritative(email: string, hostedDomain: string | null): boolean {
   const domain = emailDomain(email)
   if (domain === null) return false
   if (GOOGLE_CONSUMER_EMAIL_DOMAINS.includes(domain)) return true
-  return hostedDomain !== null && normalizeSsoDomain(hostedDomain) === domain
+  return hostedDomain !== null && hostedDomain.trim().length > 0
+}
+
+/** Domaines de messagerie de Microsoft (comptes personnels). */
+export const MICROSOFT_CONSUMER_EMAIL_DOMAINS: readonly string[] = [
+  'outlook.com',
+  'outlook.fr',
+  'outlook.de',
+  'outlook.es',
+  'outlook.it',
+  'outlook.be',
+  'outlook.co.uk',
+  'hotmail.com',
+  'hotmail.fr',
+  'hotmail.co.uk',
+  'hotmail.de',
+  'hotmail.es',
+  'hotmail.it',
+  'hotmail.be',
+  'live.com',
+  'live.fr',
+  'live.co.uk',
+  'live.de',
+  'live.be',
+  'msn.com',
+  'passport.com',
+]
+
+/** Microsoft fait autorité sur l'adresse d'un compte personnel seulement sur ses domaines. */
+export function isMicrosoftConsumerEmailDomain(email: string): boolean {
+  const domain = emailDomain(email)
+  return domain !== null && MICROSOFT_CONSUMER_EMAIL_DOMAINS.includes(domain)
 }

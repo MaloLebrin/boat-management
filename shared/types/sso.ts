@@ -42,6 +42,11 @@ export interface SsoDriverUser {
   original?: unknown
 }
 
+/** Driver Ally vu par l'aller vers l'IdP (`SsoDriverResolver.redirect`). */
+export interface SsoRedirectDriver {
+  redirect(): Promise<void>
+}
+
 export interface SsoCallbackDriver {
   accessDenied(): boolean
   stateMisMatch(): boolean
@@ -51,6 +56,16 @@ export interface SsoCallbackDriver {
 
 /** Ce qu'a produit la résolution du compte au retour de l'IdP. */
 export type SsoResolution = 'existing_identity' | 'linked_by_email' | 'created_by_domain'
+
+/**
+ * Connexion SSO à journaliser **une fois la session ouverte** — après le
+ * second facteur FleetAi s'il est actif (`SsoService.recordLogin`).
+ */
+export interface SsoCompletedLogin {
+  provider: SsoProvider
+  subject: string
+  resolution: SsoResolution
+}
 
 /** Résultat de `SsoService.resolveUser` : le compte et la façon dont il a été trouvé. */
 export interface SsoUserResolution<TUser> {
