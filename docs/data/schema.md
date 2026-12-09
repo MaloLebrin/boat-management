@@ -624,6 +624,15 @@ Appairage par code d'un boîtier Signal K (D11). Créé **sans compte** par le b
 - `expiresAt` (indexée ; 10 min, repoussée de 5 min au rattachement), `approvedAt`, `consumedAt` (jeton livré — plus rien n'est livré après)
 - `createdAt`, `updatedAt` ; purge quotidienne des lignes expirées
 
+### auth_access_tokens (#873)
+
+Jetons de l'API publique v1, portés par l'organisation (`DbAccessTokensProvider` d'`@adonisjs/auth`, `Organization.accessTokens`). Seul le hash du secret est stocké.
+
+- `id`, `tokenableId` (FK `organizations`, `CASCADE`), `type` (`organization_api_token`), `name`, `hash`, `abilities` (JSON texte des portées `read:*`)
+- `createdByUserId` (FK `users`, `SET NULL`, nullable) — admin qui a créé le jeton
+- `createdAt`, `updatedAt`, `lastUsedAt` (mis à jour à chaque vérification), `expiresAt` (nullable = sans expiration)
+- Index `(tokenable_id, type)`. Révoquer = supprimer la ligne.
+
 ### boat_instrument_alert_rules (#993)
 
 Règle de seuil définie par un admin sur un chemin numérique. Unique `(boat_id, path, operator)`.

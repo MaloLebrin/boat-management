@@ -10,7 +10,8 @@
     "branding": "White label",
     "import": "Import / Export",
     "notifications": "Notifications",
-    "exports": "Exports"
+    "exports": "Exports",
+    "api": "API"
   },
   "org": {
     "title": "Organisation profile",
@@ -518,7 +519,8 @@
       "document": "Documents",
       "export": "Exports",
       "calendar": "Calendars",
-      "inventory": "Inventory"
+      "inventory": "Inventory",
+      "api": "API"
     },
     "export": {
       "button": "Export as CSV",
@@ -642,6 +644,8 @@
       "purchase_order_receive": "Purchase order received",
       "purchase_order_cancel": "Purchase order cancelled",
       "purchase_order_delete": "Purchase order deleted",
+      "api_token_create": "API token created",
+      "api_token_revoke": "API token revoked",
       "auth_sso_login": "SSO sign-in",
       "auth_sso_linked": "SSO identity linked to the account",
       "auth_sso_signup": "Account created by domain sign-up (SSO)",
@@ -809,5 +813,54 @@
         "cta": "Open organization settings"
       }
     }
+  },
+  "api": {
+    "title": "Public API",
+    "description": "Connect your software to FleetAi: each token grants read access to your organisation's data on {prefix}, up to {limit} requests per minute. Send it in the Authorization: Bearer header.",
+    "created": {
+      "title": "Token “{name}” created",
+      "once": "Copy it now: it will never be shown again. If you lose it, revoke it and create a new one.",
+      "label": "Token secret"
+    },
+    "form": {
+      "title": "New token",
+      "name": "Name",
+      "namePlaceholder": "Harbour software, accounting…",
+      "scopes": "Granted access",
+      "expiresIn": "Validity",
+      "submit": "Create token",
+      "limitReached": "You have reached the maximum number of active tokens. Revoke a token to create a new one."
+    },
+    "scopes": {
+      "read_boats": "Read boats",
+      "read_maintenance": "Read maintenance tasks",
+      "read_reservations": "Read reservations",
+      "read_invoices": "Read quotes and invoices",
+      "read_clients": "Read clients"
+    },
+    "expirations": {
+      "30": "30 days",
+      "90": "90 days",
+      "365": "1 year",
+      "never": "No expiry"
+    },
+    "empty": {
+      "title": "No tokens",
+      "description": "Create a token to connect external software to the API."
+    },
+    "columns": {
+      "name": "Token",
+      "scopes": "Access",
+      "lastUsed": "Last used",
+      "expires": "Expires"
+    },
+    "createdBy": "Created on {date} by {name}",
+    "neverUsed": "Never used",
+    "noExpiry": "No expiry",
+    "expired": "Expired",
+    "revoke": "Revoke",
+    "revokeTitle": "Revoke this token?",
+    "revokeMessage": "The token “{name}” will stop working immediately. Software using it will lose access to the API.",
+    "unknownCreator": "a deleted user"
   }
 }

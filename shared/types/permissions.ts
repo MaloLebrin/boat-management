@@ -9,6 +9,7 @@ export type Capability =
   | 'branding.configure'
   | 'organization.manage'
   | 'audit_log.view'
+  | 'api.manage'
   | 'boats.view'
   | 'boats.create'
   | 'boats.edit'
@@ -82,6 +83,9 @@ const ADMIN_ONLY_CAPABILITIES: Capability[] = [
   'invitations.manage',
   'ai.configure',
   'branding.configure',
+  // Jetons de l'API publique (#873) : un jeton lit toute l'organisation —
+  // clients, factures — au-delà de ce que voit un membre. Admin seul.
+  'api.manage',
   // Renommer l'organisation (#761) : aligné sur `branding.configure`, pas sur
   // `members.view` qui ouvre l'écran. La raison sociale est reprise sur les
   // factures émises, les PDF (contrats, carnets d'entretien) et le branding —

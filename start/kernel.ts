@@ -66,4 +66,8 @@ export const middleware = router.named({
   requireVerifiedEmail: () => import('#middleware/require_verified_email_middleware'),
   // Jeton Bearer du plugin Signal K (#994) : routes `/api/instruments/*`, sans session.
   instrumentIngestToken: () => import('#middleware/instrument_ingest_token_middleware'),
+  // API publique v1 (#873) : jeton d'organisation, puis portée par route.
+  apiIpThrottle: () => import('#middleware/api_v1_ip_throttle_middleware'),
+  apiToken: () => import('#middleware/api_token_middleware'),
+  apiScope: () => import('#middleware/api_scope_middleware'),
 })

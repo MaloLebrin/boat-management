@@ -7,6 +7,13 @@ export const controllers = {
   Account: () => import('#controllers/account_controller'),
   AccountingSettings: () => import('#controllers/accounting_settings_controller'),
   Ai: () => import('#controllers/ai_controller'),
+  ApiTokens: () => import('#controllers/api_tokens_controller'),
+  apiV1: {
+    Boats: () => import('#controllers/api_v1/boats_controller'),
+    Clients: () => import('#controllers/api_v1/clients_controller'),
+    Invoices: () => import('#controllers/api_v1/invoices_controller'),
+    Reservations: () => import('#controllers/api_v1/reservations_controller'),
+  },
   Assistant: () => import('#controllers/assistant_controller'),
   AuditLogs: () => import('#controllers/audit_logs_controller'),
   Billing: () => import('#controllers/billing_controller'),

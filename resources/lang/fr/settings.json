@@ -10,7 +10,8 @@
     "branding": "Marque blanche",
     "import": "Import / Export",
     "notifications": "Notifications",
-    "exports": "Exports"
+    "exports": "Exports",
+    "api": "API"
   },
   "org": {
     "title": "Profil organisation",
@@ -518,7 +519,8 @@
       "document": "Documents",
       "export": "Exports",
       "calendar": "Calendriers",
-      "inventory": "Inventaire"
+      "inventory": "Inventaire",
+      "api": "API"
     },
     "export": {
       "button": "Exporter en CSV",
@@ -642,6 +644,8 @@
       "purchase_order_receive": "Bon de commande réceptionné",
       "purchase_order_cancel": "Bon de commande annulé",
       "purchase_order_delete": "Bon de commande supprimé",
+      "api_token_create": "Jeton d'API créé",
+      "api_token_revoke": "Jeton d'API révoqué",
       "auth_sso_login": "Connexion SSO",
       "auth_sso_linked": "Identité SSO liée au compte",
       "auth_sso_signup": "Compte créé par inscription de domaine (SSO)",
@@ -809,5 +813,54 @@
         "cta": "Ouvrir les réglages de l'organisation"
       }
     }
+  },
+  "api": {
+    "title": "API publique",
+    "description": "Connectez vos logiciels à FleetAi : chaque jeton donne un accès en lecture aux données de votre organisation sur {prefix}, dans la limite de {limit} requêtes par minute. Envoyez-le dans l'en-tête Authorization: Bearer.",
+    "created": {
+      "title": "Jeton « {name} » créé",
+      "once": "Copiez-le maintenant : il ne sera plus jamais affiché. En cas de perte, révoquez-le et créez-en un autre.",
+      "label": "Secret du jeton"
+    },
+    "form": {
+      "title": "Nouveau jeton",
+      "name": "Nom",
+      "namePlaceholder": "Logiciel de port, comptabilité…",
+      "scopes": "Accès accordés",
+      "expiresIn": "Validité",
+      "submit": "Créer le jeton",
+      "limitReached": "Vous avez atteint le nombre maximal de jetons actifs. Révoquez un jeton pour en créer un nouveau."
+    },
+    "scopes": {
+      "read_boats": "Lire les bateaux",
+      "read_maintenance": "Lire les tâches d'entretien",
+      "read_reservations": "Lire les réservations",
+      "read_invoices": "Lire les devis et factures",
+      "read_clients": "Lire les clients"
+    },
+    "expirations": {
+      "30": "30 jours",
+      "90": "90 jours",
+      "365": "1 an",
+      "never": "Sans expiration"
+    },
+    "empty": {
+      "title": "Aucun jeton",
+      "description": "Créez un jeton pour connecter un logiciel externe à l'API."
+    },
+    "columns": {
+      "name": "Jeton",
+      "scopes": "Accès",
+      "lastUsed": "Dernière utilisation",
+      "expires": "Expiration"
+    },
+    "createdBy": "Créé le {date} par {name}",
+    "neverUsed": "Jamais utilisé",
+    "noExpiry": "Sans expiration",
+    "expired": "Expiré",
+    "revoke": "Révoquer",
+    "revokeTitle": "Révoquer ce jeton ?",
+    "revokeMessage": "Le jeton « {name} » cessera immédiatement de fonctionner. Les logiciels qui l'utilisent n'auront plus accès à l'API.",
+    "unknownCreator": "un utilisateur supprimé"
   }
 }

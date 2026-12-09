@@ -16,6 +16,7 @@ export type QuotaFeature =
   | 'import_expenses'
   | 'inventory'
   | 'instruments'
+  | 'api'
 
 interface QuotaExceededOptions {
   limit: number | null

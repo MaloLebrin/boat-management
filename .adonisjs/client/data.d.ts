@@ -31,6 +31,7 @@ import type OfflineConflictTransformer from '#transformers/offline_conflict_tran
 import type OrganizationTransformer from '#transformers/organization_transformer'
 import type PontoonTransformer from '#transformers/pontoon_transformer'
 import type PortTransformer from '#transformers/port_transformer'
+import type PublicApiTransformer from '#transformers/public_api_transformer'
 import type PublicBookingTransformer from '#transformers/public_booking_transformer'
 import type PublicDiagnosisTransformer from '#transformers/public_diagnosis_transformer'
 import type PushSubscriptionTransformer from '#transformers/push_subscription_transformer'
@@ -143,6 +144,10 @@ export namespace Data {
   export type Port = InferData<PortTransformer>
   export namespace Port {
     export type Variants = InferVariants<PortTransformer>
+  }
+  export type PublicApi = InferData<PublicApiTransformer>
+  export namespace PublicApi {
+    export type Variants = InferVariants<PublicApiTransformer>
   }
   export type PublicBooking = InferData<PublicBookingTransformer>
   export namespace PublicBooking {

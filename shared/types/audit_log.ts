@@ -165,6 +165,9 @@ export const AUDIT_ACTIONS = [
   'purchase_order.receive',
   'purchase_order.cancel',
   'purchase_order.delete',
+  // API publique v1 (#873) : jetons d'accès de l'organisation.
+  'api_token.create',
+  'api_token.revoke',
 ] as const
 
 export type AuditAction = (typeof AUDIT_ACTIONS)[number]
@@ -191,6 +194,7 @@ export const AUDIT_FAMILIES = [
   'export',
   'calendar',
   'inventory',
+  'api',
 ] as const
 
 export type AuditFamily = (typeof AUDIT_FAMILIES)[number]
@@ -331,6 +335,7 @@ export const AUDIT_ACTIONS_BY_FAMILY: Record<AuditFamily, readonly AuditAction[]
     'purchase_order.cancel',
     'purchase_order.delete',
   ],
+  api: ['api_token.create', 'api_token.revoke'],
 }
 
 export function familyOfAction(action: AuditAction): AuditFamily | null {

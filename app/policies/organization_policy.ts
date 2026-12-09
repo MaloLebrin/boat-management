@@ -50,6 +50,15 @@ export default class OrganizationPolicy extends OrgScopedPolicy {
     return this.can(user, 'reports.view')
   }
 
+  /**
+   * Jetons de l'API publique (`/settings/api`, #873) — admin seul. Un jeton
+   * lit toute l'organisation (clients, factures), au-delà de ce que voit un
+   * membre : le créer est un geste d'administration.
+   */
+  async manageApi(user: User): Promise<AuthorizerResponse> {
+    return this.can(user, 'api.manage')
+  }
+
   async manageBilling(user: User): Promise<AuthorizerResponse> {
     return this.can(user, 'subscription.manage')
   }

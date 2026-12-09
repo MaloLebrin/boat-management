@@ -207,6 +207,12 @@ export const ASSISTANT_NAV_TARGETS = {
     i18nKey: 'assistant.navTargets.settingsMembers',
     promptLabel: { fr: 'Réglages — membres', en: 'Settings — members' },
   },
+  // API publique v1 (#873) : jetons d'accès de l'organisation, Entreprise.
+  'settings.api': {
+    path: '/settings/api',
+    i18nKey: 'assistant.navTargets.settingsApi',
+    promptLabel: { fr: 'Réglages — API publique', en: 'Settings — public API' },
+  },
   'settings.import': {
     path: '/settings/import',
     i18nKey: 'assistant.navTargets.settingsImport',

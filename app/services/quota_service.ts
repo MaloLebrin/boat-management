@@ -175,6 +175,22 @@ export default class QuotaService {
     }
   }
 
+  /** API publique v1 (#873) — capacité de tier pure, Entreprise seul. */
+  canUseApi(org: Organization | null): boolean {
+    this.#assertOrganization(org)
+    return PLAN_LIMITS[org.plan].canUseApi
+  }
+
+  assertCanUseApi(org: Organization | null): void {
+    if (!this.canUseApi(org)) {
+      throw new QuotaExceededError('api', {
+        limit: null,
+        current: 0,
+        upgradeTo: getUpgradeTier(org!.plan),
+      })
+    }
+  }
+
   /** Connexion SSO OIDC (#874) — capacité de tier pure, Entreprise seulement. */
   canUseSso(org: Organization | null): boolean {
     this.#assertOrganization(org)

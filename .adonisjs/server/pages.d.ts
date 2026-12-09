@@ -102,6 +102,7 @@ declare module '@adonisjs/inertia/types' {
     'reports/index': ExtractProps<(typeof import('../../inertia/pages/reports/index.vue'))['default']>
     'reservations/index': ExtractProps<(typeof import('../../inertia/pages/reservations/index.vue'))['default']>
     'settings/ai': ExtractProps<(typeof import('../../inertia/pages/settings/ai.vue'))['default']>
+    'settings/api': ExtractProps<(typeof import('../../inertia/pages/settings/api.vue'))['default']>
     'settings/audit_log': ExtractProps<(typeof import('../../inertia/pages/settings/audit_log.vue'))['default']>
     'settings/billing': ExtractProps<(typeof import('../../inertia/pages/settings/billing.vue'))['default']>
     'settings/branding': ExtractProps<(typeof import('../../inertia/pages/settings/branding.vue'))['default']>
