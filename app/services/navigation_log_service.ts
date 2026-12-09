@@ -60,13 +60,39 @@ function buildConflictSnapshot(log: NavigationLog): ConflictLogSnapshot {
 }
 
 export default class NavigationLogService {
-  async listForBoat(boat: Boat) {
-    return await NavigationLog.query()
+  /**
+   * Journal de bord d'un bateau, équipage préchargé. Sans `limit`, tout
+   * l'historique (export CSV). Avec `limit` (fiche bateau, #1069) : les
+   * `limit` sorties les plus récentes, plus la sortie en cours si elle est
+   * plus ancienne — la fiche s'en sert pour la carte « sortie active » et
+   * pour bloquer une deuxième sortie. Deux requêtes, quel que soit le nombre
+   * de lignes (sorties + équipage).
+   */
+  async listForBoat(boat: Boat, options: { limit?: number } = {}) {
+    const query = NavigationLog.query()
       .where('boatId', boat.id)
       .preload('crew')
       .withCount('entries')
       .orderBy('departedAt', 'desc')
       .orderBy('id', 'desc')
+
+    if (options.limit !== undefined) {
+      const recentIds = NavigationLog.query()
+        .select('id')
+        .where('boatId', boat.id)
+        .orderBy('departedAt', 'desc')
+        .orderBy('id', 'desc')
+        .limit(options.limit)
+      query.where((q) => q.where('status', 'in_progress').orWhereIn('id', recentIds))
+    }
+
+    return await query
+  }
+
+  /** Nombre total de sorties du bateau (en-tête de l'onglet, #1069). */
+  async countForBoat(boat: Boat): Promise<number> {
+    const row = await NavigationLog.query().where('boatId', boat.id).count('* as total').first()
+    return Number(row?.$extras.total ?? 0)
   }
 
   async createForBoat(boat: Boat, payload: CreateNavigationLogPayload) {

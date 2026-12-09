@@ -32,7 +32,7 @@ La fiche bateau expose trois props lues sur cette policy — `canCreateIncidents
 - **Audit (#816)** : le contrôleur journalise `incident.create`, `incident.update` (métadonnées `boatName`, `type`, `status` atteint) et `incident.delete` via `AuditLogService` — un refus métier ou un incident introuvable ne journalise rien. `incident.create` est aussi posé par le copilote (`report_incident`).
 - **Hors-ligne (#816)** : un refus métier de `store` (`descriptionRequired`, `multipleEquipment`, `equipmentNotFound`) flashe `rejectedType = create-incident`, un refus ou un incident introuvable en `update` flashe `update-incident` — sans quoi `drainQueue` lirait la redirection comme un succès et détruirait la saisie (cf. `docs/domain/offline-queue.md`). Depuis #970, l'édition rejouée porte `_expectedUpdatedAt` : un incident modifié entre-temps flashe `conflictType = update-incident` et la ligne du serveur, arbitrée dans la modale de conflit.
 - `GET /navigation/incidents` (`navigation.incidents`) → `NavigationController.incidents` → `NavigationService.getFleetIncidents`.
-- Lecture sur la fiche bateau : prop **différée** `incidents` du groupe `navigation` (`BoatsController.show`).
+- Lecture sur la fiche bateau : prop **différée** `incidents` du groupe `navigation` (`BoatsController.show`). Liste bornée (#1069) : les 30 incidents les plus récents **plus tout incident non clos**, quel que soit son âge ; « Afficher plus ancien » élargit la page (`incidentsLimit`), l'en-tête compte tous les incidents (`incidentsWindow.total`). Voir `docs/domain/boats.md#historiques-bornés-de-la-fiche-bateau-1069`.
 
 ### Règles du service
 

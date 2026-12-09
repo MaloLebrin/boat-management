@@ -547,6 +547,10 @@
           "unknown": "Renseignez la date de retour pour vérifier la session."
         }
       }
+    },
+    "historyWindow": {
+      "shown": "{shown} sur {total} affichés, les plus récents d'abord",
+      "loadOlder": "Afficher plus ancien"
     }
   },
   "specs": {

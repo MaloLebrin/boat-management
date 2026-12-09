@@ -547,6 +547,10 @@
           "unknown": "Enter your return date to check the session."
         }
       }
+    },
+    "historyWindow": {
+      "shown": "Showing {shown} of {total}, most recent first",
+      "loadOlder": "Show older"
     }
   },
   "specs": {

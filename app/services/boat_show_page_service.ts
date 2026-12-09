@@ -63,6 +63,13 @@ import {
 } from '#transformers/instrument_transformer'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
+import { DateTime } from 'luxon'
+import {
+  boatHistoryLimitParam,
+  parseBoatHistoryLimit,
+  toBoatHistoryWindow,
+} from '#shared/helpers/boat_history_window'
+import type { BoatHistoryList } from '#shared/types/boat_history'
 
 /**
  * Ce que la fiche lit de la requête. Reste ici plutôt que dans `shared/types` :
@@ -72,6 +79,21 @@ import type { HttpContext } from '@adonisjs/core/http'
 type BoatShowPageContext = Pick<HttpContext, 'bouncer' | 'inertia' | 'request' | 'i18n'>
 
 type BoatShowDeferredScope = BoatShowPageScope<User, Boat, BoatInstrumentSource>
+
+/**
+ * Une liste bornée et sa prop de fenêtre (#1069) sont deux props différées du
+ * même groupe : un seul chargement, mémorisé, les sert toutes les deux.
+ */
+function sharedHistory<R, W>(load: () => Promise<{ rows: R; window: W }>) {
+  let pending: Promise<{ rows: R; window: W }> | undefined
+  const run = () => (pending ??= load())
+  return {
+    rows: () => run().then((loaded) => loaded.rows),
+    window: () => run().then((loaded) => loaded.window),
+  }
+}
+
+type BoatHistoryLoaders = ReturnType<BoatShowPageService['historyLoaders']>
 
 /**
  * Props de la page `boats/show` (#1063) — `BoatsController.show()` autorise et
@@ -261,10 +283,70 @@ export default class BoatShowPageService {
 
   /** Données d'onglet : rien n'est lu ici, chaque callback l'est à la demande. */
   private deferredProps(ctx: BoatShowPageContext, scope: BoatShowDeferredScope) {
+    const history = this.historyLoaders(ctx, scope)
     return {
-      ...this.maintenanceProps(ctx, scope),
-      ...this.navigationProps(ctx, scope),
+      ...this.maintenanceProps(ctx, scope, history),
+      ...this.navigationProps(ctx, scope, history),
       ...this.instrumentProps(ctx, scope),
+    }
+  }
+
+  /**
+   * Historiques bornés (#1069) : chaque liste charge ses N lignes les plus
+   * récentes (`<liste>Limit` dans l'URL pour remonter dans le temps) et sa
+   * fenêtre — total, reste-t-il plus ancien, borne suivante. Nombre de
+   * requêtes constant, quel que soit l'âge du bateau.
+   */
+  private historyLoaders({ request }: BoatShowPageContext, { user, boat }: BoatShowDeferredScope) {
+    const qs = request.qs()
+    const limitOf = (list: BoatHistoryList) =>
+      parseBoatHistoryLimit(list, qs[boatHistoryLimitParam(list)])
+
+    return {
+      navigationLogs: sharedHistory(async () => {
+        const limit = limitOf('navigationLogs')
+        const [logs, total] = await Promise.all([
+          this.navigationLogService.listForBoat(boat, { limit }),
+          this.navigationLogService.countForBoat(boat),
+        ])
+        const window = toBoatHistoryWindow('navigationLogs', limit, logs.length, total)
+        return { rows: toNavigationLogRows(logs), window }
+      }),
+      maintenanceEvents: sharedHistory(async () => {
+        const limit = limitOf('maintenanceEvents')
+        const recentSince = DateTime.utc().minus({ years: 1 }).toISODate()!
+        const [events, summary] = await Promise.all([
+          this.maintenanceService.listForBoat(boat, { limit }),
+          this.maintenanceService.historySummaryForBoat(boat, recentSince),
+        ])
+        const window = {
+          ...toBoatHistoryWindow('maintenanceEvents', limit, events.length, summary.total),
+          recentEventCount: summary.recentEventCount,
+          recentPartCount: summary.recentPartCount,
+        }
+        return { rows: toMaintenanceEventRows(events), window }
+      }),
+      fuelLogs: sharedHistory(async () => {
+        const limit = limitOf('fuelLogs')
+        const [logs, summary] = await Promise.all([
+          this.fuelLogService.listForBoat(user, boat, { limit }),
+          this.fuelLogService.summaryForBoat(user, boat),
+        ])
+        const window = {
+          ...toBoatHistoryWindow('fuelLogs', limit, logs.length, summary.total),
+          totalLiters: summary.totalLiters,
+        }
+        return { rows: toFuelLogRows(logs), window }
+      }),
+      incidents: sharedHistory(async () => {
+        const limit = limitOf('incidents')
+        const [incidents, total] = await Promise.all([
+          this.incidentService.listForBoat(user, boat, { limit }),
+          this.incidentService.countForBoat(user, boat),
+        ])
+        const window = toBoatHistoryWindow('incidents', limit, incidents.length, total)
+        return { rows: toIncidentRows(incidents), window }
+      }),
     }
   }
 
@@ -272,13 +354,16 @@ export default class BoatShowPageService {
    * Groupe « maintenance » : onglets Aperçu, Historique, Tâches, Fiches,
    * Actions équipement et Documents administratifs.
    */
-  private maintenanceProps({ inertia, i18n }: BoatShowPageContext, scope: BoatShowDeferredScope) {
+  private maintenanceProps(
+    { inertia, i18n }: BoatShowPageContext,
+    scope: BoatShowDeferredScope,
+    history: BoatHistoryLoaders
+  ) {
     const { user, boat } = scope
     return {
-      maintenanceEvents: inertia.defer(
-        deferJson(async () =>
-          toMaintenanceEventRows(await this.maintenanceService.listForBoat(boat))
-        ),
+      maintenanceEvents: inertia.defer(deferJson(history.maintenanceEvents.rows), 'maintenance'),
+      maintenanceEventsWindow: inertia.defer(
+        deferJson(history.maintenanceEvents.window),
         'maintenance'
       ),
       maintenanceTasks: inertia.defer(
@@ -328,23 +413,19 @@ export default class BoatShowPageService {
   }
 
   /** Groupe « navigation » : onglets Journal de bord, Carburant, Incidents. */
-  private navigationProps({ inertia }: BoatShowPageContext, scope: BoatShowDeferredScope) {
-    const { user, boat } = scope
+  private navigationProps(
+    { inertia }: BoatShowPageContext,
+    scope: BoatShowDeferredScope,
+    history: BoatHistoryLoaders
+  ) {
+    const { user } = scope
     return {
-      navigationLogs: inertia.defer(
-        deferJson(async () =>
-          toNavigationLogRows(await this.navigationLogService.listForBoat(boat))
-        ),
-        'navigation'
-      ),
-      fuelLogs: inertia.defer(
-        deferJson(async () => toFuelLogRows(await this.fuelLogService.listForBoat(user, boat))),
-        'navigation'
-      ),
-      incidents: inertia.defer(
-        deferJson(async () => toIncidentRows(await this.incidentService.listForBoat(user, boat))),
-        'navigation'
-      ),
+      navigationLogs: inertia.defer(deferJson(history.navigationLogs.rows), 'navigation'),
+      navigationLogsWindow: inertia.defer(deferJson(history.navigationLogs.window), 'navigation'),
+      fuelLogs: inertia.defer(deferJson(history.fuelLogs.rows), 'navigation'),
+      fuelLogsWindow: inertia.defer(deferJson(history.fuelLogs.window), 'navigation'),
+      incidents: inertia.defer(deferJson(history.incidents.rows), 'navigation'),
+      incidentsWindow: inertia.defer(deferJson(history.incidents.window), 'navigation'),
       portOptions: inertia.defer(
         deferJson(async () => {
           const ports = await this.portService.listNamesForOrg(user)
