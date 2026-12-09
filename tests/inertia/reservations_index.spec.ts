@@ -41,6 +41,9 @@ const baseProps = {
   boats,
   selectedBoatId: null,
   selectedType: null,
+  since: '2026-06-01',
+  olderSince: '2025-12-01',
+  hasOlderReservations: true,
   canCreateQuote: false,
 }
 
@@ -95,7 +98,7 @@ test('changing the charter type filter navigates with the type (#585)', async ()
   await w.get('#fleet-type-filter').setValue('skippered')
   expect(routerGet).toHaveBeenCalledWith(
     '/reservations',
-    { type: 'skippered' },
+    { type: 'skippered', since: '2026-06-01' },
     expect.objectContaining({ preserveScroll: true })
   )
 })
@@ -107,7 +110,7 @@ test('changing one filter keeps the other one applied (#585)', async () => {
   await w.get('#fleet-type-filter').setValue('cabin')
   expect(routerGet).toHaveBeenCalledWith(
     '/reservations',
-    { boatId: '6', type: 'cabin' },
+    { boatId: '6', type: 'cabin', since: '2026-06-01' },
     expect.objectContaining({ preserveScroll: true })
   )
 })
@@ -117,7 +120,7 @@ test('changing the filter navigates with the boat id', async () => {
   await w.get('#fleet-boat-filter').setValue('6')
   expect(routerGet).toHaveBeenCalledWith(
     '/reservations',
-    { boatId: '6' },
+    { boatId: '6', since: '2026-06-01' },
     expect.objectContaining({ preserveScroll: true })
   )
 })
@@ -130,7 +133,7 @@ test('single-boat fleet: no boat filter, the charter type filter still works alo
   await w.get('#fleet-type-filter').setValue('cabin')
   expect(routerGet).toHaveBeenCalledWith(
     '/reservations',
-    { type: 'cabin' },
+    { type: 'cabin', since: '2026-06-01' },
     expect.objectContaining({ preserveScroll: true })
   )
 })
@@ -153,4 +156,29 @@ test('defaults to the list view on narrow viewports', async () => {
   await w.vm.$nextTick()
   expect(w.find('[data-testid="list"]').exists()).toBe(true)
   expect(w.find('[data-testid="timeline"]').exists()).toBe(false)
+})
+
+test('shows the loaded window and loads older reservations with a partial reload (#1069)', async () => {
+  const w = mount(ReservationsIndex, { props: { ...baseProps, selectedBoatId: 6 } })
+  expect(w.get('[data-testid="reservations-window"]').text()).toContain(
+    'reservations.fleet.window.since'
+  )
+  await w.get('[data-testid="reservations-load-older"]').trigger('click')
+  expect(routerGet).toHaveBeenCalledWith(
+    '/reservations',
+    { boatId: '6', since: '2025-12-01' },
+    expect.objectContaining({
+      only: ['reservations', 'calendarEntries', 'since', 'olderSince', 'hasOlderReservations'],
+      preserveScroll: true,
+      preserveState: true,
+    })
+  )
+})
+
+test('hides the "show older" button when nothing precedes the window (#1069)', () => {
+  const w = mount(ReservationsIndex, { props: { ...baseProps, hasOlderReservations: false } })
+  expect(w.find('[data-testid="reservations-load-older"]').exists()).toBe(false)
+  expect(w.get('[data-testid="reservations-window"]').text()).toContain(
+    'reservations.fleet.window.noOlder'
+  )
 })

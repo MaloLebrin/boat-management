@@ -1083,8 +1083,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Réservations de bateaux',
     },
     body: {
-      en: 'Reservations manage charter bookings per boat: a period with times, a client (free text or linked to a CRM client), a status (option, confirmed, cancelled) and a total price. Double-booking is prevented: an option is blocked by any overlapping non-cancelled reservation, and confirming a reservation auto-cancels overlapping options. A service type can be set: bareboat, skippered, day charter, cabin or other. Each boat has a calendar and list view, and the fleet page (/reservations) shows a read-only timeline with filters.',
-      fr: 'Les réservations gèrent la location par bateau : une période avec horaires, un client (texte libre ou lié à une fiche client CRM), un statut (option, confirmée, annulée) et un prix total. Le double-booking est empêché : une option est bloquée par toute réservation non annulée qui se chevauche, et la confirmation annule automatiquement les options en conflit. Un type de prestation peut être précisé : coque nue, avec skipper, sortie à la journée, à la cabine ou autre. Chaque bateau a son calendrier et sa liste, et la page flotte (/reservations) montre une frise en lecture seule.',
+      en: 'Reservations manage charter bookings per boat: a period with times, a client (free text or linked to a CRM client), a status (option, confirmed, cancelled) and a total price. Double-booking is prevented: an option is blocked by any overlapping non-cancelled reservation, and confirming a reservation auto-cancels overlapping options. A service type can be set: bareboat, skippered, day charter, cabin or other. Each boat has a calendar and list view, and the fleet page (/reservations) shows a read-only timeline with filters. By default it loads reservations ending from the 1st of the month six months ago onward; the “Show older” button goes further back, six months at a time.',
+      fr: 'Les réservations gèrent la location par bateau : une période avec horaires, un client (texte libre ou lié à une fiche client CRM), un statut (option, confirmée, annulée) et un prix total. Le double-booking est empêché : une option est bloquée par toute réservation non annulée qui se chevauche, et la confirmation annule automatiquement les options en conflit. Un type de prestation peut être précisé : coque nue, avec skipper, sortie à la journée, à la cabine ou autre. Chaque bateau a son calendrier et sa liste, et la page flotte (/reservations) montre une frise en lecture seule. Elle charge par défaut les réservations terminées depuis le 1er du mois, six mois en arrière, et celles à venir ; le bouton « Afficher plus ancien » remonte le temps, six mois par six mois.',
     },
     keywords: [
       'reservation',
@@ -1097,6 +1097,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'calendrier',
       'double booking',
       'prestation',
+      'historique',
+      'plus ancien',
     ],
     navTarget: 'reservations.index',
     planFlag: 'canManageReservations',

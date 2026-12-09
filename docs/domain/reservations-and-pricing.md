@@ -112,6 +112,40 @@ et une croisière à la cabine n'ont ni le même prix ni les mêmes obligations
   inconnue est ignorée plutôt que rejetée.
 - Les réservations antérieures gardent `type` nul et s'affichent sans badge.
 
+#### Fenêtre de dates de la page flotte (#1069)
+
+`GET /reservations` ne charge plus tout l'historique de l'organisation :
+`BoatReservationService.listForOrg(user, { boatId, type, since })` ne garde que
+les réservations qui **se terminent** à partir du jour `since`, donc aussi
+celles en cours et à venir.
+
+- `?since=YYYY-MM-DD` : borne basse. Absente, invalide (`2025-02-30`, texte
+  libre…) ou antérieure à 1970 (`0000-01-01` ferait échouer Postgres), elle
+  retombe sur la fenêtre par défaut : le 1er du mois, six mois en arrière
+  (`defaultFleetReservationsSince`, constantes dans
+  `shared/constants/fleet_reservations.ts`).
+- **Fuseau** : l'organisation n'a pas de fuseau enregistré. La coupure SQL part
+  donc de minuit UTC **la veille** de `since` : une réservation qui se termine le
+  jour `since` en heure locale (UTC-12 à UTC+14) n'est jamais exclue ; le jour de
+  marge ne fait qu'afficher un peu plus.
+- Props ajoutées : `since`, `olderSince` (borne du clic suivant, six mois plus
+  tôt, jamais avant 1970) et `hasOlderReservations` (`hasOlderForOrg`, une
+  requête `LIMIT 1` qui suit les filtres bateau/type).
+- UI : `ReservationsWindowBar.vue` affiche la borne et le bouton « Afficher plus
+  ancien », qui fait un `router.get` en **partial reload**
+  (`only: reservations, calendarEntries, since, olderSince,
+hasOlderReservations`). Les filtres bateau/type conservent `since`. La frise
+  signale un mois qui commence avant la fenêtre (entièrement ou en partie), et
+  la liste vide renvoie vers « Afficher plus ancien » quand il reste des
+  réservations antérieures.
+- Coût constant : deux requêtes sur `boat_reservations` (liste + indicateur),
+  le préchargement des bateaux et les liens de documents restent groupés —
+  vérifié par `tests/functional/reservations/fleet_window.spec.ts`
+  (`countQueries`, 1 vs 25 lignes).
+- L'outil assistant `list_commercial` (`kind=reservations`) applique la même
+  fenêtre par défaut, accepte un argument `since` pour remonter le temps et
+  renvoie la borne utilisée.
+
 > ⚠️ Hors périmètre de #585 : la vérification croisée « le client a-t-il le
 > permis requis par le type de réservation ? » et toute tarification
 > différenciée par type.
@@ -432,7 +466,7 @@ Réf. routes : `start/routes/boats.ts` (per-boat) et `start/routes/reservations.
 | `POST /boats/:boatId/reservations`                                                      | `.store` (`createBoatReservationValidator`)  | Crée la réservation                                                                                           |
 | `PATCH /boats/:boatId/reservations/:reservationId`                                      | `.update` (`updateBoatReservationValidator`) | Modifie                                                                                                       |
 | `DELETE /boats/:boatId/reservations/:reservationId`                                     | `.destroy`                                   | Supprime — **jamais une `confirmed`** (voir ACL ci-dessus)                                                    |
-| `GET /reservations` (`reservations.index`)                                              | `ReservationsController.index`               | Vue flotte **lecture seule** (timeline + filtre `?boatId=`)                                                   |
+| `GET /reservations` (`reservations.index`)                                              | `ReservationsController.index`               | Vue flotte **lecture seule** (timeline + filtres `?boatId=`, `?type=`, fenêtre `?since=` #1069)               |
 | `POST/PATCH/DELETE /boats/:boatId/calendar-feed`                                        | `CalendarFeedsController`                    | Flux iCal du bateau : créer ou régénérer, contenu, révoquer (#880)                                            |
 | `POST/PATCH/DELETE /reservations/calendar-feed`                                         | `CalendarFeedsController`                    | Flux iCal de la flotte (#880)                                                                                 |
 | `GET /calendar/:jeton.ics` (`calendar.feed`)                                            | `CalendarFeedsController.show`               | Flux publié, **sans session** (#880)                                                                          |
