@@ -26,6 +26,7 @@ router
         controllers.AdminFeatureFlags,
         'destroyOverride',
       ])
+      .where('organizationId', /^\d+$/)
       .as('admin.featureFlags.overrides.destroy')
   })
   .prefix('admin')
