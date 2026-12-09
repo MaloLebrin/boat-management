@@ -172,7 +172,13 @@ export default class BoatIncidentService {
     return incident
   }
 
-  async listForBoat(user: User, boat: Boat) {
+  /**
+   * Incidents d'un bateau. Avec `limit` (fiche bateau, #1069) : les `limit`
+   * plus récents, plus tout incident non clos — un incident ouvert ne sort
+   * jamais de l'onglet parce qu'il est ancien. Nombre de requêtes constant
+   * (incidents + cibles préchargées + compte des photos).
+   */
+  async listForBoat(user: User, boat: Boat, options: { limit?: number } = {}) {
     assertBoatInUserOrg(user, boat, () => new BoatIncidentNotFoundError())
 
     const query = BoatIncident.query()
@@ -197,9 +203,27 @@ export default class BoatIncidentService {
       .orderBy('occurredAt', 'desc')
       .orderBy('id', 'desc')
 
+    if (options.limit !== undefined) {
+      const recentIds = BoatIncident.query()
+        .select('id')
+        .where('boatId', boat.id)
+        .orderBy('occurredAt', 'desc')
+        .orderBy('id', 'desc')
+        .limit(options.limit)
+      query.where((q) => q.whereNot('status', 'closed').orWhereIn('id', recentIds))
+    }
+
     const incidents = await preloadIncidentTargets(query)
     await attachIncidentPhotosCount(incidents)
     return incidents
+  }
+
+  /** Nombre total d'incidents du bateau (en-tête de l'onglet, #1069). */
+  async countForBoat(user: User, boat: Boat): Promise<number> {
+    assertBoatInUserOrg(user, boat, () => new BoatIncidentNotFoundError())
+
+    const row = await BoatIncident.query().where('boatId', boat.id).count('* as total').first()
+    return Number(row?.$extras.total ?? 0)
   }
 
   async createForBoat(user: User, boat: Boat, payload: CreateIncidentPayload) {

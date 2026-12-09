@@ -122,6 +122,10 @@ n'est pas `ok` (validator `requiredWhen` + garde UI) et effacée au retour à
 | `inertia/components/reservations/inspection/InspectionSignModal.vue`     | Nom du client + deux pads de signature                     |
 | `inertia/components/reservations/inspection/SignaturePad.vue`            | Pad canvas (doigt, stylet, souris) → PNG                   |
 
+Pas d'historique par bateau à borner (#1069) : une réservation porte au plus
+un check-out et un check-in (index unique `reservation_id, kind`), et l'écran
+ne lit que ceux de sa réservation.
+
 ## Routes
 
 | Verbe         | URL                                                     | Action                                           |

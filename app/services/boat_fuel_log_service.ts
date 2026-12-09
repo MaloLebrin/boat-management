@@ -10,13 +10,40 @@ import { assertBoatInUserOrg } from '#utils/boat_utils'
 export type { CreateFuelLogPayload }
 
 export default class BoatFuelLogService {
-  async listForBoat(user: User, boat: Boat) {
+  /**
+   * Avitaillements d'un bateau. Sans `limit`, tout l'historique (export CSV) ;
+   * avec `limit` (fiche bateau, #1069), les plus récents seulement.
+   */
+  async listForBoat(user: User, boat: Boat, options: { limit?: number } = {}) {
     assertBoatInUserOrg(user, boat)
 
-    return await BoatFuelLog.query()
+    const query = BoatFuelLog.query()
       .where('boatId', boat.id)
       .orderBy('fueledAt', 'desc')
       .orderBy('id', 'desc')
+
+    if (options.limit !== undefined) query.limit(options.limit)
+
+    return await query
+  }
+
+  /**
+   * Total des avitaillements et cumul de litres sur tout l'historique
+   * (en-tête de l'onglet, #1069). Une seule requête.
+   */
+  async summaryForBoat(user: User, boat: Boat): Promise<{ total: number; totalLiters: number }> {
+    assertBoatInUserOrg(user, boat)
+
+    const row = await BoatFuelLog.query()
+      .where('boatId', boat.id)
+      .count('* as total')
+      .sum('quantity_liters as liters')
+      .first()
+
+    return {
+      total: Number(row?.$extras.total ?? 0),
+      totalLiters: Number(row?.$extras.liters ?? 0),
+    }
   }
 
   async createForBoat(user: User, boat: Boat, payload: CreateFuelLogPayload) {

@@ -3,10 +3,12 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { Link } from '@adonisjs/inertia/vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
+import BoatHistoryWindowBar from '~/components/boats/show/BoatHistoryWindowBar.vue'
 import NavigationLogForm from '~/components/boats/show/tabs/NavigationLogForm.vue'
 import NavigationLogCloseForm from '~/components/boats/show/tabs/NavigationLogCloseForm.vue'
 import NavigationLogCrewPanel from '~/components/boats/show/tabs/NavigationLogCrewPanel.vue'
 import { toNavigationEngineOptions } from '~/utils/navigation_engine_options'
+import { useBoatHistoryWindow } from '~/composables/use_boat_history_window'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type {
@@ -41,6 +43,10 @@ const engineOptions = computed(() => toNavigationEngineOptions(t, props.boat.eng
 
 const showCreateForm = ref(false)
 const closingLogId = ref<number | null>(null)
+
+// Liste bornée (#1069) : l'en-tête compte toutes les sorties du bateau.
+const { historyWindow } = useBoatHistoryWindow('navigationLogs')
+const totalCount = computed(() => historyWindow.value?.total ?? props.navigationLogs.length)
 
 const hasActiveLog = computed(() =>
   props.navigationLogs.some((log) => log.status === 'in_progress')
@@ -79,7 +85,7 @@ function deleteLog(logId: number) {
     <!-- Header -->
     <div class="flex items-center justify-between">
       <p class="text-sm text-fg-muted">
-        {{ t('navigation_logs.count', { count: String(navigationLogs.length) }) }}
+        {{ t('navigation_logs.count', { count: String(totalCount) }) }}
       </p>
       <BaseButton
         v-if="canCreate && !hasActiveLog"
@@ -223,6 +229,7 @@ function deleteLog(logId: number) {
           </div>
         </template>
       </div>
+      <BoatHistoryWindowBar list="navigationLogs" :shown="navigationLogs.length" />
     </div>
 
     <!-- Empty state -->

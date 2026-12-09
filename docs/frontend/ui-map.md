@@ -127,6 +127,16 @@ Référence: `inertia/app.ts`.
   `undefined` au premier rendu. `BoatShowTabContent.vue` affiche un skeleton
   tant que le groupe dont dépend l'onglet actif n'est pas arrivé ; la table
   onglet → groupe vit dans `inertia/utils/boat_show_tab_data.ts`.
+- Historiques bornés (#1069) : Journal de bord, Historique (entretien), Carburant
+  et Incidents ne reçoivent que leurs lignes les plus récentes. Chaque onglet lit
+  sa fenêtre (`<liste>Window` : total, reste-t-il plus ancien) par
+  `inertia/composables/use_boat_history_window.ts` (`usePage`, sans passer par
+  `BoatShowTabContent`) et pose en pied de liste
+  `inertia/components/boats/show/BoatHistoryWindowBar.vue` — « N sur M affichés »
+  et « Afficher plus ancien » (`router.reload({ only: [liste, fenêtre], data: { <liste>Limit } })`).
+  Les en-têtes (nombre de sorties, d'avitaillements, d'incidents, litres) et les
+  compteurs 12 mois de l'Historique viennent de la fenêtre. Textes
+  `boats.show.historyWindow.*`.
 - Onglet initial : la prop `initialTab` (le `?tab=` vu par le serveur) fait foi,
   `window.location` n'est lu qu'en repli — c'est ce qui évite le flash d'Aperçu
   sur un lien profond rendu en SSR.

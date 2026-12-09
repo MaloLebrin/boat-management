@@ -1,7 +1,9 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
+import BoatHistoryWindowBar from '~/components/boats/show/BoatHistoryWindowBar.vue'
 import BoatFuelLogForm from '~/components/boats/show/tabs/BoatFuelLogForm.vue'
+import { useBoatHistoryWindow } from '~/composables/use_boat_history_window'
 import { useT } from '~/composables/use_t'
 import {
   engineFuelLabel,
@@ -23,7 +25,15 @@ const { t } = useT()
 
 const showForm = ref(false)
 
-const totalLiters = computed(() => props.fuelLogs.reduce((sum, log) => sum + log.quantityLiters, 0))
+// Liste bornée (#1069) : le compte et le cumul portent sur tout l'historique,
+// servis par la fenêtre ; la somme locale ne sert que sans fenêtre.
+const { historyWindow } = useBoatHistoryWindow('fuelLogs')
+const totalCount = computed(() => historyWindow.value?.total ?? props.fuelLogs.length)
+const totalLiters = computed(
+  () =>
+    historyWindow.value?.totalLiters ??
+    props.fuelLogs.reduce((sum, log) => sum + log.quantityLiters, 0)
+)
 
 function engineLabel(engineId: number | null): string {
   if (!engineId) return ''
@@ -45,8 +55,8 @@ function deleteFuelLog(logId: number) {
     <!-- Header -->
     <div class="flex items-center justify-between">
       <p class="text-sm text-fg-muted">
-        {{ t('fuel_logs.count', { count: String(fuelLogs.length) }) }}
-        <span v-if="fuelLogs.length > 0" class="ml-2">
+        {{ t('fuel_logs.count', { count: String(totalCount) }) }}
+        <span v-if="totalCount > 0" class="ml-2">
           · {{ t('fuel_logs.totalLiters', { liters: totalLiters.toFixed(1) }) }}
         </span>
       </p>
@@ -111,6 +121,7 @@ function deleteFuelLog(logId: number) {
           </div>
         </div>
       </div>
+      <BoatHistoryWindowBar list="fuelLogs" :shown="fuelLogs.length" />
     </div>
 
     <!-- Empty state -->

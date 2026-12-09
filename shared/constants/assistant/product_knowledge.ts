@@ -501,8 +501,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Historique d’entretien (événements)',
     },
     body: {
-      en: 'The maintenance history records what was actually done: each event has a date, one of the ten subjects, a title, optional notes and a list of replaced parts with quantities. Engine, sail or rig events are linked to the specific equipment. Events appear on the boat History tab in reverse chronological order, and the fleet-wide history page (/maintenance/history) aggregates all boats with filters. History can be exported to CSV per boat, and event titles feed the AI analysis of your fleet.',
-      fr: 'L’historique d’entretien trace ce qui a réellement été fait : chaque événement porte une date, l’un des dix sujets, un titre, des notes et une liste de pièces remplacées avec quantités. Les événements moteur, voile ou gréement sont liés à l’équipement concerné. Ils s’affichent dans l’onglet Historique du bateau, du plus récent au plus ancien, et la page d’historique flotte (/maintenance/history) agrège tous les bateaux avec filtres. L’historique s’exporte en CSV par bateau, et les titres alimentent l’analyse IA de la flotte.',
+      en: 'The maintenance history records what was actually done: each event has a date, one of the ten subjects, a title, optional notes and a list of replaced parts with quantities. Engine, sail or rig events are linked to the specific equipment. Events appear on the boat History tab in reverse chronological order, and the fleet-wide history page (/maintenance/history) aggregates all boats with filters. The History tab loads the 50 most recent events (the 12-month counters cover the whole history) and a “Show older” button loads more. History can be exported to CSV per boat, and event titles feed the AI analysis of your fleet.',
+      fr: 'L’historique d’entretien trace ce qui a réellement été fait : chaque événement porte une date, l’un des dix sujets, un titre, des notes et une liste de pièces remplacées avec quantités. Les événements moteur, voile ou gréement sont liés à l’équipement concerné. Ils s’affichent dans l’onglet Historique du bateau, du plus récent au plus ancien, et la page d’historique flotte (/maintenance/history) agrège tous les bateaux avec filtres. L’onglet charge les 50 événements les plus récents (les compteurs sur 12 mois portent sur tout l’historique) et le bouton « Afficher plus ancien » en charge davantage. L’historique s’exporte en CSV par bateau, et les titres alimentent l’analyse IA de la flotte.',
     },
     keywords: [
       'historique',
@@ -515,6 +515,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'parts',
       'journal',
       'interventions',
+      'plus ancien',
+      'older',
     ],
     navTarget: 'maintenance.history',
   },
@@ -895,8 +897,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Journal de bord : les sorties',
     },
     body: {
-      en: 'The logbook records the trips of each boat: departure and arrival times and ports, distance in nautical miles, engine hours at start and end, fuel consumed, wind force (Beaufort), sea state, crew on board with roles, and notes. Only one trip can be in progress per boat, and a trip is closed manually — never by timeout, since a trip can span several days. Closing propagates the engine hours to the engine. The fleet-wide logbook (/navigation/logbook) shows statistics and all trips, and trips export to CSV per boat.',
-      fr: 'Le journal de bord enregistre les sorties de chaque bateau : dates et ports de départ et d’arrivée, distance en milles, heures moteur au départ et à l’arrivée, carburant consommé, force du vent (Beaufort), état de la mer, équipage à bord avec rôles, et notes. Une seule sortie peut être en cours par bateau, et la clôture est toujours manuelle — jamais par expiration, une sortie pouvant durer plusieurs jours. La clôture propage les heures moteur sur le moteur. La vue flotte (/navigation/logbook) montre statistiques et sorties, exportables en CSV par bateau.',
+      en: 'The logbook records the trips of each boat: departure and arrival times and ports, distance in nautical miles, engine hours at start and end, fuel consumed, wind force (Beaufort), sea state, crew on board with roles, and notes. Only one trip can be in progress per boat, and a trip is closed manually — never by timeout, since a trip can span several days. Closing propagates the engine hours to the engine. The boat Logbook tab loads the 30 most recent trips plus the trip in progress, with a “Show older” button for earlier ones. The fleet-wide logbook (/navigation/logbook) shows statistics and all trips, and trips export to CSV per boat.',
+      fr: 'Le journal de bord enregistre les sorties de chaque bateau : dates et ports de départ et d’arrivée, distance en milles, heures moteur au départ et à l’arrivée, carburant consommé, force du vent (Beaufort), état de la mer, équipage à bord avec rôles, et notes. Une seule sortie peut être en cours par bateau, et la clôture est toujours manuelle — jamais par expiration, une sortie pouvant durer plusieurs jours. La clôture propage les heures moteur sur le moteur. L’onglet Journal de bord du bateau charge les 30 sorties les plus récentes et la sortie en cours, avec un bouton « Afficher plus ancien » pour les précédentes. La vue flotte (/navigation/logbook) montre statistiques et sorties, exportables en CSV par bateau.',
     },
     keywords: [
       'journal de bord',
@@ -909,6 +911,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'distance',
       'beaufort',
       'cloture',
+      'plus ancien',
+      'older',
     ],
     navTarget: 'navigation.logbook',
   },
@@ -944,8 +948,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Avitaillements en carburant',
     },
     body: {
-      en: 'Fuel logs record every refueling of a boat: date, quantity in liters, price per liter and total cost, engine hours at fueling, fuel type (diesel, petrol, electric, other), supplier and notes, optionally linked to a specific engine. The fleet fuel page (/navigation/fuel) aggregates refuelings across boats, fuel costs feed the boat budget, and refuelings export to CSV per boat. Entries can be recorded offline and synchronized later — useful at the fuel dock without signal.',
-      fr: 'Les avitaillements enregistrent chaque plein d’un bateau : date, quantité en litres, prix au litre et coût total, heures moteur au moment du plein, type de carburant (diesel, essence, électrique, autre), fournisseur et notes, avec rattachement optionnel à un moteur précis. La page carburant flotte (/navigation/fuel) agrège les pleins de tous les bateaux, les coûts alimentent le budget du bateau, et les avitaillements s’exportent en CSV par bateau. La saisie fonctionne hors-ligne avec synchronisation ultérieure — utile au ponton carburant sans réseau.',
+      en: 'Fuel logs record every refueling of a boat: date, quantity in liters, price per liter and total cost, engine hours at fueling, fuel type (diesel, petrol, electric, other), supplier and notes, optionally linked to a specific engine. The fleet fuel page (/navigation/fuel) aggregates refuelings across boats, fuel costs feed the boat budget, and refuelings export to CSV per boat. The boat Fuel tab loads the 50 most recent refuelings (count and total liters cover them all) with a “Show older” button. Entries can be recorded offline and synchronized later — useful at the fuel dock without signal.',
+      fr: 'Les avitaillements enregistrent chaque plein d’un bateau : date, quantité en litres, prix au litre et coût total, heures moteur au moment du plein, type de carburant (diesel, essence, électrique, autre), fournisseur et notes, avec rattachement optionnel à un moteur précis. La page carburant flotte (/navigation/fuel) agrège les pleins de tous les bateaux, les coûts alimentent le budget du bateau, et les avitaillements s’exportent en CSV par bateau. L’onglet Carburant du bateau charge les 50 pleins les plus récents (le nombre et le total de litres portent sur tous) avec un bouton « Afficher plus ancien ». La saisie fonctionne hors-ligne avec synchronisation ultérieure — utile au ponton carburant sans réseau.',
     },
     keywords: [
       'carburant',
@@ -958,6 +962,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'prix',
       'diesel',
       'essence',
+      'plus ancien',
+      'older',
     ],
     navTarget: 'navigation.fuel',
   },
@@ -968,8 +974,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Suivi des incidents',
     },
     body: {
-      en: 'Incidents record what went wrong at sea or in port: grounding, flooding, rigging failure, engine failure, collision, fire, theft or vandalism, or other. Each carries a date, a location, a description, a status (open, in progress, closed) and insurance claim tracking, and targets the whole boat, one piece of equipment or an engine part. Report one from the "Incident" button on an equipment card or page, the "+ Add" menu, the fleet incidents page (/navigation/incidents) or the dashboard. At least one photo is required: it is what makes the insurance file, and an incident cannot be closed without one. Offline or via the copilot it is optional, flagged "photo missing" until one is added. "Create a task" and "Repair action" stay linked to the incident. Deleting is reserved to admins.',
-      fr: 'Les incidents consignent ce qui a mal tourné en mer ou au port : échouement, voie d’eau, avarie de gréement, panne moteur, collision, incendie, vol ou vandalisme, autre. Chacun porte une date, un lieu, une description, un statut (ouvert, en cours, clos), le suivi assurance, et vise le bateau entier, un équipement ou une pièce moteur. On le déclare depuis une carte ou page équipement, le menu « + Ajouter », la page incidents flotte (/navigation/incidents) ou le dashboard. Au moins une photo est requise : elle constitue le dossier assurance, et un incident ne peut pas être clôturé sans. Hors ligne ou via le copilote, elle est facultative, signalée « photo manquante » jusqu’à l’ajout. « Créer une tâche » et « Action à réparer » restent rattachées. La suppression est réservée aux admins.',
+      en: 'Incidents record what went wrong at sea or in port: grounding, flooding, rigging failure, engine failure, collision, fire, theft or vandalism, or other. Each carries a date, a location, a description, a status (open, in progress, closed) and insurance claim tracking, and targets the whole boat, one piece of equipment or an engine part. Report one from the "Incident" button on an equipment card or page, the "+ Add" menu, the fleet incidents page (/navigation/incidents) or the dashboard. At least one photo is required: it is what makes the insurance file, and an incident cannot be closed without one. Offline or via the copilot it is optional, flagged "photo missing" until one is added. "Create a task" and "Repair action" stay linked to the incident. The boat Incidents tab loads the 30 most recent incidents plus every incident not yet closed, with a “Show older” button. Deleting is reserved to admins.',
+      fr: 'Les incidents consignent ce qui a mal tourné en mer ou au port : échouement, voie d’eau, avarie de gréement, panne moteur, collision, incendie, vol ou vandalisme, autre. Chacun porte une date, un lieu, une description, un statut (ouvert, en cours, clos), le suivi assurance, et vise le bateau entier, un équipement ou une pièce moteur. On le déclare depuis une carte ou page équipement, le menu « + Ajouter », la page incidents flotte (/navigation/incidents) ou le dashboard. Au moins une photo est requise : elle constitue le dossier assurance, et un incident ne peut pas être clôturé sans. Hors ligne ou via le copilote, elle est facultative, signalée « photo manquante » jusqu’à l’ajout. « Créer une tâche » et « Action à réparer » restent rattachées. L’onglet Incidents du bateau charge les 30 plus récents et tous ceux qui ne sont pas clos, avec un bouton « Afficher plus ancien ». La suppression est réservée aux admins.',
     },
     keywords: [
       'incident',

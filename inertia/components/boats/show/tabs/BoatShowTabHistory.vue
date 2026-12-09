@@ -7,7 +7,9 @@ import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseSegmentedControl from '~/components/base/BaseSegmentedControl.vue'
 import { subjectLabel, targetDescription } from '~/components/boats/maintenance/utils'
+import BoatHistoryWindowBar from '~/components/boats/show/BoatHistoryWindowBar.vue'
 import BoatMaintenanceEventModal from '~/components/boats/show/modals/BoatMaintenanceEventModal.vue'
+import { useBoatHistoryWindow } from '~/composables/use_boat_history_window'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type { BoatCreateIntent, BoatShowDetail, BoatMaintenanceEventRow } from '~/types/boat_show'
@@ -75,7 +77,13 @@ const filteredEventsByMonth = computed(() => {
   return groups
 })
 
+// Liste bornée (#1069) : les compteurs « 12 derniers mois » viennent du
+// serveur, calculés sur tout l'historique ; le calcul local ne sert que sans fenêtre.
+const { historyWindow } = useBoatHistoryWindow('maintenanceEvents')
+
 const historyStats = computed(() => {
+  const served = historyWindow.value
+  if (served) return { eventCount: served.recentEventCount, partCount: served.recentPartCount }
   const twelveMonthsAgo = new Date()
   twelveMonthsAgo.setFullYear(twelveMonthsAgo.getFullYear() - 1)
   const cutoff = twelveMonthsAgo.toISOString().slice(0, 10)
@@ -203,6 +211,7 @@ function getSubjectLink(ev: BoatMaintenanceEventRow): string {
           </ul>
         </div>
       </div>
+      <BoatHistoryWindowBar list="maintenanceEvents" :shown="maintenanceEvents.length" />
     </div>
 
     <!-- Right sidebar (w-56) -->
