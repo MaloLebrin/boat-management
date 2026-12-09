@@ -3,6 +3,7 @@ import logger from '@adonisjs/core/services/logger'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { DateTime } from 'luxon'
 import { QuotaExceededError } from '#exceptions/quota_errors'
+import AiAnalysis from '#models/ai_analysis'
 import Boat from '#models/boat'
 import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
@@ -20,8 +21,15 @@ import { computeContextHash } from '#utils/context_hash'
 const MIN_AGE_DAYS = 7
 /** Anti-doublon : pas de re-notification d'un même bateau avant N jours. */
 const NOTIF_DEDUPE_DAYS = 6
-/** Garde-fou : plafond d'appels Mistral par run, tous scopes confondus. */
-const MAX_GENERATIONS_PER_RUN = 200
+/**
+ * Garde-fou : plafond d'appels Mistral **par jour** (Paris), toutes
+ * organisations et tous scopes confondus. Depuis le fan-out (#1068), chaque
+ * organisation a son job : le plafond se lit donc dans `ai_analyses` (lignes
+ * proactives, `userId: null`, du jour), partagé par tous ces jobs. Ils passent
+ * un par un (file `ai_batch`, concurrence 1) : pas de course sur ce compte.
+ */
+const MAX_GENERATIONS_PER_DAY = 200
+const PROACTIVE_KINDS = ['boat_suggestions', 'engine_suggestions'] as const
 
 export interface ProactiveRunResult {
   generated: number
@@ -63,7 +71,28 @@ export default class AiProactiveSuggestionService {
     private notificationService: NotificationService
   ) {}
 
-  async run(): Promise<ProactiveRunResult> {
+  /**
+   * Organisations à distribuer, une par job unitaire (#1068) : hors démo, et
+   * seulement celles qui ont droit à l'IA avec du quota — inutile de mettre en
+   * file un job qui ne ferait rien. Le job unitaire revérifie : le quota a pu
+   * bouger entre-temps.
+   */
+  async organizationIds(): Promise<number[]> {
+    const organizations = await Organization.query().whereNot('slug', DEMO_ORG_SLUG).orderBy('id')
+    const eligible: number[] = []
+    for (const org of organizations) {
+      if (await this.isOrgEligible(org)) eligible.push(org.id)
+    }
+    return eligible
+  }
+
+  /**
+   * @param organizationId limite le run à une organisation (job unitaire du
+   * fan-out, #1068). Le plafond {@link MAX_GENERATIONS_PER_DAY} reste global :
+   * ce qui a déjà été généré aujourd'hui, pour n'importe quelle organisation,
+   * en est déduit.
+   */
+  async run(organizationId?: number): Promise<ProactiveRunResult> {
     const result: ProactiveRunResult = {
       generated: 0,
       skippedRecent: 0,
@@ -71,18 +100,38 @@ export default class AiProactiveSuggestionService {
       notified: 0,
     }
     const regeneratedBoats = new Map<number, RegeneratedBoat>()
+    const budget = MAX_GENERATIONS_PER_DAY - (await this.generatedToday())
+    if (budget <= 0) {
+      logger.warn('AiProactiveSuggestionService: daily generation cap reached, skipping run')
+      return result
+    }
 
-    const organizations = await Organization.query().whereNot('slug', DEMO_ORG_SLUG).orderBy('id')
+    const organizations = await Organization.query()
+      .whereNot('slug', DEMO_ORG_SLUG)
+      .if(organizationId !== undefined, (query) => query.where('id', organizationId!))
+      .orderBy('id')
 
     for (const org of organizations) {
-      if (result.generated >= MAX_GENERATIONS_PER_RUN) break
+      if (result.generated >= budget) break
       if (!(await this.isOrgEligible(org))) continue
 
-      await this.runForOrg(org, result, regeneratedBoats)
+      await this.runForOrg(org, result, regeneratedBoats, budget)
     }
 
     result.notified = await this.notifyAdmins(regeneratedBoats)
     return result
+  }
+
+  /** Générations proactives (`userId: null`) déjà faites aujourd'hui, jour de Paris. */
+  private async generatedToday(): Promise<number> {
+    const dayStart = DateTime.now().setZone('Europe/Paris').startOf('day')
+    const row = await AiAnalysis.query()
+      .whereNull('userId')
+      .whereIn('kind', [...PROACTIVE_KINDS])
+      .where('createdAt', '>=', dayStart.toUTC().toISO()!)
+      .count('* as total')
+      .first()
+    return Number(row?.$extras.total ?? 0)
   }
 
   /** Plan `canUseAI` + quota mensuel de tokens non épuisé. */
@@ -101,7 +150,8 @@ export default class AiProactiveSuggestionService {
   private async runForOrg(
     org: Organization,
     result: ProactiveRunResult,
-    regeneratedBoats: Map<number, RegeneratedBoat>
+    regeneratedBoats: Map<number, RegeneratedBoat>,
+    budget: number
   ): Promise<void> {
     const locales = await this.memberLocales(org.id)
     if (locales.length === 0) return
@@ -123,7 +173,7 @@ export default class AiProactiveSuggestionService {
 
       for (const scope of scopes) {
         for (const locale of locales) {
-          if (result.generated >= MAX_GENERATIONS_PER_RUN) return
+          if (result.generated >= budget) return
 
           try {
             const generated = await this.generateScopeIfStale(org, boat, scope, locale, result)

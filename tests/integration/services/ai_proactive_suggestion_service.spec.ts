@@ -190,3 +190,61 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     assert.lengthOf(await orgAnalyses(org.id), 0)
   })
 })
+
+test.group('AiProactiveSuggestionService — fan-out per organization (#1068)', (group) => {
+  let calls: FakeAiCall[] = []
+
+  group.each.setup(() => {
+    calls = swapFakeAiProvider('[{"text":"Suggestion planifiée"}]')
+    return () => restoreFakeAiProvider()
+  })
+
+  test('organizationIds() lists only organizations entitled to AI, demo excluded', async ({
+    assert,
+  }) => {
+    const { org: entitled } = await createProOrgWithBoat()
+    const starter = await OrganizationFactory.merge({ plan: 'starter' }).create()
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const ids = await svc.organizationIds()
+
+    assert.include(ids, entitled.id)
+    assert.notInclude(ids, starter.id)
+  })
+
+  test('the daily generation cap is shared by every organization run of the day', async ({
+    assert,
+    cleanup,
+  }) => {
+    const { org } = await createProOrgWithBoat()
+    // 200 analyses proactives déjà produites aujourd'hui, par d'autres jobs
+    // d'organisation : le plafond du jour est atteint.
+    const other = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const rows = await AiAnalysis.createMany(
+      Array.from({ length: 200 }, () => ({
+        organizationId: other.id,
+        userId: null,
+        kind: 'boat_suggestions',
+        locale: 'fr',
+        responseText: '[]',
+      }))
+    )
+    // Transaction globale de la suite : ces lignes fausseraient le plafond des
+    // tests suivants.
+    cleanup(async () => {
+      await AiAnalysis.query()
+        .whereIn(
+          'id',
+          rows.map((row) => row.id)
+        )
+        .delete()
+    })
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    assert.equal(result.generated, 0)
+    assert.lengthOf(calls, 0)
+    assert.lengthOf(await orgAnalyses(org.id), 0)
+  })
+})

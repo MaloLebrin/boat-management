@@ -31,13 +31,14 @@ Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions
 
 ## Job planifié `GenerateAiSuggestions`
 
-- Cron `0 5 * * *` Europe/Paris (`start/scheduler.ts`), queue `ai`, `maxRetries: 1` (un retry re-brûlerait des tokens ; la résilience est par entité).
-- `AiProactiveSuggestionService.run()`, séquentiel par organisation :
+- Cron `0 5 * * *` Europe/Paris (`start/scheduler.ts`), queue `ai`. Le job ne fait que **distribuer** (#1068) : un `GenerateAiSuggestionsForOrg` par organisation éligible (hors démo, `canUseAI`, quota de tokens restant), clé de dédup `generate_ai_suggestions:org:<id>:<jour>` (`OrganizationJobFanOutService`). Un second lancement le même jour ne remet en file que les organisations en échec.
+- `GenerateAiSuggestionsForOrg` : queue `ai_batch`, servie par `worker-ai-batch` en **concurrence 1** — les organisations passent une à une, Mistral n'est pas sollicité en parallèle et la queue `ai` reste libre pour l'assistant. `maxRetries: 1` : un retry ne rejoue que son organisation, et les scopes déjà régénérés sont sautés (analyse < 7 j). Une organisation en échec n'affecte pas les autres ; sa clé passe `failed` avec la cause.
+- `AiProactiveSuggestionService.run(organizationId?)` (une seule org depuis le job unitaire) :
   1. skip org démo (`DEMO_ORG_SLUG`), `!canUseAI`, quota mensuel de tokens épuisé ;
   2. une génération par (bateau|moteur) × **locale distincte des membres** ;
   3. skip si dernière analyse < `MIN_AGE_DAYS` (7 j) ou `context_hash` inchangé ;
   4. `QuotaExceededError` en cours de route → org abandonnée, run poursuivi ; toute autre erreur → log + bateau suivant ;
-  5. plafond `MAX_GENERATIONS_PER_RUN` (200) par run.
+  5. plafond `MAX_GENERATIONS_PER_DAY` (200) **par jour, toutes organisations confondues** : chaque run en déduit les analyses proactives (`userId: null`) déjà créées depuis minuit (Paris).
 - Notifications : une `ai.suggestions_ready` par bateau régénéré × admin, locale de l'admin, `createIfNotRecent` (`metadataKey: 'boatId'`, 6 jours) — cf. `docs/domain/notifications.md`.
 
 ## Affichage
