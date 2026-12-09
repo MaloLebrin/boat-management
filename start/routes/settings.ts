@@ -202,12 +202,17 @@ router
     // Guide de préparation d'un fichier de flotte (#872) : contenu statique,
     // ouvert à tout membre connecté — lire le guide n'importe rien.
     router.get('settings/import/guide', [CsvImportController, 'guide']).as('settings.import.guide')
+    // Flag `csvImport` (#1104) : coupé, l'import est indisponible (flash + retour).
+    // `cancel` reste ouvert — il ne fait que vider une attente déjà posée — et
+    // l'écran, avec les exports, reste lisible.
     router
       .post('settings/import/preview', [CsvImportController, 'preview'])
       .as('settings.import.preview')
+      .use(middleware.requireFeature({ flag: 'csvImport' }))
     router
       .post('settings/import/confirm', [CsvImportController, 'confirm'])
       .as('settings.import.confirm')
+      .use(middleware.requireFeature({ flag: 'csvImport' }))
     router
       .post('settings/import/cancel', [CsvImportController, 'cancel'])
       .as('settings.import.cancel')

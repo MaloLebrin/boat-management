@@ -61,6 +61,10 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
 - `password` (non sérialisé)
 - `fullName`
 - `organizationId` (nullable)
+- `isPlatformAdmin` (boolean, défaut `false`, non sérialisé, #1104) — accès au
+  back-office plateforme `/admin/*`, à ne pas confondre avec le rôle `admin`
+  d'une organisation. Posé par la seule commande `admin:grant`, remis à `false`
+  à l'anonymisation. Doc : `docs/domain/auth-acl.md` « Back-office plateforme ».
 - `lastLoginAt` (nullable)
 - `sessionsValidAfter` (nullable, non sérialisé, #763) — toute session ouverte
   **avant** cet instant est révoquée par `RevokedSessionMiddleware`. Daté à la
@@ -929,6 +933,31 @@ moment le moins cher pour le faire sans cron.
 antérieurs à #768 sont marqués vérifiés par la migration : pas une preuve
 rétroactive, mais le seul choix qui ne casse pas des comptes en service derrière
 une garde qu'ils n'ont jamais eu l'occasion de franchir.
+
+### feature_flags
+
+État **global** d'un feature flag (#1104) — doc de domaine : `docs/domain/auth-acl.md`
+« Back-office plateforme et feature flags ». Une ligne n'existe que si un admin
+plateforme a tranché : sans ligne, c'est le défaut déclaré dans le code
+(`shared/constants/feature_flags.ts`) qui s'applique.
+
+- `flag` (PK, texte 64) — clé du flag. Pas de contrainte vers une liste : une clé
+  retirée du code est ignorée à la lecture
+- `enabled`
+- `updatedBy` (FK `users`, `SET NULL`, indexé) — dernier admin plateforme ayant changé l'état
+- `createdAt`, `updatedAt`
+
+### feature_flag_overrides
+
+Exception d'**organisation** pour un flag (#1104), prioritaire sur l'état global.
+Elle peut ouvrir (« forcé actif », qui survit à une coupure globale) ou fermer.
+
+- `id`
+- `flag` — clé du flag ; **unique avec `organizationId`**
+- `organizationId` (FK `organizations`, `CASCADE`, indexé)
+- `enabled`
+- `updatedBy` (FK `users`, `SET NULL`, indexé)
+- `createdAt`, `updatedAt`
 
 ### user_sso_identities
 

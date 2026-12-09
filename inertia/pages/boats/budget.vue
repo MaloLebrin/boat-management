@@ -12,6 +12,7 @@ import BudgetPortStayList from '~/components/boats/budget/BudgetPortStayList.vue
 import BudgetEntryForm from '~/components/boats/budget/BudgetEntryForm.vue'
 import BudgetEntryList from '~/components/boats/budget/BudgetEntryList.vue'
 import PlannedMaintenanceSummary from '~/components/boats/budget/PlannedMaintenanceSummary.vue'
+import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { routes } from '~/utils/routes'
@@ -35,6 +36,8 @@ const props = defineProps<{
 
 const { t } = useT()
 const { formatCurrency } = useNumberFormat()
+// Flag `csvImport` (#1104) : coupé, le raccourci mènerait à un import indisponible.
+const { isEnabled } = useFeatureFlags()
 
 const selectedYear = ref(props.year)
 const currentYear = new Date().getFullYear()
@@ -128,7 +131,7 @@ const categories = computed(() => [
           {{ t('budget.exportCsv') }}
         </BaseButton>
         <BaseButton
-          v-if="canImport"
+          v-if="canImport && isEnabled('csvImport')"
           variant="secondary"
           size="sm"
           :href="routes.csv.importExpenses(boat.id)"

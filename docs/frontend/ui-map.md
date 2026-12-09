@@ -593,6 +593,13 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - **`hasPendingImport` vient de la table `pending_imports`**, plus de la session (#774) : les lignes à confirmer y vivent désormais, et seul `pendingImportId` reste en session. Un `confirm` joué dans un autre onglet laissait sinon l'écran proposer de confirmer un import déjà consommé.
 - **Les bornes affichées viennent du code** : `settings.import.fileHint` et `settings.import.help.step2` interpolent `CSV_IMPORT_MAX_FILE_SIZE_MB` et `CSV_IMPORT_MAX_ROWS` (`shared/constants/csv_import.ts`). L'aide annonçait « max 5 Mo » sans plafond de lignes — une limite que le code n'appliquait pas.
 
+### Back-office plateforme — feature flags (`/admin/feature-flags`, #1104)
+
+- Pages : `inertia/pages/admin/feature_flags/index.vue` (liste : libellé, description, pastille d'état `FeatureFlagStateBadge`, nombre d'exceptions dont « forcées actives ») et `show.vue` (état global avec bascule et **modale de confirmation** `BaseConfirmModal`, puis `components/admin/FeatureFlagOverrides.vue` : exceptions listées avec auteur et date, retrait, recherche d'organisation `?q=` en partial reload `only: ['organizationResults', 'query']`, boutons « Forcer actif / coupé »). Props typées par `shared/types/feature_flag.ts` (`FeatureFlagsIndexProps`, `FeatureFlagShowProps`), libellés des flags servis par le serveur (`featureFlags.json`, backend-only), chaînes d'écran dans `admin.json`.
+- Un avertissement s'affiche quand le flag est coupé globalement mais que des exceptions « forcées actives » subsistent.
+- Pas d'entrée de navigation : l'accès est par URL, réservé aux comptes `is_platform_admin` (404 sinon).
+- `/settings/import` : prop `importUnavailable` (flag `csvImport` coupé) → message `settings.import.unavailable` sans renvoi vers un plan ; `boats/budget.vue` masque « Importer des dépenses » via `useFeatureFlags()`.
+
 ## Flotte mono-bateau (#603, #823)
 
 **Un seul bateau ⇒ aucun sélecteur de bateau, ce bateau est retenu d'office.** La règle passe par `inertia/composables/use_single_boat.ts` (`useSingleBoat(() => props.boats)` → `singleBoat`, `singleBoatId` au format `BaseSelect`, `hasSingleBoat`) — ne pas réécrire un `boats.length === 1` local.

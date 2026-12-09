@@ -125,6 +125,14 @@ Le SSR est actif sur toutes les pages et le bundle SSR est chargé **une seule f
 - Un `watch(..., { immediate: true })` posé dans un composable **s'exécute aussi côté serveur** : c'est le piège à éviter quand il écrit dans un état de module.
 - Tout composable à état partagé a son cas dans `tests/inertia/ssr_module_state.spec.ts` (deux rendus à la suite, puis entrelacés).
 
+### Feature flags et back-office plateforme (#1104)
+
+- **« Admin plateforme » ≠ admin d'organisation** : `users.is_platform_admin` ouvre `/admin/*` (middleware `platformAdmin` : **404** pour tout autre, anonyme compris — ne jamais y mettre `auth()` devant). Le champ n'est posé que par `node ace admin:grant <email> [--revoke]`, jamais sérialisé, jamais dans un validateur ni un `merge()` de formulaire, remis à `false` à l'anonymisation.
+- **Un flag se déclare dans le code** : clé dans `FEATURE_FLAG_KEYS` (`shared/types/feature_flag.ts`), défaut dans `FEATURE_FLAGS` (`shared/constants/feature_flags.ts`), libellé et description dans `resources/lang/{en,fr}/featureFlags.json`. La base ne stocke que l'état (`feature_flags` global, `feature_flag_overrides` par organisation) ; une clé inconnue y est ignorée.
+- **Résolution** : exception d'organisation > état global > défaut du code, par `FeatureFlagService`. **Aucun cache de process** (web + workers, pas de Redis) : on relit la base. Une exception « forcé actif » survit à une coupure globale. Pas de rollout en pourcentage.
+- **Garder une feature** : routes d'écriture par `middleware.requireFeature({ flag })` (404 en lecture, flash `flash.featureFlags.unavailable` + retour en écriture, sans upsell) ; un traitement en file appelle `FeatureFlagService.assertEnabled()` et échoue proprement ; le front lit `useFeatureFlags().isEnabled('clé')`. La prop partagée `featureFlags` ne contient que les clés **actives**.
+- **`featureFlags.json` est backend-only** (hors `appT`) : les libellés d'une feature cachée ne partent pas au navigateur d'un client. Les changements sont tracés par `updated_by` et le logger — **pas** par `audit_logs`, visible des clients.
+
 ### Couleurs et thème clair/sombre
 
 L'app supporte un thème sombre (issue #416) piloté par l'attribut `data-theme` sur `<html>`. Il repose entièrement sur les design tokens de `inertia/css/app.css` : **le thème bascule en redéfinissant des variables, pas en ajoutant des classes**.
@@ -147,8 +155,8 @@ L'app supporte un thème sombre (issue #416) piloté par l'attribut `data-theme`
 
 - **Toute chaîne visible par l'utilisateur doit passer par `t()`** — jamais de texte en dur dans les templates
 - Pattern obligatoire : `import { useT } from '~/composables/useT'` → `const { t } = useT()` → `{{ t('clé') }}`
-- Clés organisées par domaine dans `resources/lang/{en,fr}/` — **un fichier par domaine** : `common.json`, `nav.json`, `auth.json`, `dashboard.json`, `planning.json`, `maintenance.json`, `settings.json`, `errors.json`, `equipment.json`, `boats.json`, `homePreview.json`, `public.json`, `ports.json` + namespaces backend-only : `flash.json`, `marketing.json`, `validator.json`, `csv.json`
-- Le middleware Inertia exclut les namespaces `flash`, `marketing`, `validator`, `csv` et passe tout le reste dans `appT`
+- Clés organisées par domaine dans `resources/lang/{en,fr}/` — **un fichier par domaine** : `common.json`, `nav.json`, `auth.json`, `dashboard.json`, `planning.json`, `maintenance.json`, `settings.json`, `errors.json`, `equipment.json`, `boats.json`, `homePreview.json`, `public.json`, `ports.json` + namespaces backend-only : `flash.json`, `marketing.json`, `validator.json`, `csv.json`, `featureFlags.json`
+- Le middleware Inertia exclut les namespaces `flash`, `marketing`, `validator`, `csv`, `featureFlags` et passe tout le reste dans `appT`
 - Interpolation ICU : `t('clé', { count: String(n) })` — les valeurs doivent être des strings
 - Pas de ternaire inline `locale === 'fr' ? '...' : '...'` — utiliser `t()` à la place. Côté backend (`app/**`), une règle ESLint le refuse : `i18n.t()` pour un texte (y compris dans un gabarit d'e-mail Edge, en passant `i18n` à `edge.render`), `toAppLocale()`/`isAppLocale()` pour normaliser une locale — voir `docs/frontend/i18n.md`
 - Toute PR qui ajoute un composant ou une page doit ajouter les clés correspondantes dans les **deux locales** (`en` et `fr`)

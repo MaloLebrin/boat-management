@@ -718,6 +718,32 @@ Suite de #845. Les pages moteur à l'échelle de la flotte vérifiaient `mainten
 - L'analyse flotte agrège bateaux, maintenance urgente et ports (`DashboardService.getForUser`), comme les KPIs du tableau de bord. Elle exige donc `boats.view` : le `mechanic`, qui a son propre tableau de bord sans ces KPIs, est refusé comme le `boat_owner`. La garde passe avant `assertCanUseAI` pour qu'un rôle refusé ne consomme pas de quota.
 - `POST /ai/chat` ne lit aucune donnée de l'organisation : il relaie à Mistral les messages envoyés par le client, sans contexte injecté. Aucune capability ne correspond aux données servies, la route reste donc ouverte à tout membre authentifié. Aucun écran ne l'appelle aujourd'hui.
 
+## Back-office plateforme et feature flags (#1104)
+
+**« Admin plateforme » n'est pas « admin d'organisation »** : `users.is_platform_admin` ouvre `/admin/*`, sans lien avec le rôle `admin` des organisations (un admin d'organisation y reçoit un 404). Le champ n'est posé que par `node ace admin:grant <email> [--revoke]` (refuse les comptes démo et anonymisés), n'est jamais sérialisé ni dans un validateur, et repasse à `false` à l'anonymisation. 2FA obligatoire des admins plateforme : hors périmètre.
+
+### Accès
+
+Middleware `platformAdmin` sur le groupe `/admin` : **404** pour tout autre visiteur, anonyme compris. Il n'est volontairement pas précédé de `auth()` — la redirection vers `/login` trahirait l'existence du back-office.
+
+| Route                                                         | Action                                                      |
+| ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags       |
+| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=` |
+| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)            |
+| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)  |
+| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                     |
+
+### Feature flags
+
+- **Déclarés dans le code** : `FEATURE_FLAG_KEYS` (`shared/types/feature_flag.ts`) et `FEATURE_FLAGS` (`shared/constants/feature_flags.ts`, défaut par flag). La base (`feature_flags`, `feature_flag_overrides`) ne stocke que l'état ; une clé inconnue est ignorée.
+- **Résolution** (`FeatureFlagService`) : exception d'organisation > état global > défaut du code. **Pas de cache de process** (web + workers, pas de Redis). Une exception « forcé actif » survit à une coupure globale : l'écran la liste (`forcedOnCount`) et permet de la retirer. Pas de rollout en pourcentage.
+- **Traçabilité** : `updated_by` et logger — pas `audit_logs`, visible des clients.
+- **Garde** : `middleware.requireFeature({ flag })` — 404 en lecture, flash `flash.featureFlags.unavailable` + retour en écriture (`FeatureUnavailableError`). Un traitement en file appelle `assertEnabled()`.
+- **Côté front** : prop partagée `featureFlags` (clés **actives** seulement, `[]` pour un anonyme) lue par `useFeatureFlags().isEnabled()`.
+- **`csvImport`** : coupé, `POST /settings/import/preview|confirm` répondent « indisponible », l'écran annonce l'indisponibilité, le bouton « Importer des dépenses » du budget disparaît et un import en file échoue proprement (demandeur notifié). Exports et `cancel` restent disponibles.
+- Libellés dans `featureFlags.json` (backend-only, hors `appT`) ; écrans dans `admin.json`.
+
 ### Tests
 
 - `tests/functional/maintenance/fleet_capability_guard.spec.ts` — matrice des rôles sur les écrans et exports flotte (#845)

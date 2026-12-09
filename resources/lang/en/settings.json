@@ -509,7 +509,8 @@
       "body": "Your file is being imported in the background. You will be notified when it is done; you can then import another one."
     },
     "templateButton": "Download the template (.xlsx)",
-    "fleetTarget": "Boats and clients are added to the whole organization: no boat to choose."
+    "fleetTarget": "Boats and clients are added to the whole organization: no boat to choose.",
+    "unavailable": "Import is temporarily unavailable. Exports above stay available."
   },
   "auditLog": {
     "title": "Activity log",

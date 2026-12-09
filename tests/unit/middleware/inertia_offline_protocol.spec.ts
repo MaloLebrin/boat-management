@@ -9,6 +9,7 @@ import type DemoService from '#services/demo_service'
 import type AssistantChatService from '#services/assistant_chat_service'
 import type AssistantStarterService from '#services/assistant_starter_service'
 import type AiTokenQuotaService from '#services/ai_token_quota_service'
+import type FeatureFlagService from '#services/feature_flag_service'
 
 /**
  * Le maillon manquant du protocole de file hors-ligne (#696).
@@ -57,7 +58,9 @@ function makeMiddleware() {
     { isDemoUser: () => false } as unknown as DemoService,
     stub as AssistantChatService,
     stub as AssistantStarterService,
-    stub as AiTokenQuotaService
+    stub as AiTokenQuotaService,
+    // Jamais appelé sans utilisateur authentifié.
+    stub as FeatureFlagService
   )
 }
 

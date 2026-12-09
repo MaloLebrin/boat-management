@@ -724,5 +724,14 @@
     "domainTaken": "Ce domaine est déjà déclaré par une autre organisation.",
     "autoSignupWithoutDomain": "Déclarez un domaine pour activer l'inscription par domaine.",
     "settingsSaved": "Réglages SSO enregistrés."
+  },
+  "featureFlags": {
+    "unknownFlag": "Feature flag inconnu.",
+    "organizationNotFound": "Organisation introuvable.",
+    "overrideNotFound": "Cette organisation n'a pas d'exception pour ce flag.",
+    "unavailable": "Cette fonctionnalité est momentanément indisponible.",
+    "globalUpdated": "État global mis à jour.",
+    "overrideSaved": "Exception enregistrée.",
+    "overrideRemoved": "Exception retirée."
   }
 }

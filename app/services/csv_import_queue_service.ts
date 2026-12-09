@@ -3,6 +3,7 @@ import Organization from '#models/organization'
 import PendingImport from '#models/pending_import'
 import User from '#models/user'
 import { runImport } from '#services/csv_import_service'
+import FeatureFlagService from '#services/feature_flag_service'
 import NotificationService from '#services/notification_service'
 import QueueDedupService from '#services/queue_dedup_service'
 import QuotaService from '#services/quota_service'
@@ -28,7 +29,8 @@ export default class CsvImportQueueService {
   constructor(
     private dedupService: QueueDedupService,
     private notificationService: NotificationService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private featureFlagService: FeatureFlagService
   ) {}
 
   async queue(pending: PendingImport, organizationId: number): Promise<void> {
@@ -113,6 +115,9 @@ export default class CsvImportQueueService {
       const org = await Organization.find(organizationId)
       await this.quotaService.assertCanImport(org, pending.type)
       if (pending.type === 'boats') await this.quotaService.assertCanAddBoats(org, rowCount)
+      // Flag `csvImport` (#1104) : coupé pendant l'attente, l'import ne joue
+      // pas — même sortie qu'un échec (attente supprimée, demandeur notifié).
+      await this.featureFlagService.assertEnabled('csvImport', organizationId)
 
       await runImport(
         pending.type,

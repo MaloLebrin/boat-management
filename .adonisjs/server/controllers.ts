@@ -6,6 +6,7 @@
 export const controllers = {
   Account: () => import('#controllers/account_controller'),
   AccountingSettings: () => import('#controllers/accounting_settings_controller'),
+  AdminFeatureFlags: () => import('#controllers/admin_feature_flags_controller'),
   Ai: () => import('#controllers/ai_controller'),
   ApiTokens: () => import('#controllers/api_tokens_controller'),
   apiV1: {

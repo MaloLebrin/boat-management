@@ -1,0 +1,8 @@
+{
+  "flags": {
+    "csvImport": {
+      "label": "CSV / Excel import",
+      "description": "Import of budget expenses and maintenance history (preview, confirmation, queued jobs). Exports always stay available."
+    }
+  }
+}

@@ -261,3 +261,22 @@ describe('SettingsImportTab — starter sans exports (#872)', () => {
     expect(w.find('[data-testid="import-fleet-target"]').exists()).toBe(true)
   })
 })
+
+describe('flag csvImport coupé (#1104)', () => {
+  test('affiche le message « indisponible » à la place du formulaire et du renvoi de plan', () => {
+    const wrapper = mount(SettingsImportTab, {
+      props: {
+        boats: [fleet[0]],
+        preview: null,
+        hasPendingImport: false,
+        canImport: false,
+        importUnavailable: true,
+      },
+    })
+
+    expect(wrapper.find('[data-testid="import-unavailable"]').text()).toBe(
+      'settings.import.unavailable'
+    )
+    expect(wrapper.text()).not.toContain('settings.import.restricted')
+  })
+})

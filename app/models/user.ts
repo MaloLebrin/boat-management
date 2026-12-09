@@ -74,6 +74,17 @@ export default class User extends compose(
   })
   declare dashboardLayout: StoredDashboardLayout | null
 
+  /**
+   * Accès au back-office plateforme `/admin/*` (#1104) — à ne pas confondre
+   * avec le rôle `admin` d'une organisation.
+   *
+   * Posé **uniquement** par la commande `admin:grant` : jamais sérialisé,
+   * jamais dans un validateur ni un `merge()` de formulaire, remis à `false`
+   * à l'anonymisation.
+   */
+  @column({ serializeAs: null })
+  declare isPlatformAdmin: boolean
+
   @beforeSave()
   static normalizeEmail(user: User) {
     if (user.$dirty.email) {
