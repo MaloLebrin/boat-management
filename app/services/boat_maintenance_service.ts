@@ -78,11 +78,49 @@ export default class BoatMaintenanceService {
    * propriétaire peut être membre d'une organisation autre que celle portée
    * par son `user.organizationId`.
    */
-  async listForBoat(boat: Boat) {
-    return await BoatMaintenanceEvent.query()
+  async listForBoat(boat: Boat, options: { limit?: number } = {}) {
+    const query = BoatMaintenanceEvent.query()
       .where('boatId', boat.id)
       .preload('parts')
       .orderBy('performedAt', 'desc')
+      .orderBy('id', 'desc')
+
+    // Fiche bateau (#1069) : les `limit` interventions les plus récentes.
+    // Sans borne, tout l'historique (portail propriétaire, export CSV, PDF).
+    if (options.limit !== undefined) query.limit(options.limit)
+
+    return await query
+  }
+
+  /**
+   * Compteurs de l'onglet Historique (#1069), sur tout l'historique et non sur
+   * la page chargée : nombre total d'interventions, et interventions / pièces
+   * depuis `recentSince` (`YYYY-MM-DD`). Une seule requête.
+   */
+  async historySummaryForBoat(
+    boat: Boat,
+    recentSince: string
+  ): Promise<{ total: number; recentEventCount: number; recentPartCount: number }> {
+    const row = await db
+      .from('boat_maintenance_events')
+      .where('boat_id', boat.id)
+      .select(
+        db.raw('count(*)::int as total'),
+        db.raw('(count(*) filter (where performed_at >= ?))::int as recent_events', [recentSince]),
+        db.raw(
+          `(select count(*)::int from boat_maintenance_parts p
+             join boat_maintenance_events e on e.id = p.maintenance_event_id
+            where e.boat_id = ? and e.performed_at >= ?) as recent_parts`,
+          [boat.id, recentSince]
+        )
+      )
+      .first()
+
+    return {
+      total: Number(row?.total ?? 0),
+      recentEventCount: Number(row?.recent_events ?? 0),
+      recentPartCount: Number(row?.recent_parts ?? 0),
+    }
   }
 
   async createForBoat(user: User, boat: Boat, payload: CreateMaintenancePayload) {

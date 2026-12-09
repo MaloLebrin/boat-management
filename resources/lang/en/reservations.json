@@ -22,7 +22,13 @@
     "filterLabel": "Boat",
     "chooseBoat": "Choose a boat",
     "typeFilterLabel": "Charter type",
-    "allTypes": "All types"
+    "allTypes": "All types",
+    "window": {
+      "since": "Showing reservations from {date}",
+      "loadOlder": "Show older",
+      "noOlder": "No older reservations",
+      "beforeWindow": "The loaded period starts on {date}: use “Show older” to see this month’s earlier reservations."
+    }
   },
   "status": {
     "option": "Option",
@@ -71,7 +77,8 @@
   "empty": {
     "title": "No reservations",
     "description": "Create your first reservation for this boat.",
-    "fleetDescription": "No reservations in your fleet."
+    "fleetDescription": "No reservations in your fleet.",
+    "fleetWindowDescription": "No reservations since {date}. Use “Show older” to see earlier ones."
   },
   "view": {
     "list": "List",

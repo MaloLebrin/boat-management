@@ -11,11 +11,13 @@ import { useT } from '~/composables/use_t'
 import type { OrganizationTwoFactorPolicy } from '#shared/types/two_factor'
 import type { OrganizationDeletionProps } from '#shared/types/account'
 import type { OrganizationSettingsData } from '#shared/types/organization'
+import type { OrganizationSsoSettings } from '#shared/types/sso'
 
 defineProps<{
   organization: OrganizationSettingsData
   twoFactorPolicy: OrganizationTwoFactorPolicy
   deletion: OrganizationDeletionProps
+  sso: OrganizationSsoSettings
 }>()
 
 const { t } = useT()
@@ -28,6 +30,7 @@ const { t } = useT()
       :organization="organization"
       :two-factor-policy="twoFactorPolicy"
       :deletion="deletion"
+      :sso="sso"
     />
   </SettingsShell>
 </template>

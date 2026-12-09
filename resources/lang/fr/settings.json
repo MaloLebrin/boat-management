@@ -36,6 +36,22 @@
       "save": "Enregistrer la politique",
       "on": "Double authentification obligatoire",
       "off": "Double authentification facultative"
+    },
+    "sso": {
+      "title": "Connexion SSO",
+      "subtitle": "Vos membres se connectent avec leur compte Google Workspace ou Microsoft 365.",
+      "unavailable": "La connexion SSO (Google, Microsoft) et l'inscription par domaine sont incluses dans le plan Entreprise.",
+      "domainLabel": "Domaine e-mail de l'organisation",
+      "domainPlaceholder": "exemple.fr",
+      "domainHint": "Votre propre adresse doit appartenir à ce domaine. Les messageries grand public (gmail.com, outlook.com…) sont refusées.",
+      "autoSignupLabel": "Inscription par domaine",
+      "autoSignupHint": "Une personne dont l'adresse de ce domaine est vérifiée par Google ou Microsoft obtient un compte membre à sa première connexion SSO.",
+      "providers": "Fournisseurs disponibles : {list}",
+      "noProvider": "Aucun fournisseur n'est encore configuré sur ce serveur.",
+      "save": "Enregistrer",
+      "on": "Inscription par domaine activée",
+      "off": "Inscription par domaine désactivée",
+      "domainNone": "Aucun domaine déclaré"
     }
   },
   "members": {
@@ -629,7 +645,11 @@
       "purchase_order_cancel": "Bon de commande annulé",
       "purchase_order_delete": "Bon de commande supprimé",
       "api_token_create": "Jeton d'API créé",
-      "api_token_revoke": "Jeton d'API révoqué"
+      "api_token_revoke": "Jeton d'API révoqué",
+      "auth_sso_login": "Connexion SSO",
+      "auth_sso_linked": "Identité SSO liée au compte",
+      "auth_sso_signup": "Compte créé par inscription de domaine (SSO)",
+      "sso_config_changed": "Réglages SSO modifiés"
     },
     "empty": {
       "title": "Aucune activité",

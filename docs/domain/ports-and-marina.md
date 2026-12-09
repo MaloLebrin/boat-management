@@ -188,7 +188,10 @@ Le job `GenerateMooringContractInvoices` (cron **05:45** Europe/Paris, avant le 
 borné à 24 périodes, idempotent le même jour. Les échéances sont recalculées **depuis l'ancrage**
 (`addPeriods`) : un contrat du 31 janvier facture le 28 février puis le 31 mars, sans dériver au 28.
 La dernière période s'arrête sur `endsOn` et se facture en entier (pas de prorata : le brouillon se
-corrige). Résilier pose `terminated` et vide `nextInvoiceOn` ; un contrat qui a déjà émis une
+corrige). Le job distribue un `GenerateMooringContractInvoicesForOrg` par organisation ayant une
+échéance (#1068, clé `generate_mooring_contract_invoices:org:<id>:<jour>`) : une organisation en
+échec ne bloque pas la facturation des autres, et le job unitaire facture jusqu'au jour de la
+distribution même s'il est rejoué plus tard. Résilier pose `terminated` et vide `nextInvoiceOn` ; un contrat qui a déjà émis une
 facture (`lastInvoiceId`) se résilie mais ne se supprime pas. Un contrat se termine dans les
 30 jours : badge « à renouveler » (pas de rappel e-mail dans cette version).
 

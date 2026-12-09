@@ -20,6 +20,10 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
 - `currency` — devise de travail, code ISO 4217 (string(3), défaut `EUR`, #627) :
   défaut des montants sans devise propre et des nouvelles factures / nouveaux
   tarifs — voir [`docs/domain/currencies.md`](../domain/currencies.md)
+- SSO OIDC (#874) : `ssoDomain` (string(253), nullable, **unique** — domaine
+  e-mail de l'organisation, en minuscules) et `ssoAutoSignup` (booléen, défaut
+  `false` — inscription par domaine au premier login SSO) — voir
+  [`docs/domain/auth-acl.md`](../domain/auth-acl.md) « Connexion SSO »
 - profil déclaré à l'inscription, nullables (#448) :
   - `type` (`rental` | `school` | `marina` | `private`)
   - `fleetSize` (`1-4` | `5-20` | `21-50` | `51+`)
@@ -925,6 +929,19 @@ moment le moins cher pour le faire sans cron.
 antérieurs à #768 sont marqués vérifiés par la migration : pas une preuve
 rétroactive, mais le seul choix qui ne casse pas des comptes en service derrière
 une garde qu'ils n'ont jamais eu l'occasion de franchir.
+
+### user_sso_identities
+
+Identités SSO Google / Microsoft liées à un compte (#874) — doc de domaine :
+`docs/domain/auth-acl.md` « Connexion SSO ».
+
+- `id`
+- `userId` (FK `users`, `CASCADE`, indexé)
+- `provider` (`google` | `microsoft`)
+- `subject` — identifiant stable chez l'IdP (`sub` Google, `tid:oid` Microsoft) ;
+  **unique avec `provider`**
+- `email` (nullable) — instantané de la dernière connexion, jamais une clé
+- `lastLoginAt` (nullable), `createdAt`, `updatedAt`
 
 ### two_factor_recovery_codes
 

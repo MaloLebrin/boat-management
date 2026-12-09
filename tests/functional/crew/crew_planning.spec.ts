@@ -30,7 +30,7 @@ import type { ApiClient } from '@japa/api-client'
  */
 
 async function reservationIn(boat: Boat, days: number, nights = 2, overrides = {}) {
-  const startsAt = DateTime.now().plus({ days }).set({ hour: 10, minute: 0, second: 0 })
+  const startsAt = DateTime.now().plus({ days }).set({ hour: 10 }).startOf('hour')
   return await BoatReservationFactory.merge({
     boatId: boat.id,
     organizationId: boat.organizationId,

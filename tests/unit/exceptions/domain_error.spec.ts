@@ -20,7 +20,8 @@ class SampleError extends DomainError {
 
   constructor(
     readonly kind: DomainErrorKind,
-    readonly redirectTo?: string
+    readonly redirectTo?: string,
+    readonly forwardQueryString?: boolean
   ) {
     super('sample')
   }
@@ -29,6 +30,7 @@ class SampleError extends DomainError {
 interface Recorded {
   flashes: [string, string][]
   redirect: string | null
+  forwardQs?: boolean
   status: number | null
   json: unknown
 }
@@ -49,11 +51,19 @@ function fakeContext(url: string): { ctx: HttpContext; recorded: Recorded } {
         recorded.redirect = path
         return undefined
       }
-      return {
+      const builder = {
         back() {
           recorded.redirect = 'back'
         },
+        withQs(forward: boolean) {
+          recorded.forwardQs = forward
+          return builder
+        },
+        toPath(target: string) {
+          recorded.redirect = target
+        },
       }
+      return builder
     },
   }
   const ctx = {
@@ -86,6 +96,17 @@ test.group('HttpExceptionHandler — DomainError (#1061)', () => {
 
     assert.deepEqual(recorded.flashes, [['error', 'translated:flash.sample.refused']])
     assert.equal(recorded.redirect, '/invoices')
+  })
+
+  test('forwardQueryString = false : la query string n’est pas recopiée (#874)', async ({
+    assert,
+  }) => {
+    const { ctx, recorded } = fakeContext('/auth/sso/google/callback?code=x&state=y')
+
+    await new HttpExceptionHandler().handle(new SampleError('forbidden', '/login', false), ctx)
+
+    assert.equal(recorded.redirect, '/login')
+    assert.isFalse(recorded.forwardQs)
   })
 
   for (const [kind, status] of Object.entries(DOMAIN_ERROR_STATUS) as [DomainErrorKind, number][]) {

@@ -191,6 +191,12 @@ export default class QuotaService {
     }
   }
 
+  /** Connexion SSO OIDC (#874) — capacité de tier pure, Entreprise seulement. */
+  canUseSso(org: Organization | null): boolean {
+    this.#assertOrganization(org)
+    return PLAN_LIMITS[org.plan].canUseSso
+  }
+
   // Les capacités clients/pricing/invoices peuvent venir du tier OU d'un
   // module add-on (épic #327) : elles passent par les quotas effectifs.
   // Les autres checks restent tier-only tant qu'aucun module ne les accorde.

@@ -63,3 +63,11 @@ test.group('Plan flag canUseApi (#873)', () => {
     }
   })
 })
+
+test.group('Plan flag canUseSso (#874)', () => {
+  test('Entreprise seulement', ({ assert }) => {
+    assert.isFalse(PLAN_LIMITS.starter.canUseSso)
+    assert.isFalse(PLAN_LIMITS.pro.canUseSso)
+    assert.isTrue(PLAN_LIMITS.enterprise.canUseSso)
+  })
+})

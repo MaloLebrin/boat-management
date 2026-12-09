@@ -232,6 +232,51 @@ peut être membre d'une organisation autre que celle portée par son
 
 ## Règles métier notables
 
+### Historiques bornés de la fiche bateau (#1069)
+
+Quatre historiques de la fiche grossissent avec l'âge du bateau : journal de
+bord (`navigationLogs`), entretien (`maintenanceEvents`), carburant
+(`fuelLogs`) et incidents (`incidents`). Ils ne chargent plus que leurs lignes
+**les plus récentes** :
+
+| Liste               | Page par défaut | Paramètre d'URL          | Toujours chargé en plus |
+| ------------------- | --------------- | ------------------------ | ----------------------- |
+| `navigationLogs`    | 30              | `navigationLogsLimit`    | la sortie en cours      |
+| `maintenanceEvents` | 50              | `maintenanceEventsLimit` | —                       |
+| `fuelLogs`          | 50              | `fuelLogsLimit`          | —                       |
+| `incidents`         | 30              | `incidentsLimit`         | tout incident non clos  |
+
+- **Pourquoi un nombre de lignes et pas une fenêtre de dates.** Le rythme varie
+  trop d'un bateau à l'autre (un bateau de location sort tous les jours, un
+  bateau privé quelques fois par saison) : une fenêtre laisserait l'onglet —
+  et la « dernière intervention » de l'Aperçu — vides pour un bateau peu
+  actif. La page de N lignes garde toujours les plus récentes.
+- **Fenêtre.** Chaque liste est servie avec une prop `<liste>Window` du même
+  groupe différé (`BoatHistoryWindow` dans `shared/types/boat_history.ts`) :
+  `limit`, `total` (toutes les lignes du bateau), `hasMore`, `nextLimit`. Le
+  carburant y ajoute `totalLiters`, l'entretien `recentEventCount` /
+  `recentPartCount` (12 derniers mois) : les en-têtes et compteurs des onglets
+  portent sur tout l'historique, pas sur la page chargée. Liste et fenêtre
+  sortent d'un seul chargement mémorisé (`BoatShowPageService.historyLoaders`).
+- **Remonter dans le temps.** « Afficher plus ancien » (`BoatHistoryWindowBar`)
+  fait `router.reload({ only: ['<liste>', '<liste>Window'], data: { <liste>Limit: nextLimit } })` :
+  une page de plus à chaque clic, jusqu'à 2 000 lignes. La borne reste dans
+  l'URL, donc une mutation qui redirige en arrière garde l'historique déplié.
+  Une valeur absente, non entière ou inférieure à une page retombe sur la page
+  par défaut (`parseBoatHistoryLimit`).
+- **Requêtes.** Par liste : la page (la borne est une sous-requête
+  `id IN (… LIMIT n)`, ce qui garde la sortie en cours / les incidents ouverts
+  sans changer l'ordre d'affichage) et le total, plus les préchargements
+  (équipage, pièces, cibles, photos) — nombre constant quel que soit l'âge du
+  bateau (`tests/functional/boats/history_window.spec.ts`).
+- **Hors fiche, rien n'est tronqué.** `listForBoat` sans `limit` reste
+  l'historique complet pour l'export CSV, le PDF du carnet d'entretien et le
+  portail propriétaire ; le copilote passe par ses propres requêtes
+  (`NavigationService`, `getHistoryForOrg`), déjà bornées.
+- **États des lieux.** Ils ne forment pas un historique par bateau : ils sont
+  rattachés à une réservation, au plus un check-out et un check-in (index
+  unique `reservation_id, kind`). Rien à borner.
+
 ### Statut de disponibilité (#870)
 
 - `boats.status` : `available` (défaut) · `in_maintenance` · `out_of_service` · `sold`

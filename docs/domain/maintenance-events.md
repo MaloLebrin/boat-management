@@ -85,7 +85,16 @@ Normaliser les titres à la saisie sert directement l'analyse de flotte :
 
 La page `inertia/pages/boats/show.vue` passe à `BoatShowTabHistory` (via `BoatShowTabContent`):
 
-- `maintenanceEvents`: array `MaintenanceEventRow`
+- `maintenanceEvents`: array `MaintenanceEventRow` — les 50 interventions les plus
+  récentes (#1069), « Afficher plus ancien » élargit la page (`maintenanceEventsLimit`)
+- `maintenanceEventsWindow` (lu par l'onglet via `useBoatHistoryWindow`) : total, et
+  compteurs « 12 derniers mois » (`recentEventCount`, `recentPartCount`) calculés
+  côté serveur sur tout l'historique — la barre latérale ne dépend plus de la page
+  chargée. Recherche et filtres par sujet s'appliquent aux lignes chargées.
 - `canManageMaintenance`: active les formulaires (create/delete)
+
+Le portail propriétaire, l'export CSV et le PDF du carnet d'entretien gardent
+l'historique complet (`listForBoat` sans `limit`). Voir
+`docs/domain/boats.md#historiques-bornés-de-la-fiche-bateau-1069`.
 
 Référence types: `inertia/types/boat_show.ts`.

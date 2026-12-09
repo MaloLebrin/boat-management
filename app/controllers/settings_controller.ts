@@ -35,6 +35,7 @@ import { BILLING_SETTINGS_PATH } from '#shared/constants/billing'
 import { AUTH_SESSION_STARTED_AT_KEY } from '#shared/constants/auth'
 import PasswordResetService from '#services/password_reset_service'
 import TwoFactorService from '#services/two_factor_service'
+import SsoService from '#services/sso_service'
 import UserSessionService from '#services/user_session_service'
 import AccountService from '#services/account_service'
 import OrganizationDeletionService from '#services/organization_deletion_service'
@@ -65,7 +66,8 @@ export default class SettingsController {
     private accountService: AccountService,
     private organizationDeletionService: OrganizationDeletionService,
     private notificationPreferenceService: NotificationPreferenceService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private ssoService: SsoService
   ) {}
 
   async me({ inertia, auth, session }: HttpContext) {
@@ -136,6 +138,8 @@ export default class SettingsController {
       twoFactorPolicy: await this.twoFactorService.organizationPolicy(org),
       // Suppression de l'organisation (#886) : zone dangereuse, admins seuls.
       deletion: this.organizationDeletionService.stateFor(org),
+      // Connexion SSO (#874) : éditée par `organization.manage`, Entreprise.
+      sso: this.ssoService.settingsFor(org),
     })
   }
 

@@ -124,4 +124,35 @@ describe('ReservationTimeline', () => {
     const dayCells = wrapper.findAll('.w-8.shrink-0.text-center')
     expect(dayCells.length).toBeGreaterThanOrEqual(28)
   })
+
+  describe('fenêtre de dates (#1069)', () => {
+    const now = new Date()
+    const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`
+    const mountWith = (since?: string) =>
+      mount(ReservationTimeline, {
+        props: { calendarEntries: entries, boats, selectedBoatId: null, since },
+      })
+
+    test('no warning when the month starts inside the loaded window', () => {
+      expect(mountWith(`${ym}-01`).find('[data-testid="timeline-before-window"]').exists()).toBe(
+        false
+      )
+      expect(mountWith().find('[data-testid="timeline-before-window"]').exists()).toBe(false)
+    })
+
+    test('flags a month only partly loaded (window starting mid-month)', () => {
+      const w = mountWith(`${ym}-15`)
+      expect(w.get('[data-testid="timeline-before-window"]').text()).toContain(
+        'reservations.fleet.window.beforeWindow'
+      )
+    })
+
+    test('flags a month entirely before the window', () => {
+      const next = new Date(now.getFullYear(), now.getMonth() + 1, 1)
+      const nextYm = `${next.getFullYear()}-${String(next.getMonth() + 1).padStart(2, '0')}`
+      expect(
+        mountWith(`${nextYm}-01`).find('[data-testid="timeline-before-window"]').exists()
+      ).toBe(true)
+    })
+  })
 })

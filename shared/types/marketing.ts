@@ -318,3 +318,107 @@ export interface MarketingI18n {
   t: MarketingTranslate
   locale: string
 }
+
+/**
+ * Contenu déclaratif des pages marketing statiques (#1067), lu dans
+ * `resources/content/marketing/<page>.json` par `MarketingContentService`.
+ *
+ * Une chaîne est une clé i18n relative au `prefix` du document ; tout le reste
+ * passe par une directive, un objet dont la première clé commence par `$` :
+ *
+ * - `{ "$t": "clé", "with": ["diagnosis"] }` — clé relative avec paramètres ICU ;
+ * - `{ "$key": "marketing.x.y", "with": [...] }` — clé absolue ;
+ * - `{ "$lit": "📅" }` — texte littéral (icône, ton, URL fixe) ;
+ * - `{ "$ref": "paths.pricing" }` — texte calculé (chemins localisés, routes, mailto) ;
+ * - `{ "$price": "planPrices.pro.monthly" }` — montant du barème (nombre) ;
+ * - `{ "$list": "contactFleetSizes" }` — liste de valeurs fixes ;
+ * - `$quota`, `$flagRow`, `$audit` — cellules du comparatif tarifaire ;
+ * - `$legal` — ligne des mentions légales, valeur tirée de `config/legal.ts` ;
+ * - `$tel`, `$mailto` — lien construit sur un libellé traduit ;
+ * - `$contactSubjects` — options du sujet de contact (`CONTACT_SUBJECTS`).
+ *
+ * Booléens, nombres et `null` sont recopiés tels quels.
+ */
+export type MarketingContentNode =
+  | string
+  | number
+  | boolean
+  | null
+  | MarketingContentNode[]
+  // `undefined` : TypeScript complète les objets d'un tableau JSON hétérogène
+  // par des champs optionnels `?: undefined` ; le JSON n'en contient jamais.
+  | { [key: string]: MarketingContentNode | undefined }
+
+/** Directive ou objet de contenu, avant résolution. */
+export type MarketingContentDirective = Record<string, MarketingContentNode | undefined>
+
+/** Jeux de paramètres ICU disponibles pour `with` (barème, quota de diagnostic, année). */
+export type MarketingParamSet = 'pricing' | 'diagnosis' | 'year'
+
+export interface MarketingContentDocument<TContent = MarketingContentNode> {
+  /** Préfixe des clés i18n relatives (`marketing.pricing2.`). */
+  prefix: string
+  /** Jeux de paramètres passés à **toute** clé relative de la page. */
+  with?: string[]
+  content: TContent
+}
+
+/** Props résolues d'une page marketing : du JSON pur, prêt pour Inertia. */
+export type MarketingContentValue =
+  | string
+  | number
+  | boolean
+  | null
+  | MarketingContentValue[]
+  | { [key: string]: MarketingContentValue }
+
+/**
+ * Type des props rendues par un document, déduit de son JSON : le contrat
+ * d'une page (`HelpPageProps`, `AboutPageProps`…) est ainsi vérifié par `tsc`
+ * — une prop renommée ou retirée du JSON ne compile plus.
+ */
+export type ResolvedMarketingContent<T> = T extends string
+  ? string
+  : T extends number | boolean | null | undefined
+    ? T
+    : T extends readonly (infer U)[]
+      ? ResolvedMarketingContent<U>[]
+      : T extends
+            | { $t: unknown }
+            | { $key: unknown }
+            | { $lit: unknown }
+            | { $ref: unknown }
+            | { $tel: unknown }
+            | { $mailto: unknown }
+            | { $quota: unknown }
+        ? string
+        : T extends { $price: unknown }
+          ? number
+          : T extends { $list: unknown }
+            ? string[]
+            : T extends { $flagRow: unknown }
+              ? PricingTableRow
+              : T extends { $audit: unknown }
+                ? string | false
+                : T extends { $legal: unknown }
+                  ? LegalEntry
+                  : T extends { $contactSubjects: unknown }
+                    ? { value: string; label: string }[]
+                    : { [K in keyof T]: ResolvedMarketingContent<T[K]> }
+
+/** Locale et jeux de paramètres d'un rendu de page. */
+export interface MarketingRenderOptions {
+  /**
+   * Locale passée au barème (`copyParams`) : la page tarifs lit celle de la
+   * requête, la home et l'aide la locale normalisée.
+   */
+  pricingLocale?: string
+}
+
+/** Rendu en cours : traduction de la page et valeurs dépendant de la requête. */
+export interface MarketingRenderScope {
+  i18n: MarketingI18n
+  options: MarketingRenderOptions
+  /** `t` relatif au préfixe, avec les paramètres par défaut de la page. */
+  t: MarketingTranslate
+}

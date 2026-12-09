@@ -18,8 +18,8 @@ import type User from '#models/user'
 import type {
   CreateReservationPayload,
   FleetBoatOption,
+  FleetReservationsFilters,
   ReservationStatus,
-  ReservationType,
   UpdateReservationPayload,
 } from '#shared/types/reservation'
 import { toUtcFromLocalInput } from '#shared/helpers/date'
@@ -54,6 +54,17 @@ const ALLOWED_RESERVATION_TRANSITIONS: Record<ReservationStatus, ReservationStat
   cancelled: [],
 }
 
+/**
+ * Instant de coupure de la fenêtre `since` (`YYYY-MM-DD`). L'app ne connaît pas
+ * le fuseau de l'organisation : on part de minuit UTC la veille, ce qui couvre
+ * tous les fuseaux (UTC-12 à UTC+14) — une réservation qui se termine le jour
+ * `since` en heure locale n'est jamais coupée. Le jour de marge est sans effet
+ * sur l'affichage, la frise et la liste n'en montrent que plus.
+ */
+function sinceInstant(since: string): string {
+  return DateTime.fromISO(since, { zone: 'utc' }).minus({ days: 1 }).toISO()!
+}
+
 @inject()
 export default class BoatReservationService {
   constructor(
@@ -79,27 +90,47 @@ export default class BoatReservationService {
     return boats.map((b) => ({ id: b.id, name: b.name }))
   }
 
-  async listForOrg(
-    user: User,
-    boatIdFilter?: number | null,
-    typeFilter?: ReservationType | null
-  ): Promise<BoatReservation[]> {
+  /**
+   * Réservations de l'organisation pour la page flotte, bornées par une
+   * fenêtre (#1069) : seules celles qui se terminent à partir de `since`
+   * (`YYYY-MM-DD`, minuit UTC) sont chargées. Deux requêtes, quel que soit le
+   * nombre de lignes (réservations + préchargement des bateaux).
+   */
+  async listForOrg(user: User, filters: FleetReservationsFilters): Promise<BoatReservation[]> {
     if (user.organizationId === null) return []
 
     const query = BoatReservation.query()
       .where('organizationId', user.organizationId)
+      .where('endsAt', '>=', sinceInstant(filters.since))
       .preload('boat', (q) => q.select(['id', 'name']))
       .orderBy('starts_at', 'asc')
 
-    if (boatIdFilter) {
-      query.where('boatId', boatIdFilter)
-    }
-
-    if (typeFilter) {
-      query.where('type', typeFilter)
-    }
-
+    this.applyFleetFilters(query, filters)
     return query
+  }
+
+  /**
+   * Indique s'il reste des réservations avant la fenêtre — pilote l'affichage
+   * du bouton « Afficher plus ancien ». Une seule requête `LIMIT 1`.
+   */
+  async hasOlderForOrg(user: User, filters: FleetReservationsFilters): Promise<boolean> {
+    if (user.organizationId === null) return false
+
+    const query = BoatReservation.query()
+      .select('id')
+      .where('organizationId', user.organizationId)
+      .where('endsAt', '<', sinceInstant(filters.since))
+
+    this.applyFleetFilters(query, filters)
+    return (await query.first()) !== null
+  }
+
+  private applyFleetFilters(
+    query: ReturnType<typeof BoatReservation.query>,
+    filters: FleetReservationsFilters
+  ): void {
+    if (filters.boatId) query.where('boatId', filters.boatId)
+    if (filters.type) query.where('type', filters.type)
   }
 
   /**

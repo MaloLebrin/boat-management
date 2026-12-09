@@ -118,7 +118,7 @@ table des migrations `adonis_schema` est présente et non vide.
 1. **Couper les écritures** :
 
    ```bash
-   docker compose -f docker-compose.prod.yml stop web worker worker-ai
+   docker compose -f docker-compose.prod.yml stop web worker worker-ai worker-ai-batch
    ```
 
 2. **Garder la base actuelle de côté** en la renommant plutôt qu'en la

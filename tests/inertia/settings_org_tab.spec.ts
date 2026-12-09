@@ -43,6 +43,7 @@ function mountAs(role: OrgRole) {
       organization: { id: 1, name: 'Marina du Ponant', currency: 'AUD' },
       twoFactorPolicy: { requireTwoFactor: false, graceEndsAt: null, membersWithoutTwoFactor: 2 },
       deletion: { scheduledFor: null, graceDays: 30 },
+      sso: { available: false, domain: null, autoSignup: false, providers: [] },
     } as Record<string, unknown>,
     pageProps: { permissions: { role, capabilities: [...ROLE_PERMISSIONS[role]] } },
   })

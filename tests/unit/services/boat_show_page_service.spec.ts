@@ -72,14 +72,27 @@ function makeHarness(options: Options = {}) {
 
   const deps = {
     boatService: { getPositionHistory: stub('positionHistory', []) },
-    maintenanceService: { listForBoat: stub('maintenanceEvents', []) },
+    maintenanceService: {
+      listForBoat: stub('maintenanceEvents', []),
+      historySummaryForBoat: stub('maintenanceSummary', {
+        total: 0,
+        recentEventCount: 0,
+        recentPartCount: 0,
+      }),
+    },
     taskService: {
       listForBoat: stub('maintenanceTasks', []),
       listAssignees: stub('maintenanceAssignees', [{ id: 3, fullName: 'Ada' }]),
     },
     sheetService: { listForBoat: stub('maintenanceSheets', []) },
-    incidentService: { listForBoat: stub('incidents', []) },
-    fuelLogService: { listForBoat: stub('fuelLogs', []) },
+    incidentService: {
+      listForBoat: stub('incidents', []),
+      countForBoat: stub('incidentsCount', 0),
+    },
+    fuelLogService: {
+      listForBoat: stub('fuelLogs', []),
+      summaryForBoat: stub('fuelSummary', { total: 0, totalLiters: 0 }),
+    },
     mediaService: { listForEntity: stub('media', []) },
     aiAnalysisService: { getLatestBoatSuggestions: stub('aiSuggestions', null) },
     portService: {
@@ -93,7 +106,10 @@ function makeHarness(options: Options = {}) {
     },
     documentService: { listForBoat: stub('boatDocuments', []) },
     crewService: { listOptionsForOrganization: stub('crewMemberOptions', []) },
-    navigationLogService: { listForBoat: stub('navigationLogs', []) },
+    navigationLogService: {
+      listForBoat: stub('navigationLogs', []),
+      countForBoat: stub('navigationLogsCount', 0),
+    },
     pricingService: { getForBoat: stub('pricing', null) },
     equipmentActionService: { listForBoat: stub('equipmentActions', []) },
     engineCatalogService: {
@@ -229,6 +245,7 @@ test.group('BoatShowPageService (unit)', () => {
       'sailLofts',
       'sailCatalogLoftId',
       'maintenanceEvents',
+      'maintenanceEventsWindow',
       'maintenanceTasks',
       'maintenanceAssignees',
       'maintenanceSheets',
@@ -236,8 +253,11 @@ test.group('BoatShowPageService (unit)', () => {
       'equipmentActions',
       'aiSuggestions',
       'navigationLogs',
+      'navigationLogsWindow',
       'fuelLogs',
+      'fuelLogsWindow',
       'incidents',
+      'incidentsWindow',
       'portOptions',
       'crewMemberOptions',
       'instruments',
@@ -291,6 +311,7 @@ test.group('BoatShowPageService (unit)', () => {
     assert.deepEqual(groups, {
       maintenance: [
         'maintenanceEvents',
+        'maintenanceEventsWindow',
         'maintenanceTasks',
         'maintenanceAssignees',
         'maintenanceSheets',
@@ -298,7 +319,16 @@ test.group('BoatShowPageService (unit)', () => {
         'equipmentActions',
         'aiSuggestions',
       ],
-      navigation: ['navigationLogs', 'fuelLogs', 'incidents', 'portOptions', 'crewMemberOptions'],
+      navigation: [
+        'navigationLogs',
+        'navigationLogsWindow',
+        'fuelLogs',
+        'fuelLogsWindow',
+        'incidents',
+        'incidentsWindow',
+        'portOptions',
+        'crewMemberOptions',
+      ],
       instruments: ['instruments', 'mappingProposals', 'inventory'],
     })
     assert.equal(lazy(props, 'instrumentSeries').kind, 'optional')
@@ -398,6 +428,34 @@ test.group('BoatShowPageService (unit)', () => {
     assert.deepEqual(await lazy(props, 'portOptions').fn(), [{ id: 12, name: 'Nice' }])
     assert.deepEqual(await lazy(props, 'aiSuggestions').fn(), [{ title: 'Vidange' }])
     assert.deepEqual(await lazy(props, 'navigationLogs').fn(), [])
-    assert.deepEqual(calls, ['maintenanceAssignees', 'portOptions', 'navigationLogs'])
+    assert.deepEqual(calls, [
+      'maintenanceAssignees',
+      'portOptions',
+      'navigationLogs',
+      'navigationLogsCount',
+    ])
+  })
+
+  test('a bounded history and its window share a single read (#1069)', async ({ assert }) => {
+    const { service, user, boat, ctx, calls } = makeHarness({
+      overrides: { fuelSummary: async () => ({ total: 120, totalLiters: 840 }) },
+    })
+    const { props } = await service.build(user, boat, ctx)
+    calls.length = 0
+
+    const [rows, window] = await Promise.all([
+      lazy(props, 'fuelLogs').fn(),
+      lazy(props, 'fuelLogsWindow').fn(),
+    ])
+
+    assert.deepEqual(rows, [])
+    assert.deepEqual(window, {
+      limit: 50,
+      total: 120,
+      hasMore: true,
+      nextLimit: 100,
+      totalLiters: 840,
+    })
+    assert.deepEqual(calls, ['fuelLogs'])
   })
 })

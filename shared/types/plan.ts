@@ -75,6 +75,12 @@ export interface PlanQuotas {
    * sans supprimer les jetons, qui redeviennent valides au retour du plan.
    */
   canUseApi: boolean
+  /**
+   * Connexion SSO OIDC « Google / Microsoft » (#874, étape 1) et inscription
+   * par domaine e-mail — Entreprise uniquement. Capacité de tier pure : aucun
+   * module ni add-on ne l'accorde.
+   */
+  canUseSso: boolean
 }
 
 export interface QuotaUsage {
@@ -128,6 +134,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canManageInventory: false,
     canConnectInstruments: false,
     canUseApi: false,
+    canUseSso: false,
   },
   pro: {
     maxBoats: 8,
@@ -151,6 +158,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canManageInventory: true,
     canConnectInstruments: true,
     canUseApi: false,
+    canUseSso: false,
   },
   enterprise: {
     maxBoats: null,
@@ -174,6 +182,7 @@ export const PLAN_LIMITS: Record<PlanTier, PlanQuotas> = {
     canManageInventory: true,
     canConnectInstruments: true,
     canUseApi: true,
+    canUseSso: true,
   },
 }
 
