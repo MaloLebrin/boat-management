@@ -367,22 +367,22 @@ RunAiChat (queue 'ai')
 
 ## 11. Fichiers de référence
 
-| Fichier                                                             | Rôle                                                                |
-| ------------------------------------------------------------------- | ------------------------------------------------------------------- |
-| `shared/types/plan.ts`                                              | `PlanQuotas.aiTokensPerMonth`, `QuotaUsage.aiTokens`, `PLAN_LIMITS` |
-| `app/services/ai/ai_gateway.ts`                                     | Seul point de réservation et d'émargement (#1064)                   |
-| `app/services/ai_token_quota_service.ts`                            | `reserveTokens`, `hasRemainingTokens`, `recordUsage`, `resetMonth`  |
-| `app/models/ai_token_usage.ts`                                      | Modèle Lucid                                                        |
-| `database/migrations/1793000000000_create_ai_token_usages_table.ts` | Schema + contrainte unique                                          |
-| `app/events/ai_token_threshold_crossed.ts`                          | Event dispatché à 80% et 100%                                       |
-| `app/listeners/send_ai_token_quota_notification.ts`                 | Charge les admins + enqueue les emails                              |
-| `app/services/email_queue_service.ts` → `sendAiTokenQuotaWarning()` | Email avec dedup                                                    |
-| `resources/views/emails/ai_token_quota_warning.edge`                | Template FR+EN                                                      |
-| `app/jobs/reset_ai_token_usage.ts`                                  | Suppression mensuelle des entrées                                   |
-| `start/scheduler.ts`                                                | Cron `0 1 1 * *` Europe/Paris                                       |
-| `app/exceptions/quota_errors.ts`                                    | `QuotaFeature` inclut `'ai_tokens'`                                 |
-| `app/services/ai_analysis_service.ts`                               | Points d'application fleet + boat                                   |
-| `app/jobs/run_ai_chat.ts`                                           | Point d'application chat + gestion QuotaExceededError               |
-| `app/controllers/settings_controller.ts`                            | `billing()` expose `quotaUsage.aiTokens`                            |
-| `inertia/components/settings/tabs/SettingsBillingTab.vue`           | Jauge frontend                                                      |
-| `tests/functional/quota/ai_token_quota.spec.ts`                     | Tests Japa                                                          |
+| Fichier                                                             | Rôle                                                                          |
+| ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
+| `shared/types/plan.ts`                                              | `PlanQuotas.aiTokensPerMonth`, `QuotaUsage.aiTokens`, `PLAN_LIMITS`           |
+| `app/services/ai/ai_gateway.ts`                                     | Seul point de réservation et d'émargement (#1064)                             |
+| `app/services/ai_token_quota_service.ts`                            | `reserveTokens`, `hasRemainingTokens`, `recordUsage`, `resetMonth`            |
+| `app/models/ai_token_usage.ts`                                      | Modèle Lucid                                                                  |
+| `database/migrations/1793000000000_create_ai_token_usages_table.ts` | Schema + contrainte unique                                                    |
+| `app/events/ai_token_threshold_crossed.ts`                          | Event dispatché à 80% et 100%                                                 |
+| `app/listeners/send_ai_token_quota_notification.ts`                 | Charge les admins + enqueue les emails                                        |
+| `app/services/email_queue_service.ts` → `sendAiTokenQuotaWarning()` | Email avec dedup — rendu dans `app/services/email/billing_email_templates.ts` |
+| `resources/views/emails/ai_token_quota_warning.edge`                | Template FR+EN                                                                |
+| `app/jobs/reset_ai_token_usage.ts`                                  | Suppression mensuelle des entrées                                             |
+| `start/scheduler.ts`                                                | Cron `0 1 1 * *` Europe/Paris                                                 |
+| `app/exceptions/quota_errors.ts`                                    | `QuotaFeature` inclut `'ai_tokens'`                                           |
+| `app/services/ai_analysis_service.ts`                               | Points d'application fleet + boat                                             |
+| `app/jobs/run_ai_chat.ts`                                           | Point d'application chat + gestion QuotaExceededError                         |
+| `app/controllers/settings_controller.ts`                            | `billing()` expose `quotaUsage.aiTokens`                                      |
+| `inertia/components/settings/tabs/SettingsBillingTab.vue`           | Jauge frontend                                                                |
+| `tests/functional/quota/ai_token_quota.spec.ts`                     | Tests Japa                                                                    |
