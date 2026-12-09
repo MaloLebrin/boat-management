@@ -105,7 +105,7 @@ conservation » de la politique de confidentialité — les deux se modifient en
 
 ## Emails
 
-Référence : `app/listeners/on_contact_message_received.ts`, `app/services/email_queue_service.ts`
+Référence : `app/listeners/on_contact_message_received.ts`, `app/services/email_queue_service.ts` (mise en file), `app/services/email/public_email_templates.ts` (rendu)
 
 Deux emails partent par la queue `emails` existante, chacun dédupliqué sur l'id du message :
 

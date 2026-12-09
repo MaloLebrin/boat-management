@@ -1,0 +1,164 @@
+{
+  "prefix": "marketing.contact2.",
+  "content": {
+    "meta": {
+      "title": "meta_title",
+      "description": "meta_description"
+    },
+    "contact": {
+      "hero": {
+        "eyebrow": "hero_eyebrow",
+        "title": "hero_title",
+        "titleHighlight": "hero_title_highlight",
+        "subtitle": "hero_subtitle"
+      },
+      "channels": [
+        {
+          "icon": "ch1_icon",
+          "title": "ch1_title",
+          "desc": "ch1_desc",
+          "cta": "ch1_cta",
+          "tone": { "$lit": "navy" },
+          "href": { "$ref": "demoLoginPath" },
+          "kind": { "$lit": "demo" }
+        },
+        {
+          "icon": "ch2_icon",
+          "title": "ch2_title",
+          "desc": "ch2_desc",
+          "cta": "ch2_cta",
+          "tone": { "$lit": "coral" },
+          "href": { "$lit": "/signup" },
+          "kind": { "$lit": "internal" }
+        },
+        {
+          "icon": "ch3_icon",
+          "title": "ch3_title",
+          "desc": "ch3_desc",
+          "cta": "ch3_cta",
+          "tone": { "$lit": "" },
+          "href": { "$ref": "supportMailto" },
+          "kind": { "$lit": "external" }
+        },
+        {
+          "icon": "ch4_icon",
+          "title": "ch4_title",
+          "desc": "ch4_desc",
+          "cta": "ch4_cta",
+          "tone": { "$lit": "" },
+          "href": { "$ref": "pressMailto" },
+          "kind": { "$lit": "external" }
+        }
+      ],
+      "form": {
+        "anchorId": { "$ref": "contactFormAnchor" },
+        "action": { "$ref": "contactFormAction" },
+        "eyebrow": "form_eyebrow",
+        "title": "form_title",
+        "subjectLabel": "form_subject_label",
+        "subjects": { "$contactSubjects": "form_subject_" },
+        "fleetSizes": { "$list": "contactFleetSizes" },
+        "firstNameLabel": "form_first_name",
+        "firstNamePlaceholder": "form_first_name_placeholder",
+        "lastNameLabel": "form_last_name",
+        "lastNamePlaceholder": "form_last_name_placeholder",
+        "emailLabel": "form_email",
+        "emailPlaceholder": "form_email_placeholder",
+        "orgLabel": "form_org",
+        "orgPlaceholder": "form_org_placeholder",
+        "fleetSizeLabel": "form_fleet_size",
+        "messageLabel": "form_message",
+        "messagePlaceholder": "form_message_placeholder",
+        "privacyText": "form_privacy_text",
+        "privacyLinkLabel": "form_privacy_link",
+        "submitLabel": "form_submit",
+        "sendingLabel": "form_sending",
+        "successTitle": "form_success_title",
+        "successBody": "form_success_body",
+        "successNewLabel": "form_success_new",
+        "errorGeneric": "form_error_generic",
+        "responseTime": "form_response_time",
+        "otherMeansTitle": "form_other_means",
+        "sidebarContacts": [
+          {
+            "icon": "sidebar_c1_icon",
+            "label": "sidebar_c1_label",
+            "sub": "sidebar_c1_sub",
+            "href": { "$tel": "sidebar_c1_label" }
+          },
+          {
+            "icon": "sidebar_c2_icon",
+            "label": "sidebar_c2_label",
+            "sub": "sidebar_c2_sub",
+            "href": { "$mailto": "sidebar_c2_label" }
+          },
+          {
+            "icon": "sidebar_c3_icon",
+            "label": "sidebar_c3_label",
+            "sub": "sidebar_c3_sub",
+            "href": { "$mailto": "sidebar_c3_label" }
+          }
+        ],
+        "ctaTitle": "sidebar_cta_title",
+        "ctaSubtitle": "sidebar_cta_subtitle",
+        "ctaButton": "sidebar_cta_btn"
+      },
+      "offices": {
+        "eyebrow": "offices_eyebrow",
+        "title": "offices_title",
+        "titleHighlight": "offices_title_highlight",
+        "subtitle": "offices_subtitle",
+        "addrLabel": "offices_addr_label",
+        "hoursLabel": "offices_hours_label",
+        "teamLabel": "offices_team_label",
+        "items": [
+          {
+            "city": "office1_city",
+            "role": "office1_role",
+            "addr": "office1_addr",
+            "hours": "office1_hours",
+            "team": "office1_team",
+            "hint": "office1_hint",
+            "gradient": { "$lit": "from-navy-900 to-navy-800" }
+          },
+          {
+            "city": "office2_city",
+            "role": "office2_role",
+            "addr": "office2_addr",
+            "hours": "office2_hours",
+            "team": "office2_team",
+            "hint": "office2_hint",
+            "gradient": { "$lit": "from-coral-500 to-coral-400" }
+          }
+        ]
+      },
+      "faq": {
+        "eyebrow": "faq_eyebrow",
+        "title": "faq_title",
+        "titleHighlight": "faq_title_highlight",
+        "items": [
+          {
+            "q": "faq_q1",
+            "a": "faq_a1"
+          },
+          {
+            "q": "faq_q2",
+            "a": "faq_a2"
+          },
+          {
+            "q": "faq_q3",
+            "a": "faq_a3"
+          },
+          {
+            "q": "faq_q4",
+            "a": "faq_a4"
+          },
+          {
+            "q": "faq_q5",
+            "a": "faq_a5"
+          }
+        ]
+      }
+    }
+  }
+}
