@@ -83,3 +83,31 @@ describe('ImportUploadForm — prévisualisation', () => {
     expect(body.get('file')).toBe(file)
   })
 })
+
+describe('ImportUploadForm — import de flotte (#872)', () => {
+  test('bateaux : pas de sélecteur de bateau, envoi sans boatId', async () => {
+    const w = mountForm({ type: 'boats', boatId: '', types: ['boats', 'clients'] })
+
+    expect(w.text()).not.toContain('settings.import.boatLabel')
+    expect(w.find('[data-testid="import-fleet-target"]').exists()).toBe(true)
+
+    const input = w.find('input[type="file"]')
+    const file = new File(['nom'], 'flotte.csv', { type: 'text/csv' })
+    Object.defineProperty(input.element, 'files', { value: [file] })
+    const button = w.find('button[type="button"]')
+    expect(button.attributes('disabled')).toBeUndefined()
+    await button.trigger('click')
+
+    const [, body] = routerPost.mock.calls[0] as [string, FormData]
+    expect(body.get('type')).toBe('boats')
+    expect(body.has('boatId')).toBe(false)
+  })
+
+  test('le lien du modèle suit le type et reste une ancre de téléchargement', () => {
+    const link = mountForm({ type: 'clients', types: ['clients'] }).find(
+      '[data-testid="import-template-link"]'
+    )
+    expect(link.element.tagName).toBe('A')
+    expect(link.attributes('href')).toBe('/settings/import/template/clients')
+  })
+})

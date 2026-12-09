@@ -1,5 +1,5 @@
 import type { BudgetEntryCategory } from '#shared/types/budget'
-import type { ExpenseCsvHeader } from '#shared/types/csv'
+import type { BoatCsvHeader, ClientCsvHeader, ExpenseCsvHeader } from '#shared/types/csv'
 
 /**
  * Plafond de lignes d'un import (#774).
@@ -27,6 +27,12 @@ export const CSV_IMPORT_ASYNC_THRESHOLD = 500
  * resterait bloqué.
  */
 export const CSV_IMPORT_QUEUED_STALE_HOURS = 1
+
+/**
+ * Lignes montrées par l'aperçu d'import : le décompte porte sur tout le
+ * fichier, le tableau sur ces premières lignes. Affiché par le guide.
+ */
+export const CSV_IMPORT_PREVIEW_ROWS = 50
 
 /** Taille des lots d'insertion — voir `importMaintenanceRows`. */
 export const CSV_IMPORT_INSERT_CHUNK = 200
@@ -80,3 +86,89 @@ export const EXPENSE_CATEGORY_ALIASES: Record<string, BudgetEntryCategory> = {
 
 /** Formats de date acceptés pour une dépense, tels qu'affichés dans l'aide. */
 export const IMPORT_DATE_FORMATS_HINT = 'YYYY-MM-DD, DD/MM/YYYY, DD-MM-YYYY'
+
+/**
+ * Alias d'en-têtes du type `boats` (#872), en clés normalisées. Couvre les
+ * intitulés usuels d'un tableur de flotte en français et en anglais.
+ */
+export const BOAT_HEADER_ALIASES: Record<BoatCsvHeader, readonly string[]> = {
+  name: ['name', 'nom', 'nom du bateau', 'bateau', 'boat', 'boat name', 'navire'],
+  manufacturer: ['manufacturer', 'marque', 'brand', 'constructeur', 'chantier', 'builder', 'make'],
+  model: ['model', 'modele', 'type de bateau'],
+  year_built: ['year_built', 'annee', 'annee de construction', 'year', 'year built', 'millesime'],
+  length_m: ['length_m', 'longueur', 'longueur (m)', 'length', 'length (m)', 'loa'],
+  registration_number: [
+    'registration_number',
+    'immatriculation',
+    'registration',
+    'registration number',
+    'immat',
+  ],
+  hull_identification_number: [
+    'hull_identification_number',
+    'hin',
+    'numero de coque',
+    'hull id',
+    'cin',
+  ],
+  home_port: ['home_port', "port d'attache", 'port', 'home port', 'port attache'],
+}
+
+/** Alias d'en-têtes du type `clients` (#872), en clés normalisées. */
+export const CLIENT_HEADER_ALIASES: Record<ClientCsvHeader, readonly string[]> = {
+  first_name: ['first_name', 'prenom', 'first name', 'firstname', 'given name'],
+  last_name: ['last_name', 'nom', 'nom de famille', 'last name', 'lastname', 'surname'],
+  email: ['email', 'e-mail', 'mail', 'courriel', 'adresse e-mail', 'adresse email'],
+  phone: ['phone', 'telephone', 'tel', 'mobile', 'portable', 'phone number'],
+  address: ['address', 'adresse', 'adresse postale'],
+  notes: ['notes', 'note', 'commentaire', 'commentaires', 'comment', 'comments'],
+  gdpr_consent: ['gdpr_consent', 'consentement', 'consentement rgpd', 'rgpd', 'gdpr', 'consent'],
+}
+
+/**
+ * Valeurs de `gdpr_consent`, en clés normalisées. Le consentement doit être
+ * **explicite** : vide vaut « non », toute autre valeur est une erreur de
+ * ligne plutôt qu'un consentement supposé.
+ */
+export const CONSENT_YES_TOKENS: readonly string[] = [
+  'oui',
+  'yes',
+  'y',
+  'o',
+  'true',
+  'vrai',
+  '1',
+  'x',
+]
+export const CONSENT_NO_TOKENS: readonly string[] = ['', 'non', 'no', 'n', 'false', 'faux', '0']
+
+/**
+ * Bornes des colonnes du type `boats` (#872), reprises de
+ * `createBoatValidator` (`app/validators/boat.ts`). Partagées : le parse les
+ * applique et le guide d'import (`/settings/import/guide`) les affiche — une
+ * seule source, le guide ne peut pas annoncer une autre limite que celle
+ * appliquée.
+ */
+export const BOAT_IMPORT_LIMITS = {
+  nameMin: 2,
+  nameMax: 120,
+  textMax: 120,
+  identifierMax: 64,
+  yearMin: 1800,
+  yearMax: 2200,
+  /** `boats.length_m` — au-delà, c'est une erreur d'unité (centimètres, pieds…). */
+  lengthMaxM: 500,
+} as const
+
+/**
+ * Bornes des colonnes du type `clients` (#872), reprises de
+ * `createClientValidator` (`app/validators/client.ts`). Même usage que
+ * `BOAT_IMPORT_LIMITS`.
+ */
+export const CLIENT_IMPORT_LIMITS = {
+  nameMax: 100,
+  emailMax: 255,
+  phoneMax: 50,
+  addressMax: 1000,
+  notesMax: 5000,
+} as const

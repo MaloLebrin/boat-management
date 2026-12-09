@@ -1,6 +1,10 @@
 import { test } from '@japa/runner'
 import { truncateDb } from '#tests/utils/db'
-import { createAdminUser, createStarterAdminUser } from '#tests/functional/helpers'
+import {
+  createAdminUser,
+  createMemberUser,
+  createStarterAdminUser,
+} from '#tests/functional/helpers'
 
 const AI_CUSTOMIZATION_FLASH =
   'Customising the AI prompt requires the Enterprise plan. AI and the Copilot are available on Pro, but the business context can only be tailored on Enterprise.'
@@ -84,10 +88,28 @@ test.group('Plan-gated settings sections (functional)', (group) => {
     response.assertInertiaPropsContains({ canImport: true, importTypes: ['expenses'] })
   })
 
-  test('a Starter org is redirected away from the import screen', async ({ client }) => {
+  // Depuis #872, l'admin Starter importe sa flotte : l'écran lui est ouvert,
+  // sans les exports que son plan ne permet pas.
+  test('a Starter admin reaches the import screen for the fleet, without exports', async ({
+    client,
+  }) => {
     const user = await createStarterAdminUser()
 
-    const response = await client.get('/settings/import').loginAs(user).redirects(0)
+    const response = await client.get('/settings/import').loginAs(user).withInertia()
+
+    response.assertStatus(200)
+    response.assertInertiaPropsContains({
+      canImport: true,
+      canExport: false,
+      importTypes: ['boats'],
+    })
+  })
+
+  test('a Starter member without import.run is still redirected to billing', async ({ client }) => {
+    const admin = await createStarterAdminUser()
+    const member = await createMemberUser(admin.organizationId!)
+
+    const response = await client.get('/settings/import').loginAs(member).redirects(0)
 
     response.assertStatus(302)
     response.assertHeader('location', '/settings/billing')

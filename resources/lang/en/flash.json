@@ -397,9 +397,19 @@
       "labelTooLong": "Label is too long (max {max} characters)",
       "amountRequired": "Amount is required",
       "amountInvalid": "Invalid amount (expected a number)",
-      "categoryInvalid": "Invalid category. Accepted values: {values}"
+      "categoryInvalid": "Invalid category. Accepted values: {values}",
+      "required": "Required",
+      "tooLong": "{max} characters maximum",
+      "tooShort": "{min} characters minimum",
+      "yearInvalid": "Expected a year between {min} and {max}",
+      "lengthInvalid": "Expected a length in meters (e.g. 12.5)",
+      "emailInvalid": "Invalid email address",
+      "consentInvalid": "Expected yes or no (empty means no)"
     },
-    "tooManyRows": "Your file has {count} rows; the limit is {limit}. Please split it."
+    "tooManyRows": "Your file has {count} rows; the limit is {limit}. Please split it.",
+    "boatsConflict": "A boat in the file now conflicts with your fleet (name or registration already taken, trash included). Nothing was imported: run a new preview.",
+    "boatQuotaExceeded": "{count, plural, one {# boat} other {# boats}} in the file, but your plan only allows {remaining} more (limit {limit}). Remove rows or upgrade your plan.",
+    "organizationChanged": "You changed organization since the preview: nothing was imported. Run a new preview in your current organization."
   },
   "genericEquipment": {
     "created": "Equipment added.",

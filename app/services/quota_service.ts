@@ -7,7 +7,13 @@ import OrganizationMembership from '#models/organization_membership'
 import OrganizationModuleService from '#services/organization_module_service'
 import { PLAN_LIMITS, getUpgradeTier, type QuotaUsage } from '#shared/types/plan'
 import { canManagePortsFor, isPortlessOrganizationProfile } from '#shared/helpers/plan'
-import { CSV_IMPORT_PLAN_FLAGS, CSV_IMPORT_TYPES, type CsvImportType } from '#shared/types/csv'
+import {
+  CSV_IMPORT_PLAN_FLAGS,
+  CSV_IMPORT_TYPES,
+  type BoatImportOverflow,
+  type CsvImportType,
+} from '#shared/types/csv'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { inject } from '@adonisjs/core'
 import StorageThresholdCrossed from '#events/storage_threshold_crossed'
 import db from '@adonisjs/lucid/services/db'
@@ -29,13 +35,13 @@ export default class QuotaService {
     }
   }
 
-  async countBoats(org: Organization | null): Promise<number> {
+  async countBoats(org: Organization | null, client?: TransactionClientContract): Promise<number> {
     this.#assertOrganization(org)
     // Un bateau vendu (#870) sort de la flotte active : il ne consomme plus de
     // place dans le quota. Le remettre en service repasse par ce plafond
     // (`BoatStatusService.change`). Un bateau en corbeille (#858) est déjà
     // exclu par le scope du modèle.
-    const rows = await Boat.query()
+    const rows = await Boat.query(client ? { client } : {})
       .where('organizationId', org.id)
       .whereNot('status', 'sold')
       .count('* as total')
@@ -310,20 +316,20 @@ export default class QuotaService {
 
   /**
    * Types d'import CSV que le plan de l'organisation autorise, dans l'ordre de
-   * `CSV_IMPORT_TYPES`. Les deux types ne suivent pas le même palier (table
+   * `CSV_IMPORT_TYPES`. Chaque type a son palier (table
    * `CSV_IMPORT_PLAN_FLAGS`) : l'historique d'entretien est une reprise de
    * données réservée à Entreprise (#715), les dépenses du budget se chargent
-   * dès Pro. Capacités de **tier pur**, comme la cartographie de port : aucun
-   * module ni add-on ne les accorde, elles suivent donc `PLAN_LIMITS` et non
-   * les quotas effectifs.
+   * dès Pro, la flotte dès Starter et les clients avec le CRM (#872). Lu sur
+   * les quotas **effectifs** : le module `crm_invoicing` ouvre l'import de
+   * clients à un Pro, les autres flags restent des capacités de tier.
    *
    * Distinctes de `canExport` (Pro et Entreprise), qui ouvre les **exports**
    * de la même page `/settings/import` : sortir ses propres données n'est pas
    * une migration.
    */
-  importableTypes(org: Organization | null): CsvImportType[] {
+  async importableTypes(org: Organization | null): Promise<CsvImportType[]> {
     this.#assertOrganization(org)
-    const quotas = PLAN_LIMITS[org.plan]
+    const quotas = await this.organizationModuleService.getEffectiveQuotas(org)
     return CSV_IMPORT_TYPES.filter((type) => quotas[CSV_IMPORT_PLAN_FLAGS[type]])
   }
 
@@ -331,24 +337,68 @@ export default class QuotaService {
    * Sans `type` : l'organisation peut importer **au moins un** type — c'est ce
    * qui ouvre la section d'import de l'écran. Avec `type` : ce type précis.
    */
-  canImport(org: Organization | null, type?: CsvImportType): boolean {
-    this.#assertOrganization(org)
-    if (type === undefined) return this.importableTypes(org).length > 0
-    return PLAN_LIMITS[org.plan][CSV_IMPORT_PLAN_FLAGS[type]]
+  async canImport(org: Organization | null, type?: CsvImportType): Promise<boolean> {
+    const types = await this.importableTypes(org)
+    if (type === undefined) return types.length > 0
+    return types.includes(type)
   }
 
   /**
-   * Même sémantique que `canImport`, en refus. Le flash distingue les dépenses
-   * (`import_expenses`, upsell vers Pro) de l'historique ou de l'import en
-   * général (`import`, upsell vers le palier suivant).
+   * Même sémantique que `canImport`, en refus. Le flash suit le type : les
+   * dépenses (`import_expenses`, upsell vers Pro), les clients (`clients`,
+   * le CRM), l'historique ou l'import en général (`import`).
    */
-  assertCanImport(org: Organization | null, type?: CsvImportType): void {
+  async assertCanImport(org: Organization | null, type?: CsvImportType): Promise<void> {
     this.#assertOrganization(org)
-    if (this.canImport(org, type)) return
-    throw new QuotaExceededError(type === 'expenses' ? 'import_expenses' : 'import', {
+    if (await this.canImport(org, type)) return
+    const feature =
+      type === 'expenses' ? 'import_expenses' : type === 'clients' ? 'clients' : 'import'
+    throw new QuotaExceededError(feature, {
       limit: null,
       current: 0,
       upgradeTo: getUpgradeTier(org.plan),
+    })
+  }
+
+  /**
+   * Import de flotte (#872) : `count` bateaux de plus tiennent-ils dans le
+   * plafond `maxBoats` (quotas effectifs) ? Renvoie `null` s'ils tiennent ; sinon
+   * le plafond, le nombre **réel** de bateaux et la place restante — l'aperçu
+   * le dit **avant** la confirmation (« 12 bateaux dans le fichier, votre plan
+   * en permet 8 »). Avec `client`, le comptage se fait dans cette transaction
+   * (voir `BoatImportService.importRows`, qui verrouille l'organisation).
+   */
+  async boatImportOverflow(
+    org: Organization | null,
+    count: number,
+    client?: TransactionClientContract
+  ): Promise<BoatImportOverflow | null> {
+    this.#assertOrganization(org)
+    const { maxBoats } = await this.organizationModuleService.getEffectiveQuotas(org)
+    if (maxBoats === null) return null
+    const current = await this.countBoats(org, client)
+    const remaining = Math.max(0, maxBoats - current)
+    return count > remaining ? { limit: maxBoats, current, remaining } : null
+  }
+
+  /**
+   * Refus du `confirm` (et du job) quand la flotte a grossi depuis l'aperçu.
+   * `current` est le compte réel : une organisation déjà au-delà de son
+   * plafond (plan baissé) est signalée `alreadyOverLimit`.
+   */
+  async assertCanAddBoats(
+    org: Organization | null,
+    count: number,
+    client?: TransactionClientContract
+  ): Promise<void> {
+    this.#assertOrganization(org)
+    const overflow = await this.boatImportOverflow(org, count, client)
+    if (overflow === null) return
+    throw new QuotaExceededError('boats', {
+      limit: overflow.limit,
+      current: overflow.current,
+      upgradeTo: getUpgradeTier(org.plan),
+      alreadyOverLimit: overflow.current > overflow.limit,
     })
   }
 

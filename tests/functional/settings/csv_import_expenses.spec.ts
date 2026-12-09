@@ -43,6 +43,9 @@ const INVALID_ROW_CSV = `date;label;amount
 const IMPORT_PLAN_FLASH =
   'CSV import is not available on your plan: budget expenses import from the Pro plan, maintenance history requires the Enterprise plan.'
 
+const EXPENSES_PLAN_FLASH =
+  'Expense import is reserved to the Pro and Enterprise plans. Upgrade to Pro to load your expense statements.'
+
 async function buildXlsx(rows: unknown[][]): Promise<Buffer> {
   const workbook = new ExcelJS.Workbook()
   const sheet = workbook.addWorksheet('Dépenses')
@@ -346,10 +349,10 @@ test.group('Import de dépenses — garde de plan et de rôle', (group) => {
       .redirects(0)
 
     response.assertStatus(302)
-    // Starter n'a aucun type d'import : la garde générale tombe avant celle du
-    // type, d'où le message qui nomme les deux paliers. Le handler global
-    // redirige en arrière avec l'upsell vers la facturation en action.
-    response.assertFlashMessage('error', IMPORT_PLAN_FLASH)
+    // Depuis #872, Starter importe sa flotte : la garde générale passe, et
+    // c'est celle du type qui refuse, avec le message dédié aux dépenses. Le
+    // handler global redirige en arrière avec l'upsell vers la facturation.
+    response.assertFlashMessage('error', EXPENSES_PLAN_FLASH)
     response.assertFlashMessage('errorAction', '/settings/billing')
     assert.isNull(await PendingImport.findBy('userId', user.id))
   })

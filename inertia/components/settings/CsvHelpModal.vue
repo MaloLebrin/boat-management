@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
+import { Link } from '@adonisjs/inertia/vue'
 import BaseModal from '~/components/base/BaseModal.vue'
+import CsvHelpFleetFormat from '~/components/settings/CsvHelpFleetFormat.vue'
 import { useT } from '~/composables/use_t'
 import {
   CSV_IMPORT_MAX_FILE_SIZE_MB,
@@ -38,6 +40,17 @@ const { t } = useT()
 const limits = {
   size: String(CSV_IMPORT_MAX_FILE_SIZE_MB),
   rows: String(CSV_IMPORT_MAX_ROWS),
+}
+
+/**
+ * L'étape 1 suit le type : la flotte et les clients n'ont pas de bateau à
+ * choisir (#872).
+ */
+function stepKey(n: number): string {
+  if (n === 1 && (props.type === 'boats' || props.type === 'clients')) {
+    return 'settings.import.help.step1Fleet'
+  }
+  return `settings.import.help.step${n}`
 }
 
 const MAINTENANCE_REQUIRED = ['date', 'title', 'subject'] as const
@@ -79,7 +92,7 @@ const categoryValues = BUDGET_ENTRY_CATEGORIES.join(', ')
               class="mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-brand/10 text-xs font-bold text-brand"
               >{{ n }}</span
             >
-            {{ t(`settings.import.help.step${n}`, limits) }}
+            {{ t(stepKey(n), limits) }}
           </li>
         </ol>
       </div>
@@ -115,6 +128,20 @@ date;label;amount;category;description
           <li>{{ t('settings.import.help.expenses.categories', { values: categoryValues }) }}</li>
           <li>{{ t('settings.import.help.expenses.duplicates') }}</li>
         </ul>
+      </div>
+
+      <div v-else-if="type === 'boats' || type === 'clients'" class="space-y-3">
+        <CsvHelpFleetFormat :type="type" />
+        <!-- Le détail (bornes par colonne, erreurs fréquentes, bonnes pratiques)
+             vit sur sa page : la popup reste un résumé (#872). -->
+        <Link
+          href="/settings/import/guide"
+          class="inline-block font-medium text-brand hover:underline"
+          data-testid="help-full-guide"
+          @click="$emit('update:open', false)"
+        >
+          {{ t('settings.import.help.fullGuide') }} →
+        </Link>
       </div>
 
       <div v-else data-testid="help-format-maintenance">

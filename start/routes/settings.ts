@@ -2,6 +2,7 @@ import { middleware } from '#start/kernel'
 import router from '@adonisjs/core/services/router'
 import { checkoutThrottle, preferencesThrottle } from '#start/limiter'
 import { AI_PROVIDERS } from '#shared/types/ai'
+import { CSV_IMPORT_TYPES } from '#shared/types/csv'
 
 // Un fournisseur inconnu ne matche pas la route → 404 natif (pas de 500).
 const AI_PROVIDER_MATCHER = new RegExp(`^(${AI_PROVIDERS.join('|')})$`)
@@ -10,6 +11,7 @@ const SettingsController = () => import('#controllers/settings_controller')
 const BillingController = () => import('#controllers/billing_controller')
 const AuditLogsController = () => import('#controllers/audit_logs_controller')
 const CsvImportController = () => import('#controllers/csv_import_controller')
+const CsvImportTemplatesController = () => import('#controllers/csv_import_templates_controller')
 const OnlinePaymentsController = () => import('#controllers/online_payments_controller')
 const InvoiceRemindersController = () => import('#controllers/invoice_reminders_controller')
 const AccountingSettingsController = () => import('#controllers/accounting_settings_controller')
@@ -197,6 +199,9 @@ router
     router.get('settings/exports', [DataExportsController, 'index']).as('settings.exports')
     router.get('exports/:id/download', [DataExportsController, 'download']).as('exports.download')
     router.get('settings/import', [CsvImportController, 'show']).as('settings.import')
+    // Guide de préparation d'un fichier de flotte (#872) : contenu statique,
+    // ouvert à tout membre connecté — lire le guide n'importe rien.
+    router.get('settings/import/guide', [CsvImportController, 'guide']).as('settings.import.guide')
     router
       .post('settings/import/preview', [CsvImportController, 'preview'])
       .as('settings.import.preview')
@@ -206,5 +211,10 @@ router
     router
       .post('settings/import/cancel', [CsvImportController, 'cancel'])
       .as('settings.import.cancel')
+    // Modèle `.xlsx` d'un type d'import (#872).
+    router
+      .get('settings/import/template/:type', [CsvImportTemplatesController, 'show'])
+      .where('type', { match: new RegExp(`^(${CSV_IMPORT_TYPES.join('|')})$`) })
+      .as('settings.import.template')
   })
   .use(middleware.auth())

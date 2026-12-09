@@ -122,3 +122,32 @@ describe('ImportPreviewPanel — confirmation', () => {
     expect(confirm.attributes('disabled')).toBeDefined()
   })
 })
+
+describe('ImportPreviewPanel — import de flotte (#872)', () => {
+  test('bateaux : colonnes de la flotte, libellé du type, confirmation sans bateau', async () => {
+    const w = mount(ImportPreviewPanel, {
+      props: {
+        preview: preview({
+          type: 'boats',
+          boatId: null,
+          boatName: null,
+          totalRows: 1,
+          validRows: 1,
+          invalidRows: 0,
+          duplicateRows: 0,
+          rows: [row(2, 'valid', { name: 'Albatros', manufacturer: 'Bénéteau' })],
+        }),
+      },
+    })
+
+    expect(w.text()).toContain('settings.import.previewColumns.name')
+    expect(w.text()).toContain('settings.import.types.boats')
+    expect(w.text()).toContain('Albatros')
+
+    const confirm = w.findAll('button').at(-1)!
+    await confirm.trigger('click')
+    const [, body] = routerPost.mock.calls.at(-1) as [string, FormData]
+    expect(body.get('type')).toBe('boats')
+    expect(body.has('boatId')).toBe(false)
+  })
+})

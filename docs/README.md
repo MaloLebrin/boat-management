@@ -30,6 +30,7 @@ Cette documentation décrit **fonctionnellement** et **techniquement** le projet
 - **Guides utilisateur** (mode d'emploi, en français, pour les utilisateurs de l'app) :
   - `docs/user-guide/instruments-signalk.md` — brancher le serveur Signal K du bord (compte en lecture seule, adresse HTTPS, certificat, plugin, problèmes fréquents)
   - `docs/user-guide/import-depenses-excel.md` — importer des dépenses depuis un classeur Excel ou un CSV (colonnes, formats, catégories, doublons, erreurs fréquentes)
+  - `docs/user-guide/import-flotte.md` — importer ses bateaux et ses clients depuis un classeur Excel ou un CSV (modèle, colonnes, consentement RGPD, doublons, plafond du plan, erreurs fréquentes)
 - **Données**: `docs/data/schema.md`
 - **Frontend (Inertia/Vue)**:
   - `docs/frontend/ui-map.md`

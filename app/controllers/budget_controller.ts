@@ -70,7 +70,8 @@ export default class BudgetController {
     // garde que l'import des dépenses lui-même (`canImportExpenses`, dès le
     // plan Pro, + capability `import.run`), sinon le bouton mènerait à un
     // écran qui refuse.
-    const canImport = this.quotaService.canImport(user.organization, 'expenses') && allowsRunImport
+    const canImport =
+      (await this.quotaService.canImport(user.organization, 'expenses')) && allowsRunImport
 
     const portStaysFormatted = portStays.map(toPortStayItem)
     const entriesFormatted = entries.map(toBudgetEntryItem)

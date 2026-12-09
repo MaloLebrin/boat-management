@@ -397,9 +397,19 @@
       "labelTooLong": "Libellé trop long (max {max} caractères)",
       "amountRequired": "Le montant est obligatoire",
       "amountInvalid": "Montant invalide (nombre attendu)",
-      "categoryInvalid": "Catégorie invalide. Valeurs acceptées : {values}"
+      "categoryInvalid": "Catégorie invalide. Valeurs acceptées : {values}",
+      "required": "Obligatoire",
+      "tooLong": "{max} caractères maximum",
+      "tooShort": "{min} caractères minimum",
+      "yearInvalid": "Année attendue entre {min} et {max}",
+      "lengthInvalid": "Longueur attendue en mètres (ex. 12,5)",
+      "emailInvalid": "Adresse e-mail invalide",
+      "consentInvalid": "Oui ou non attendu (vide vaut non)"
     },
-    "tooManyRows": "Votre fichier contient {count} lignes, la limite est de {limit}. Découpez-le."
+    "tooManyRows": "Votre fichier contient {count} lignes, la limite est de {limit}. Découpez-le.",
+    "boatsConflict": "Un bateau du fichier entre désormais en conflit avec votre flotte (nom ou immatriculation déjà pris, corbeille comprise). Rien n'a été importé : relancez un aperçu.",
+    "boatQuotaExceeded": "{count, plural, one {# bateau} other {# bateaux}} dans le fichier, mais votre plan n'en permet plus que {remaining} (plafond {limit}). Retirez des lignes ou changez de plan.",
+    "organizationChanged": "Vous avez changé d'organisation depuis l'aperçu : rien n'a été importé. Relancez un aperçu dans votre organisation actuelle."
   },
   "genericEquipment": {
     "created": "Équipement ajouté.",

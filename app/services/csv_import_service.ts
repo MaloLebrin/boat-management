@@ -1,7 +1,10 @@
 import { CSV_IMPORT_INSERT_CHUNK, CSV_IMPORT_MAX_ROWS } from '#shared/constants/csv_import'
 import type {
+  BoatImportRow,
+  ClientImportRow,
   CsvImportPreviewResult,
   CsvImportRows,
+  CsvImportTarget,
   CsvImportType,
   CsvParseResult,
   CsvPreviewRowKeys,
@@ -19,7 +22,11 @@ import {
   markExpenseDuplicates,
   parseExpenseTable,
 } from '#services/expense_import_service'
-import { parseCsvContent } from '#services/table_file_parser_service'
+import { parseCsvContent, tableLineNumber } from '#services/table_file_parser_service'
+import BoatImportService from '#services/boat_import_service'
+import ClientImportService from '#services/client_import_service'
+import { ImportBoatRequiredError } from '#exceptions/csv_errors'
+import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
 import type { I18n } from '@adonisjs/i18n'
 import { DateTime } from 'luxon'
@@ -117,7 +124,7 @@ export function parseMaintenanceTable(table: ParsedTable): CsvParseResult<Mainte
 
     const errors = missingHeaders.length === 0 ? validateMaintenanceRow(raw) : []
     previewRows.push({
-      line: i + 2,
+      line: tableLineNumber(table, i),
       raw,
       errors,
       status: errors.length === 0 ? 'valid' : 'invalid',
@@ -149,36 +156,64 @@ export function parseMaintenanceCsv(
 }
 
 /**
- * Aiguillage du `preview` par type. Seul le type `expenses` connaît les
- * doublons ; la maintenance en compte toujours zéro.
+ * Aiguillage du `preview` par type. La maintenance ne connaît pas les
+ * doublons (toujours zéro) ; les dépenses se comparent au bateau, la flotte
+ * et les clients à l'organisation (#872).
  */
 export async function prepareImportPreview(
   type: CsvImportType,
   table: ParsedTable,
-  boatId: number
+  target: Pick<CsvImportTarget, 'organizationId' | 'boatId'>
 ): Promise<CsvImportPreviewResult> {
-  if (type === 'expenses') {
-    return markExpenseDuplicates(boatId, parseExpenseTable(table))
+  switch (type) {
+    case 'boats': {
+      const service = await app.container.make(BoatImportService)
+      return service.preparePreview(target.organizationId, table)
+    }
+    case 'clients': {
+      const service = await app.container.make(ClientImportService)
+      return service.preparePreview(target.organizationId, table)
+    }
+    case 'expenses':
+      return markExpenseDuplicates(requireBoat(target), parseExpenseTable(table))
+    case 'maintenance':
+      return { ...parseMaintenanceTable(table), duplicateRows: 0 }
   }
-  return { ...parseMaintenanceTable(table), duplicateRows: 0 }
+}
+
+function requireBoat(target: Pick<CsvImportTarget, 'boatId'>): number {
+  if (target.boatId === null) throw new ImportBoatRequiredError()
+  return target.boatId
 }
 
 /**
  * Aiguillage du `confirm`. Les `rows` d'un `PendingImport` sont typées en
  * union : c'est la colonne `type`, écrite par le même `preview`, qui dit
- * laquelle des deux formes elles ont — d'où les casts.
+ * laquelle des formes elles ont — d'où les casts.
  */
 export async function runImport(
   type: CsvImportType,
-  boatId: number,
+  target: CsvImportTarget,
   rows: CsvImportRows,
   i18n: I18n
 ): Promise<void> {
-  if (type === 'expenses') {
-    await importExpenseRows(boatId, rows as ExpenseImportRow[])
-    return
+  switch (type) {
+    case 'boats': {
+      const service = await app.container.make(BoatImportService)
+      await service.importRows(target, rows as BoatImportRow[])
+      return
+    }
+    case 'clients': {
+      const service = await app.container.make(ClientImportService)
+      await service.importRows(target, rows as ClientImportRow[])
+      return
+    }
+    case 'expenses':
+      await importExpenseRows(requireBoat(target), rows as ExpenseImportRow[])
+      return
+    case 'maintenance':
+      await importMaintenanceRows(requireBoat(target), rows as MaintenanceImportRow[], i18n)
   }
-  await importMaintenanceRows(boatId, rows as MaintenanceImportRow[], i18n)
 }
 
 /**

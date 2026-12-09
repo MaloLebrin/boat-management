@@ -418,11 +418,15 @@
     "typeLabel": "Type de données",
     "types": {
       "maintenance": "Événements de maintenance",
-      "expenses": "Dépenses (budget)"
+      "expenses": "Dépenses (budget)",
+      "boats": "Bateaux (flotte)",
+      "clients": "Clients (CRM)"
     },
     "typeRestricted": {
       "maintenance": "L'import de l'historique d'entretien est réservé au plan Entreprise.",
-      "expenses": "L'import des dépenses est réservé aux plans Pro et Entreprise."
+      "expenses": "L'import des dépenses est réservé aux plans Pro et Entreprise.",
+      "boats": "L'import de la flotte n'est pas disponible sur votre plan.",
+      "clients": "L'import des clients demande le CRM : plan Entreprise ou module CRM & facturation."
     },
     "fileLabel": "Fichier CSV ou Excel",
     "fileHint": "CSV : UTF-8 ou UTF-8 BOM, séparateur `;`. Excel : .xlsx, première feuille, en-têtes en ligne 1. Taille max : {size} Mo, {rows} lignes.",
@@ -444,7 +448,16 @@
       "amount": "montant",
       "category": "catégorie",
       "status": "Statut",
-      "errors": "Erreurs"
+      "errors": "Erreurs",
+      "name": "nom",
+      "manufacturer": "marque",
+      "model": "modèle",
+      "registration_number": "immatriculation",
+      "first_name": "prénom",
+      "last_name": "nom",
+      "email": "e-mail",
+      "phone": "téléphone",
+      "gdpr_consent": "consentement RGPD"
     },
     "rowValid": "OK",
     "rowInvalid": "Erreur",
@@ -460,6 +473,7 @@
       "openButton": "Aide",
       "stepsTitle": "Flux d'import CSV",
       "step1": "Sélectionnez un bateau et le type de données (maintenance ou dépenses).",
+      "step1Fleet": "Choisissez le type de données (bateaux ou clients) : les lignes s'ajoutent à toute l'organisation, aucun bateau à sélectionner.",
       "step2": "Uploadez votre fichier CSV (UTF-8, séparateur ;) ou classeur Excel (.xlsx, première feuille) — max {size} Mo et {rows} lignes.",
       "step3": "Vérifiez l'aperçu : les lignes valides sont surlignées, les erreurs signalées colonne par colonne, et les lignes déjà présentes sont ignorées.",
       "step4": "Confirmez pour persister les lignes valides en base de données.",
@@ -477,12 +491,25 @@
         "amountFormats": "Montants : virgule ou point décimal, séparateurs de milliers et signe € tolérés ; un montant négatif enregistre un remboursement.",
         "categories": "Catégories : {values} — les libellés français (carburant, entretien, escale…) sont acceptés ; vide vaut « autre ».",
         "duplicates": "Une ligne ayant la même date, le même libellé et le même montant qu'une dépense déjà enregistrée sur ce bateau est signalée « déjà présente » et n'est pas réimportée."
-      }
+      },
+      "formatTitleBoats": "Format attendu — bateaux",
+      "formatTitleClients": "Format attendu — clients",
+      "fleet": {
+        "headerAliases": "En-têtes acceptées (français ou anglais) : {headers}",
+        "boatsCatalog": "La marque est rapprochée du catalogue FleetAi (BENETEAU → Bénéteau) ; une marque hors catalogue est gardée telle quelle.",
+        "boatsDuplicates": "Un bateau dont le nom ou l'immatriculation existe déjà dans votre flotte (corbeille comprise) est marqué en doublon et ignoré.",
+        "boatsQuota": "Le plafond de bateaux de votre plan est vérifié dès l'aperçu, avant toute création.",
+        "clientsDuplicates": "Un client dont l'e-mail ou le téléphone existe déjà est marqué en doublon et ignoré.",
+        "clientsConsent": "Le consentement RGPD doit être explicite : seul « oui » (yes, 1, x…) l'enregistre. Vide vaut absence de consentement."
+      },
+      "fullGuide": "Guide complet de préparation du fichier"
     },
     "inProgress": {
       "title": "Import en cours",
       "body": "Votre fichier est en cours d'import en arrière-plan. Vous recevrez une notification dès qu'il sera terminé ; vous pourrez alors en importer un autre."
-    }
+    },
+    "templateButton": "Télécharger le modèle (.xlsx)",
+    "fleetTarget": "Les bateaux et les clients s'ajoutent à toute l'organisation : aucun bateau à choisir."
   },
   "auditLog": {
     "title": "Journal d'activité",
@@ -812,6 +839,154 @@
         "undo": "Jusqu'à cette date, un admin peut annuler la suppression depuis les réglages de l'organisation.",
         "cta": "Ouvrir les réglages de l'organisation"
       }
+    }
+  },
+  "importGuide": {
+    "title": "Guide d'import de flotte",
+    "intro": "Chargez en une fois vos bateaux et vos clients à partir d'un classeur Excel (.xlsx) ou d'un fichier CSV, au lieu de les créer un par un. Ce guide explique comment préparer le fichier pour qu'il passe du premier coup.",
+    "backToImport": "Retour à l'import",
+    "goToImport": "Ouvrir l'écran d'import",
+    "access": {
+      "title": "Qui peut importer",
+      "boats": "Bateaux : tous les plans, réservé aux administrateurs de l'organisation.",
+      "clients": "Clients : plan Entreprise ou module CRM & facturation actif, réservé aux administrateurs.",
+      "scope": "Les lignes importées rejoignent toute l'organisation : aucun bateau à choisir. Une fois importés, bateaux et clients se modifient comme s'ils avaient été créés à la main."
+    },
+    "steps": {
+      "title": "En deux minutes",
+      "s1": "Ouvrez Réglages › Import / Export.",
+      "s2": "Choisissez le type « Bateaux » ou « Clients ».",
+      "s3": "Téléchargez le modèle (.xlsx), remplissez-le — une ligne par bateau ou par client — et enregistrez-le.",
+      "s4": "Sélectionnez votre fichier puis cliquez sur « Prévisualiser ».",
+      "s5": "Vérifiez l'aperçu : chaque ligne est marquée OK, Erreur ou Déjà présente.",
+      "s6": "Confirmez : seules les lignes OK sont enregistrées. Rien n'est écrit avant cette étape.",
+      "order": "Conseil : importez d'abord les bateaux, puis les clients."
+    },
+    "common": {
+      "title": "Préparer le fichier",
+      "template": "Partez du modèle : ses en-têtes sont toujours reconnues, dans votre langue.",
+      "firstSheet": "Seule la première feuille du classeur est lue.",
+      "headerRow": "La ligne 1 contient les en-têtes ; chaque ligne suivante est un bateau ou un client. Les lignes vides sont ignorées.",
+      "aliases": "Les en-têtes sont reconnues en français ou en anglais, sans tenir compte des majuscules ni des accents. L'ordre des colonnes est libre.",
+      "unknown": "Les colonnes qui ne correspondent à rien (couleur, emplacement…) sont ignorées : inutile de les supprimer.",
+      "empty": "Une cellule facultative peut rester vide."
+    },
+    "columns": {
+      "column": "Colonne",
+      "required": "Obligatoire",
+      "headers": "En-têtes reconnues",
+      "content": "Contenu attendu",
+      "yes": "Oui",
+      "no": "Non",
+      "example": "Exemple"
+    },
+    "boats": {
+      "title": "Bateaux",
+      "rules": {
+        "name": "{min} à {max} caractères",
+        "manufacturer": "Texte, {max} caractères max",
+        "model": "Texte, {max} caractères max (ex. Oceanis 40.1)",
+        "year_built": "Année sur 4 chiffres, entre {min} et {max}",
+        "length_m": "En mètres : 12,1 ou 12.1 ou 12,1 m — {max} max",
+        "registration_number": "Texte, {max} caractères max",
+        "hull_identification_number": "Texte, {max} caractères max",
+        "home_port": "Texte, {max} caractères max"
+      },
+      "catalog": "La marque est rapprochée du catalogue FleetAi : BENETEAU, beneteau ou Bénéteau deviennent Bénéteau. Une marque hors catalogue est gardée telle quelle.",
+      "duplicates": "Doublons : un bateau qui porte déjà ce nom (majuscules ignorées) ou cette immatriculation est marqué « Déjà présent » et ignoré — bateaux vendus et corbeille compris. Restaurez-les depuis la corbeille plutôt que de les réimporter.",
+      "quota": "Plafond du plan : si le fichier contient plus de bateaux que votre plan n'en autorise encore, l'aperçu vous le signale avant toute création.",
+      "notImported": "Moteurs, équipements et équipage ne passent pas par ce fichier : complétez-les ensuite depuis la fiche de chaque bateau."
+    },
+    "clients": {
+      "title": "Clients",
+      "nameWarning": "Attention : dans un fichier clients, la colonne « Nom » désigne le nom de famille. Dans un fichier bateaux, elle désigne le nom du bateau.",
+      "rules": {
+        "first_name": "{max} caractères max",
+        "last_name": "{max} caractères max",
+        "email": "Adresse valide, une seule par cellule, {max} caractères max",
+        "phone": "Format libre, {max} caractères max : 06 12 34 56 78, +33 6 12 34 56 78…",
+        "address": "Texte, {max} caractères max",
+        "notes": "Texte, {max} caractères max",
+        "gdpr_consent": "oui ou non — voir ci-dessous"
+      },
+      "consentTitle": "Consentement RGPD",
+      "consentYes": "Oui : {values}. La date de l'import est enregistrée comme date du consentement.",
+      "consentNo": "Non : {values}, ou cellule vide.",
+      "consentOther": "Toute autre valeur met la ligne en erreur plutôt que de supposer un consentement. Ne mettez « oui » que si le client a réellement donné son accord.",
+      "duplicates": "Doublons : un client qui a déjà cet e-mail ou ce téléphone est marqué « Déjà présent » et ignoré. Le téléphone est comparé chiffre à chiffre : 06 12 34 56 78 et +33 6 12 34 56 78 sont le même numéro."
+    },
+    "csv": {
+      "title": "Fichier CSV",
+      "intro": "Mêmes colonnes et mêmes règles qu'un classeur Excel, avec en plus :",
+      "separator": "séparateur point-virgule (;) — le format « CSV » d'Excel en français ;",
+      "encoding": "encodage UTF-8, avec ou sans BOM ;",
+      "quotes": "une valeur qui contient un point-virgule doit être entre guillemets."
+    },
+    "limits": {
+      "title": "Limites",
+      "size": "{size} Mo et {rows} lignes par fichier au maximum : au-delà, découpez-le.",
+      "async": "Au-delà de {threshold} lignes, l'import confirmé se fait en arrière-plan ; une notification vous prévient à la fin.",
+      "preview": "L'aperçu montre les {count} premières lignes et le décompte complet.",
+      "allOrNothing": "L'import est tout ou rien : en cas de problème pendant l'enregistrement, aucune ligne n'est écrite. Il suffit de relancer."
+    },
+    "statuses": {
+      "title": "Lire l'aperçu",
+      "ok": "OK : la ligne sera enregistrée à la confirmation.",
+      "error": "Erreur : une colonne est invalide, le message précise laquelle. Corrigez le fichier et relancez l'aperçu, ou importez tout de suite les lignes OK.",
+      "duplicate": "Déjà présente : le bateau ou le client existe déjà, la ligne est ignorée. Réimporter le même fichier est donc sans risque."
+    },
+    "errors": {
+      "title": "Erreurs fréquentes",
+      "problem": "Problème",
+      "fix": "Correction",
+      "missingHeader": {
+        "problem": "En-têtes manquantes dans le fichier",
+        "fix": "Renommez la colonne avec une des en-têtes reconnues ci-dessus, ou repartez du modèle."
+      },
+      "year": {
+        "problem": "Année invalide (2019-2020, env. 2010, 19)",
+        "fix": "Une seule année sur 4 chiffres."
+      },
+      "length": {
+        "problem": "Longueur en pieds (40') ou en centimètres (1210)",
+        "fix": "Convertissez en mètres : 1 pied = 0,3048 m."
+      },
+      "email": {
+        "problem": "Adresse e-mail invalide (deux adresses, espace, faute de frappe)",
+        "fix": "Une seule adresse par cellule ; mettez l'autre dans les notes."
+      },
+      "consent": {
+        "problem": "Consentement non reconnu",
+        "fix": "oui, non ou cellule vide."
+      },
+      "quota": {
+        "problem": "Plafond de bateaux du plan dépassé",
+        "fix": "Retirez des lignes ou passez à un plan supérieur."
+      },
+      "conflict": {
+        "problem": "Conflit avec la flotte à la confirmation",
+        "fix": "Un bateau identique a été créé entre-temps : relancez l'aperçu, la ligne passera en « Déjà présente »."
+      },
+      "organization": {
+        "problem": "Organisation changée depuis l'aperçu",
+        "fix": "Relancez l'aperçu dans l'organisation voulue."
+      },
+      "unreadable": {
+        "problem": "Le fichier n'a pas pu être lu",
+        "fix": "Ré-enregistrez-le au format « Classeur Excel (.xlsx) », ou exportez-le en CSV."
+      },
+      "tooManyRows": {
+        "problem": "Trop de lignes",
+        "fix": "Découpez le fichier en plusieurs imports."
+      }
+    },
+    "tips": {
+      "title": "Bonnes pratiques",
+      "clean": "Nettoyez le tableur : pas de cellules fusionnées, pas de titre ni de sous-total au-dessus des en-têtes.",
+      "uniqueNames": "Gardez des noms de bateaux uniques : le nom sert à détecter les doublons (Zodiac 1, Zodiac 2).",
+      "registration": "Renseignez l'immatriculation quand vous l'avez : elle évite de créer deux fois le même bateau sous deux noms.",
+      "test": "Testez d'abord avec 3 ou 4 lignes avant d'envoyer toute la flotte.",
+      "after": "Après l'import, complétez chaque fiche bateau : moteurs, équipements de sécurité, documents."
     }
   },
   "api": {
