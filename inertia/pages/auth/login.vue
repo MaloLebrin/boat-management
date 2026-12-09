@@ -17,10 +17,11 @@ import SsoButtons from '~/components/auth/SsoButtons.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import { useT } from '~/composables/use_t'
-import type { LoginPageProps } from '#shared/types/sso'
+import type { SsoProvider } from '#shared/types/sso'
 
-// Fournisseurs SSO configurés (#874) — optionnel : la page reste rendable sans.
-withDefaults(defineProps<Partial<LoginPageProps>>(), { ssoProviders: () => [] })
+// Fournisseurs SSO configurés (#874, `LoginPageProps`) — optionnel : la page
+// reste rendable sans. Littéral inline : le contrat de page (#689) le lit.
+withDefaults(defineProps<{ ssoProviders?: SsoProvider[] }>(), { ssoProviders: () => [] })
 
 const { t } = useT()
 

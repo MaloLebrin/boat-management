@@ -15,9 +15,9 @@ import { createAdminUser } from '#tests/functional/helpers'
  * place est ici — c'est le même domaine, et le flux dont elle fait partie finit
  * justement sur `auth/login`.
  *
- * `auth/login` et `auth/forgot_password` ne déclarent aucun `defineProps` — le
- * contrôleur leur passe `{}`. Leur contrat se réduit au composant, et c'est
- * exact, pas un raccourci.
+ * `auth/forgot_password` ne déclare aucun `defineProps` et `auth/login` n'a
+ * qu'une prop optionnelle (`ssoProviders`, #874). Leur contrat se réduit au
+ * composant, et c'est exact, pas un raccourci.
  */
 
 test.group('Auth pages contract (functional)', (group) => {
