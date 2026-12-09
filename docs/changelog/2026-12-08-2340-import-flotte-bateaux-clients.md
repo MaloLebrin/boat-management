@@ -52,6 +52,10 @@ ligne, doublons, plafond de 2 000 lignes, `pending_imports`, job au-delà de
 - Squelette commun des types aux en-têtes tolérantes extrait dans
   `app/services/aliased_table_service.ts`.
 
+- Guide utilisateur `docs/user-guide/import-flotte.md` : préparer le fichier
+  (modèle, colonnes et alias, consentement RGPD), lire l'aperçu, doublons,
+  plafond du plan, erreurs fréquentes et bonnes pratiques.
+
 Reste à livrer pour #872 : moteurs et équipements de sécurité, équipiers et
 certifications, carburant et journal de bord, et l'entrée « Importez votre
 flotte » sur le dashboard vide et dans le tunnel simulateur.

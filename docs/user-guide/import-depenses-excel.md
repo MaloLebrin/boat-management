@@ -147,4 +147,5 @@ La comparaison du libellé ignore les majuscules et les espaces en trop :
 - Import de l'historique de maintenance : même écran, type « Événements de
   maintenance » (colonnes `date`, `title`, `subject`…), format détaillé dans
   l'aide de la page.
+- Import des bateaux et des clients : `docs/user-guide/import-flotte.md`.
 - Documentation technique : `docs/domain/csv-import-export.md`.
