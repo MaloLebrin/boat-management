@@ -48,6 +48,8 @@ const EXCLUSIONS: Record<string, string> = {
     'jeton de conversation, pas un agrégat d’organisation ; specs assistant',
   'POST /assistant/conversations/:token/archive':
     'jeton de conversation, pas un agrégat d’organisation ; specs assistant',
+  'GET /settings/import/template/:type':
+    'type d’import (enum de route), pas un agrégat d’organisation ; csv_import_fleet.spec.ts',
   'PUT /settings/ai/api-key/:provider':
     'le paramètre est un fournisseur, pas une ressource d’une autre organisation',
   'DELETE /settings/ai/api-key/:provider':
