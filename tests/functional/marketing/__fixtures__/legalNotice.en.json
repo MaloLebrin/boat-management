@@ -15,39 +15,39 @@
     "sections": [
       {
         "title": "Publisher of the service",
-        "body": "The fleetai.app website and the FleetAi software are published by:",
+        "body": "The fleetai.fr website and the FleetAi software are published by:",
         "entries": [
           {
             "label": "Company name",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Legal form",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Share capital",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Registered office",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Company registration (RCS / SIREN)",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "EU VAT number",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Email",
-            "value": "support@fleetai.app"
+            "value": "support@fleetai.fr"
           },
           {
             "label": "Phone",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           }
         ]
       },
@@ -57,7 +57,7 @@
         "entries": [
           {
             "label": "Publication director",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           }
         ]
       },
@@ -67,15 +67,15 @@
         "entries": [
           {
             "label": "Hosting provider",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Address",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Contact",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           }
         ]
       },
@@ -89,7 +89,7 @@
       },
       {
         "title": "Reporting illegal content",
-        "body": "Under article 6-I-5 of the LCEN, any manifestly illegal content hosted on the service can be reported to us by email at support@fleetai.app. The report should state the date, a description of the content, where it is located and the reasons why it should be removed."
+        "body": "Under article 6-I-5 of the LCEN, any manifestly illegal content hosted on the service can be reported to us by email at support@fleetai.fr. The report should state the date, a description of the content, where it is located and the reasons why it should be removed."
       },
       {
         "title": "Consumer mediation",
@@ -97,11 +97,11 @@
         "entries": [
           {
             "label": "Mediator",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           },
           {
             "label": "Refer a case to the mediator",
-            "value": "To be completed — write to support@fleetai.app"
+            "value": "To be completed — write to support@fleetai.fr"
           }
         ]
       },
@@ -113,7 +113,7 @@
     "contact": {
       "title": "A question about this notice?",
       "body": "For any request about the publisher of the service, a content report or your data, write to us.",
-      "email": "support@fleetai.app"
+      "email": "support@fleetai.fr"
     }
   }
 }

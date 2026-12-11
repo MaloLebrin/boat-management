@@ -109,7 +109,7 @@ const shieldConfig = defineConfig({
   /**
    * Force browser to always use HTTPS.
    *
-   * Pas de `includeSubDomains` ni `preload` (#779) : `www.fleetai.app` est
+   * Pas de `includeSubDomains` ni `preload` (#779) : `fleetai.fr` est
    * déjà en HTTPS, mais la couverture HTTPS de tous les sous-domaines n'est
    * pas confirmée, et l'en-tête est mis en cache 180 jours.
    */

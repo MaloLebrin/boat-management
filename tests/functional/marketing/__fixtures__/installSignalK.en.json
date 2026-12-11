@@ -161,7 +161,7 @@
         {
           "title": "Paste the command on the server",
           "description": "SSH into the Raspberry (on OpenPlotter: user pi) or open a terminal on the server, as the user running Signal K, not root. Replace the token placeholder with yours.",
-          "code": "curl -fsSL https://fleetai.app/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash",
+          "code": "curl -fsSL https://fleetai.fr/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash",
           "codeLabel": "Install command",
           "codeCaption": "The script checks Node, npm and the Signal K server, installs the plugin, writes its configuration without ever printing the token, then restarts Signal K when it runs as a service. You can run it again safely."
         },

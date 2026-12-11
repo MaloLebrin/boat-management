@@ -165,7 +165,7 @@ jobs:
           SMTP_HOST: localhost
           SMTP_PORT: 1025
           SMTP_SECURE: false
-          MAIL_FROM_ADDRESS: noreply@fleetai.app
+          MAIL_FROM_ADDRESS: noreply@fleetai.fr
           MAIL_FROM_NAME: FleetAi
           # Couverture (#860) : Node écrit sa couverture V8 brute à la sortie du
           # process, sans coût de rapport par shard. Le job `coverage-backend`
@@ -307,7 +307,7 @@ jobs:
           SMTP_HOST: localhost
           SMTP_PORT: 1025
           SMTP_SECURE: false
-          MAIL_FROM_ADDRESS: noreply@fleetai.app
+          MAIL_FROM_ADDRESS: noreply@fleetai.fr
           MAIL_FROM_NAME: FleetAi
       - name: Sauvegarde (image et hook du service backup)
         run: |
@@ -506,5 +506,5 @@ jobs:
           SMTP_HOST: localhost
           SMTP_PORT: 1025
           SMTP_SECURE: false
-          MAIL_FROM_ADDRESS: noreply@fleetai.app
+          MAIL_FROM_ADDRESS: noreply@fleetai.fr
           MAIL_FROM_NAME: FleetAi

@@ -105,8 +105,8 @@ const helpProps: HelpPageProps = {
       {
         title: 'Écris au support',
         description: 'Desc',
-        ctaLabel: 'support@fleetai.app',
-        href: 'mailto:support@fleetai.app',
+        ctaLabel: 'support@fleetai.fr',
+        href: 'mailto:support@fleetai.fr',
         external: true,
       },
       {
@@ -153,7 +153,7 @@ test('help.vue rend les canaux (mailto en ancre brute) et la FAQ groupée', asyn
 
   expect(w.text()).toContain('coup de main ?')
   // Le canal support est une vraie ancre mailto, pas un <Link> Inertia.
-  expect(w.findAll('a[href="mailto:support@fleetai.app"]').length).toBe(1)
+  expect(w.findAll('a[href="mailto:support@fleetai.fr"]').length).toBe(1)
   expect(w.text()).toContain('Bien démarrer')
 
   // L'accordéon ouvre la réponse au clic (le JSON-LD du <Head> contient déjà

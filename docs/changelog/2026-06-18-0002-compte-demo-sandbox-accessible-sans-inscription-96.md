@@ -22,7 +22,7 @@
 
 **Comportement de reset**
 
-- À chaque logout du compte `demo@fleetai.app` : les données sont effacées et recréées
+- À chaque logout du compte `demo@fleetai.fr` : les données sont effacées et recréées
 - Cron quotidien à 4h : reset de sécurité si personne ne s'est déconnecté
 - Accès : GET `/demo` → connexion auto → dashboard avec 5 bateaux pré-remplis
 

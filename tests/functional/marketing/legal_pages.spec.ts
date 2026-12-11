@@ -85,8 +85,8 @@ test.group('Mentions légales (#466)', () => {
     const response = await client.get('/sitemap.xml')
 
     response.assertStatus(200)
-    assert.include(response.text(), '<loc>https://fleetai.app/fr/mentions-legales</loc>')
-    assert.include(response.text(), '<loc>https://fleetai.app/en/legal-notice</loc>')
+    assert.include(response.text(), '<loc>https://fleetai.fr/fr/mentions-legales</loc>')
+    assert.include(response.text(), '<loc>https://fleetai.fr/en/legal-notice</loc>')
   })
 })
 
@@ -144,7 +144,7 @@ test.group('CGV / Sales terms (#466)', () => {
     const response = await client.get('/sitemap.xml')
 
     response.assertStatus(200)
-    assert.include(response.text(), '<loc>https://fleetai.app/fr/cgv</loc>')
-    assert.include(response.text(), '<loc>https://fleetai.app/en/sales-terms</loc>')
+    assert.include(response.text(), '<loc>https://fleetai.fr/fr/cgv</loc>')
+    assert.include(response.text(), '<loc>https://fleetai.fr/en/sales-terms</loc>')
   })
 })

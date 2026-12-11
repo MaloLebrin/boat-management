@@ -63,9 +63,9 @@ export function marketingPath(page: MarketingPage, locale: AppLocale): string {
  * les `canonical`/`hreflang`, l'`og:url` et les URLs des JSON-LD : Google
  * recommande des URLs **absolues** pour ces balises (audit SEO, reco #7).
  */
-export const SITE_URL = 'https://fleetai.app'
+export const SITE_URL = 'https://fleetai.fr'
 
-/** URL absolue d'une page marketing : `marketingUrl('pricing', 'en')` → `https://fleetai.app/en/pricing`. */
+/** URL absolue d'une page marketing : `marketingUrl('pricing', 'en')` → `https://fleetai.fr/en/pricing`. */
 export function marketingUrl(page: MarketingPage, locale: AppLocale): string {
   return `${SITE_URL}${marketingPath(page, locale)}`
 }

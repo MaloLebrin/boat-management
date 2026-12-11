@@ -53,7 +53,7 @@ test.group('Contact form (functional)', (group) => {
     await client.post('/contact').form(validPayload).redirects(0)
 
     messages.assertSentCount(2)
-    messages.assertSent((message) => message.hasTo('contact-test@fleetai.app'))
+    messages.assertSent((message) => message.hasTo('contact-test@fleetai.fr'))
     messages.assertSent((message) => message.hasTo('marc@marina-bleue.fr'))
 
     const notification = messages

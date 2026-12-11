@@ -465,7 +465,7 @@
     "contact_phone_number": "+33 4 91 00 00 00",
     "contact_phone_hours": "Mon–Fri · 9am–6pm",
     "contact_email_label": "Email",
-    "contact_email": "hello@fleetai.app",
+    "contact_email": "hello@fleetai.fr",
     "contact_address_label": "Office",
     "contact_address": "12 quai du Port\n13002 Marseille\nFrance",
     "contact_cta_title": "Just want to try?",
@@ -903,11 +903,11 @@
     "ch3_icon": "👤",
     "ch3_title": "Customer support",
     "ch3_desc": "Already a customer? The support team replies within 4h.",
-    "ch3_cta": "support@fleetai.app",
+    "ch3_cta": "support@fleetai.fr",
     "ch4_icon": "⚡",
     "ch4_title": "Partnerships & press",
     "ch4_desc": "Journalist, yard, integrator, school — let's talk.",
-    "ch4_cta": "press@fleetai.app",
+    "ch4_cta": "press@fleetai.fr",
     "form_eyebrow": "CONTACT FORM",
     "form_title": "Write to us.",
     "form_subject_label": "Subject",
@@ -942,10 +942,10 @@
     "sidebar_c1_label": "+33 4 91 00 00 00",
     "sidebar_c1_sub": "Mon–Fri · 9am–6pm",
     "sidebar_c2_icon": "✉",
-    "sidebar_c2_label": "hello@fleetai.app",
+    "sidebar_c2_label": "hello@fleetai.fr",
     "sidebar_c2_sub": "support & general",
     "sidebar_c3_icon": "⚡",
-    "sidebar_c3_label": "press@fleetai.app",
+    "sidebar_c3_label": "press@fleetai.fr",
     "sidebar_c3_sub": "press & partnerships",
     "sidebar_cta_title": "Try FleetAi in 5 min, no need to talk to us.",
     "sidebar_cta_subtitle": "Free Starter plan forever, no credit card, no sales call.",
@@ -979,9 +979,9 @@
     "faq_q3": "Do you speak English?",
     "faq_a3": "Yes, the team is bilingual EN/FR. If you write in English, we'll reply in English.",
     "faq_q4": "I'm an integrator / consultant, do you have a partner programme?",
-    "faq_a4": "Yes, contact partners@fleetai.app — 20% commission on the first year.",
+    "faq_a4": "Yes, contact partners@fleetai.fr — 20% commission on the first year.",
     "faq_q5": "I have a bug. Where do I write?",
-    "faq_a5": "If you're a customer, from the app (icon bottom right) — otherwise support@fleetai.app. Critical bugs handled within 6h."
+    "faq_a5": "If you're a customer, from the app (icon bottom right) — otherwise support@fleetai.fr. Critical bugs handled within 6h."
   },
   "guide": {
     "meta_title": "Boat Maintenance Cost {year}: Complete Guide + Free Calculator",
@@ -1112,7 +1112,7 @@
     "s10_body": "We may update this privacy policy to reflect legal or technical changes. The last updated date is shown at the top of this page.",
     "contact_title": "A question about your data?",
     "contact_body": "To exercise your rights or for any question about this policy, get in touch with us.",
-    "contact_email": "privacy@fleetai.app"
+    "contact_email": "privacy@fleetai.fr"
   },
   "terms": {
     "meta_title": "Terms of service",
@@ -1150,7 +1150,7 @@
     "s7_b3": "Decompile, reproduce or resell all or part of the platform.",
     "s7_b4": "Disrupt the service, in particular through bulk automated requests or systematic content extraction.",
     "s8_title": "Availability and support",
-    "s8_body": "We do our best to keep the service available, without being able to guarantee uninterrupted access. Maintenance operations may be required; we schedule them outside business hours whenever possible. Support is provided by email at support@fleetai.app.",
+    "s8_body": "We do our best to keep the service available, without being able to guarantee uninterrupted access. Maintenance operations may be required; we schedule them outside business hours whenever possible. Support is provided by email at support@fleetai.fr.",
     "s9_title": "Liability",
     "s9_body": "FleetAi is a management tool: it does not replace your obligations as an operator, owner or employer. We cannot be held liable for indirect damages such as loss of business or commercial harm. In any event, our liability is limited to the amounts you paid us over the twelve months preceding the triggering event.",
     "s10_title": "Suspension and termination",
@@ -1161,7 +1161,7 @@
     "s12_body": "These terms are governed by French law. In the event of a dispute, please contact us so that we can look for an amicable solution. Failing an agreement, the dispute will be brought before the competent French courts.",
     "contact_title": "A question about these terms?",
     "contact_body": "For any question about these terms or about your subscription, get in touch with us.",
-    "contact_email": "support@fleetai.app"
+    "contact_email": "support@fleetai.fr"
   },
   "legalNotice": {
     "meta_title": "Legal notice",
@@ -1172,9 +1172,9 @@
     "hero_subtitle": "Who publishes FleetAi and who hosts it, disclosed as required by the French law on confidence in the digital economy (LCEN).",
     "updated_label": "Last updated:",
     "updated_date": "August 16, 2026",
-    "pending_value": "To be completed — write to support@fleetai.app",
+    "pending_value": "To be completed — write to support@fleetai.fr",
     "s1_title": "Publisher of the service",
-    "s1_body": "The fleetai.app website and the FleetAi software are published by:",
+    "s1_body": "The fleetai.fr website and the FleetAi software are published by:",
     "s1_e1_label": "Company name",
     "s1_e2_label": "Legal form",
     "s1_e3_label": "Share capital",
@@ -1196,7 +1196,7 @@
     "s5_title": "Personal data and cookies",
     "s5_body": "How personal data is processed (purposes, legal basis, retention periods, processors, how to exercise your rights) is described in detail in our privacy policy. For any request about your data, write to the address below.",
     "s6_title": "Reporting illegal content",
-    "s6_body": "Under article 6-I-5 of the LCEN, any manifestly illegal content hosted on the service can be reported to us by email at support@fleetai.app. The report should state the date, a description of the content, where it is located and the reasons why it should be removed.",
+    "s6_body": "Under article 6-I-5 of the LCEN, any manifestly illegal content hosted on the service can be reported to us by email at support@fleetai.fr. The report should state the date, a description of the content, where it is located and the reasons why it should be removed.",
     "s7_title": "Consumer mediation",
     "s7_body": "If you are a consumer and a complaint sent to our support has not been resolved, you may refer the matter free of charge to a consumer mediator (article L612-1 of the French consumer code):",
     "s7_e1_label": "Mediator",
@@ -1205,7 +1205,7 @@
     "s8_body": "This legal notice is governed by French law. The rules for using the service are set out in the terms of service, and those for subscribing to a paid plan in the sales terms.",
     "contact_title": "A question about this notice?",
     "contact_body": "For any request about the publisher of the service, a content report or your data, write to us.",
-    "contact_email": "support@fleetai.app"
+    "contact_email": "support@fleetai.fr"
   },
   "salesTerms": {
     "meta_title": "Sales terms",
@@ -1235,7 +1235,7 @@
     "s5_title": "Term and renewal",
     "s5_body": "The subscription runs for the period chosen (one month or one year) and renews automatically on the same terms at each renewal date, until cancelled. Under article L215-1 of the French consumer code, consumer customers are informed by email, at the latest one month before the end of the renewal window, that they may choose not to renew.",
     "s6_title": "Right of withdrawal",
-    "s6_body": "Consumers have fourteen days from the order to withdraw, without giving a reason and at no cost, by writing to support@fleetai.app. Because FleetAi is a digital service supplied immediately, by subscribing you expressly ask for performance to begin before that period ends: under article L221-28 of the French consumer code you then waive your right of withdrawal once the service has been fully performed. This right does not apply to business customers. The free, no-commitment Starter plan lets you try the service before any paid subscription.",
+    "s6_body": "Consumers have fourteen days from the order to withdraw, without giving a reason and at no cost, by writing to support@fleetai.fr. Because FleetAi is a digital service supplied immediately, by subscribing you expressly ask for performance to begin before that period ends: under article L221-28 of the French consumer code you then waive your right of withdrawal once the service has been fully performed. This right does not apply to business customers. The free, no-commitment Starter plan lets you try the service before any paid subscription.",
     "s7_title": "Termination",
     "s7_body": "You may cancel your subscription at any time, with no notice period and no fee, from the billing area or by email. Cancellation takes effect at the end of the period already paid for: the service stays available until that date and no prorated refund is due. After that, the organisation moves to the free plan. FleetAi may terminate the subscription in the event of a serious breach of the terms of service, after a formal notice left unanswered for fifteen days.",
     "s8_title": "Failed payment",
@@ -1243,7 +1243,7 @@
     "s9_title": "Price changes",
     "s9_body": "Prices may change. Any change affecting an ongoing subscription is notified to you by email at least thirty days before it takes effect, which happens at the next renewal. If the new price does not suit you, you may cancel before that date: the period already paid for stays billed at the original price.",
     "s10_title": "Delivery of the service",
-    "s10_body": "Access to the features of the chosen plan opens as soon as the payment is confirmed. The service is delivered online and available 24/7, subject to maintenance windows and incidents beyond our control. Support is reachable by email at support@fleetai.app; the availability and response-time commitments specific to the Enterprise plan are set out in the corresponding service agreement.",
+    "s10_body": "Access to the features of the chosen plan opens as soon as the payment is confirmed. The service is delivered online and available 24/7, subject to maintenance windows and incidents beyond our control. Support is reachable by email at support@fleetai.fr; the availability and response-time commitments specific to the Enterprise plan are set out in the corresponding service agreement.",
     "s11_title": "Warranties and conformity",
     "s11_body": "FleetAi is supplied in accordance with its commercial description and with the terms of service. Consumer customers benefit from the statutory warranty of conformity for digital content and services (articles L224-25-12 et seq. of the French consumer code), regardless of any commercial warranty. Cost estimates and suggestions produced by the AI features are decision-support tools: they are neither a technical survey nor a guarantee of outcome.",
     "s12_title": "Liability",
@@ -1251,12 +1251,12 @@
     "s13_title": "Your data and portability",
     "s13_body": "Your data remains yours. It can be exported from the service throughout the subscription and for up to thirty days after it ends, after which it is deleted or anonymised as described in our privacy policy. Deleting an organisation is permanent.",
     "s14_title": "Complaints and mediation",
-    "s14_body": "Any complaint must first be sent to us at support@fleetai.app, and we undertake to answer it. Failing a satisfactory resolution, consumers may refer the matter free of charge to the consumer mediator whose details appear in our legal notice.",
+    "s14_body": "Any complaint must first be sent to us at support@fleetai.fr, and we undertake to answer it. Failing a satisfactory resolution, consumers may refer the matter free of charge to the consumer mediator whose details appear in our legal notice.",
     "s15_title": "Governing law and jurisdiction",
     "s15_body": "These sales terms are governed by French law. Failing an amicable resolution, disputes will be brought before the competent French courts. Consumers keep the right to bring proceedings before the courts of their place of residence or of the place where the service is provided.",
     "contact_title": "A question about your subscription?",
     "contact_body": "For any question about signing up, an invoice or a cancellation, write to us.",
-    "contact_email": "support@fleetai.app"
+    "contact_email": "support@fleetai.fr"
   },
   "features": {
     "shared": {
@@ -1794,7 +1794,7 @@
     "hero_subtitle": "A question about the product, your account or billing: start here — and if you can't find it, we're one email away.",
     "channel1_title": "Email support",
     "channel1_desc": "A question, a blocker? The team replies within 4 business hours.",
-    "channel1_cta": "support@fleetai.app",
+    "channel1_cta": "support@fleetai.fr",
     "channel2_title": "Send a message",
     "channel2_desc": "Describe what you need through the contact form and we'll get back to you quickly.",
     "channel2_cta": "Open the form",

@@ -107,7 +107,7 @@ qui définissent leurs propres tags continuent de surcharger.
 
 Les canonical et hreflang des pages sont en chemins relatifs (`/en`, `/fr/tarifs`…).
 Google **recommande des URLs absolues** pour les hreflang. Le sitemap (défaut #2) et les
-og utilisent déjà des URLs absolues (`https://fleetai.app/...`), et l'`x-default` a été
+og utilisent déjà des URLs absolues (`https://fleetai.fr/...`), et l'`x-default` a été
 ajouté sur home et about dans cette PR.
 
 **Recommandation restante** : généraliser les URLs absolues et l'`x-default` sur

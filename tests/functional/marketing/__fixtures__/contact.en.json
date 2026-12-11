@@ -35,18 +35,18 @@
           "icon": "👤",
           "title": "Customer support",
           "desc": "Already a customer? The support team replies within 4h.",
-          "cta": "support@fleetai.app",
+          "cta": "support@fleetai.fr",
           "tone": "",
-          "href": "mailto:support@fleetai.app",
+          "href": "mailto:support@fleetai.fr",
           "kind": "external"
         },
         {
           "icon": "⚡",
           "title": "Partnerships & press",
           "desc": "Journalist, yard, integrator, school — let's talk.",
-          "cta": "press@fleetai.app",
+          "cta": "press@fleetai.fr",
           "tone": "",
-          "href": "mailto:press@fleetai.app",
+          "href": "mailto:press@fleetai.fr",
           "kind": "external"
         }
       ],
@@ -113,15 +113,15 @@
           },
           {
             "icon": "✉",
-            "label": "hello@fleetai.app",
+            "label": "hello@fleetai.fr",
             "sub": "support & general",
-            "href": "mailto:hello@fleetai.app"
+            "href": "mailto:hello@fleetai.fr"
           },
           {
             "icon": "⚡",
-            "label": "press@fleetai.app",
+            "label": "press@fleetai.fr",
             "sub": "press & partnerships",
-            "href": "mailto:press@fleetai.app"
+            "href": "mailto:press@fleetai.fr"
           }
         ],
         "ctaTitle": "Try FleetAi in 5 min, no need to talk to us.",
@@ -176,11 +176,11 @@
           },
           {
             "q": "I'm an integrator / consultant, do you have a partner programme?",
-            "a": "Yes, contact partners@fleetai.app — 20% commission on the first year."
+            "a": "Yes, contact partners@fleetai.fr — 20% commission on the first year."
           },
           {
             "q": "I have a bug. Where do I write?",
-            "a": "If you're a customer, from the app (icon bottom right) — otherwise support@fleetai.app. Critical bugs handled within 6h."
+            "a": "If you're a customer, from the app (icon bottom right) — otherwise support@fleetai.fr. Critical bugs handled within 6h."
           }
         ]
       }

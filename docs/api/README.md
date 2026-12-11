@@ -74,13 +74,13 @@ Chaque réponse porte un `ETag`. Renvoyé en `If-None-Match`, il donne un `304 N
 ## Exemples
 
 ```bash
-curl -H "Authorization: Bearer $FLEETAI_TOKEN" https://app.fleetai.app/api/v1/boats
+curl -H "Authorization: Bearer $FLEETAI_TOKEN" https://fleetai.fr/api/v1/boats
 
 curl -H "Authorization: Bearer $FLEETAI_TOKEN" \
-  "https://app.fleetai.app/api/v1/invoices?limit=100&cursor=MTI"
+  "https://fleetai.fr/api/v1/invoices?limit=100&cursor=MTI"
 
 curl -H "Authorization: Bearer $FLEETAI_TOKEN" \
-  https://app.fleetai.app/api/v1/boats/42/maintenance-tasks
+  https://fleetai.fr/api/v1/boats/42/maintenance-tasks
 ```
 
 ## Versionnement et dépréciation

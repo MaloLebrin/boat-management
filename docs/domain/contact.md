@@ -135,7 +135,7 @@ Référence : `inertia/components/marketing/contact/`
 | --------------------- | ----------------------------- | -------------------------- |
 | `CONTACT_INBOX_EMAIL` | Boîte qui reçoit les messages | vide → `MAIL_FROM_ADDRESS` |
 
-En test, `.env.test` fixe `contact-test@fleetai.app` pour que les assertions sur le destinataire soient déterministes.
+En test, `.env.test` fixe `contact-test@fleetai.fr` pour que les assertions sur le destinataire soient déterministes.
 
 ---
 

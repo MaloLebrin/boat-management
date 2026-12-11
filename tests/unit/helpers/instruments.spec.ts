@@ -123,8 +123,8 @@ test.group('INSTRUMENT_PATH_CATALOG (#988)', () => {
 test.group('signalkPluginInstallCommand (#1021)', () => {
   test('compose la commande curl | bash avec le jeton', ({ assert }) => {
     assert.equal(
-      signalkPluginInstallCommand('https://fleetai.app', 'fai_ing_abc'),
-      'curl -fsSL https://fleetai.app/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_abc bash'
+      signalkPluginInstallCommand('https://fleetai.fr', 'fai_ing_abc'),
+      'curl -fsSL https://fleetai.fr/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_abc bash'
     )
   })
 
