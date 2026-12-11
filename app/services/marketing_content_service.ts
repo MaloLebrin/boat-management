@@ -43,8 +43,8 @@ const CONTACT_FORM_ACTION = '/contact'
  * le formulaire de contact restant la voie pour parler à l'équipe.
  */
 const DEMO_LOGIN_PATH = '/demo'
-const SUPPORT_EMAIL = 'support@fleetai.app'
-const PRESS_EMAIL = 'press@fleetai.app'
+const SUPPORT_EMAIL = 'support@fleetai.fr'
+const PRESS_EMAIL = 'press@fleetai.fr'
 
 /**
  * Textes fixes adressables par `$ref` ; `paths.<page>` et `contactFormHref`

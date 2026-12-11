@@ -69,7 +69,7 @@ describe('href interne vs externe (#533)', () => {
 
   test('un mailto: reste une ancre brute', () => {
     const w = mount(BaseButton, {
-      props: { href: 'mailto:support@fleetai.app' },
+      props: { href: 'mailto:support@fleetai.fr' },
       slots: { default: 'Mail' },
     })
     expect(w.attributes('data-link')).toBeUndefined()

@@ -292,13 +292,13 @@ export default class MailPreviewsController {
 
       case 'password-reset':
         html = await edge.render('emails/password_reset', {
-          resetUrl: 'https://app.fleetai.com/reset?token=preview',
+          resetUrl: 'https://fleetai.fr/reset?token=preview',
         })
         break
 
       case 'email-verification':
         html = await edge.render('emails/email_verification', {
-          verificationUrl: 'https://app.fleetai.com/verify-email?token=preview',
+          verificationUrl: 'https://fleetai.fr/verify-email?token=preview',
           ttlHours: EMAIL_VERIFICATION_TOKEN_TTL_HOURS,
         })
         break
@@ -307,7 +307,7 @@ export default class MailPreviewsController {
         html = await edge.render('emails/invitation', {
           inviterName: 'Marie Martin',
           orgName: 'Yacht Club Bordeaux',
-          acceptUrl: 'https://app.fleetai.com/invite?token=preview',
+          acceptUrl: 'https://fleetai.fr/invite?token=preview',
         })
         break
 

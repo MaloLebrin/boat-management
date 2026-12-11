@@ -47,7 +47,7 @@
       },
       {
         "title": "Right of withdrawal",
-        "body": "Consumers have fourteen days from the order to withdraw, without giving a reason and at no cost, by writing to support@fleetai.app. Because FleetAi is a digital service supplied immediately, by subscribing you expressly ask for performance to begin before that period ends: under article L221-28 of the French consumer code you then waive your right of withdrawal once the service has been fully performed. This right does not apply to business customers. The free, no-commitment Starter plan lets you try the service before any paid subscription."
+        "body": "Consumers have fourteen days from the order to withdraw, without giving a reason and at no cost, by writing to support@fleetai.fr. Because FleetAi is a digital service supplied immediately, by subscribing you expressly ask for performance to begin before that period ends: under article L221-28 of the French consumer code you then waive your right of withdrawal once the service has been fully performed. This right does not apply to business customers. The free, no-commitment Starter plan lets you try the service before any paid subscription."
       },
       {
         "title": "Termination",
@@ -63,7 +63,7 @@
       },
       {
         "title": "Delivery of the service",
-        "body": "Access to the features of the chosen plan opens as soon as the payment is confirmed. The service is delivered online and available 24/7, subject to maintenance windows and incidents beyond our control. Support is reachable by email at support@fleetai.app; the availability and response-time commitments specific to the Enterprise plan are set out in the corresponding service agreement."
+        "body": "Access to the features of the chosen plan opens as soon as the payment is confirmed. The service is delivered online and available 24/7, subject to maintenance windows and incidents beyond our control. Support is reachable by email at support@fleetai.fr; the availability and response-time commitments specific to the Enterprise plan are set out in the corresponding service agreement."
       },
       {
         "title": "Warranties and conformity",
@@ -79,7 +79,7 @@
       },
       {
         "title": "Complaints and mediation",
-        "body": "Any complaint must first be sent to us at support@fleetai.app, and we undertake to answer it. Failing a satisfactory resolution, consumers may refer the matter free of charge to the consumer mediator whose details appear in our legal notice."
+        "body": "Any complaint must first be sent to us at support@fleetai.fr, and we undertake to answer it. Failing a satisfactory resolution, consumers may refer the matter free of charge to the consumer mediator whose details appear in our legal notice."
       },
       {
         "title": "Governing law and jurisdiction",
@@ -89,7 +89,7 @@
     "contact": {
       "title": "A question about your subscription?",
       "body": "For any question about signing up, an invoice or a cancellation, write to us.",
-      "email": "support@fleetai.app"
+      "email": "support@fleetai.fr"
     }
   }
 }

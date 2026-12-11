@@ -2,7 +2,7 @@
 
 Mode d'emploi pour relier le serveur **Signal K** de ton bateau à FleetAi. Il faut un plan **Pro** ou **Entreprise** et un rôle d'administrateur pour brancher le serveur. Le fonctionnement et le contrat technique sont décrits dans [`docs/domain/instruments.md`](../domain/instruments.md).
 
-> **Version publique.** Ce guide existe aussi sur le site, avec le choix du matériel (Raspberry Pi + OpenPlotter, Cerbo GX, serveur existant), le comparatif plugin / appli et le pas à pas HTTPS illustré : [fleetai.app/fr/installer-signal-k-a-bord](https://fleetai.app/fr/installer-signal-k-a-bord) (EN : [/en/install-signal-k-on-board](https://fleetai.app/en/install-signal-k-on-board)). C'est la page vers laquelle renvoient la page instruments et le centre d'aide (#1022).
+> **Version publique.** Ce guide existe aussi sur le site, avec le choix du matériel (Raspberry Pi + OpenPlotter, Cerbo GX, serveur existant), le comparatif plugin / appli et le pas à pas HTTPS illustré : [fleetai.fr/fr/installer-signal-k-a-bord](https://fleetai.fr/fr/installer-signal-k-a-bord) (EN : [/en/install-signal-k-on-board](https://fleetai.fr/en/install-signal-k-on-board)). C'est la page vers laquelle renvoient la page instruments et le centre d'aide (#1022).
 
 ## Ce dont tu as besoin
 
@@ -71,7 +71,7 @@ Un plugin installé sur le serveur Signal K peut envoyer lui-même les relevés.
 **Installation en une commande.** Depuis un terminal du Raspberry (OpenPlotter) ou de tout serveur Signal K sous Linux, avec l'utilisateur qui fait tourner Signal K (pas en root) :
 
 ```bash
-curl -fsSL https://fleetai.app/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash
+curl -fsSL https://fleetai.fr/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash
 ```
 
 Remplace `fai_ing_…` par ton jeton. Le script vérifie Node, npm et `signalk-server`, installe le plugin dans le dossier de configuration (`~/.signalk` ou `$SIGNALK_NODE_CONFIG_DIR`), écrit sa configuration (sans jamais afficher le jeton) puis redémarre Signal K s'il tourne comme service. Il peut être relancé sans risque : tes réglages (par exemple la période d'envoi) sont conservés. Il **n'installe pas Signal K** : s'il est absent, il t'oriente vers l'installateur officiel ou l'image OpenPlotter.

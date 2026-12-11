@@ -63,7 +63,7 @@ const STARTER_FEATURES = [
       <div class="flex items-center justify-end gap-3.5 px-8 py-6">
         <span class="text-xs text-fg-muted">{{ t('auth.login.needHelp') }}</span>
         <a
-          href="mailto:support@fleetai.app"
+          href="mailto:support@fleetai.fr"
           class="rounded-md border border-bone bg-surface-elevated px-2.5 py-1.5 text-xs font-semibold text-fg transition-colors hover:bg-paper"
         >
           {{ t('auth.login.contactSupport') }}

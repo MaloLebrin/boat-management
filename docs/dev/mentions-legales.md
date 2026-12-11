@@ -15,7 +15,7 @@ fichiers de traduction — l'i18n ne porte que les **libellés**.
 | `LEGAL_ADDRESS`              | `12 quai Valin, 17000 La Rochelle, France` | Siège social                              |
 | `LEGAL_REGISTRATION_NUMBER`  | `RCS La Rochelle 900 123 456`              | Immatriculation RCS / SIREN               |
 | `LEGAL_VAT_NUMBER`           | `FR12900123456`                            | TVA intracommunautaire                    |
-| `LEGAL_CONTACT_EMAIL`        | `support@fleetai.app`                      | Contact de l'éditeur                      |
+| `LEGAL_CONTACT_EMAIL`        | `support@fleetai.fr`                       | Contact de l'éditeur                      |
 | `LEGAL_CONTACT_PHONE`        | `+33 5 46 00 00 00`                        | Téléphone de l'éditeur                    |
 | `LEGAL_PUBLICATION_DIRECTOR` | `Malo Lebrin`                              | Directeur de la publication               |
 | `LEGAL_HOST_NAME`            | `Scaleway SAS`                             | Hébergeur                                 |
@@ -27,7 +27,7 @@ fichiers de traduction — l'i18n ne porte que les **libellés**.
 ## Ce qui se passe si une variable manque
 
 La ligne n'est **pas** masquée : elle affiche « Information à compléter — nous écrire à
-support@fleetai.app ». Un champ légalement obligatoire absent doit se voir, pas disparaître
+support@fleetai.fr ». Un champ légalement obligatoire absent doit se voir, pas disparaître
 de la page. Toutes les variables sont optionnelles au démarrage pour ne pas casser le
 développement local et les tests — c'est un choix de robustesse, pas une dispense.
 

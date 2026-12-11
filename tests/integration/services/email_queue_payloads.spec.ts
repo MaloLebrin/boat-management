@@ -219,7 +219,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   contactMessageNotification: (s) =>
     s.sendContactMessageNotification({
-      to: 'contact@fleetai.app',
+      to: 'contact@fleetai.fr',
       messageId: 'msg-1',
       subjectLabel: 'Demande de démo',
       fullName: 'Alice Martin',
@@ -231,7 +231,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   contactMessageNotificationMinimal: (s) =>
     s.sendContactMessageNotification({
-      to: 'contact@fleetai.app',
+      to: 'contact@fleetai.fr',
       messageId: 'msg-2',
       subjectLabel: 'Question',
       fullName: 'Bob Smith',

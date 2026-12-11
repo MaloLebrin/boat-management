@@ -15,39 +15,39 @@
     "sections": [
       {
         "title": "Éditeur du service",
-        "body": "Le site fleetai.app et le logiciel FleetAi sont édités par :",
+        "body": "Le site fleetai.fr et le logiciel FleetAi sont édités par :",
         "entries": [
           {
             "label": "Dénomination sociale",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Forme juridique",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Capital social",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Siège social",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Immatriculation (RCS / SIREN)",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Numéro de TVA intracommunautaire",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "E-mail",
-            "value": "support@fleetai.app"
+            "value": "support@fleetai.fr"
           },
           {
             "label": "Téléphone",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           }
         ]
       },
@@ -57,7 +57,7 @@
         "entries": [
           {
             "label": "Directeur de la publication",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           }
         ]
       },
@@ -67,15 +67,15 @@
         "entries": [
           {
             "label": "Hébergeur",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Adresse",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Contact",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           }
         ]
       },
@@ -89,7 +89,7 @@
       },
       {
         "title": "Signalement d'un contenu illicite",
-        "body": "Conformément à l'article 6-I-5 de la LCEN, tout contenu manifestement illicite hébergé sur le service peut nous être signalé par e-mail à support@fleetai.app. Le signalement doit préciser la date, la description du contenu, son emplacement et les motifs pour lesquels il devrait être retiré."
+        "body": "Conformément à l'article 6-I-5 de la LCEN, tout contenu manifestement illicite hébergé sur le service peut nous être signalé par e-mail à support@fleetai.fr. Le signalement doit préciser la date, la description du contenu, son emplacement et les motifs pour lesquels il devrait être retiré."
       },
       {
         "title": "Médiation de la consommation",
@@ -97,11 +97,11 @@
         "entries": [
           {
             "label": "Médiateur",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           },
           {
             "label": "Saisine du médiateur",
-            "value": "Information à compléter — nous écrire à support@fleetai.app"
+            "value": "Information à compléter — nous écrire à support@fleetai.fr"
           }
         ]
       },
@@ -113,7 +113,7 @@
     "contact": {
       "title": "Une question sur ces mentions ?",
       "body": "Pour toute demande relative à l'éditeur du service, à un signalement ou à vos données, écrivez-nous.",
-      "email": "support@fleetai.app"
+      "email": "support@fleetai.fr"
     }
   }
 }

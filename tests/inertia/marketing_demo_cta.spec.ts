@@ -134,8 +134,8 @@ describe('HelpChannelsSection — carte démo', () => {
     {
       title: 'Écris au support',
       description: 'Réponse sous 4 h.',
-      ctaLabel: 'support@fleetai.app',
-      href: 'mailto:support@fleetai.app',
+      ctaLabel: 'support@fleetai.fr',
+      href: 'mailto:support@fleetai.fr',
       external: true,
     },
     {
@@ -167,7 +167,7 @@ describe('HelpChannelsSection — carte démo', () => {
   test('les autres cartes restent des liens (mailto et <Link> Inertia)', () => {
     const wrapper = mount(HelpChannelsSection, { props: { items } })
 
-    expect(wrapper.find('a[href="mailto:support@fleetai.app"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="mailto:support@fleetai.fr"]').exists()).toBe(true)
     expect(wrapper.find('[data-link][href="/fr/contact#contact-form"]').exists()).toBe(true)
   })
 })

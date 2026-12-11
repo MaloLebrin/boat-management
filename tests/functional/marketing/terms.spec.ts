@@ -55,7 +55,7 @@ test.group('CGU / Terms of service (#455)', () => {
     const response = await client.get('/sitemap.xml')
 
     response.assertStatus(200)
-    assert.include(response.text(), '<loc>https://fleetai.app/fr/cgu</loc>')
-    assert.include(response.text(), '<loc>https://fleetai.app/en/terms</loc>')
+    assert.include(response.text(), '<loc>https://fleetai.fr/fr/cgu</loc>')
+    assert.include(response.text(), '<loc>https://fleetai.fr/en/terms</loc>')
   })
 })

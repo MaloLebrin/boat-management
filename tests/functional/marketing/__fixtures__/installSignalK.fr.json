@@ -161,7 +161,7 @@
         {
           "title": "Colle la commande sur le serveur",
           "description": "Connecte-toi en SSH au Raspberry (sur OpenPlotter : utilisateur pi) ou ouvre un terminal sur le serveur, avec l'utilisateur qui fait tourner Signal K, pas en root. Remplace l'emplacement du jeton par le tien.",
-          "code": "curl -fsSL https://fleetai.app/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash",
+          "code": "curl -fsSL https://fleetai.fr/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash",
           "codeLabel": "Commande d'installation",
           "codeCaption": "Le script vérifie Node, npm et le serveur Signal K, installe le plugin, écrit sa configuration sans jamais afficher le jeton, puis redémarre Signal K s'il tourne en service. Tu peux le relancer sans risque."
         },

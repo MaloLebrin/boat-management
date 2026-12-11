@@ -75,7 +75,7 @@ const formProps = {
   responseTime: 'Réponse garantie sous 4 heures.',
   otherMeansTitle: 'AUTRES MOYENS',
   sidebarContacts: [
-    { icon: '✉', label: 'hello@fleetai.app', sub: 'général', href: 'mailto:hello@fleetai.app' },
+    { icon: '✉', label: 'hello@fleetai.fr', sub: 'général', href: 'mailto:hello@fleetai.fr' },
   ],
   ctaTitle: 'Teste FleetAi',
   ctaSubtitle: 'Plan Starter gratuit à vie',
@@ -127,7 +127,7 @@ describe('ContactFormSection', () => {
   test('sidebar contacts are mailto links', () => {
     const wrapper = mount(ContactFormSection, { props: formProps })
 
-    expect(wrapper.find('a[href="mailto:hello@fleetai.app"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="mailto:hello@fleetai.fr"]').exists()).toBe(true)
   })
 })
 
@@ -155,8 +155,8 @@ describe('ContactChannelsSection', () => {
       icon: '👤',
       title: 'Support',
       desc: 'sous 4h',
-      cta: 'support@fleetai.app',
-      href: 'mailto:support@fleetai.app',
+      cta: 'support@fleetai.fr',
+      href: 'mailto:support@fleetai.fr',
       kind: 'external' as const,
     },
   ]
@@ -165,7 +165,7 @@ describe('ContactChannelsSection', () => {
     const wrapper = mount(ContactChannelsSection, { props: { items } })
 
     expect(wrapper.find('button[type="button"]').exists()).toBe(true)
-    expect(wrapper.find('a[href="mailto:support@fleetai.app"]').exists()).toBe(true)
+    expect(wrapper.find('a[href="mailto:support@fleetai.fr"]').exists()).toBe(true)
     expect(wrapper.find('[data-link][href="/signup"]').exists()).toBe(true)
   })
 

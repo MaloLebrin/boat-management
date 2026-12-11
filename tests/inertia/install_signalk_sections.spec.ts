@@ -33,7 +33,7 @@ const steps: InstallSignalKStep[] = [
   {
     title: 'Colle la commande',
     description: 'Sur le serveur.',
-    code: 'curl -fsSL https://fleetai.app/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash',
+    code: 'curl -fsSL https://fleetai.fr/install/signalk-plugin.sh | FLEETAI_TOKEN=fai_ing_… bash',
     codeLabel: 'Commande',
     codeCaption: 'Relançable sans risque.',
     links: [{ label: 'Signal K', href: 'https://signalk.org/' }],
@@ -191,7 +191,7 @@ describe('installSignalKHowToSchema (#1022)', () => {
   } as unknown as InstallSignalKMarketingContentProps
 
   test('produit un HowTo à deux sections, chaque étape ancrée sur son chemin', () => {
-    const schema = installSignalKHowToSchema(content, 'https://fleetai.app/fr/guide', 'fr-FR')
+    const schema = installSignalKHowToSchema(content, 'https://fleetai.fr/fr/guide', 'fr-FR')
 
     expect(schema['@type']).toBe('HowTo')
     expect(schema.inLanguage).toBe('fr-FR')
@@ -203,16 +203,16 @@ describe('installSignalKHowToSchema (#1022)', () => {
     expect(sections[0].itemListElement).toHaveLength(2)
     expect(sections[0].itemListElement[1]).toMatchObject({
       position: 2,
-      url: 'https://fleetai.app/fr/guide#plugin',
+      url: 'https://fleetai.fr/fr/guide#plugin',
     })
     // Le chemin appli inclut les étapes HTTPS : une seule section pour tout le parcours.
     expect(sections[1].itemListElement).toHaveLength(3)
-    expect(sections[1].itemListElement[2].url).toBe('https://fleetai.app/fr/guide#app')
+    expect(sections[1].itemListElement[2].url).toBe('https://fleetai.fr/fr/guide#app')
     expect(schema.supply).toHaveLength(3)
   })
 
   test('se sérialise en JSON-LD valide', () => {
-    const out = jsonLd(installSignalKHowToSchema(content, 'https://fleetai.app/fr/guide', 'fr-FR'))
+    const out = jsonLd(installSignalKHowToSchema(content, 'https://fleetai.fr/fr/guide', 'fr-FR'))
     expect(JSON.parse(out)['@context']).toBe('https://schema.org')
   })
 })
