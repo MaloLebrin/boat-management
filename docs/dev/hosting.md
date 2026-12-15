@@ -184,6 +184,10 @@ migre au boot casse dès qu'il y a plus d'un conteneur. Elles tournent comme une
 Un déploiement sur base vierge n'a besoin d'aucune intervention manuelle :
 l'intégralité des migrations s'applique, puis l'app démarre.
 
+`--force` ne vaut que pour `migration:run` : `db:seed` ne connaît pas cette
+option et s'arrête sur `Unknown flag "--force"`. Les seeders de catalogue n'ont
+pas de `static environment`, ils tournent en production sans elle (#1110).
+
 ## 4. Self-host : `docker compose -f docker-compose.prod.yml up -d`
 
 Sur une machine vierge, avec Docker installé :
@@ -207,6 +211,18 @@ Les services :
 | `worker-ai-batch` | `queue:work --queue=ai_batch --concurrency=1` : suggestions IA planifiées, une organisation à la fois (#1068) |
 | `backup`          | Dump quotidien de la base, rotation 7 j / 4 sem. / 6 mois (#847)                                              |
 | `caddy`           | HTTPS automatique (Let's Encrypt), reverse proxy vers `web`                                                   |
+
+Le volume `pg_data` est monté sur `/var/lib/postgresql`, pas sur
+`/var/lib/postgresql/data` : depuis la version 18, l'image range ses données dans
+un sous-dossier par version majeure et refuse de démarrer sur l'ancien chemin
+(#1110).
+
+### Mise en production automatique
+
+Après une CI verte sur `main`, le job `deploy` de `.github/workflows/docker.yml`
+déploie l'image du commit sur le VPS, à travers Tailscale, avec un utilisateur
+qui ne peut lancer que `scripts/deploy.sh <sha>`. Mise en place, retour arrière
+et dépannage : [`docs/dev/runbook.md`](runbook.md) § 7.
 
 ### Sauvegardes
 
@@ -351,6 +367,6 @@ ordinaires.
 
 ## Voir aussi
 
-- `docs/dev/runbook.md` — sauvegardes, restauration, test de restauration
+- `docs/dev/runbook.md` — sauvegardes, restauration, test de restauration, mise en production et retour arrière
 - `docs/dev/setup.md` — environnement local
 - `docs/dev/cloudinary.md`, `docs/dev/stripe.md` — services tiers

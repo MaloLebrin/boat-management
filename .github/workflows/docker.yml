@@ -19,6 +19,14 @@ on:
       - patches/**
       - docker/**
       - .github/workflows/docker.yml
+  # Relance manuelle d'un déploiement, ou retour arrière vers un SHA déjà
+  # publié (#1110) — voir docs/dev/runbook.md, § 7.
+  workflow_dispatch:
+    inputs:
+      image_tag:
+        description: SHA complet d'une image déjà publiée (vide = commit de la branche choisie)
+        required: false
+        type: string
 
 # Sur une PR, une nouvelle poussée annule le build précédent. Sur `main`, un
 # build en cours n'est jamais interrompu et les publications se font dans
@@ -86,12 +94,76 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Ajouter ici l'étape de déploiement selon la plateforme cible (#542).
-      # Quelle que soit la cible, les migrations doivent tourner AVANT le
-      # démarrage de la nouvelle version : release command
-      # `node ace migration:run --force` (= `pnpm migrate:prod`) sur un PaaS,
-      # service one-shot `migrator` du docker-compose.prod.yml en self-host.
-      # Voir docs/dev/hosting.md.
-      # Fly.io  → flyctl deploy --image ${{ env.IMAGE }}:${{ github.sha }}
-      # Railway → railway deploy
-      # K8s     → kubectl set image deployment/app app=${{ env.IMAGE }}:...
+  # Mise en production sur le VPS self-host (#1110). Le VPS n'expose pas SSH sur
+  # Internet : le runner rejoint le tailnet (tag `tag:ci`, restreint par ACL au
+  # seul port 22 du VPS) et se connecte avec l'utilisateur `deploy`, dont la
+  # clé ne peut lancer que `deploy.sh <sha>` (ForceCommand + sudo limité).
+  # Le script tire l'image, fait un dump, relance la stack — `migrator` en
+  # premier — et sort en erreur si les migrations ou `/up` échouent, ce qui
+  # fait échouer ce job. Mise en place du VPS : docs/dev/runbook.md, § 7.
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: build-push
+    # `always()` : sur `workflow_dispatch`, `build-push` est sauté et ne doit
+    # pas bloquer une relance. Un dispatch ne déploie que depuis `main`.
+    if: >-
+      ${{ always() && (
+        (github.event_name == 'workflow_run' && needs.build-push.result == 'success') ||
+        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
+      ) }}
+    environment: production
+    # Jamais deux déploiements en même temps, et jamais d'annulation à
+    # mi-chemin (une migration interrompue est pire qu'un déploiement en retard).
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    permissions: {}
+
+    steps:
+      # Le SHA passe par l'environnement, jamais interpolé dans le script ;
+      # `deploy.sh` le revalide côté VPS.
+      - name: Resolve image tag
+        env:
+          INPUT_TAG: ${{ inputs.image_tag }}
+        run: |
+          tag="${INPUT_TAG:-$GITHUB_SHA}"
+          if ! [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::image_tag doit être un SHA complet (40 caractères hexadécimaux)"
+            exit 1
+          fi
+          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+
+      - uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      # Clé de l'hôte relevée à travers le tailnet : WireGuard authentifie déjà
+      # le nœud joint, une usurpation de `DEPLOY_HOST` y est impossible.
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          for _ in 1 2 3 4 5; do
+            ssh-keyscan -T 10 -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break
+            sleep 5
+          done
+          [ -s ~/.ssh/known_hosts ] || { echo "::error::$DEPLOY_HOST injoignable sur le tailnet"; exit 1; }
+
+      # La commande envoyée n'est que le SHA : côté VPS, ForceCommand la
+      # transmet en argument à `deploy.sh`, qui refuse tout le reste.
+      - name: Deploy ${{ env.IMAGE_TAG }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$IMAGE_TAG"
