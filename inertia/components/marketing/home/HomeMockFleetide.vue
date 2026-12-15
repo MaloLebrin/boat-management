@@ -48,7 +48,7 @@ const { t } = useT()
     </div>
 
     <!-- Main content (faded) -->
-    <div class="flex flex-1 flex-col overflow-hidden opacity-40">
+    <div class="hidden flex-1 flex-col overflow-hidden opacity-40 sm:flex">
       <div
         class="flex items-center justify-between border-b border-bone bg-surface-elevated px-4 py-2"
       >
@@ -66,7 +66,7 @@ const { t } = useT()
 
     <!-- FleetAi panel -->
     <div
-      class="flex w-[200px] shrink-0 flex-col border-l border-violet-600/20"
+      class="flex w-full flex-col border-violet-600/20 sm:w-[200px] sm:shrink-0 sm:border-l"
       style="background: linear-gradient(180deg, #5a4a8a 0%, #4a3a7a 100%)"
     >
       <!-- Header -->

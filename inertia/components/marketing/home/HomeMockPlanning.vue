@@ -101,7 +101,9 @@ const weekdays = computed(() => [
           <div class="grid grid-cols-7 border-b border-bone">
             <div class="min-h-[48px] border-r border-bone p-1">
               <span>5</span>
-              <div class="mt-0.5 rounded bg-coral-100 px-1 py-0.5 text-[8px] text-coral-700">
+              <div
+                class="mt-0.5 rounded bg-coral-100 px-1 py-0.5 text-[8px] text-coral-700 truncate"
+              >
                 Mistral II
               </div>
             </div>
@@ -117,7 +119,9 @@ const weekdays = computed(() => [
           <div class="grid grid-cols-7 border-b border-bone">
             <div class="min-h-[48px] border-r border-bone p-1">
               <span>12</span>
-              <div class="mt-0.5 rounded bg-amber-100 px-1 py-0.5 text-[8px] text-amber-700">
+              <div
+                class="mt-0.5 rounded bg-amber-100 px-1 py-0.5 text-[8px] text-amber-700 truncate"
+              >
                 Azur
               </div>
             </div>
@@ -125,7 +129,7 @@ const weekdays = computed(() => [
             <div class="min-h-[48px] border-r border-bone p-1">14</div>
             <div class="min-h-[48px] border-r border-bone p-1">
               <span>15</span>
-              <div class="mt-0.5 rounded bg-brand-soft px-1 py-0.5 text-[8px] text-brand">
+              <div class="mt-0.5 rounded bg-brand-soft px-1 py-0.5 text-[8px] text-brand truncate">
                 Sirocco
               </div>
             </div>
@@ -133,7 +137,9 @@ const weekdays = computed(() => [
             <div class="min-h-[48px] border-r border-bone p-1">17</div>
             <div class="min-h-[48px] p-1">
               <span>18</span>
-              <div class="mt-0.5 rounded bg-amber-100 px-1 py-0.5 text-[8px] text-amber-700">
+              <div
+                class="mt-0.5 rounded bg-amber-100 px-1 py-0.5 text-[8px] text-amber-700 truncate"
+              >
                 Tramontane
               </div>
             </div>
@@ -144,7 +150,7 @@ const weekdays = computed(() => [
             <div class="min-h-[48px] border-r border-bone p-1">19</div>
             <div class="min-h-[48px] border-r border-bone p-1">
               <span>20</span>
-              <div class="mt-0.5 rounded bg-mint-100 px-1 py-0.5 text-[8px] text-mint-700">
+              <div class="mt-0.5 rounded bg-mint-100 px-1 py-0.5 text-[8px] text-mint-700 truncate">
                 Cap Horn
               </div>
             </div>
@@ -161,7 +167,9 @@ const weekdays = computed(() => [
             <div class="min-h-[48px] border-r border-bone p-1">27</div>
             <div class="min-h-[48px] border-r border-bone p-1">
               <span>28</span>
-              <div class="mt-0.5 rounded bg-coral-100 px-1 py-0.5 text-[8px] text-coral-700">
+              <div
+                class="mt-0.5 rounded bg-coral-100 px-1 py-0.5 text-[8px] text-coral-700 truncate"
+              >
                 Alizée
               </div>
             </div>

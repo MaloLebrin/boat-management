@@ -147,6 +147,8 @@ const { transform: tiltTransform } = useTilt({ max: 6, parallax: 0.6, refName: '
             v-for="(logo, idx) in duplicatedLogos"
             :key="`${logo}-${idx}`"
             class="whitespace-nowrap font-display text-lg text-fg-muted"
+            :class="{ 'marquee-clone': idx >= socialProof.logos.length }"
+            :aria-hidden="idx >= socialProof.logos.length ? 'true' : undefined"
           >
             {{ logo }}
           </span>
