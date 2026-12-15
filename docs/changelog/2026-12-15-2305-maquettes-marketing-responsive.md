@@ -9,3 +9,5 @@ Sur téléphone, les maquettes d'app des pages marketing (hero de l'accueil, sec
 - **`HomeMockPlanning`** : événements du calendrier tronqués avec ellipse au lieu de déborder de la case.
 - **`HomeFeatureSection`** : `grid-cols-1` + `min-w-0` — la grille implicite prenait la largeur min-content de la maquette, d'où un défilement horizontal de la page (`/fr/carnet-entretien-bateau` faisait 474 px de large sur un écran de 390 px).
 - **Bandeau de logos** : fondu sur les bords du défilement ; avec `prefers-reduced-motion`, les logos passent à la ligne, centrés, sans doublons (`.marquee-clone`, `aria-hidden`).
+
+**Suite de la revue** : le fondu du bandeau porte aussi `-webkit-mask-image` (Safari < 15.4), les doublons du bandeau sont calculés une seule fois (`marqueeLogos`, `{ logo, clone }`) et un test Vitest (`home_hero_announcement.spec.ts`) vérifie qu'ils portent `marquee-clone` et `aria-hidden`. Maquettes vérifiées en EN à 360 et 390 px : aucun débordement.

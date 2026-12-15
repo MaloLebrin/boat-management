@@ -830,6 +830,7 @@ details[open] .accordion-chevron {
    (mobile) entre et sort en douceur au lieu d'être tranché net. */
 .marquee-wrapper {
   overflow: hidden;
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
   mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent);
 }
 .marquee-track {
@@ -850,6 +851,7 @@ details[open] .accordion-chevron {
   }
   /* Sans défilement : les logos passent à la ligne, centrés, sans doublons. */
   .marquee-wrapper {
+    -webkit-mask-image: none;
     mask-image: none;
   }
   .marquee-track {
