@@ -19,14 +19,14 @@ on:
       - patches/**
       - docker/**
       - .github/workflows/docker.yml
-  # Relance manuelle d'un déploiement, ou retour arrière vers un SHA déjà
-  # publié (#1110) — voir docs/dev/runbook.md, § 7.
+  # Mise en production (#1110) : uniquement sur un tag `v*` poussé, jamais au
+  # merge. Le tag doit pointer sur un commit de `main` dont l'image `:<sha>` a
+  # été publiée par `build-push` — voir docs/dev/runbook.md, § 7.
+  push:
+    tags: ['v*']
+  # Relance d'un déploiement ou retour arrière : « Run workflow » en choisissant
+  # un tag `v*` comme ref (un dispatch sur une branche ne déploie rien).
   workflow_dispatch:
-    inputs:
-      image_tag:
-        description: SHA complet d'une image déjà publiée (vide = commit de la branche choisie)
-        required: false
-        type: string
 
 # Sur une PR, une nouvelle poussée annule le build précédent. Sur `main`, un
 # build en cours n'est jamais interrompu et les publications se font dans
@@ -94,24 +94,20 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-  # Mise en production sur le VPS self-host (#1110). Le VPS n'expose pas SSH sur
-  # Internet : le runner rejoint le tailnet (tag `tag:ci`, restreint par ACL au
-  # seul port 22 du VPS) et se connecte avec l'utilisateur `deploy`, dont la
-  # clé ne peut lancer que `deploy.sh <sha>` (ForceCommand + sudo limité).
-  # Le script tire l'image, fait un dump, relance la stack — `migrator` en
-  # premier — et sort en erreur si les migrations ou `/up` échouent, ce qui
-  # fait échouer ce job. Mise en place du VPS : docs/dev/runbook.md, § 7.
+  # Mise en production sur le VPS self-host (#1110), déclenchée par un tag
+  # `v*` (pas par le merge). Le VPS n'expose pas SSH sur Internet : le runner
+  # rejoint le tailnet (tag `tag:ci`, restreint par ACL au seul port 22 du VPS)
+  # et se connecte avec l'utilisateur `deploy`, dont la clé ne peut lancer que
+  # `deploy.sh <sha>` (ForceCommand + sudo limité). Le script tire l'image, fait
+  # un dump, relance la stack — `migrator` en premier — et sort en erreur si les
+  # migrations ou `/up` échouent, ce qui fait échouer ce job.
+  # Mise en place du VPS : docs/dev/runbook.md, § 7.
   deploy:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    needs: build-push
-    # `always()` : sur `workflow_dispatch`, `build-push` est sauté et ne doit
-    # pas bloquer une relance. Un dispatch ne déploie que depuis `main`.
+    timeout-minutes: 50
     if: >-
-      ${{ always() && (
-        (github.event_name == 'workflow_run' && needs.build-push.result == 'success') ||
-        (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-      ) }}
+      ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        startsWith(github.ref, 'refs/tags/v') }}
     environment: production
     # Jamais deux déploiements en même temps, et jamais d'annulation à
     # mi-chemin (une migration interrompue est pire qu'un déploiement en retard).
@@ -119,21 +115,42 @@ jobs:
       group: deploy-production
       cancel-in-progress: false
 
-    permissions: {}
+    permissions:
+      packages: read
 
     steps:
-      # Le SHA passe par l'environnement, jamais interpolé dans le script ;
-      # `deploy.sh` le revalide côté VPS.
+      # Sur un tag, `GITHUB_SHA` est le commit pointé (tag annoté compris). Il
+      # passe par l'environnement, jamais interpolé dans un script ; `deploy.sh`
+      # le revalide côté VPS.
       - name: Resolve image tag
-        env:
-          INPUT_TAG: ${{ inputs.image_tag }}
         run: |
-          tag="${INPUT_TAG:-$GITHUB_SHA}"
-          if ! [[ "$tag" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "::error::image_tag doit être un SHA complet (40 caractères hexadécimaux)"
+          if ! [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::SHA inattendu : $GITHUB_SHA"
             exit 1
           fi
-          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Seuls les commits de `main` qui ont passé la CI ont une image `:<sha>` :
+      # un tag posé ailleurs ne déploie donc rien. Tagger juste après un merge
+      # est permis : on attend la fin de `CI` + `build-push` (30 min au plus).
+      - name: Wait for image ${{ env.IMAGE_TAG }}
+        run: |
+          deadline=$((SECONDS + 1800))
+          until docker manifest inspect "$IMAGE:$IMAGE_TAG" > /dev/null 2>&1; do
+            if (( SECONDS >= deadline )); then
+              echo "::error::Image $IMAGE:$IMAGE_TAG introuvable après 30 min. Le tag pointe-t-il sur un commit de main dont la CI et le job build-push ont réussi ?"
+              exit 1
+            fi
+            echo "Image pas encore publiée, nouvel essai dans 30 s…"
+            sleep 30
+          done
 
       - uses: tailscale/github-action@v3
         with:

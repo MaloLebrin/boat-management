@@ -221,13 +221,22 @@ docker compose -f docker-compose.prod.yml exec web rm -f tmp/maintenance
 La variable `MAINTENANCE_MODE=true` fait la même chose, mais seulement après
 un redémarrage du process web.
 
-## 7. Mise en production automatique et retour arrière (#1110)
+## 7. Mise en production par tag et retour arrière (#1110)
 
 Un push sur `main` dont la CI passe publie l'image
 `ghcr.io/malolebrin/boat-management:<sha>` (job `build-push` de
-`.github/workflows/docker.yml`), puis le job `deploy` la met en ligne sur le
-VPS. Aucune intervention, aucun port ouvert en plus : le VPS n'expose pas SSH
-sur Internet, le runner passe par le tailnet.
+`.github/workflows/docker.yml`), **sans la mettre en ligne**. La mise en
+production se déclenche en poussant un tag `v*` sur un commit de `main` :
+
+```bash
+git tag -a v1.4.0 -m "v1.4.0" origin/main && git push origin v1.4.0
+```
+
+Le job `deploy` attend que l'image `:<sha>` du commit taggé soit publiée (30 min
+au plus : on peut tagger juste après un merge), puis la met en ligne sur le VPS.
+Un tag posé sur un commit sans image (hors `main`, CI rouge) échoue sans rien
+déployer. Aucun port ouvert en plus : le VPS n'expose pas SSH sur Internet, le
+runner passe par le tailnet.
 
 ```
 GitHub Actions ──(tailnet, tag:ci, tcp:22 seulement)──▶ VPS
@@ -343,7 +352,7 @@ activé, il intercepte le port 22 du tailnet à la place d'OpenSSH, et
   tag `tag:ci`. Les nœuds créés par la CI sont éphémères.
 
 **6. GitHub** — Settings → Environments → `production` (créé au premier run du
-job ; y restreindre les branches de déploiement à `main`), secrets :
+job ; dans _Deployment branches and tags_, n'autoriser que les tags `v*`), secrets :
 
 | Secret               | Valeur                                                   |
 | -------------------- | -------------------------------------------------------- |
@@ -356,16 +365,18 @@ Variable facultative `DEPLOY_USER` (défaut `deploy`).
 
 ### Relancer un déploiement
 
-Actions → **Docker** → _Run workflow_ sur `main`, champ `image_tag` vide :
-redéploie le dernier commit de `main` (son image doit avoir été publiée).
+Actions → **Docker** → _Run workflow_ en choisissant le **tag** comme ref
+(onglet _Tags_ du sélecteur), ou _Re-run jobs_ sur le run du tag. Un dispatch
+sur une branche ne déploie rien.
 
 ### Retour arrière
 
-Redéployer un SHA précédent, c'est-à-dire une image déjà publiée
+Redéployer une version précédente, c'est-à-dire une image déjà publiée
 (`ghcr.io/malolebrin/boat-management:<sha>`) :
 
-- **Depuis GitHub** : Actions → **Docker** → _Run workflow_ sur `main`,
-  `image_tag` = SHA complet du commit voulu (liste : `git log --format=%H main`).
+- **Depuis GitHub** : Actions → **Docker** → _Run workflow_ avec le tag
+  précédent comme ref (liste : `git tag --sort=-creatordate`). Seuls les tags
+  posés après #1110 contiennent le job `deploy`.
 - **Depuis le VPS** :
 
   ```bash
@@ -393,14 +404,14 @@ sudo IMAGE_TAG="$(cat .image_tag)" docker compose -f docker-compose.prod.yml ps
 
 ### Dépannage
 
-| Symptôme dans le job                   | Cause probable                                                          |
-| -------------------------------------- | ----------------------------------------------------------------------- |
-| `… injoignable sur le tailnet`         | ACL Tailscale, tag du VPS, ou VPS hors ligne                            |
-| `Permission denied (publickey)`        | `authorized_keys`, option `from=` ou `DEPLOY_SSH_KEY`                   |
-| `sudo: a password is required`         | fichier sudoers absent ou chemin du script différent                    |
-| `manifest unknown` au pull             | image de ce SHA jamais publiée (CI rouge, ou build sauté)               |
-| `le migrator a terminé avec le code 1` | migration en échec : logs affichés au-dessus, ancienne version en ligne |
-| `/up ne répond pas "status":"ok"`      | nouvelle version démarrée mais malade : retour arrière ci-dessus        |
+| Symptôme dans le job                   | Cause probable                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `… injoignable sur le tailnet`         | ACL Tailscale, tag du VPS, ou VPS hors ligne                             |
+| `Permission denied (publickey)`        | `authorized_keys`, option `from=` ou `DEPLOY_SSH_KEY`                    |
+| `sudo: a password is required`         | fichier sudoers absent ou chemin du script différent                     |
+| `Image … introuvable après 30 min`     | tag hors `main`, CI rouge ou `build-push` sauté : retagger un bon commit |
+| `le migrator a terminé avec le code 1` | migration en échec : logs affichés au-dessus, ancienne version en ligne  |
+| `/up ne répond pas "status":"ok"`      | nouvelle version démarrée mais malade : retour arrière ci-dessus         |
 
 ## Hors périmètre
 

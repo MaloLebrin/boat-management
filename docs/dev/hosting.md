@@ -217,10 +217,11 @@ Le volume `pg_data` est monté sur `/var/lib/postgresql`, pas sur
 un sous-dossier par version majeure et refuse de démarrer sur l'ancien chemin
 (#1110).
 
-### Mise en production automatique
+### Mise en production par tag
 
-Après une CI verte sur `main`, le job `deploy` de `.github/workflows/docker.yml`
-déploie l'image du commit sur le VPS, à travers Tailscale, avec un utilisateur
+Un merge sur `main` publie l'image mais ne la déploie pas. Pousser un tag `v*`
+sur un commit de `main` lance le job `deploy` de `.github/workflows/docker.yml`,
+qui déploie l'image de ce commit sur le VPS, à travers Tailscale, avec un utilisateur
 qui ne peut lancer que `scripts/deploy.sh <sha>`. Mise en place, retour arrière
 et dépannage : [`docs/dev/runbook.md`](runbook.md) § 7.
 
