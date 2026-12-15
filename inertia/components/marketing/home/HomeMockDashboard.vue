@@ -63,9 +63,10 @@ const { t } = useT()
         </div>
       </div>
 
-      <div class="flex flex-1 overflow-hidden">
+      <!-- Mobile : une colonne (contenu puis panneau de droite), comme l'app -->
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
         <!-- Content area -->
-        <div class="flex-1 overflow-auto p-3">
+        <div class="shrink-0 overflow-hidden p-3 sm:flex-1 sm:shrink sm:overflow-auto">
           <!-- Alert card -->
           <div class="mb-3 flex items-center gap-2 rounded-lg bg-coral-500 px-3 py-2 text-white">
             <svg
@@ -85,7 +86,7 @@ const { t } = useT()
           </div>
 
           <!-- KPI cards -->
-          <div class="mb-3 grid grid-cols-4 gap-2">
+          <div class="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
             <div class="rounded-lg border border-bone bg-surface-elevated p-2">
               <p class="text-[9px] font-medium uppercase text-fg-muted">
                 {{ t('homePreview.mock.dashboard.kpiFleet') }}
@@ -113,7 +114,7 @@ const { t } = useT()
           </div>
 
           <!-- Fleet table -->
-          <div class="rounded-lg border border-bone bg-surface-elevated">
+          <div class="hidden rounded-lg border border-bone bg-surface-elevated sm:block">
             <div class="border-b border-bone px-3 py-2">
               <p class="font-semibold text-fg">{{ t('homePreview.mock.dashboard.tableTitle') }}</p>
             </div>
@@ -214,7 +215,7 @@ const { t } = useT()
 
         <!-- Right panel -->
         <div
-          class="flex w-[160px] shrink-0 flex-col overflow-hidden border-l border-bone bg-paper/50 p-3"
+          class="flex min-h-0 w-full flex-1 flex-col overflow-hidden border-t border-bone bg-paper/50 p-3 sm:w-[160px] sm:flex-none sm:border-l sm:border-t-0"
         >
           <!-- AI panel -->
           <div class="mb-3 shrink-0 rounded-lg bg-violet-600 p-2 text-white">

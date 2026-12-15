@@ -70,3 +70,32 @@ test('sans annonce, aucun badge et aucun lien vers le diagnostic', () => {
 
   expect(w.findAll('a[href="/fr/diagnostic-panne-ia"]')).toHaveLength(0)
 })
+
+/**
+ * Bandeau de logos : dupliqué pour le défilement continu. Les doublons portent
+ * `marquee-clone` (retirés sous `prefers-reduced-motion`) et `aria-hidden`
+ * pour qu'un lecteur d'écran n'annonce pas chaque logo deux fois.
+ */
+test('les doublons du bandeau de logos sont masqués aux lecteurs d’écran', () => {
+  const logos = ['Marina Bleue', 'Port d’Argent']
+  const w = mount(HomeHeroSection, {
+    props: { ...baseProps, socialProof: { ...baseProps.socialProof, logos } },
+    global: { stubs },
+  })
+
+  const items = w.findAll('.marquee-track > span')
+  expect(items).toHaveLength(logos.length * 2)
+
+  const originals = items.slice(0, logos.length)
+  const clones = items.slice(logos.length)
+  expect(originals.map((i) => i.text())).toEqual(logos)
+  for (const item of originals) {
+    expect(item.classes()).not.toContain('marquee-clone')
+    expect(item.attributes('aria-hidden')).toBeUndefined()
+  }
+  expect(clones.map((i) => i.text())).toEqual(logos)
+  for (const item of clones) {
+    expect(item.classes()).toContain('marquee-clone')
+    expect(item.attributes('aria-hidden')).toBe('true')
+  }
+})

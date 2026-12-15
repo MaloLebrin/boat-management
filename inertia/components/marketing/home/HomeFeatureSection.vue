@@ -50,13 +50,13 @@ const mockComponents: Record<FeatureMockType, typeof HomeMockBoatDetail> = {
   >
     <div class="mx-auto max-w-7xl">
       <div
-        class="grid items-center gap-12 lg:gap-16"
+        class="grid grid-cols-1 items-center gap-12 lg:gap-16"
         :class="
           reversed ? 'lg:grid-cols-[3fr_2fr] lg:grid-flow-col-dense' : 'lg:grid-cols-[2fr_3fr]'
         "
       >
         <!-- Text content -->
-        <div :class="{ 'lg:col-start-2': reversed }">
+        <div class="min-w-0" :class="{ 'lg:col-start-2': reversed }">
           <p
             class="mb-4 font-mono text-xs font-semibold uppercase tracking-widest"
             :class="isAi ? 'text-violet-700' : 'text-coral-600'"
@@ -105,7 +105,7 @@ const mockComponents: Record<FeatureMockType, typeof HomeMockBoatDetail> = {
         <!-- Mock — carte 3D inclinable au survol -->
         <div
           ref="tiltEl"
-          class="will-change-transform"
+          class="min-w-0 will-change-transform"
           :class="{ 'lg:col-start-1': reversed }"
           :style="{ transform: tiltTransform }"
         >

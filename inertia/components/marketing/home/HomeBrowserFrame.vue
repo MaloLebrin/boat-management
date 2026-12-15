@@ -38,8 +38,9 @@ defineProps<{
       <!-- Spacer for symmetry -->
       <div class="w-[52px]" />
     </div>
-    <!-- Content -->
-    <div class="aspect-[16/10] w-full">
+    <!-- Content : plus haut en mobile, où les maquettes s'empilent en une
+         colonne (comme l'app responsive) au lieu de tasser leurs panneaux. -->
+    <div class="aspect-[4/5] w-full sm:aspect-[16/10]">
       <slot />
     </div>
   </div>

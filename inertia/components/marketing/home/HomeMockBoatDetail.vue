@@ -76,9 +76,10 @@ const { t } = useT()
         </div>
       </div>
 
-      <div class="flex flex-1 overflow-hidden">
+      <!-- Mobile : une colonne (contenu puis panneau de droite), comme l'app -->
+      <div class="flex min-h-0 flex-1 flex-col overflow-hidden sm:flex-row">
         <!-- Content area -->
-        <div class="flex-1 overflow-auto p-3">
+        <div class="shrink-0 overflow-hidden p-3 sm:flex-1 sm:shrink sm:overflow-auto">
           <!-- Alert card -->
           <div class="mb-3 flex items-center gap-2 rounded-lg bg-coral-500 px-3 py-2 text-white">
             <svg
@@ -133,7 +134,7 @@ const { t } = useT()
           </div>
 
           <!-- Specs grid -->
-          <div class="rounded-lg border border-bone bg-surface-elevated p-3">
+          <div class="hidden rounded-lg border border-bone bg-surface-elevated p-3 sm:block">
             <p class="mb-2 font-semibold text-fg">
               {{ t('homePreview.mock.boatDetail.specsTitle') }}
             </p>
@@ -179,7 +180,9 @@ const { t } = useT()
         </div>
 
         <!-- Right panel -->
-        <div class="w-[160px] shrink-0 border-l border-bone bg-paper/50 p-3">
+        <div
+          class="min-h-0 w-full flex-1 overflow-hidden border-t border-bone bg-paper/50 p-3 sm:w-[160px] sm:flex-none sm:border-l sm:border-t-0"
+        >
           <!-- AI suggestion -->
           <div class="mb-3 rounded-lg bg-violet-600 p-2 text-white">
             <div class="mb-1 flex items-center gap-1">

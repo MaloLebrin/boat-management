@@ -139,7 +139,7 @@ const levels = [
         />
       </div>
 
-      <div class="grid grid-cols-4 gap-1.5">
+      <div class="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
         <HomeMockStat
           v-for="(stat, index) in stats"
           :key="stat.key"

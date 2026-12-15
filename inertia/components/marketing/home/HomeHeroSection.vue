@@ -45,7 +45,14 @@ const demoForm = useForm({})
 const currentHero = computed(
   () => props.heroContent[props.activePersona] ?? props.heroContent.loueurs
 )
-const duplicatedLogos = computed(() => [...props.socialProof.logos, ...props.socialProof.logos])
+// Bandeau de logos dupliqué pour un défilement continu ; la seconde moitié
+// (`clone`) est masquée aux lecteurs d'écran et retirée sans animation.
+const marqueeLogos = computed(() =>
+  [...props.socialProof.logos, ...props.socialProof.logos].map((logo, idx) => ({
+    logo,
+    clone: idx >= props.socialProof.logos.length,
+  }))
+)
 
 const { transform: tiltTransform } = useTilt({ max: 6, parallax: 0.6, refName: 'tiltEl' })
 </script>
@@ -144,9 +151,11 @@ const { transform: tiltTransform } = useTilt({ max: 6, parallax: 0.6, refName: '
       <div class="marquee-wrapper">
         <div class="marquee-track gap-6">
           <span
-            v-for="(logo, idx) in duplicatedLogos"
+            v-for="({ logo, clone }, idx) in marqueeLogos"
             :key="`${logo}-${idx}`"
             class="whitespace-nowrap font-display text-lg text-fg-muted"
+            :class="{ 'marquee-clone': clone }"
+            :aria-hidden="clone ? 'true' : undefined"
           >
             {{ logo }}
           </span>
