@@ -18,6 +18,19 @@ import { createBoatForUser, createCharterAdminUser } from '#tests/browser/helper
  */
 const FOCUS_IN_DIALOG = `document.querySelector('[role="dialog"]')?.contains(document.activeElement) === true`
 
+/**
+ * La modale entre en fondu (`modalIn`, sur l'opacité) : tant que l'animation
+ * joue, axe mesure le contraste sur des couleurs mélangées au fond (4,25 au lieu
+ * de 4,8 sur le bouton danger). On attend que le panneau — le parent du
+ * `role="dialog"`, que sa `<Transition>` anime — n'ait plus d'animation : la
+ * condition ne dépend pas du nom de la transition, et un renommage ne la rend
+ * pas vraie d'office.
+ */
+const DIALOG_SETTLED = `(() => {
+  const panel = document.querySelector('[role="dialog"]')?.parentElement
+  return panel != null && panel.getAnimations().length === 0
+})()`
+
 const BLOCKING_IMPACTS = new Set(['serious', 'critical'])
 
 async function blockingViolations(page: Page, include?: string) {
@@ -70,6 +83,7 @@ test.group('E2E · Accessibilité (axe)', (group) => {
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await page.getByRole('dialog').waitFor()
+    await page.waitForFunction(DIALOG_SETTLED)
 
     assert.deepEqual(await blockingViolations(page, '[role="dialog"]'), [])
   })

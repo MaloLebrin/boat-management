@@ -790,7 +790,7 @@ Les deux moitiés du protocole restent prouvées ailleurs (≈39 cas Vitest sur 
 suite navigateur ne prouve que le raccord : `navigator.onLine` → IndexedDB → événement `online` →
 rejeu → base.
 
-### Deux pièges mesurés
+### Trois pièges mesurés
 
 **`locator.dragTo()` ne marche pas sur le plan de port.** Il émet `mousedown/mousemove/mouseup` ;
 `MarinaCanvas` écoute `pointerdown/pointermove/pointerup`. Il faut passer par `page.mouse`, que
@@ -802,6 +802,15 @@ contre-exemple du mode lecture (« le même geste ne déplace rien ») passait m
 `editMode` retirée : le PATCH mettait une seconde à arriver, l'assertion courait avant. On observe
 donc les **requêtes sortantes** (`page.on('request', …)`) plutôt qu'un état à un instant choisi.
 C'est le pendant, côté navigateur, de la règle du témoin en base de #697.
+
+**axe mesure une modale qui s'ouvre encore.** `BaseModal` entre en fondu (`modalIn`, qui joue
+sur l'opacité) : `getByRole('dialog').waitFor()` rend la main dès que la modale est visible, en
+pleine animation, et axe calcule alors le contraste sur des couleurs mélangées au fond. Le bouton
+danger tombait à 4,25:1 au lieu de 4,8:1, et le test échouait à tous les coups sur une machine
+rapide (4,8:1 laisse peu de marge au-dessus du seuil de 4,5:1). Avant d'auditer une modale, on
+attend que son panneau animé, parent du `role="dialog"`, n'ait plus d'animation
+(`getAnimations()`, `DIALOG_SETTLED` dans `tests/browser/a11y.spec.ts`). Cette condition ne
+dépend pas du nom de la `<Transition>` : un renommage ne la rend pas vraie d'office.
 
 ### Mesurer une cible tactile : un contexte dédié, le temps d'un test (#736)
 
