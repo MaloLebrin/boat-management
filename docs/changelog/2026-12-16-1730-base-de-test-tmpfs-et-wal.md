@@ -14,8 +14,9 @@ intermittente, sur `could not create file "base/16384/…": No space left on dev
   de 2 Gio ; Postgres lancé en base jetable (`fsync=off`, `synchronous_commit=off`,
   `full_page_writes=off`, `wal_level=minimal`, `max_wal_senders=0`, `max_wal_size=128MB`,
   `min_wal_size=32MB`, `checkpoint_timeout=30s`).
-- **CI.** Inchangée : les services Postgres des workflows écrivent sur le disque du runner et
-  chaque shard ne lance qu'une partie de la suite.
+- **CI.** Inchangée : les services Postgres des workflows (`test-backend-shards`,
+  `backup-restore`, `test-e2e`) n'ont pas de tmpfs et écrivent sur le disque du runner, sans
+  plafond comparable. Les shards backend ne lancent de plus qu'une partie de la suite.
 - **Docs.** `docs/dev/testing.md` (section « Une base jetable, en mémoire ») : point de
   montage, réglages, mémoire minimale de la VM Docker (4 Gio).
 - **Après le pull.** `pnpm test:db:down && pnpm test:db:up` pour recréer le conteneur. L'ancien

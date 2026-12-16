@@ -40,8 +40,8 @@ Rien n'y a à survivre à un crash.
   Docker (Docker Desktop → Settings → Resources), la base de dev et les autres conteneurs
   tournant à côté.
 - **CI.** Les services Postgres des workflows n'ont pas de tmpfs : leurs données vont sur le
-  disque du runner (plusieurs dizaines de Go libres), et chaque shard ne lance qu'une partie
-  des tests. Ils ne sont pas exposés à ce plafond ; un service GitHub Actions ne peut de toute
+  disque du runner (plusieurs dizaines de Go libres) ; les shards backend ne lancent de plus
+  qu'une partie des tests. Ils ne sont pas exposés à ce plafond ; un service GitHub Actions ne peut de toute
   façon pas recevoir d'arguments `postgres -c …`.
 
 ### Pourquoi `truncateDb()` et pas une transaction globale
