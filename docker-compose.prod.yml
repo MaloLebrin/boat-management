@@ -36,8 +36,11 @@ services:
       POSTGRES_USER: ${DB_USER}
       POSTGRES_PASSWORD: ${DB_PASSWORD}
       POSTGRES_DB: ${DB_DATABASE}
+    # Postgres 18+ range ses données dans un sous-dossier par version majeure
+    # (`/var/lib/postgresql/18/docker`) et refuse de démarrer si un volume est
+    # monté sur l'ancien `/var/lib/postgresql/data` (#1110) : on monte le parent.
     volumes:
-      - pg_data:/var/lib/postgresql/data
+      - pg_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U ${DB_USER} -d ${DB_DATABASE}']
       interval: 5s
@@ -53,7 +56,9 @@ services:
   # voileries #578) s'enchaînent derrière : ce sont des référentiels métier, pas
   # des données de démo, et ils sont idempotents (`updateOrCreate` sur le slug,
   # jamais de `delete`) — les rejouer à chaque déploiement met les corpus à jour
-  # sans doublon.
+  # sans doublon. `--force` ne vaut que pour `migration:run` : `db:seed` ne le
+  # connaît pas (« Unknown flag ») et les seeders de catalogue n'ont pas de
+  # `static environment`, ils tournent donc en production sans lui (#1110).
   migrator:
     image: ghcr.io/malolebrin/boat-management:${IMAGE_TAG:-latest}
     env_file: .env
@@ -65,7 +70,7 @@ services:
     command:
       - sh
       - -c
-      - node ace migration:run --force && node ace db:seed --files=database/seeders/boat_catalog_seeder.js --force && node ace db:seed --files=database/seeders/engine_catalog_seeder.js --force && node ace db:seed --files=database/seeders/equipment_catalog_seeder.js --force && node ace db:seed --files=database/seeders/sail_loft_seeder.js --force
+      - node ace migration:run --force && node ace db:seed --files=database/seeders/boat_catalog_seeder.js && node ace db:seed --files=database/seeders/engine_catalog_seeder.js && node ace db:seed --files=database/seeders/equipment_catalog_seeder.js && node ace db:seed --files=database/seeders/sail_loft_seeder.js
     depends_on:
       postgres:
         condition: service_healthy

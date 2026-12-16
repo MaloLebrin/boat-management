@@ -9,6 +9,7 @@ on:
   # plus seulement après le merge. Limité aux fichiers qui changent l'image ou
   # son installation ; une PR qui n'y touche pas ne paie pas ce build.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - Dockerfile
       - .dockerignore
@@ -19,6 +20,14 @@ on:
       - patches/**
       - docker/**
       - .github/workflows/docker.yml
+  # Mise en production (#1110) : uniquement sur un tag `v*` poussé, jamais au
+  # merge. Le tag doit pointer sur un commit de `main` dont l'image `:<sha>` a
+  # été publiée par `build-push` — voir docs/dev/runbook.md, § 7.
+  push:
+    tags: ['v*']
+  # Relance d'un déploiement ou retour arrière : « Run workflow » en choisissant
+  # un tag `v*` comme ref (un dispatch sur une branche ne déploie rien).
+  workflow_dispatch:
 
 # Sur une PR, une nouvelle poussée annule le build précédent. Sur `main`, un
 # build en cours n'est jamais interrompu et les publications se font dans
@@ -33,7 +42,8 @@ jobs:
   build-check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: ${{ github.event_name == 'pull_request' }}
+    # Sauté sur une PR en draft, lancé au passage en « Ready for review ».
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
 
     permissions:
       contents: read
@@ -86,12 +96,102 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
-      # Ajouter ici l'étape de déploiement selon la plateforme cible (#542).
-      # Quelle que soit la cible, les migrations doivent tourner AVANT le
-      # démarrage de la nouvelle version : release command
-      # `node ace migration:run --force` (= `pnpm migrate:prod`) sur un PaaS,
-      # service one-shot `migrator` du docker-compose.prod.yml en self-host.
-      # Voir docs/dev/hosting.md.
-      # Fly.io  → flyctl deploy --image ${{ env.IMAGE }}:${{ github.sha }}
-      # Railway → railway deploy
-      # K8s     → kubectl set image deployment/app app=${{ env.IMAGE }}:...
+  # Mise en production sur le VPS self-host (#1110), déclenchée par un tag
+  # `v*` (pas par le merge). Le VPS n'expose pas SSH sur Internet : le runner
+  # rejoint le tailnet (tag `tag:ci`, restreint par ACL au seul port 22 du VPS)
+  # et se connecte avec l'utilisateur `deploy`, dont la clé ne peut lancer que
+  # `deploy.sh <sha>` (ForceCommand + sudo limité). Le script tire l'image, fait
+  # un dump, relance la stack — `migrator` en premier — et sort en erreur si les
+  # migrations ou `/up` échouent, ce qui fait échouer ce job.
+  # Mise en place du VPS : docs/dev/runbook.md, § 7.
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    if: >-
+      ${{ (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+        startsWith(github.ref, 'refs/tags/v') }}
+    environment: production
+    # Jamais deux déploiements en même temps, et jamais d'annulation à
+    # mi-chemin (une migration interrompue est pire qu'un déploiement en retard).
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+
+    permissions:
+      packages: read
+
+    steps:
+      # Sur un tag, `GITHUB_SHA` est le commit pointé (tag annoté compris). Il
+      # passe par l'environnement, jamais interpolé dans un script ; `deploy.sh`
+      # le revalide côté VPS.
+      - name: Resolve image tag
+        run: |
+          if ! [[ "$GITHUB_SHA" =~ ^[0-9a-f]{40}$ ]]; then
+            echo "::error::SHA inattendu : $GITHUB_SHA"
+            exit 1
+          fi
+          echo "IMAGE_TAG=$GITHUB_SHA" >> "$GITHUB_ENV"
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}" >> "$GITHUB_ENV"
+
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Seuls les commits de `main` qui ont passé la CI ont une image `:<sha>` :
+      # un tag posé ailleurs ne déploie donc rien. Tagger juste après un merge
+      # est permis : on attend la fin de `CI` + `build-push` (30 min au plus).
+      - name: Wait for image ${{ env.IMAGE_TAG }}
+        run: |
+          # La dernière erreur du registre est affichée au timeout : un refus
+          # d'accès (droits du paquet) ne doit pas passer pour une image absente.
+          deadline=$((SECONDS + 1800))
+          until err="$(docker manifest inspect "$IMAGE:$IMAGE_TAG" 2>&1 > /dev/null)"; do
+            if (( SECONDS >= deadline )); then
+              echo "Dernière réponse du registre : $err"
+              echo "::error::Image $IMAGE:$IMAGE_TAG introuvable après 30 min. Le tag pointe-t-il sur un commit de main dont la CI et le job build-push ont réussi ?"
+              exit 1
+            fi
+            case "$err" in
+              *denied* | *unauthorized* | *forbidden*)
+                echo "::error::Accès refusé par ghcr.io : $err"
+                exit 1
+                ;;
+            esac
+            echo "Image pas encore publiée, nouvel essai dans 30 s…"
+            sleep 30
+          done
+
+      - uses: tailscale/github-action@v3
+        with:
+          oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
+          oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
+          tags: tag:ci
+
+      # Clé de l'hôte relevée à travers le tailnet : WireGuard authentifie déjà
+      # le nœud joint, une usurpation de `DEPLOY_HOST` y est impossible.
+      - name: Configure SSH
+        env:
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          for _ in 1 2 3 4 5; do
+            ssh-keyscan -T 10 -t ed25519 "$DEPLOY_HOST" > ~/.ssh/known_hosts 2>/dev/null && [ -s ~/.ssh/known_hosts ] && break
+            sleep 5
+          done
+          [ -s ~/.ssh/known_hosts ] || { echo "::error::$DEPLOY_HOST injoignable sur le tailnet"; exit 1; }
+
+      # La commande envoyée n'est que le SHA : côté VPS, ForceCommand la
+      # transmet en argument à `deploy.sh`, qui refuse tout le reste.
+      - name: Deploy ${{ env.IMAGE_TAG }}
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ vars.DEPLOY_USER || 'deploy' }}
+        run: |
+          ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o BatchMode=yes \
+            -o StrictHostKeyChecking=yes -o ServerAliveInterval=30 \
+            "$DEPLOY_USER@$DEPLOY_HOST" "$IMAGE_TAG"

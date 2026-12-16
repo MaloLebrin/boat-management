@@ -1,4 +1,4 @@
-# Runbook d'exploitation — sauvegardes et restauration PostgreSQL
+# Runbook d'exploitation — sauvegardes, restauration et mise en production
 
 Issue #847. La base PostgreSQL est le seul exemplaire de la donnée métier :
 carnets d'entretien, historique, réservations, factures, journal d'audit, et les
@@ -81,7 +81,8 @@ compromise ne doit pas pouvoir effacer ses propres sauvegardes.
 ### Dump manuel avant un déploiement
 
 Une migration destructrice se rattrape plus vite avec un dump d'avant le
-déploiement qu'avec celui de la nuit :
+déploiement qu'avec celui de la nuit. `deploy.sh` (§ 7) le fait de lui-même
+avant chaque mise en production ; à la main :
 
 ```bash
 docker compose -f docker-compose.prod.yml exec backup /backup.sh
@@ -219,6 +220,242 @@ docker compose -f docker-compose.prod.yml exec web rm -f tmp/maintenance
 
 La variable `MAINTENANCE_MODE=true` fait la même chose, mais seulement après
 un redémarrage du process web.
+
+## 7. Mise en production par tag et retour arrière (#1110)
+
+Un push sur `main` dont la CI passe publie l'image
+`ghcr.io/malolebrin/boat-management:<sha>` (job `build-push` de
+`.github/workflows/docker.yml`), **sans la mettre en ligne**. La mise en
+production se déclenche en poussant un tag `v*` sur un commit de `main`, avec
+`scripts/release.sh` :
+
+```bash
+pnpm release fix     # v1.4.0 → v1.4.1
+pnpm release feat    # v1.4.0 → v1.5.0
+pnpm release major   # v1.4.0 → v2.0.0
+```
+
+Le script exige un arbre propre et `HEAD` = `origin/main`. Il calcule la version
+depuis le dernier tag `vX.Y.Z` présent **sur `origin`** (les tags locaux et les
+pré-versions comme `v1.2.3-rc.1` sont ignorés ; v0.0.0 s'il n'y en a aucun), refuse s'il n'y a aucun
+commit depuis, et affiche les commits inclus avant de demander confirmation
+(`--yes` pour la sauter). Il pousse ensuite le tag annoté, puis crée la Release
+GitHub avec des notes générées automatiquement (`gh` connecté requis). Si la
+Release échoue, le tag est déjà poussé : le script affiche la commande `gh` à
+relancer. Repli sans le script :
+`git tag -a v1.4.1 -m v1.4.1 origin/main && git push origin v1.4.1`.
+
+Le job `deploy` attend que l'image `:<sha>` du commit taggé soit publiée (30 min
+au plus : on peut tagger juste après un merge), puis la met en ligne sur le VPS.
+Un tag posé sur un commit sans image (hors `main`, CI rouge) échoue sans rien
+déployer ; un refus d'accès de ghcr.io échoue tout de suite, avec l'erreur du
+registre. Aucun port ouvert en plus : le VPS n'expose pas SSH sur Internet, le
+runner passe par le tailnet.
+
+```
+GitHub Actions ──(tailnet, tag:ci, tcp:22 seulement)──▶ VPS
+  ssh deploy@VPS <sha>  ──ForceCommand──▶  sudo /opt/stacks/fleetai/deploy.sh <sha>
+```
+
+### Ce que fait `deploy.sh <sha>`
+
+Source : [`scripts/deploy.sh`](../../scripts/deploy.sh). Dans l'ordre, chaque
+étape en échec arrête tout avec un code non nul, donc fait échouer le job :
+
+1. **Valide le SHA** (40 caractères hexadécimaux, rien d'autre) et prend un
+   verrou : jamais deux déploiements simultanés, CI ou manuel.
+2. **Récupère les fichiers de la stack au même SHA** depuis le dépôt public,
+   dans un dossier temporaire : `docker-compose.prod.yml`, `Caddyfile`,
+   `docker/backup/hooks/10-verify-dump`, `scripts/db_restore.sh`. Une
+   modification du compose arrive donc en production avec l'image qui va avec.
+3. **Tire l'image** `IMAGE_TAG=<sha>` avec ce compose temporaire : un tag
+   absent du registre s'arrête ici, sans avoir touché ni aux fichiers en place
+   ni à la version en service.
+4. **Remplace les fichiers de la stack** (les versions en place sont gardées
+   de côté). Ils sont **écrasés** : une personnalisation locale va dans `.env`,
+   jamais dans le compose.
+5. **Fait un dump** de la base (`backup` → `/backup.sh`) si le service tourne.
+   Un dump en échec annule le déploiement et remet les anciens fichiers.
+6. **Relance la stack** (`docker compose up -d --remove-orphans`) : le
+   `migrator` passe en premier ; s'il échoue, `web` et les workers ne sont pas
+   recréés, l'ancienne version reste en service avec ses anciens fichiers
+   remis en place, et les logs du `migrator` s'affichent dans le job.
+7. **Attend `/up`** jusqu'à `"status":"ok"` (180 s, `HEALTH_TIMEOUT_S`), sinon
+   affiche les logs de `web` et échoue.
+8. Écrit le SHA en service dans `.image_tag`, et le précédent dans
+   `.image_tag.previous` seulement s'il diffère : relancer le déploiement du
+   même SHA ne perd pas la cible du retour arrière.
+
+Le script lui-même n'est **pas** mis à jour par le déploiement : il tourne en
+root et ne se réécrit pas depuis Internet. Après une modification de
+`scripts/deploy.sh`, le recopier à la main (étape 2 ci-dessous).
+
+### Mise en place (une fois)
+
+**1. Utilisateur de déploiement** — sans mot de passe, hors du groupe `docker`
+(qui équivaut à root) :
+
+```bash
+sudo adduser --disabled-password --gecos "" deploy
+sudo install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+ssh-keygen -t ed25519 -N "" -C github-actions-deploy -f deploy_key   # sur votre poste
+```
+
+`/home/deploy/.ssh/authorized_keys` (propriétaire `deploy`, mode 600), une
+seule ligne, limitée aux adresses du tailnet :
+
+```
+restrict,from="100.64.0.0/10,fd7a:115c:a1e0::/48" ssh-ed25519 AAAA… github-actions-deploy
+```
+
+**2. Le script, propriété de root** — ni `deploy` ni personne d'autre ne doit
+pouvoir le modifier, ni modifier le dossier qui le contient :
+
+```bash
+sudo install -o root -g root -m 0755 scripts/deploy.sh /opt/stacks/fleetai/deploy.sh
+sudo chown root:root /opt/stacks/fleetai && sudo chmod 755 /opt/stacks/fleetai
+```
+
+**2 bis. Accès à l'image si le paquet ghcr est privé** — `deploy.sh` tourne en
+root, c'est donc root qui doit être connecté à `ghcr.io`. Token **classic**
+(ghcr n'accepte pas les tokens fine-grained) avec le seul scope
+`read:packages`, créé dans GitHub → Settings → Developer settings → Personal
+access tokens (classic) ; noter sa date d'expiration :
+
+```bash
+read -rs TOKEN && echo "$TOKEN" | sudo docker login ghcr.io -u <utilisateur-github> --password-stdin; unset TOKEN
+sudo docker pull ghcr.io/malolebrin/boat-management:latest   # doit réussir
+```
+
+Le token est stocké dans `/root/.docker/config.json`. À son expiration, le
+déploiement échoue au `pull` (l'ancienne version reste en service) : refaire
+le `docker login` avec un nouveau token. Côté CI rien à faire, le job `deploy`
+se connecte avec `GITHUB_TOKEN`.
+
+**2 ter. Surcharge propre au VPS (facultative)** — un
+`/opt/stacks/fleetai/docker-compose.vps.yml` est ajouté par `deploy.sh` au
+compose du dépôt (`-f docker-compose.prod.yml -f docker-compose.vps.yml`) pour
+la validation, le pull et la relance. Il ne fait pas partie des fichiers repris
+du dépôt : un déploiement ne le touche jamais. On y met ce qui ne vaut que pour
+cette machine : Caddy désactivé (`profiles: ["standalone"]`) quand un proxy
+partagé tourne à côté, réseau externe de ce proxy, limites de ressources. Ne pas
+y figer ce que le dépôt fait évoluer (commande du `migrator`, volumes, image) :
+la surcharge masquerait les mises à jour.
+
+**3. sudo limité au script** — `sudo visudo -f /etc/sudoers.d/fleetai-deploy` :
+
+```
+deploy ALL=(root) NOPASSWD: /opt/stacks/fleetai/deploy.sh
+```
+
+**4. SSH : la clé ne peut lancer que le script** — dans
+`/etc/ssh/sshd_config.d/50-fleetai-deploy.conf`, puis `sudo systemctl reload ssh` :
+
+```
+Match User deploy
+    ForceCommand sudo -n /opt/stacks/fleetai/deploy.sh "$SSH_ORIGINAL_COMMAND"
+    AuthenticationMethods publickey
+    PermitTTY no
+    AllowTcpForwarding no
+    AllowAgentForwarding no
+    AllowStreamLocalForwarding no
+    PermitTunnel no
+    X11Forwarding no
+```
+
+Quelle que soit la commande envoyée, sshd lance le script avec elle comme
+**unique argument**, et le script refuse tout ce qui n'est pas un SHA.
+Vérification : `ssh deploy@<vps> id` doit répondre
+`[deploy] ERREUR : SHA attendu…`.
+
+⚠️ **Tailscale SSH doit rester désactivé sur le VPS** (`tailscale set --ssh=false`) :
+activé, il intercepte le port 22 du tailnet à la place d'OpenSSH, et
+`ForceCommand` ne s'applique plus. Le port 22 reste fermé côté Internet
+(pare-feu du fournisseur / `ufw`), ouvert sur l'interface `tailscale0` seulement.
+
+**5. Tailscale** — dans la console d'administration :
+
+- Policy (ACL) : déclarer les tags et n'ouvrir que le port 22 du VPS à `tag:ci`.
+  Le VPS porte le tag `tag:fleetai-prod` (`tailscale up --advertise-tags=tag:fleetai-prod`).
+
+  ```json
+  "tagOwners": {
+    "tag:ci": ["autogroup:admin"],
+    "tag:fleetai-prod": ["autogroup:admin"]
+  },
+  "grants": [
+    { "src": ["tag:ci"], "dst": ["tag:fleetai-prod"], "ip": ["tcp:22"] }
+  ]
+  ```
+
+  Si la policy contient encore la règle par défaut « tout le monde vers tout »
+  (`"src": ["*"], "dst": ["*"]`), `tag:ci` atteint tout le tailnet : la
+  restreindre à vos utilisateurs (`autogroup:member`).
+
+- Settings → OAuth clients : un client avec le scope **Auth Keys (write)** et le
+  tag `tag:ci`. Les nœuds créés par la CI sont éphémères.
+
+**6. GitHub** — Settings → Environments → `production` (créé au premier run du
+job ; dans _Deployment branches and tags_, n'autoriser que les tags `v*`), secrets :
+
+| Secret               | Valeur                                                   |
+| -------------------- | -------------------------------------------------------- |
+| `TS_OAUTH_CLIENT_ID` | identifiant du client OAuth Tailscale                    |
+| `TS_OAUTH_SECRET`    | secret du client OAuth Tailscale                         |
+| `DEPLOY_SSH_KEY`     | clé **privée** `deploy_key` (contenu complet du fichier) |
+| `DEPLOY_HOST`        | nom MagicDNS ou IP tailnet du VPS (ex. `fleetai-vps`)    |
+
+Variable facultative `DEPLOY_USER` (défaut `deploy`).
+
+### Relancer un déploiement
+
+Actions → **Docker** → _Run workflow_ en choisissant le **tag** comme ref
+(onglet _Tags_ du sélecteur), ou _Re-run jobs_ sur le run du tag. Un dispatch
+sur une branche ne déploie rien.
+
+### Retour arrière
+
+Redéployer une version précédente, c'est-à-dire une image déjà publiée
+(`ghcr.io/malolebrin/boat-management:<sha>`) :
+
+- **Depuis GitHub** : Actions → **Docker** → _Run workflow_ avec le tag
+  précédent comme ref (liste : `git tag --sort=-creatordate`). Seuls les tags
+  posés après #1110 contiennent le job `deploy`.
+- **Depuis le VPS** :
+
+  ```bash
+  sudo /opt/stacks/fleetai/deploy.sh "$(cat /opt/stacks/fleetai/.image_tag.previous)"
+  ```
+
+Le déploiement reprend aussi le compose de ce SHA. Deux limites :
+
+- **Les migrations ne reculent pas.** L'ancienne version tourne sur le schéma
+  actuel : sans risque pour une migration additive (colonne, table). Si la
+  migration a supprimé ou renommé quelque chose, il faut restaurer le dump
+  pris juste avant le déploiement (`/backups/last/`, § 2), procédure au § 4.
+- Un SHA antérieur à #1110 est refusé : son compose monte le volume Postgres
+  sur l'ancien chemin, que Postgres 18 refuse.
+
+### Commandes manuelles
+
+`docker compose` lancé à la main lit `IMAGE_TAG`, sinon il prend `latest`. Pour
+rester sur la version en service :
+
+```bash
+cd /opt/stacks/fleetai
+sudo IMAGE_TAG="$(cat .image_tag)" docker compose -f docker-compose.prod.yml ps
+```
+
+### Dépannage
+
+| Symptôme dans le job                   | Cause probable                                                           |
+| -------------------------------------- | ------------------------------------------------------------------------ |
+| `… injoignable sur le tailnet`         | ACL Tailscale, tag du VPS, ou VPS hors ligne                             |
+| `Permission denied (publickey)`        | `authorized_keys`, option `from=` ou `DEPLOY_SSH_KEY`                    |
+| `sudo: a password is required`         | fichier sudoers absent ou chemin du script différent                     |
+| `Image … introuvable après 30 min`     | tag hors `main`, CI rouge ou `build-push` sauté : retagger un bon commit |
+| `le migrator a terminé avec le code 1` | migration en échec : logs affichés au-dessus, ancienne version en ligne  |
+| `/up ne répond pas "status":"ok"`      | nouvelle version démarrée mais malade : retour arrière ci-dessus         |
 
 ## Hors périmètre
 

@@ -3,7 +3,10 @@ name: CI
 on:
   push:
     branches: [main]
+  # Pas de CI sur une PR en draft (#1110) : les jobs y sont sautés et
+  # `ready_for_review` lance le pipeline au passage en « Ready for review ».
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
 
 # Une nouvelle poussée sur une PR annule le pipeline précédent de la même ref
 # (#1071). Jamais sur `main` : `docker.yml` construit et publie l'image sur
@@ -17,6 +20,7 @@ concurrency:
 
 jobs:
   lint:
+    if: ${{ github.event.pull_request.draft != true }}
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -42,12 +46,14 @@ jobs:
         run: |
           git fetch --depth=1 origin "$BASE_REF"
           node scripts/check_max_lines_ratchet.mjs FETCH_HEAD
-      # Scripts servis sous /install/ (#1021) : ShellCheck est préinstallé sur ubuntu-latest.
-      - run: shellcheck resources/install/*.sh
+      # Scripts servis sous /install/ (#1021) et script de déploiement (#1110) :
+      # ShellCheck est préinstallé sur ubuntu-latest.
+      - run: shellcheck resources/install/*.sh scripts/deploy.sh scripts/release.sh
 
   # Sans ce job, `pnpm typecheck` n'était vérifié nulle part : le programme
   # client avait accumulé 198 erreurs sans jamais rougir une PR.
   typecheck:
+    if: ${{ github.event.pull_request.draft != true }}
     timeout-minutes: 10
     runs-on: ubuntu-latest
     steps:
@@ -61,6 +67,7 @@ jobs:
       - run: pnpm typecheck
 
   build:
+    if: ${{ github.event.pull_request.draft != true }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
     steps:
@@ -88,6 +95,7 @@ jobs:
   # liste `--files` d'avant était une allowlist, et tout répertoire absent de
   # cette liste ne tournait jamais en CI sans que rien n'échoue (#687).
   test-backend-matrix:
+    if: ${{ github.event.pull_request.draft != true }}
     name: test-backend (matrice)
     timeout-minutes: 5
     runs-on: ubuntu-latest
@@ -232,7 +240,7 @@ jobs:
     needs: [test-backend-matrix, test-backend-shards, coverage-backend]
     # `!cancelled()` plutôt que `always()` : un run annulé (nouvelle poussée)
     # saute l'agrégation au lieu de la faire échouer sur `cancelled`.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     steps:
       - name: Check backend shard results
         run: |
@@ -254,6 +262,7 @@ jobs:
   # avec scripts/db_restore.sh --check dans une base jetable. Une sauvegarde
   # jamais restaurée n'est pas une sauvegarde — voir docs/dev/runbook.md.
   backup-restore:
+    if: ${{ github.event.pull_request.draft != true }}
     timeout-minutes: 15
     runs-on: ubuntu-latest
     services:
@@ -346,6 +355,7 @@ jobs:
   # (`--reporter=blob --coverage`), que le job d'agrégation fusionne avec
   # `vitest --merge-reports --coverage` — voir docs/dev/testing.md.
   test-frontend-shards:
+    if: ${{ github.event.pull_request.draft != true }}
     name: 'test-frontend (${{ matrix.shard }}/3)'
     timeout-minutes: 15
     runs-on: ubuntu-latest
@@ -390,7 +400,7 @@ jobs:
     timeout-minutes: 10
     runs-on: ubuntu-latest
     needs: [test-frontend-shards]
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
     steps:
       - name: Check frontend shard results
         env:
