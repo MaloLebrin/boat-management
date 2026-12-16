@@ -1,3 +1,4 @@
+import { normalizeEmail } from '#shared/helpers/email'
 import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
@@ -59,7 +60,7 @@ export default class OrganizationMemberService {
   }
 
   async addMember(orgId: number, email: string, role: OrgRole): Promise<OrganizationMembership> {
-    const user = await User.findBy('email', email)
+    const user = await User.findBy('email', normalizeEmail(email))
     if (!user) throw new UserNotFoundError()
 
     const existing = await OrganizationMembership.query()

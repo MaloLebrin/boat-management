@@ -1,3 +1,4 @@
+import { normalizeEmail } from '#shared/helpers/email'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
 import type { OrgRole } from '#shared/types/organization'
@@ -61,7 +62,7 @@ export default class NotificationAudienceService {
       .where('organizationId', organizationId)
       .where('role', 'boat_owner')
       .whereHas('user', (query) =>
-        query.whereRaw('lower(email) = ?', [email.trim().toLowerCase()]).whereNull('anonymized_at')
+        query.where('email', normalizeEmail(email)).whereNull('anonymized_at')
       )
       .preload('user', (query) => query.select('id', 'locale'))
     return memberships.map((m) => ({ userId: m.userId, locale: m.user.locale }))

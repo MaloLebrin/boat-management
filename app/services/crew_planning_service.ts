@@ -1,3 +1,4 @@
+import { normalizeEmail } from '#shared/helpers/email'
 import {
   CrewAssignmentNotFoundError,
   CrewAssignmentReservationCancelledError,
@@ -674,7 +675,7 @@ export default class CrewPlanningService {
     if (!email) return null
     return await OrganizationMembership.query()
       .where('organizationId', organizationId)
-      .whereHas('user', (q) => q.whereRaw('lower(email) = ?', [email.toLowerCase()]))
+      .whereHas('user', (q) => q.where('email', normalizeEmail(email)))
       .preload('user')
       .first()
   }
