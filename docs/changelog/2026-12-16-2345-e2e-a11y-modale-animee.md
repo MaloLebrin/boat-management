@@ -5,6 +5,7 @@
   CI, plus lente, passait.
 - **Cause** : axe tournait pendant l'animation d'entrée `modalIn` de `BaseModal`, qui joue sur
   l'opacité. Le contraste était donc mesuré sur des couleurs mélangées au fond.
-- **Correctif** : le test attend que Vue retire `modal-panel-enter-active` et
-  `modal-overlay-enter-active` avant de lancer axe. Aucun changement d'UI.
+- **Correctif** : avant de lancer axe, le test attend que le panneau animé de la modale (parent
+  du `role="dialog"`) n'ait plus d'animation (`getAnimations()`). Aucun changement d'UI. Le
+  contraste réel du bouton danger est de 4,8:1 : il passe le seuil de 4,5:1, mais de peu.
 - **Docs** : `docs/dev/testing.md`, section « Trois pièges mesurés ».

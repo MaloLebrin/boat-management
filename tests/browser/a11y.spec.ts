@@ -19,12 +19,17 @@ import { createBoatForUser, createCharterAdminUser } from '#tests/browser/helper
 const FOCUS_IN_DIALOG = `document.querySelector('[role="dialog"]')?.contains(document.activeElement) === true`
 
 /**
- * La modale entre en fondu (`modalIn`, sur l'opacité) : tant que la classe
- * `-enter-active` de sa `<Transition>` est posée, axe mesure le contraste sur
- * des couleurs mélangées au fond (4,25 au lieu de ~5 sur le bouton danger).
- * Vue la retire à la fin de l'animation : on attend ce retrait.
+ * La modale entre en fondu (`modalIn`, sur l'opacité) : tant que l'animation
+ * joue, axe mesure le contraste sur des couleurs mélangées au fond (4,25 au lieu
+ * de 4,8 sur le bouton danger). On attend que le panneau — le parent du
+ * `role="dialog"`, que sa `<Transition>` anime — n'ait plus d'animation : la
+ * condition ne dépend pas du nom de la transition, et un renommage ne la rend
+ * pas vraie d'office.
  */
-const DIALOG_SETTLED = `document.querySelector('.modal-panel-enter-active, .modal-overlay-enter-active') === null`
+const DIALOG_SETTLED = `(() => {
+  const panel = document.querySelector('[role="dialog"]')?.parentElement
+  return panel != null && panel.getAnimations().length === 0
+})()`
 
 const BLOCKING_IMPACTS = new Set(['serious', 'critical'])
 

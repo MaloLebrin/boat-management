@@ -779,9 +779,11 @@ C'est le pendant, côté navigateur, de la règle du témoin en base de #697.
 **axe mesure une modale qui s'ouvre encore.** `BaseModal` entre en fondu (`modalIn`, qui joue
 sur l'opacité) : `getByRole('dialog').waitFor()` rend la main dès que la modale est visible, en
 pleine animation, et axe calcule alors le contraste sur des couleurs mélangées au fond. Le bouton
-danger tombait à 4,25:1 au lieu de ~5:1, et le test échouait à tous les coups sur une machine
-rapide. Avant d'auditer une modale, on attend que Vue retire la classe `-enter-active` de la
-`<Transition>` (`DIALOG_SETTLED` dans `tests/browser/a11y.spec.ts`).
+danger tombait à 4,25:1 au lieu de 4,8:1, et le test échouait à tous les coups sur une machine
+rapide (4,8:1 laisse peu de marge au-dessus du seuil de 4,5:1). Avant d'auditer une modale, on
+attend que son panneau animé, parent du `role="dialog"`, n'ait plus d'animation
+(`getAnimations()`, `DIALOG_SETTLED` dans `tests/browser/a11y.spec.ts`). Cette condition ne
+dépend pas du nom de la `<Transition>` : un renommage ne la rend pas vraie d'office.
 
 ### Mesurer une cible tactile : un contexte dédié, le temps d'un test (#736)
 
