@@ -30,6 +30,11 @@ Valeurs par défaut dans le compose:
 - User: `3d-website`
 - Password: `3d-website`
 
+Les données vivent dans le volume nommé `3d-website_pg_data`, monté sur
+`/var/lib/postgresql` : Postgres 18 les range dans `/var/lib/postgresql/18/docker`
+(PGDATA), jamais dans `/var/lib/postgresql/data`. Elles survivent à un
+`docker compose down` ; seul un `down -v` ou un `docker volume rm` les efface.
+
 ### Base de test
 
 Les tests ne tournent **pas** sur la base de dev : le compose expose un second

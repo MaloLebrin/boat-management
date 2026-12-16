@@ -8,8 +8,13 @@ services:
       POSTGRES_PASSWORD: 3d-website
     ports:
       - '5431:5432'
+    # Postgres 18 range ses données dans `/var/lib/postgresql/18/docker`
+    # (PGDATA) et déclare le volume `/var/lib/postgresql` : le volume nommé
+    # couvre ce parent (#1119). L'ancien point de montage `…/data` ne tombait
+    # juste que grâce au lien `data -> .` de l'image, et laissait un volume
+    # anonyme vide à chaque recréation.
     volumes:
-      - 3d-website_pg_data:/var/lib/postgresql/data
+      - 3d-website_pg_data:/var/lib/postgresql
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U 3d-website -d 3d-website_dev']
       interval: 5s
