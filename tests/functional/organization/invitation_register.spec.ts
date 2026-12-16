@@ -13,13 +13,19 @@ import { UserFactory } from '#database/factories/user_factory'
 import { OrganizationInvitationFactory } from '#database/factories/organization_invitation_factory'
 import { createAdminUser } from '#tests/functional/helpers'
 import type { OrgRole } from '#shared/types/organization'
+import {
+  INVITATION_ACCEPT_PATH,
+  PENDING_INVITATION_TOKEN_SESSION_KEY,
+} from '#shared/constants/auth'
 
 /**
  * Inscription depuis une invitation (#1112) : le compte naît dans
  * l'organisation qui invite, sans organisation à lui, adresse vérifiée.
  */
 
-const PLAIN_TOKEN = 'register-from-invitation-token'
+/** Même longueur qu'un vrai jeton : le validator l'exige. */
+const PLAIN_TOKEN = 'a'.repeat(128)
+const UNKNOWN_TOKEN = 'b'.repeat(128)
 const INVITED_EMAIL = 'invited@example.com'
 
 function sha256(value: string): string {
@@ -185,7 +191,7 @@ test.group('Invitations — register (functional)', (group) => {
 
     const response = await client
       .post('/invitations/register')
-      .form(registerForm({ token: 'unknown-token' }))
+      .form(registerForm({ token: UNKNOWN_TOKEN }))
       .redirects(0)
 
     response.assertStatus(302)
@@ -242,7 +248,7 @@ test.group('Invitations — register (functional)', (group) => {
     for (let index = 0; index < 5; index += 1) {
       await client
         .post('/invitations/register')
-        .form(registerForm({ token: `unknown-${index}` }))
+        .form(registerForm({ token: `${index}`.padStart(128, 'c') }))
         .redirects(0)
     }
 
@@ -277,5 +283,142 @@ test.group('Invitations — accept page props (functional)', (group) => {
     const response = await client.get(`/invitations/accept?token=${PLAIN_TOKEN}`).withInertia()
 
     response.assertInertiaPropsContains({ accountExists: true, isAuthenticated: false })
+  })
+})
+
+test.group('Invitations — register hardening (functional)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('a signed-in user cannot register from an invitation (guest only)', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    await invite(admin.organizationId!)
+
+    const response = await client
+      .post('/invitations/register')
+      .loginAs(admin)
+      .form(registerForm())
+      .redirects(0)
+
+    response.assertStatus(302)
+    assert.isNull(await User.findBy('email', INVITED_EMAIL))
+  })
+
+  test('refuses a token that is not 128 characters long', async ({ client, assert }) => {
+    const admin = await createAdminUser()
+    await invite(admin.organizationId!)
+
+    const response = await client
+      .post('/invitations/register')
+      .form(registerForm({ token: 'short' }))
+      .redirects(0)
+
+    response.assertStatus(302)
+    assert.isNull(await User.findBy('email', INVITED_EMAIL))
+  })
+
+  test('two concurrent sign-ups for one address never answer a 500', async ({ client, assert }) => {
+    // Deux invitations, deux organisations, une adresse : le verrou de la
+    // ligne d'invitation ne sérialise pas ces deux envois, l'index unique de
+    // `users.email` tranche — traduit en flash, jamais en 500.
+    const first = await createAdminUser()
+    const second = await createAdminUser()
+    await invite(first.organizationId!)
+    await OrganizationInvitationFactory.merge({
+      email: INVITED_EMAIL,
+      organizationId: second.organizationId!,
+      token: sha256(UNKNOWN_TOKEN),
+      role: 'member',
+      status: 'pending',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+    }).create()
+
+    const responses = await Promise.all([
+      client.post('/invitations/register').form(registerForm()).redirects(0),
+      client
+        .post('/invitations/register')
+        .form(registerForm({ token: UNKNOWN_TOKEN }))
+        .redirects(0),
+    ])
+
+    for (const response of responses) response.assertStatus(302)
+    assert.lengthOf(await User.query().where('email', INVITED_EMAIL), 1)
+  })
+})
+
+test.group('Invitations — return after login (functional)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('an invitee with an account gets the token kept for after login', async ({ client }) => {
+    const admin = await createAdminUser()
+    await invite(admin.organizationId!)
+    await UserFactory.merge({ email: INVITED_EMAIL }).create()
+
+    const response = await client.get(`/invitations/accept?token=${PLAIN_TOKEN}`).withInertia()
+
+    response.assertSession(PENDING_INVITATION_TOKEN_SESSION_KEY, PLAIN_TOKEN)
+  })
+
+  test('logging in sends the invitee back to the invitation', async ({ client }) => {
+    const admin = await createAdminUser()
+    await invite(admin.organizationId!)
+    await UserFactory.merge({ email: INVITED_EMAIL }).create()
+
+    const response = await client
+      .post('/login')
+      .withSession({ [PENDING_INVITATION_TOKEN_SESSION_KEY]: PLAIN_TOKEN })
+      .form({ email: INVITED_EMAIL, password: 'Password123!' })
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', INVITATION_ACCEPT_PATH)
+  })
+
+  test('without a pending invitation, login still lands on the dashboard', async ({ client }) => {
+    await UserFactory.merge({ email: INVITED_EMAIL }).create()
+
+    const response = await client
+      .post('/login')
+      .form({ email: INVITED_EMAIL, password: 'Password123!' })
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/dashboard')
+  })
+
+  test('the accept page reads the token from the session once signed in', async ({ client }) => {
+    const admin = await createAdminUser()
+    await invite(admin.organizationId!)
+    const invitee = await UserFactory.merge({ email: INVITED_EMAIL }).create()
+
+    const response = await client
+      .get(INVITATION_ACCEPT_PATH)
+      .loginAs(invitee)
+      .withSession({ [PENDING_INVITATION_TOKEN_SESSION_KEY]: PLAIN_TOKEN })
+      .withInertia()
+
+    response.assertInertiaPropsContains({
+      error: null,
+      token: PLAIN_TOKEN,
+      isAuthenticated: true,
+      accountExists: false,
+    })
+  })
+
+  test('accepting the invitation forgets the pending token', async ({ client }) => {
+    const admin = await createAdminUser()
+    await invite(admin.organizationId!)
+    const invitee = await UserFactory.merge({ email: INVITED_EMAIL }).create()
+
+    const response = await client
+      .post('/invitations/accept')
+      .loginAs(invitee)
+      .withSession({ [PENDING_INVITATION_TOKEN_SESSION_KEY]: PLAIN_TOKEN })
+      .form({ token: PLAIN_TOKEN })
+      .redirects(0)
+
+    response.assertSessionMissing(PENDING_INVITATION_TOKEN_SESSION_KEY)
   })
 })

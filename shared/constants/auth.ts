@@ -22,6 +22,23 @@ export const PASSWORD_MAX_LENGTH = 32
 export const PASSWORD_RESET_TOKEN_SESSION_KEY = 'passwordResetToken'
 
 /**
+ * Jeton d'invitation mis de côté pendant la connexion (#1112).
+ *
+ * Un invité qui a déjà un compte quitte `/invitations/accept` pour se
+ * connecter : la page range le jeton en session, et `SessionLoginService`
+ * le ramène ensuite sur `/invitations/accept` — sans query string, la page
+ * relit le jeton en session. Effacé dès que l'invitation est acceptée,
+ * refusée ou morte.
+ */
+export const PENDING_INVITATION_TOKEN_SESSION_KEY = 'pendingInvitationToken'
+
+/** Longueur du jeton d'invitation en clair : 64 octets en hexadécimal. */
+export const INVITATION_TOKEN_LENGTH = 128
+
+/** Page d'acceptation, où revient un invité après s'être connecté. */
+export const INVITATION_ACCEPT_PATH = '/invitations/accept'
+
+/**
  * Instant auquel la session authentifiée courante a été vue pour la première
  * fois (#763).
  *

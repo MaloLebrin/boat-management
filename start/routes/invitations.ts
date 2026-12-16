@@ -14,11 +14,12 @@ router
   .as('invitations.accept')
   .use(middleware.auth())
 
-// Public route - create an account from the invitation (#1112)
+// Guest-only route - create an account from the invitation (#1112). `guest()`
+// like `POST /signup`: a signed-in user must not silently switch session.
 router
   .post('invitations/register', [controllers.OrganizationInvitations, 'register'])
   .as('invitations.register')
-  .use(signupThrottle)
+  .use([middleware.guest(), signupThrottle])
 
 // Public route - decline invitation (token-based, no auth required)
 router

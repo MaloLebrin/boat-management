@@ -24,10 +24,16 @@ import type {
 import { joinFullName } from '#shared/helpers/full_name'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { EXPIRED_TOKEN_GRACE_DAYS } from '#shared/constants/data_retention'
+import { INVITATION_TOKEN_LENGTH } from '#shared/constants/auth'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 import { createHash, randomBytes } from 'node:crypto'
+
+/** Violation d'unicité PostgreSQL (requêtes concurrentes). */
+function isUniqueViolation(error: unknown): boolean {
+  return (error as { code?: unknown } | null)?.code === '23505'
+}
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
@@ -114,7 +120,7 @@ export default class OrganizationInvitationService {
       .where('status', 'pending')
       .update({ status: 'cancelled' })
 
-    const plainToken = randomBytes(64).toString('hex')
+    const plainToken = randomBytes(INVITATION_TOKEN_LENGTH / 2).toString('hex')
     const tokenHash = sha256(plainToken)
     const expiresAt = DateTime.now().plus({ days: 7 })
 
@@ -262,7 +268,10 @@ export default class OrganizationInvitationService {
    * jeton n'a pu arriver que dans cette boîte.
    *
    * La ligne d'invitation est verrouillée (`forUpdate`) : un double envoi du
-   * formulaire attend le premier, puis trouve l'invitation acceptée.
+   * formulaire attend le premier, puis trouve l'invitation acceptée. Le verrou
+   * ne couvre pas l'adresse : une inscription concurrente sur le même email
+   * (autre invitation, `/signup`) bute sur l'index unique de `users.email`,
+   * traduit en `InvitationAccountExistsError` plutôt qu'en 500.
    */
   async registerFromInvitation(
     plainToken: string,
@@ -285,16 +294,7 @@ export default class OrganizationInvitationService {
         throw new InvitationAccountExistsError()
       }
 
-      const created = await User.create(
-        {
-          email: pending.email,
-          password: input.password,
-          fullName: joinFullName(input.firstName, input.lastName),
-          organizationId: pending.organizationId,
-          emailVerifiedAt: DateTime.now(),
-        },
-        { client: trx }
-      )
+      const created = await this.createInvitedUser(pending, input, trx)
 
       const joined = await this.joinOrganization(pending, created, trx)
       return { user: created, invitation: pending, membership: joined }
@@ -306,6 +306,29 @@ export default class OrganizationInvitationService {
     await OrganizationInvitationAccepted.dispatch(organization, invitation.invitedById, memberName)
 
     return { user, invitation }
+  }
+
+  /** Compte de l'invité : adresse de l'invitation, vérifiée d'office. */
+  private async createInvitedUser(
+    invitation: OrganizationInvitation,
+    input: InvitationSignupInput,
+    trx: TransactionClientContract
+  ): Promise<User> {
+    try {
+      return await User.create(
+        {
+          email: invitation.email,
+          password: input.password,
+          fullName: joinFullName(input.firstName, input.lastName),
+          organizationId: invitation.organizationId,
+          emailVerifiedAt: DateTime.now(),
+        },
+        { client: trx }
+      )
+    } catch (error) {
+      if (isUniqueViolation(error)) throw new InvitationAccountExistsError()
+      throw error
+    }
   }
 
   /**

@@ -117,7 +117,7 @@ function getRoleLabel(role: OrgRole): string {
           <BaseAlert variant="info" class="mb-4">
             {{ t('invitations.accept.login_required') }}
           </BaseAlert>
-          <Link href="/auth/login">
+          <Link href="/login">
             <BaseButton variant="primary">
               {{ t('invitations.accept.login_btn') }}
             </BaseButton>

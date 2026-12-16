@@ -24,6 +24,7 @@ import UserService from '#services/user_service'
 import UserSessionService from '#services/user_session_service'
 import { stampAuthSession } from '#utils/auth_session'
 import type { InvitationAcceptPageProps } from '#shared/types/organization'
+import { PENDING_INVITATION_TOKEN_SESSION_KEY } from '#shared/constants/auth'
 import env from '#start/env'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -128,8 +129,12 @@ export default class OrganizationInvitationsController {
     return response.redirect().back()
   }
 
-  async show({ request, inertia, auth }: HttpContext) {
-    const token = request.qs().token as string | undefined
+  async show({ request, inertia, auth, session }: HttpContext) {
+    // Le jeton vient du lien de l'email, ou de la session quand l'invité
+    // revient de la connexion (#1112).
+    const token =
+      (request.qs().token as string | undefined) ??
+      (session.get(PENDING_INVITATION_TOKEN_SESSION_KEY) as string | undefined)
 
     if (!token) {
       return inertia.render('invitations/accept', {
@@ -147,10 +152,18 @@ export default class OrganizationInvitationsController {
     try {
       const invitation = await this.invitationService.verifyToken(token)
 
-      // Un visiteur anonyme sans compte s'inscrit sur place (#1112).
+      // Visiteur anonyme (#1112) : sans compte, il s'inscrit sur place ; avec
+      // un compte, il part se connecter, et le jeton l'attend en session pour
+      // l'y ramener. Connecté, `accountExists` n'a pas de sens : `false`, la
+      // page se règle sur `isAuthenticated`.
       const accountExists = isAuthenticated
-        ? true
+        ? false
         : await this.invitationService.hasAccountFor(invitation.email)
+      if (accountExists) {
+        session.put(PENDING_INVITATION_TOKEN_SESSION_KEY, token)
+      } else {
+        session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
+      }
 
       return inertia.render('invitations/accept', {
         error: null,
@@ -166,6 +179,8 @@ export default class OrganizationInvitationsController {
         token,
       } satisfies InvitationAcceptPageProps)
     } catch (error) {
+      // Lien mort : rien à reprendre après une connexion.
+      session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
       if (error instanceof InvitationNotFoundError) {
         return inertia.render('invitations/accept', {
           error: 'not_found',
@@ -216,6 +231,7 @@ export default class OrganizationInvitationsController {
         metadata: { email: invitation.email, role: invitation.role },
       })
 
+      session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
       session.flash('success', i18n.t('flash.invitation.accepted'))
       return response.redirect().toPath('/settings/members')
     } catch (error) {
@@ -260,6 +276,7 @@ export default class OrganizationInvitationsController {
 
     await auth.use('web').login(user)
     stampAuthSession(session)
+    session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
     await this.userSessionService.open({ request, session }, user, { notify: false })
     await this.userService.recordLogin(user)
 
@@ -281,6 +298,7 @@ export default class OrganizationInvitationsController {
     try {
       const { token } = await request.validateUsing(declineInvitationValidator)
       await this.invitationService.decline(token)
+      session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
 
       session.flash('info', i18n.t('flash.invitation.declined'))
       return response.redirect().toPath('/')

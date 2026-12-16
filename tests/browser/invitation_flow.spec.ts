@@ -26,7 +26,8 @@ import { DateTime } from 'luxon'
  * acceptation par le vrai bouton.
  */
 
-const KNOWN_TOKEN = 'e2e-invitation-plain-token'
+// Longueur d'un vrai jeton : `registerFromInvitationValidator` l'exige (#1112).
+const KNOWN_TOKEN = 'e'.repeat(128)
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')

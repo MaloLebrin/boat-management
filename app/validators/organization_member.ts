@@ -1,5 +1,9 @@
 import vine from '@vinejs/vine'
-import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '#shared/constants/auth'
+import {
+  INVITATION_TOKEN_LENGTH,
+  PASSWORD_MAX_LENGTH,
+  PASSWORD_MIN_LENGTH,
+} from '#shared/constants/auth'
 
 export const inviteMemberValidator = vine.create(
   vine.object({
@@ -33,7 +37,8 @@ export const declineInvitationValidator = vine.create(
  * Reflète les champs de `InvitationSignupForm.vue`.
  */
 export const registerFromInvitationValidator = vine.create({
-  token: vine.string().trim(),
+  // `randomBytes(64).toString('hex')` : 128 caractères, jamais plus.
+  token: vine.string().trim().fixedLength(INVITATION_TOKEN_LENGTH),
   firstName: vine.string().trim().minLength(1).maxLength(100),
   lastName: vine.string().trim().minLength(1).maxLength(100),
   password: vine.string().minLength(PASSWORD_MIN_LENGTH).maxLength(PASSWORD_MAX_LENGTH),
