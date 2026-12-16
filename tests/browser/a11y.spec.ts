@@ -18,6 +18,14 @@ import { createBoatForUser, createCharterAdminUser } from '#tests/browser/helper
  */
 const FOCUS_IN_DIALOG = `document.querySelector('[role="dialog"]')?.contains(document.activeElement) === true`
 
+/**
+ * La modale entre en fondu (`modalIn`, sur l'opacité) : tant que la classe
+ * `-enter-active` de sa `<Transition>` est posée, axe mesure le contraste sur
+ * des couleurs mélangées au fond (4,25 au lieu de ~5 sur le bouton danger).
+ * Vue la retire à la fin de l'animation : on attend ce retrait.
+ */
+const DIALOG_SETTLED = `document.querySelector('.modal-panel-enter-active, .modal-overlay-enter-active') === null`
+
 const BLOCKING_IMPACTS = new Set(['serious', 'critical'])
 
 async function blockingViolations(page: Page, include?: string) {
@@ -70,6 +78,7 @@ test.group('E2E · Accessibilité (axe)', (group) => {
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: 'Delete', exact: true }).click()
     await page.getByRole('dialog').waitFor()
+    await page.waitForFunction(DIALOG_SETTLED)
 
     assert.deepEqual(await blockingViolations(page, '[role="dialog"]'), [])
   })
