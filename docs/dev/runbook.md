@@ -332,6 +332,16 @@ déploiement échoue au `pull` (l'ancienne version reste en service) : refaire
 le `docker login` avec un nouveau token. Côté CI rien à faire, le job `deploy`
 se connecte avec `GITHUB_TOKEN`.
 
+**2 ter. Surcharge propre au VPS (facultative)** — un
+`/opt/stacks/fleetai/docker-compose.vps.yml` est ajouté par `deploy.sh` au
+compose du dépôt (`-f docker-compose.prod.yml -f docker-compose.vps.yml`) pour
+la validation, le pull et la relance. Il ne fait pas partie des fichiers repris
+du dépôt : un déploiement ne le touche jamais. On y met ce qui ne vaut que pour
+cette machine : Caddy désactivé (`profiles: ["standalone"]`) quand un proxy
+partagé tourne à côté, réseau externe de ce proxy, limites de ressources. Ne pas
+y figer ce que le dépôt fait évoluer (commande du `migrator`, volumes, image) :
+la surcharge masquerait les mises à jour.
+
 **3. sudo limité au script** — `sudo visudo -f /etc/sudoers.d/fleetai-deploy` :
 
 ```

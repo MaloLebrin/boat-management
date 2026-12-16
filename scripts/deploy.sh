@@ -21,6 +21,11 @@ set -Eeuo pipefail
 STACK_DIR="${STACK_DIR:-$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)}"
 REPO="${DEPLOY_REPO:-MaloLebrin/boat-management}"
 COMPOSE_FILE="docker-compose.prod.yml"
+# Surcharge propre au VPS (réseau du proxy, limites de ressources, Caddy
+# désactivé…), facultative. Elle n'est PAS dans le dépôt ni dans SYNCED_FILES :
+# un déploiement ne la touche jamais. Présente, elle s'ajoute au compose du
+# dépôt, aussi bien pour la validation et le pull que pour la relance.
+LOCAL_OVERRIDE="docker-compose.vps.yml"
 HEALTH_TIMEOUT_S="${HEALTH_TIMEOUT_S:-180}"
 
 # Fichiers versionnés que la stack monte ou lit : repris du dépôt au SHA
@@ -53,7 +58,14 @@ exec 9>"$STACK_DIR/.deploy.lock"
 flock -n 9 || fail "un autre déploiement est en cours"
 
 export IMAGE_TAG="$SHA"
-compose() { docker compose -f "$COMPOSE_FILE" "$@"; }
+override_args=()
+if [ -f "$LOCAL_OVERRIDE" ]; then
+  log "Surcharge locale : $LOCAL_OVERRIDE"
+  override_args=(-f "$STACK_DIR/$LOCAL_OVERRIDE")
+fi
+compose() { docker compose -f "$COMPOSE_FILE" "${override_args[@]}" "$@"; }
+# Même chose avec le compose du SHA encore en copie temporaire.
+compose_new() { docker compose -f "$tmp/$COMPOSE_FILE" "${override_args[@]}" --project-directory "$STACK_DIR" "$@"; }
 
 on_error() {
   echo "[deploy] ERREUR : échec à la ligne $1 — état de la stack :" >&2
@@ -70,7 +82,7 @@ for f in "${SYNCED_FILES[@]}"; do
   curl -fsSL --retry 3 -o "$tmp/$f" "https://raw.githubusercontent.com/$REPO/$SHA/$f" ||
     fail "téléchargement de $f impossible"
 done
-docker compose -f "$tmp/$COMPOSE_FILE" --project-directory "$STACK_DIR" config -q ||
+compose_new config -q ||
   fail "$COMPOSE_FILE invalide au SHA $SHA"
 # Avant #1110, le compose montait `pg_data` sur `/var/lib/postgresql/data`, que
 # Postgres 18 refuse : un retour arrière aussi loin arrêterait la base.
@@ -82,7 +94,7 @@ fi
 # absent du registre arrête tout ici, avant d'avoir touché aux fichiers et à
 # la stack en service.
 log "Pull de l'image $IMAGE_TAG"
-docker compose -f "$tmp/$COMPOSE_FILE" --project-directory "$STACK_DIR" pull --quiet ||
+compose_new pull --quiet ||
   fail "pull de l'image $IMAGE_TAG impossible — fichiers et stack inchangés"
 
 # Les fichiers ne remplacent ceux en place qu'une fois l'image disponible.
