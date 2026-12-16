@@ -1,3 +1,4 @@
+import { normalizeEmail } from '#shared/helpers/email'
 import OrganizationService from '#services/organization_service'
 import User from '#models/user'
 import OrganizationMembership from '#models/organization_membership'
@@ -31,7 +32,7 @@ export default class UserService {
    */
   async findOrganizationAccountByEmail(email: string): Promise<User | null> {
     return await User.query()
-      .where('email', email.trim().toLowerCase())
+      .where('email', normalizeEmail(email))
       .whereNotNull('organizationId')
       .select(['id', 'organizationId', 'email'])
       .first()

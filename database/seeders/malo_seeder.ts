@@ -34,7 +34,7 @@ export default class MaloSeeder extends BaseSeeder {
      * - Creates maintenance events only if missing (based on title uniqueness per boat).
      */
 
-    const adminEmail = process.env.ADMIN_EMAIL
+    const adminEmail = process.env.ADMIN_EMAIL?.trim().toLowerCase()
     const adminPassword = process.env.ADMIN_PASSWORD
     if (!adminEmail || !adminPassword) {
       throw new Error('Missing ADMIN_EMAIL / ADMIN_PASSWORD in environment')

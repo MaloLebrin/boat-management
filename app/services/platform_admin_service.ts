@@ -1,3 +1,4 @@
+import { normalizeEmail } from '#shared/helpers/email'
 import User from '#models/user'
 import DemoService from '#services/demo_service'
 import {
@@ -21,7 +22,7 @@ export default class PlatformAdminService {
    * il ne peut que fermer un accès.
    */
   async setPlatformAdmin(email: string, granted: boolean): Promise<User> {
-    const user = await User.query().where('email', email.trim().toLowerCase()).first()
+    const user = await User.query().where('email', normalizeEmail(email)).first()
     if (!user) throw new PlatformAdminUserNotFoundError(email)
 
     if (granted) {

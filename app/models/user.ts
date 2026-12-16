@@ -12,6 +12,7 @@ import type { BelongsTo, HasMany, ManyToMany } from '@adonisjs/lucid/types/relat
 import type { OrgRole } from '#shared/types/organization'
 import type { Capability } from '#shared/types/permissions'
 import { ROLE_PERMISSIONS } from '#shared/types/permissions'
+import { normalizeEmail } from '#shared/helpers/email'
 import { isStoredDashboardLayout, type StoredDashboardLayout } from '#shared/types/dashboard_layout'
 
 export default class User extends compose(
@@ -88,7 +89,7 @@ export default class User extends compose(
   @beforeSave()
   static normalizeEmail(user: User) {
     if (user.$dirty.email) {
-      user.email = user.email.toLowerCase()
+      user.email = normalizeEmail(user.email)
     }
   }
 

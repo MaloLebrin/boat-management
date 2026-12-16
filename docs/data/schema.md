@@ -57,7 +57,10 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
 ### users
 
 - `id`
-- `email`
+- `email` — unique, **toujours en minuscules** (#1114) : contrainte `users_email_lowercase`
+  (`check (email = lower(email))`), normalisation par le hook `User.normalizeEmail` et par les
+  validators (`normalizeEmail()`, `shared/helpers/email.ts`). Une recherche par adresse compare avec
+  `=` après normalisation, jamais `lower(email)` (qui ignorerait l'index unique).
 - `password` (non sérialisé)
 - `fullName`
 - `organizationId` (nullable)

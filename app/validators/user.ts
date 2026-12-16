@@ -5,7 +5,9 @@ import { AI_PROVIDERS, ALL_AI_MODELS } from '#shared/types/ai'
 import { FLEET_SIZES, ORGANIZATION_TYPES } from '#shared/types/organization'
 import { THEME_PREFERENCES } from '#shared/types/theme'
 
-const email = () => vine.string().email().maxLength(254)
+// Adresse de compte normalisée avant tout contrôle (#1114) : `unique()` et
+// les recherches comparent la forme stockée, en minuscules.
+const email = () => vine.string().trim().toLowerCase().email().maxLength(254)
 // Bornes partagées avec le formulaire signup, qui les affiche (#455).
 const password = () => vine.string().minLength(PASSWORD_MIN_LENGTH).maxLength(PASSWORD_MAX_LENGTH)
 
