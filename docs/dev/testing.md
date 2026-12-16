@@ -17,6 +17,33 @@ avec `pnpm test:e2e`. En CI elle a son propre job, `test-e2e`.
 La base de test est le service `postgres_test` du `docker-compose.yml` (profil `test`, port
 hôte `5432`) : `pnpm test:db:up` avant, `pnpm test:db:down` après. Voir `docs/dev/setup.md`.
 
+### Une base jetable, en mémoire (#1116)
+
+`postgres_test` garde ses données dans un **tmpfs de 2 Gio monté sur `/var/lib/postgresql`**,
+et tourne avec la durabilité coupée (`fsync=off`, `synchronous_commit=off`,
+`full_page_writes=off`, `wal_level=minimal`, `max_wal_size=128MB`, `checkpoint_timeout=30s`).
+Rien n'y a à survivre à un crash.
+
+- **Le point de montage est le parent, pas `data/`.** Depuis Postgres 18, l'image range ses
+  données dans `/var/lib/postgresql/18/docker` (`PGDATA`) et déclare le volume
+  `/var/lib/postgresql`. L'ancien tmpfs sur `/var/lib/postgresql/data` restait vide : les
+  données partaient dans un volume anonyme, sur le disque de la VM Docker, partagé avec les
+  images et les volumes des autres projets. La suite complète y échouait par centaines sur
+  `No space left on device`, puis en cascade (les `TRUNCATE` de `truncateDb()` échouaient, les
+  données passaient d'un test à l'autre). Si l'image change encore de `PGDATA`, vérifier avec
+  `docker exec 3d-website-postgres-test df -h /var/lib/postgresql` que la ligne dit `tmpfs`.
+- **Pourquoi couper le WAL.** Chaque `TRUNCATE` recrée les fichiers de ses tables : la suite
+  complète produisait ~750 Mo de WAL avec les réglages par défaut. Avec `wal_level=minimal`
+  et un `max_wal_size` bas, `pg_wal` reste sous 200 Mo.
+- **Mémoire de la VM Docker.** Le tmpfs ne consomme que ce qu'il contient (quelques centaines
+  de Mo en fin de suite), mais il est plafonné à 2 Gio : prévoir **au moins 4 Gio** pour la VM
+  Docker (Docker Desktop → Settings → Resources), la base de dev et les autres conteneurs
+  tournant à côté.
+- **CI.** Les services Postgres des workflows n'ont pas de tmpfs : leurs données vont sur le
+  disque du runner (plusieurs dizaines de Go libres), et chaque shard ne lance qu'une partie
+  des tests. Ils ne sont pas exposés à ce plafond ; un service GitHub Actions ne peut de toute
+  façon pas recevoir d'arguments `postgres -c …`.
+
 ### Pourquoi `truncateDb()` et pas une transaction globale
 
 Pour `functional` et `browser`, le serveur HTTP tourne bien dans le même process, mais ses

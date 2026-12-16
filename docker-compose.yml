@@ -27,8 +27,37 @@ services:
       POSTGRES_PASSWORD: test
     ports:
       - '5432:5432'
-    tmpfs:
-      - /var/lib/postgresql/data
+    # Base jetable (#1116) : rien n'a à survivre à un crash, on coupe la
+    # durabilité. Sans ces réglages, les milliers de TRUNCATE de la suite
+    # complète produisent ~750 Mo de WAL.
+    command:
+      - postgres
+      - -c
+      - fsync=off
+      - -c
+      - synchronous_commit=off
+      - -c
+      - full_page_writes=off
+      - -c
+      - wal_level=minimal
+      - -c
+      - max_wal_senders=0
+      - -c
+      - max_wal_size=128MB
+      - -c
+      - min_wal_size=32MB
+      - -c
+      - checkpoint_timeout=30s
+    # Depuis Postgres 18, l'image range ses données dans
+    # `/var/lib/postgresql/18/docker` (PGDATA) et déclare le volume
+    # `/var/lib/postgresql`. Un tmpfs sur `/var/lib/postgresql/data` ne
+    # contenait rien : les données partaient dans un volume anonyme, sur le
+    # disque de la VM Docker. Le tmpfs couvre donc le parent, taille explicite.
+    volumes:
+      - type: tmpfs
+        target: /var/lib/postgresql
+        tmpfs:
+          size: 2147483648 # 2 Gio
     healthcheck:
       test: ['CMD-SHELL', 'pg_isready -U test -d test']
       interval: 5s
