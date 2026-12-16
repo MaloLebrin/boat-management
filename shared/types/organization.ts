@@ -89,3 +89,34 @@ export interface OrganizationInvitationData {
   createdAt: string
   boatIds: number[] | null
 }
+
+/** Champs du formulaire d'inscription depuis une invitation (#1112). */
+export interface InvitationSignupInput {
+  firstName: string
+  lastName: string
+  password: string
+}
+
+/** Invitation affichée par `/invitations/accept`. */
+export interface InvitationAcceptDetails {
+  email: string
+  role: OrgRole
+  orgName: string
+  invitedByName: string | null
+  expiresAt: string
+}
+
+export type InvitationAcceptError = 'not_found' | 'expired' | 'already_used'
+
+/**
+ * Props de `inertia/pages/invitations/accept.vue` (#1062). `accountExists`
+ * choisit, pour un visiteur anonyme, entre le formulaire d'inscription et le
+ * bouton de connexion (#1112).
+ */
+export interface InvitationAcceptPageProps {
+  error: InvitationAcceptError | null
+  invitation: InvitationAcceptDetails | null
+  isAuthenticated: boolean
+  accountExists: boolean
+  token: string | null
+}

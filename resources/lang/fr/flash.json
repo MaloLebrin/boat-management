@@ -140,7 +140,9 @@
     "emailMismatch": "Cette invitation a été envoyée à une autre adresse email.",
     "declined": "Vous avez refusé l'invitation.",
     "boatOwnerRequiresBoat": "Sélectionnez au moins un bateau pour une invitation propriétaire.",
-    "invalidBoats": "Un ou plusieurs bateaux sélectionnés n'appartiennent pas à cette organisation."
+    "invalidBoats": "Un ou plusieurs bateaux sélectionnés n'appartiennent pas à cette organisation.",
+    "unusable": "Ce lien d'invitation n'est plus valable. Demandez à l'administrateur d'en envoyer un nouveau.",
+    "accountExists": "Un compte existe déjà pour cette adresse : connectez-vous pour accepter l'invitation."
   },
   "owner": {
     "boatNotFound": "Ce bateau n'est pas rattaché à votre compte.",

@@ -5,6 +5,10 @@ import TwoFactorService from '#services/two_factor_service'
 import UserSessionService from '#services/user_session_service'
 import { formatDateLong } from '#shared/helpers/date_format'
 import { TWO_FACTOR_SETUP_PATH } from '#shared/constants/two_factor'
+import {
+  INVITATION_ACCEPT_PATH,
+  PENDING_INVITATION_TOKEN_SESSION_KEY,
+} from '#shared/constants/auth'
 import { stampAuthSession } from '#utils/auth_session'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -25,8 +29,9 @@ export default class SessionLoginService {
   ) {}
 
   /**
-   * Connecte `user` et rend le chemin où le rediriger : le tableau de bord, ou
-   * l'activation de la 2FA si la politique de son organisation l'impose déjà.
+   * Connecte `user` et rend le chemin où le rediriger : l'activation de la 2FA
+   * si la politique de son organisation l'impose déjà, l'invitation qu'il
+   * était en train d'accepter (#1112), sinon `null` — le tableau de bord.
    */
   async complete(
     ctx: Pick<HttpContext, 'auth' | 'session' | 'i18n' | 'request'>,
@@ -58,8 +63,21 @@ export default class SessionLoginService {
       })
     }
 
-    // Politique d'organisation : prévenir dès la connexion, et envoyer
-    // directement à l'activation une fois le délai de grâce écoulé.
+    // Activer la 2FA imposée passe avant tout ; sinon, un invité qui s'est
+    // connecté depuis une invitation y revient (#1112).
+    const enforcementPath = await this.#twoFactorEnforcementPath(ctx, user)
+    if (enforcementPath) return enforcementPath
+    return ctx.session.has(PENDING_INVITATION_TOKEN_SESSION_KEY) ? INVITATION_ACCEPT_PATH : null
+  }
+
+  /**
+   * Politique d'organisation : prévenir dès la connexion, et envoyer
+   * directement à l'activation une fois le délai de grâce écoulé.
+   */
+  async #twoFactorEnforcementPath(
+    ctx: Pick<HttpContext, 'session' | 'i18n'>,
+    user: User
+  ): Promise<string | null> {
     if (user.hasTwoFactorEnabled) return null
     const enforcement = await this.twoFactorService.enforcementFor(user)
     if (!enforcement.required) return null

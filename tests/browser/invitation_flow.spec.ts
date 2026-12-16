@@ -6,6 +6,7 @@ import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { truncateDb } from '#tests/utils/db'
 import { createAdminUser } from '#tests/browser/helpers'
+import { DateTime } from 'luxon'
 
 /**
  * Rejoindre une organisation, en un seul navigateur (#700).
@@ -25,7 +26,8 @@ import { createAdminUser } from '#tests/browser/helpers'
  * acceptation par le vrai bouton.
  */
 
-const KNOWN_TOKEN = 'e2e-invitation-plain-token'
+// Longueur d'un vrai jeton : `registerFromInvitationValidator` l'exige (#1112).
+const KNOWN_TOKEN = 'e'.repeat(128)
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
@@ -82,5 +84,39 @@ test.group('E2E · Invitation flow', (group) => {
     const refreshed = await User.findOrFail(invitee.id)
     assert.equal(refreshed.organizationId, admin.organizationId)
     assert.include(await inviteePage.locator('body').innerText(), 'joiner@example.com')
+  })
+
+  test('a new invitee signs up from the invitation and lands in the organization', async ({
+    visit,
+    assert,
+  }) => {
+    // Pas de compte pour l'adresse invitée : la page propose l'inscription
+    // sur place (#1112), et le compte naît dans l'organisation qui invite.
+    const admin = await createAdminUser()
+    await OrganizationInvitation.create({
+      organizationId: admin.organizationId!,
+      invitedById: admin.id,
+      email: 'newcomer@example.com',
+      role: 'member',
+      token: sha256(KNOWN_TOKEN),
+      status: 'pending',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+      boatIds: null,
+    })
+
+    const page = await visit(`/invitations/accept?token=${KNOWN_TOKEN}`)
+    await page.waitForLoadState('networkidle')
+
+    assert.equal(await page.locator('#invitationEmail').inputValue(), 'newcomer@example.com')
+    await page.locator('input[name="firstName"]').fill('Nina')
+    await page.locator('input[name="lastName"]').fill('Simone')
+    await page.locator('input[name="password"]').fill('Password123!')
+    await page.locator('#acceptTerms').check()
+    await page.getByRole('button', { name: 'Create my account and join' }).click()
+    await page.waitForURL('**/dashboard')
+
+    const user = await User.findByOrFail('email', 'newcomer@example.com')
+    assert.equal(user.organizationId, admin.organizationId)
+    assert.isNotNull(user.emailVerifiedAt)
   })
 })

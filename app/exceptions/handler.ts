@@ -38,6 +38,8 @@ function offersPublicAiSignup(routeName: string | undefined): boolean {
 const RATE_LIMIT_FLASH_ROUTES: Record<string, string> = {
   'demo.login': 'flash.demo.rateLimitError',
   'signup.store': 'flash.auth.signupRateLimit',
+  // Inscription depuis une invitation (#1112) : même limiteur, même message.
+  'invitations.register': 'flash.auth.signupRateLimit',
   // Formulaire de demande de la page publique de réservation (#881).
   'book.request': 'flash.publicBooking.rateLimit',
 }

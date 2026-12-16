@@ -18,7 +18,13 @@ import {
   acceptInvitationValidator,
   declineInvitationValidator,
   inviteMemberValidator,
+  registerFromInvitationValidator,
 } from '#validators/organization_member'
+import UserService from '#services/user_service'
+import UserSessionService from '#services/user_session_service'
+import { stampAuthSession } from '#utils/auth_session'
+import type { InvitationAcceptPageProps } from '#shared/types/organization'
+import { PENDING_INVITATION_TOKEN_SESSION_KEY } from '#shared/constants/auth'
 import env from '#start/env'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -31,7 +37,9 @@ export default class OrganizationInvitationsController {
     private quotaService: QuotaService,
     private brandingService: BrandingService,
     private auditLogService: AuditLogService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private userService: UserService,
+    private userSessionService: UserSessionService
   ) {}
 
   async store({ request, response, auth, bouncer, session, i18n }: HttpContext) {
@@ -121,16 +129,21 @@ export default class OrganizationInvitationsController {
     return response.redirect().back()
   }
 
-  async show({ request, inertia, auth }: HttpContext) {
-    const token = request.qs().token as string | undefined
+  async show({ request, inertia, auth, session }: HttpContext) {
+    // Le jeton vient du lien de l'email, ou de la session quand l'invité
+    // revient de la connexion (#1112).
+    const token =
+      (request.qs().token as string | undefined) ??
+      (session.get(PENDING_INVITATION_TOKEN_SESSION_KEY) as string | undefined)
 
     if (!token) {
       return inertia.render('invitations/accept', {
         error: 'not_found',
         invitation: null,
         isAuthenticated: false,
+        accountExists: false,
         token: null,
-      })
+      } satisfies InvitationAcceptPageProps)
     }
 
     await auth.check()
@@ -139,6 +152,19 @@ export default class OrganizationInvitationsController {
     try {
       const invitation = await this.invitationService.verifyToken(token)
 
+      // Visiteur anonyme (#1112) : sans compte, il s'inscrit sur place ; avec
+      // un compte, il part se connecter, et le jeton l'attend en session pour
+      // l'y ramener. Connecté, `accountExists` n'a pas de sens : `false`, la
+      // page se règle sur `isAuthenticated`.
+      const accountExists = isAuthenticated
+        ? false
+        : await this.invitationService.hasAccountFor(invitation.email)
+      if (accountExists) {
+        session.put(PENDING_INVITATION_TOKEN_SESSION_KEY, token)
+      } else {
+        session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
+      }
+
       return inertia.render('invitations/accept', {
         error: null,
         invitation: {
@@ -146,35 +172,41 @@ export default class OrganizationInvitationsController {
           role: invitation.role,
           orgName: invitation.organization.name,
           invitedByName: invitation.invitedBy?.fullName ?? null,
-          expiresAt: invitation.expiresAt.toISO(),
+          expiresAt: invitation.expiresAt.toISO()!,
         },
         isAuthenticated,
+        accountExists,
         token,
-      })
+      } satisfies InvitationAcceptPageProps)
     } catch (error) {
+      // Lien mort : rien à reprendre après une connexion.
+      session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
       if (error instanceof InvitationNotFoundError) {
         return inertia.render('invitations/accept', {
           error: 'not_found',
           invitation: null,
           isAuthenticated,
+          accountExists: false,
           token: null,
-        })
+        } satisfies InvitationAcceptPageProps)
       }
       if (error instanceof InvitationExpiredError) {
         return inertia.render('invitations/accept', {
           error: 'expired',
           invitation: null,
           isAuthenticated,
+          accountExists: false,
           token: null,
-        })
+        } satisfies InvitationAcceptPageProps)
       }
       if (error instanceof InvitationAlreadyAcceptedError) {
         return inertia.render('invitations/accept', {
           error: 'already_used',
           invitation: null,
           isAuthenticated,
+          accountExists: false,
           token: null,
-        })
+        } satisfies InvitationAcceptPageProps)
       }
       throw error
     }
@@ -199,6 +231,7 @@ export default class OrganizationInvitationsController {
         metadata: { email: invitation.email, role: invitation.role },
       })
 
+      session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
       session.flash('success', i18n.t('flash.invitation.accepted'))
       return response.redirect().toPath('/settings/members')
     } catch (error) {
@@ -226,10 +259,46 @@ export default class OrganizationInvitationsController {
     }
   }
 
+  /**
+   * Inscription depuis une invitation (#1112) : le compte naît dans
+   * l'organisation qui invite, déjà vérifié, puis l'invité est connecté.
+   * Les erreurs métier sont des `DomainError` : pas de `catch` ici.
+   */
+  async register({ request, response, auth, session }: HttpContext) {
+    const { token, firstName, lastName, password } = await request.validateUsing(
+      registerFromInvitationValidator
+    )
+    const { user, invitation } = await this.invitationService.registerFromInvitation(token, {
+      firstName,
+      lastName,
+      password,
+    })
+
+    await auth.use('web').login(user)
+    stampAuthSession(session)
+    session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
+    await this.userSessionService.open({ request, session }, user, { notify: false })
+    await this.userService.recordLogin(user)
+
+    await this.emailQueueService.sendWelcome({ to: user.email, name: user.fullName })
+
+    await this.auditLogService.log({
+      organizationId: invitation.organizationId,
+      userId: user.id,
+      action: 'invitation.accept',
+      entityType: 'invitation',
+      entityId: invitation.id,
+      metadata: { email: invitation.email, role: invitation.role, signup: true },
+    })
+
+    return response.redirect().toRoute('dashboard')
+  }
+
   async decline({ request, response, session, i18n }: HttpContext) {
     try {
       const { token } = await request.validateUsing(declineInvitationValidator)
       await this.invitationService.decline(token)
+      session.forget(PENDING_INVITATION_TOKEN_SESSION_KEY)
 
       session.flash('info', i18n.t('flash.invitation.declined'))
       return response.redirect().toPath('/')
