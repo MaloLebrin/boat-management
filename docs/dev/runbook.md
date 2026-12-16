@@ -316,6 +316,22 @@ sudo install -o root -g root -m 0755 scripts/deploy.sh /opt/stacks/fleetai/deplo
 sudo chown root:root /opt/stacks/fleetai && sudo chmod 755 /opt/stacks/fleetai
 ```
 
+**2 bis. Accès à l'image si le paquet ghcr est privé** — `deploy.sh` tourne en
+root, c'est donc root qui doit être connecté à `ghcr.io`. Token **classic**
+(ghcr n'accepte pas les tokens fine-grained) avec le seul scope
+`read:packages`, créé dans GitHub → Settings → Developer settings → Personal
+access tokens (classic) ; noter sa date d'expiration :
+
+```bash
+read -rs TOKEN && echo "$TOKEN" | sudo docker login ghcr.io -u <utilisateur-github> --password-stdin; unset TOKEN
+sudo docker pull ghcr.io/malolebrin/boat-management:latest   # doit réussir
+```
+
+Le token est stocké dans `/root/.docker/config.json`. À son expiration, le
+déploiement échoue au `pull` (l'ancienne version reste en service) : refaire
+le `docker login` avec un nouveau token. Côté CI rien à faire, le job `deploy`
+se connecte avec `GITHUB_TOKEN`.
+
 **3. sudo limité au script** — `sudo visudo -f /etc/sudoers.d/fleetai-deploy` :
 
 ```
