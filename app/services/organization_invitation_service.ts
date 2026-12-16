@@ -13,8 +13,16 @@ import {
   InvitationEmailMismatchError,
   InvitationExpiredError,
   InvitationNotFoundError,
+  InvitationAccountExistsError,
+  InvitationUnusableError,
 } from '#exceptions/organization_errors'
-import type { OrganizationInvitationData, OrgRole } from '#shared/types/organization'
+import type {
+  InvitationSignupInput,
+  OrganizationInvitationData,
+  OrgRole,
+} from '#shared/types/organization'
+import { joinFullName } from '#shared/helpers/full_name'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { EXPIRED_TOKEN_GRACE_DAYS } from '#shared/constants/data_retention'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
@@ -224,36 +232,7 @@ export default class OrganizationInvitationService {
       throw new AlreadyMemberError()
     }
 
-    const membership = await db.transaction(async (trx) => {
-      const created = await OrganizationMembership.create(
-        {
-          userId,
-          organizationId: invitation.organizationId,
-          role: invitation.role,
-        },
-        { client: trx }
-      )
-
-      user.organizationId = invitation.organizationId
-      await user.useTransaction(trx).save()
-
-      invitation.status = 'accepted'
-      invitation.acceptedAt = DateTime.now()
-      await invitation.useTransaction(trx).save()
-
-      if (invitation.role === 'boat_owner' && invitation.boatIds?.length) {
-        // Raw query builder insert — bypasses the Lucid model's camelCase→snake_case
-        // naming strategy, so columns must be spelled out as they exist in the table.
-        const rows = invitation.boatIds.map((boatId) => ({
-          boat_id: boatId,
-          user_id: userId,
-          created_at: DateTime.now().toSQL(),
-        }))
-        await trx.table('boat_owners').insert(rows)
-      }
-
-      return created
-    })
+    const membership = await db.transaction((trx) => this.joinOrganization(invitation, user, trx))
 
     // Dispatch après commit : les listeners écrivent des notifications et
     // envoient des emails, ils ne doivent jamais s'appuyer sur une transaction
@@ -264,6 +243,109 @@ export default class OrganizationInvitationService {
     await OrganizationInvitationAccepted.dispatch(organization, invitation.invitedById, memberName)
 
     return invitation
+  }
+
+  /**
+   * Un compte porte-t-il déjà cette adresse ? Choisit, sur la page
+   * d'invitation, entre le formulaire d'inscription et la connexion (#1112).
+   */
+  async hasAccountFor(email: string): Promise<boolean> {
+    const user = await User.query().whereRaw('lower(email) = ?', [email.toLowerCase()]).first()
+    return user !== null
+  }
+
+  /**
+   * Crée le compte de l'invité et l'ajoute à l'organisation qui invite, en
+   * une transaction (#1112) : aucune organisation n'est créée pour lui.
+   *
+   * L'adresse est celle de l'invitation, et elle est vérifiée d'office : le
+   * jeton n'a pu arriver que dans cette boîte.
+   *
+   * La ligne d'invitation est verrouillée (`forUpdate`) : un double envoi du
+   * formulaire attend le premier, puis trouve l'invitation acceptée.
+   */
+  async registerFromInvitation(
+    plainToken: string,
+    input: InvitationSignupInput
+  ): Promise<{ user: User; invitation: OrganizationInvitation }> {
+    const { user, invitation, membership } = await db.transaction(async (trx) => {
+      const pending = await OrganizationInvitation.query({ client: trx })
+        .where('token', sha256(plainToken))
+        .forUpdate()
+        .first()
+
+      if (!pending || pending.status !== 'pending' || pending.expiresAt < DateTime.now()) {
+        throw new InvitationUnusableError()
+      }
+
+      const existing = await User.query({ client: trx })
+        .whereRaw('lower(email) = ?', [pending.email.toLowerCase()])
+        .first()
+      if (existing) {
+        throw new InvitationAccountExistsError()
+      }
+
+      const created = await User.create(
+        {
+          email: pending.email,
+          password: input.password,
+          fullName: joinFullName(input.firstName, input.lastName),
+          organizationId: pending.organizationId,
+          emailVerifiedAt: DateTime.now(),
+        },
+        { client: trx }
+      )
+
+      const joined = await this.joinOrganization(pending, created, trx)
+      return { user: created, invitation: pending, membership: joined }
+    })
+
+    const organization = await Organization.findOrFail(invitation.organizationId)
+    const memberName = user.fullName ?? user.email
+    await OrganizationMemberJoined.dispatch(membership, organization)
+    await OrganizationInvitationAccepted.dispatch(organization, invitation.invitedById, memberName)
+
+    return { user, invitation }
+  }
+
+  /**
+   * Rattache l'utilisateur à l'organisation de l'invitation : membership,
+   * organisation courante, invitation acceptée et, pour un propriétaire, ses
+   * bateaux. Partagé par `accept` et `registerFromInvitation`.
+   */
+  private async joinOrganization(
+    invitation: OrganizationInvitation,
+    user: User,
+    trx: TransactionClientContract
+  ): Promise<OrganizationMembership> {
+    const created = await OrganizationMembership.create(
+      {
+        userId: user.id,
+        organizationId: invitation.organizationId,
+        role: invitation.role,
+      },
+      { client: trx }
+    )
+
+    user.organizationId = invitation.organizationId
+    await user.useTransaction(trx).save()
+
+    invitation.status = 'accepted'
+    invitation.acceptedAt = DateTime.now()
+    await invitation.useTransaction(trx).save()
+
+    if (invitation.role === 'boat_owner' && invitation.boatIds?.length) {
+      // Raw query builder insert — bypasses the Lucid model's camelCase→snake_case
+      // naming strategy, so columns must be spelled out as they exist in the table.
+      const rows = invitation.boatIds.map((boatId) => ({
+        boat_id: boatId,
+        user_id: user.id,
+        created_at: DateTime.now().toSQL(),
+      }))
+      await trx.table('boat_owners').insert(rows)
+    }
+
+    return created
   }
 
   /**

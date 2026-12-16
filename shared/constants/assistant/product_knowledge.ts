@@ -1946,8 +1946,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       fr: 'Membres, rôles et invitations',
     },
     body: {
-      en: 'The Members settings (/settings/members) manage who accesses the organization. Four roles exist: admin (everything, including deletions and settings), member (day-to-day work without deletions), mechanic (restricted to the maintenance module across the whole organization) and boat_owner (self-service portal limited to their own boats). New people join by email invitation; inviting a boat owner requires selecting the boats they own. The last admin of an organization can never be demoted or removed.',
-      fr: 'Les réglages Membres (/settings/members) gèrent qui accède à l’organisation. Quatre rôles existent : admin (tout, y compris suppressions et réglages), membre (le travail quotidien sans les suppressions), mécanicien (restreint au module maintenance sur toute l’organisation) et propriétaire de bateau (portail self-service limité à ses propres bateaux). L’arrivée passe par une invitation par email ; inviter un propriétaire demande de sélectionner ses bateaux. Le dernier admin d’une organisation ne peut jamais être rétrogradé ni supprimé.',
+      en: 'The Members settings (/settings/members) manage who accesses the organization. Four roles exist: admin (everything, including deletions and settings), member (day-to-day work without deletions), mechanic (restricted to the maintenance module across the whole organization) and boat_owner (self-service portal limited to their own boats). New people join by email invitation; inviting a boat owner requires selecting the boats they own. An invitee without an account creates it from the invitation link and joins the organization directly, email already confirmed. The last admin of an organization can never be demoted or removed.',
+      fr: 'Les réglages Membres (/settings/members) gèrent qui accède à l’organisation. Quatre rôles existent : admin (tout, y compris suppressions et réglages), membre (le travail quotidien sans les suppressions), mécanicien (restreint au module maintenance sur toute l’organisation) et propriétaire de bateau (portail self-service limité à ses propres bateaux). L’arrivée passe par une invitation par email ; inviter un propriétaire demande de sélectionner ses bateaux. Un invité sans compte le crée depuis le lien d’invitation et rejoint directement l’organisation, adresse déjà confirmée. Le dernier admin d’une organisation ne peut jamais être rétrogradé ni supprimé.',
     },
     keywords: [
       'membres',
@@ -1959,6 +1959,10 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'mechanic',
       'proprietaire',
       'invitation',
+      'inviter',
+      'inscription',
+      'signup',
+      'creer un compte',
       'permissions',
     ],
     navTarget: 'settings.members',

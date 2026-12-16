@@ -8,10 +8,23 @@
     "invited_anonymous": "You have been invited to join {orgName} as {role}.",
     "accept_btn": "Accept invitation",
     "decline_btn": "Decline",
-    "login_required": "You need to be logged in to accept this invitation.",
+    "login_required": "An account already exists for this address: log in to accept the invitation.",
     "login_btn": "Log in",
     "error_not_found": "This invitation link is invalid or has already been used.",
     "error_expired": "This invitation has expired. Please ask the admin to send a new one.",
-    "error_already_used": "This invitation has already been accepted."
+    "error_already_used": "This invitation has already been accepted.",
+    "signup": {
+      "intro": "Create your account to join the organization.",
+      "errorSummaryTitle": "Your account could not be created",
+      "emailLabel": "Email address",
+      "emailHint": "The address the invitation was sent to.",
+      "firstNameLabel": "First name",
+      "lastNameLabel": "Last name",
+      "passwordLabel": "Password",
+      "passwordHint": "{min} to {max} characters.",
+      "showPassword": "Show",
+      "hidePassword": "Hide",
+      "submit": "Create my account and join"
+    }
   }
 }

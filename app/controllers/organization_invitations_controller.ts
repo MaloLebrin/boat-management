@@ -18,7 +18,12 @@ import {
   acceptInvitationValidator,
   declineInvitationValidator,
   inviteMemberValidator,
+  registerFromInvitationValidator,
 } from '#validators/organization_member'
+import UserService from '#services/user_service'
+import UserSessionService from '#services/user_session_service'
+import { stampAuthSession } from '#utils/auth_session'
+import type { InvitationAcceptPageProps } from '#shared/types/organization'
 import env from '#start/env'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -31,7 +36,9 @@ export default class OrganizationInvitationsController {
     private quotaService: QuotaService,
     private brandingService: BrandingService,
     private auditLogService: AuditLogService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private userService: UserService,
+    private userSessionService: UserSessionService
   ) {}
 
   async store({ request, response, auth, bouncer, session, i18n }: HttpContext) {
@@ -129,8 +136,9 @@ export default class OrganizationInvitationsController {
         error: 'not_found',
         invitation: null,
         isAuthenticated: false,
+        accountExists: false,
         token: null,
-      })
+      } satisfies InvitationAcceptPageProps)
     }
 
     await auth.check()
@@ -139,6 +147,11 @@ export default class OrganizationInvitationsController {
     try {
       const invitation = await this.invitationService.verifyToken(token)
 
+      // Un visiteur anonyme sans compte s'inscrit sur place (#1112).
+      const accountExists = isAuthenticated
+        ? true
+        : await this.invitationService.hasAccountFor(invitation.email)
+
       return inertia.render('invitations/accept', {
         error: null,
         invitation: {
@@ -146,35 +159,39 @@ export default class OrganizationInvitationsController {
           role: invitation.role,
           orgName: invitation.organization.name,
           invitedByName: invitation.invitedBy?.fullName ?? null,
-          expiresAt: invitation.expiresAt.toISO(),
+          expiresAt: invitation.expiresAt.toISO()!,
         },
         isAuthenticated,
+        accountExists,
         token,
-      })
+      } satisfies InvitationAcceptPageProps)
     } catch (error) {
       if (error instanceof InvitationNotFoundError) {
         return inertia.render('invitations/accept', {
           error: 'not_found',
           invitation: null,
           isAuthenticated,
+          accountExists: false,
           token: null,
-        })
+        } satisfies InvitationAcceptPageProps)
       }
       if (error instanceof InvitationExpiredError) {
         return inertia.render('invitations/accept', {
           error: 'expired',
           invitation: null,
           isAuthenticated,
+          accountExists: false,
           token: null,
-        })
+        } satisfies InvitationAcceptPageProps)
       }
       if (error instanceof InvitationAlreadyAcceptedError) {
         return inertia.render('invitations/accept', {
           error: 'already_used',
           invitation: null,
           isAuthenticated,
+          accountExists: false,
           token: null,
-        })
+        } satisfies InvitationAcceptPageProps)
       }
       throw error
     }
@@ -224,6 +241,40 @@ export default class OrganizationInvitationsController {
       }
       throw error
     }
+  }
+
+  /**
+   * Inscription depuis une invitation (#1112) : le compte naît dans
+   * l'organisation qui invite, déjà vérifié, puis l'invité est connecté.
+   * Les erreurs métier sont des `DomainError` : pas de `catch` ici.
+   */
+  async register({ request, response, auth, session }: HttpContext) {
+    const { token, firstName, lastName, password } = await request.validateUsing(
+      registerFromInvitationValidator
+    )
+    const { user, invitation } = await this.invitationService.registerFromInvitation(token, {
+      firstName,
+      lastName,
+      password,
+    })
+
+    await auth.use('web').login(user)
+    stampAuthSession(session)
+    await this.userSessionService.open({ request, session }, user, { notify: false })
+    await this.userService.recordLogin(user)
+
+    await this.emailQueueService.sendWelcome({ to: user.email, name: user.fullName })
+
+    await this.auditLogService.log({
+      organizationId: invitation.organizationId,
+      userId: user.id,
+      action: 'invitation.accept',
+      entityType: 'invitation',
+      entityId: invitation.id,
+      metadata: { email: invitation.email, role: invitation.role, signup: true },
+    })
+
+    return response.redirect().toRoute('dashboard')
   }
 
   async decline({ request, response, session, i18n }: HttpContext) {

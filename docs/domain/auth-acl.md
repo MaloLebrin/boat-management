@@ -24,6 +24,18 @@ Référence routes: `start/routes/auth.ts`.
   - Mot de passe : `PASSWORD_MIN_LENGTH` / `PASSWORD_MAX_LENGTH` (`shared/constants/auth.ts`) — mêmes constantes côté formulaire, qui les affiche (#455). `store` connecte l'utilisateur immédiatement, envoie l'e-mail de bienvenue (`EmailQueueService.sendWelcome`) **et** un lien de vérification d'adresse (#768, voir ci-dessous) : l'essai reste sans friction, le compte part simplement non vérifié
   - Promesses affichées : `tests/functional/auth/signup_claims.spec.ts` relit les chaînes servies dans `appT` pour interdire tout retour d'un quota en dur, d'un « illimité » ou d'un essai 14 jours (#455)
 
+### Inscription depuis une invitation (#1112)
+
+- `GET /invitations/accept?token=…` : prop `accountExists`. Un visiteur anonyme sans compte pour l'adresse invitée voit le formulaire `InvitationSignupForm.vue`. Sinon, il voit le bouton de connexion.
+- `POST /invitations/register` (publique, nommée `invitations.register`)
+  - Controller : `OrganizationInvitationsController.register`
+  - Validation : `registerFromInvitationValidator` (`app/validators/organization_member.ts`), avec `token`, `firstName`, `lastName`, `password`, `acceptTerms`. **Pas d'email** : l'adresse est celle de l'invitation.
+  - Service : `OrganizationInvitationService.registerFromInvitation`. Tout se fait en une transaction, invitation verrouillée (`forUpdate`) : le compte est créé dans l'organisation qui invite (**aucune organisation créée**), puis `joinOrganization` (partagé avec `accept`) pose l'adhésion, le rôle et le pivot `boat_owners`.
+  - Adresse **vérifiée d'office** (`email_verified_at`) : le jeton n'a pu arriver que dans cette boîte. Aucun lien de vérification n'est envoyé.
+  - Limiteur : `signupThrottle`, le **même compteur** que `POST /signup`. Le flash `flash.auth.signupRateLimit` passe par `RATE_LIMIT_FLASH_ROUTES`.
+  - Ensuite : connexion, session, bienvenue, audit `invitation.accept` (`signup: true`), redirection vers `/dashboard`.
+  - Erreurs `DomainError` : `InvitationUnusableError` (lien inconnu, expiré, accepté ou annulé) et `InvitationAccountExistsError` (adresse déjà inscrite).
+
 ### Vérification d'adresse (#768)
 
 L'inscription créait directement un utilisateur, une organisation et une

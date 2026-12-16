@@ -1,3 +1,5 @@
+import { DomainError } from '#exceptions/domain_error'
+
 export class UserNotInOrganizationError extends Error {
   constructor() {
     super('User must belong to an organization to perform this action')
@@ -80,4 +82,21 @@ export class InvalidInvitationBoatsError extends Error {
     super('One or more boats do not belong to this organization')
     this.name = 'InvalidInvitationBoatsError'
   }
+}
+
+/**
+ * Inscription depuis une invitation (#1112) : ces deux erreurs étendent
+ * `DomainError`, le handler les traduit en flash + retour sur la page
+ * d'invitation, qui recalcule alors son état (lien mort, compte existant).
+ */
+export class InvitationUnusableError extends DomainError {
+  name = 'InvitationUnusableError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invitation.unusable'
+}
+
+export class InvitationAccountExistsError extends DomainError {
+  name = 'InvitationAccountExistsError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invitation.accountExists'
 }

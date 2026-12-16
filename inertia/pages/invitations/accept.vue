@@ -10,25 +10,11 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseAlert from '~/components/base/BaseAlert.vue'
+import InvitationSignupForm from '~/components/invitations/InvitationSignupForm.vue'
 import { useT } from '~/composables/use_t'
-import type { OrgRole } from '../../../shared/types/organization'
+import type { InvitationAcceptPageProps, OrgRole } from '#shared/types/organization'
 
-type InvitationError = 'not_found' | 'expired' | 'already_used' | null
-
-interface InvitationDetails {
-  email: string
-  role: OrgRole
-  orgName: string
-  invitedByName: string | null
-  expiresAt: string
-}
-
-const props = defineProps<{
-  error: InvitationError
-  invitation: InvitationDetails | null
-  isAuthenticated: boolean
-  token: string | null
-}>()
+const props = defineProps<InvitationAcceptPageProps>()
 
 const { t } = useT()
 
@@ -119,8 +105,15 @@ function getRoleLabel(role: OrgRole): string {
           </template>
         </p>
 
-        <!-- Not authenticated -->
-        <template v-if="!isAuthenticated">
+        <!-- Not authenticated, no account yet: sign up on the spot (#1112) -->
+        <InvitationSignupForm
+          v-if="!isAuthenticated && !accountExists && token"
+          :email="invitation.email"
+          :token="token"
+        />
+
+        <!-- Not authenticated, existing account -->
+        <template v-else-if="!isAuthenticated">
           <BaseAlert variant="info" class="mb-4">
             {{ t('invitations.accept.login_required') }}
           </BaseAlert>
