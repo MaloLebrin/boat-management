@@ -15,6 +15,7 @@
     "dev": "node ace serve --hmr",
     "queue:work": "node ace queue:work",
     "migrate:prod": "node ace migration:run --force && node ace db:seed --files=database/seeders/boat_catalog_seeder.js && node ace db:seed --files=database/seeders/engine_catalog_seeder.js && node ace db:seed --files=database/seeders/equipment_catalog_seeder.js && node ace db:seed --files=database/seeders/sail_loft_seeder.js",
+    "release": "bash scripts/release.sh",
     "queue:work:ai": "node ace queue:work --queue=ai",
     "queue:work:ai-batch": "node ace queue:work --queue=ai_batch --concurrency=1",
     "test": "node ace test unit integration functional",

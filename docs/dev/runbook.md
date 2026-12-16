@@ -226,11 +226,23 @@ un redémarrage du process web.
 Un push sur `main` dont la CI passe publie l'image
 `ghcr.io/malolebrin/boat-management:<sha>` (job `build-push` de
 `.github/workflows/docker.yml`), **sans la mettre en ligne**. La mise en
-production se déclenche en poussant un tag `v*` sur un commit de `main` :
+production se déclenche en poussant un tag `v*` sur un commit de `main`, avec
+`scripts/release.sh` :
 
 ```bash
-git tag -a v1.4.0 -m "v1.4.0" origin/main && git push origin v1.4.0
+pnpm release fix     # v1.4.0 → v1.4.1
+pnpm release feat    # v1.4.0 → v1.5.0
+pnpm release major   # v1.4.0 → v2.0.0
 ```
+
+Le script exige un arbre propre et `HEAD` = `origin/main`. Il calcule la version
+depuis le dernier tag `v*` (v0.0.0 s'il n'y en a aucun), refuse s'il n'y a aucun
+commit depuis, et affiche les commits inclus avant de demander confirmation
+(`--yes` pour la sauter). Il pousse ensuite le tag annoté, puis crée la Release
+GitHub avec des notes générées automatiquement (`gh` connecté requis). Si la
+Release échoue, le tag est déjà poussé : le script affiche la commande `gh` à
+relancer. Repli sans le script :
+`git tag -a v1.4.1 -m v1.4.1 origin/main && git push origin v1.4.1`.
 
 Le job `deploy` attend que l'image `:<sha>` du commit taggé soit publiée (30 min
 au plus : on peut tagger juste après un merge), puis la met en ligne sur le VPS.

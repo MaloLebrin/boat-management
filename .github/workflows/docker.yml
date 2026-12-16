@@ -9,6 +9,7 @@ on:
   # plus seulement après le merge. Limité aux fichiers qui changent l'image ou
   # son installation ; une PR qui n'y touche pas ne paie pas ce build.
   pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
     paths:
       - Dockerfile
       - .dockerignore
@@ -41,7 +42,8 @@ jobs:
   build-check:
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    if: ${{ github.event_name == 'pull_request' }}
+    # Sauté sur une PR en draft, lancé au passage en « Ready for review ».
+    if: ${{ github.event_name == 'pull_request' && !github.event.pull_request.draft }}
 
     permissions:
       contents: read

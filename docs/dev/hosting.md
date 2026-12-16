@@ -28,6 +28,10 @@ garde cependant qu'un run **en attente** par groupe. Si plusieurs merges
 s'enchaînent pendant un build, seul le plus récent est publié, et les
 `:<sha>` intermédiaires manquent. Seuls les runs de PR obsolètes sont annulés.
 
+Une PR en **draft** ne lance ni la CI ni `build-check` : les jobs y sont sautés,
+et le passage en « Ready for review » (`ready_for_review`) lance le pipeline
+(#1110).
+
 Le build Adonis produit un `ace.js` dans `build/` : toutes les commandes
 (`migration:run`, `queue:work`) s'exécutent depuis le `WORKDIR /app` de l'image.
 
@@ -220,7 +224,8 @@ un sous-dossier par version majeure et refuse de démarrer sur l'ancien chemin
 ### Mise en production par tag
 
 Un merge sur `main` publie l'image mais ne la déploie pas. Pousser un tag `v*`
-sur un commit de `main` lance le job `deploy` de `.github/workflows/docker.yml`,
+sur un commit de `main` (`pnpm release fix|feat|major`, qui crée aussi la
+Release GitHub) lance le job `deploy` de `.github/workflows/docker.yml`,
 qui déploie l'image de ce commit sur le VPS, à travers Tailscale, avec un utilisateur
 qui ne peut lancer que `scripts/deploy.sh <sha>`. Mise en place, retour arrière
 et dépannage : [`docs/dev/runbook.md`](runbook.md) § 7.
