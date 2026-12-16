@@ -77,22 +77,47 @@ docker compose -f "$tmp/$COMPOSE_FILE" --project-directory "$STACK_DIR" config -
 if grep -Eq '^[[:space:]]*- [[:alnum:]_]+:/var/lib/postgresql/data' "$tmp/$COMPOSE_FILE"; then
   fail "le compose du SHA $SHA date d'avant #1110 (volume Postgres sur l'ancien chemin) — retour arrière impossible aussi loin"
 fi
+
+# 2. Image, tirée avec le compose du SHA encore en copie temporaire : un tag
+# absent du registre arrête tout ici, avant d'avoir touché aux fichiers et à
+# la stack en service.
+log "Pull de l'image $IMAGE_TAG"
+docker compose -f "$tmp/$COMPOSE_FILE" --project-directory "$STACK_DIR" pull --quiet ||
+  fail "pull de l'image $IMAGE_TAG impossible — fichiers et stack inchangés"
+
+# Les fichiers ne remplacent ceux en place qu'une fois l'image disponible.
+# Les versions en place sont gardées de côté : si les migrations échouent,
+# l'ancienne version reste en service et retrouve ses fichiers.
+restore_files() {
+  log "Restauration des fichiers de la stack précédente"
+  for f in "${SYNCED_FILES[@]}"; do
+    if [ -f "$tmp/previous/$f" ]; then
+      cp -p "$tmp/previous/$f" "$f"
+    else
+      rm -f "$f"
+    fi
+  done
+}
+for f in "${SYNCED_FILES[@]}"; do
+  if [ -f "$f" ]; then
+    mkdir -p "$tmp/previous/$(dirname "$f")"
+    cp -p "$f" "$tmp/previous/$f"
+  fi
+done
 for f in "${SYNCED_FILES[@]}"; do
   mkdir -p "$(dirname "$f")"
   install -m "$([[ "$f" == *.sh || "$f" == */hooks/* ]] && echo 0755 || echo 0644)" "$tmp/$f" "$f"
 done
-
-# 2. Image : un tag absent du registre arrête tout ici, avant d'avoir touché
-# à la stack en service.
-log "Pull de l'image $IMAGE_TAG"
-compose pull --quiet
 
 # 3. Dump de la base avant migration (runbook § 2, « Dump manuel avant un
 # déploiement »). Sur une installation neuve, le service `backup` ne tourne
 # pas encore : rien à sauvegarder.
 if [ -n "$(compose ps -q --status running backup 2>/dev/null || true)" ]; then
   log "Dump de la base avant migration"
-  compose exec -T backup /backup.sh || fail "dump pré-déploiement en échec — déploiement annulé"
+  if ! compose exec -T backup /backup.sh; then
+    restore_files
+    fail "dump pré-déploiement en échec — déploiement annulé"
+  fi
 fi
 
 # 4. Relance. `web` et les workers dépendent du `migrator`
@@ -101,6 +126,7 @@ fi
 log "Démarrage de la stack"
 if ! compose up -d --remove-orphans; then
   compose logs --no-color --tail 100 migrator >&2 || true
+  restore_files
   fail "docker compose up en échec"
 fi
 
@@ -108,6 +134,7 @@ migrator_id="$(compose ps -aq migrator)"
 migrator_exit="$(docker inspect -f '{{.State.ExitCode}}' "$migrator_id")"
 if [ "$migrator_exit" != "0" ]; then
   compose logs --no-color --tail 100 migrator >&2 || true
+  restore_files
   fail "le migrator a terminé avec le code $migrator_exit"
 fi
 
@@ -126,7 +153,11 @@ done
 
 # Trace du SHA en service : `docker compose` lancé à la main doit reprendre
 # ce tag (IMAGE_TAG=$(cat .image_tag)), sinon il retomberait sur `latest`.
-[ -f .image_tag ] && cp .image_tag .image_tag.previous
+# Redéployer le même SHA (relance du job) ne doit pas écraser la version
+# précédente, cible du retour arrière.
+if [ -f .image_tag ] && [ "$(cat .image_tag)" != "$SHA" ]; then
+  cp .image_tag .image_tag.previous
+fi
 echo "$SHA" >.image_tag
 
 log "OK — $SHA en production : $body"

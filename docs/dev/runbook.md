@@ -236,7 +236,8 @@ pnpm release major   # v1.4.0 → v2.0.0
 ```
 
 Le script exige un arbre propre et `HEAD` = `origin/main`. Il calcule la version
-depuis le dernier tag `v*` (v0.0.0 s'il n'y en a aucun), refuse s'il n'y a aucun
+depuis le dernier tag `vX.Y.Z` présent **sur `origin`** (les tags locaux et les
+pré-versions comme `v1.2.3-rc.1` sont ignorés ; v0.0.0 s'il n'y en a aucun), refuse s'il n'y a aucun
 commit depuis, et affiche les commits inclus avant de demander confirmation
 (`--yes` pour la sauter). Il pousse ensuite le tag annoté, puis crée la Release
 GitHub avec des notes générées automatiquement (`gh` connecté requis). Si la
@@ -247,7 +248,8 @@ relancer. Repli sans le script :
 Le job `deploy` attend que l'image `:<sha>` du commit taggé soit publiée (30 min
 au plus : on peut tagger juste après un merge), puis la met en ligne sur le VPS.
 Un tag posé sur un commit sans image (hors `main`, CI rouge) échoue sans rien
-déployer. Aucun port ouvert en plus : le VPS n'expose pas SSH sur Internet, le
+déployer ; un refus d'accès de ghcr.io échoue tout de suite, avec l'erreur du
+registre. Aucun port ouvert en plus : le VPS n'expose pas SSH sur Internet, le
 runner passe par le tailnet.
 
 ```
@@ -262,23 +264,27 @@ Source : [`scripts/deploy.sh`](../../scripts/deploy.sh). Dans l'ordre, chaque
 
 1. **Valide le SHA** (40 caractères hexadécimaux, rien d'autre) et prend un
    verrou : jamais deux déploiements simultanés, CI ou manuel.
-2. **Récupère les fichiers de la stack au même SHA** depuis le dépôt public :
-   `docker-compose.prod.yml`, `Caddyfile`, `docker/backup/hooks/10-verify-dump`,
-   `scripts/db_restore.sh`. Une modification du compose arrive donc en
-   production avec l'image qui va avec. Ces fichiers sont **écrasés** : une
-   personnalisation locale va dans `.env`, jamais dans le compose.
-3. **Tire l'image** `IMAGE_TAG=<sha>` : un tag absent du registre s'arrête ici,
-   avant d'avoir touché à la version en service.
-4. **Fait un dump** de la base (`backup` → `/backup.sh`) si le service tourne.
-   Un dump en échec annule le déploiement.
-5. **Relance la stack** (`docker compose up -d --remove-orphans`) : le
+2. **Récupère les fichiers de la stack au même SHA** depuis le dépôt public,
+   dans un dossier temporaire : `docker-compose.prod.yml`, `Caddyfile`,
+   `docker/backup/hooks/10-verify-dump`, `scripts/db_restore.sh`. Une
+   modification du compose arrive donc en production avec l'image qui va avec.
+3. **Tire l'image** `IMAGE_TAG=<sha>` avec ce compose temporaire : un tag
+   absent du registre s'arrête ici, sans avoir touché ni aux fichiers en place
+   ni à la version en service.
+4. **Remplace les fichiers de la stack** (les versions en place sont gardées
+   de côté). Ils sont **écrasés** : une personnalisation locale va dans `.env`,
+   jamais dans le compose.
+5. **Fait un dump** de la base (`backup` → `/backup.sh`) si le service tourne.
+   Un dump en échec annule le déploiement et remet les anciens fichiers.
+6. **Relance la stack** (`docker compose up -d --remove-orphans`) : le
    `migrator` passe en premier ; s'il échoue, `web` et les workers ne sont pas
-   recréés, l'ancienne version reste en service, et ses logs s'affichent dans
-   le job.
-6. **Attend `/up`** jusqu'à `"status":"ok"` (180 s, `HEALTH_TIMEOUT_S`), sinon
+   recréés, l'ancienne version reste en service avec ses anciens fichiers
+   remis en place, et les logs du `migrator` s'affichent dans le job.
+7. **Attend `/up`** jusqu'à `"status":"ok"` (180 s, `HEALTH_TIMEOUT_S`), sinon
    affiche les logs de `web` et échoue.
-7. Écrit le SHA en service dans `.image_tag` (le précédent dans
-   `.image_tag.previous`).
+8. Écrit le SHA en service dans `.image_tag`, et le précédent dans
+   `.image_tag.previous` seulement s'il diffère : relancer le déploiement du
+   même SHA ne perd pas la cible du retour arrière.
 
 Le script lui-même n'est **pas** mis à jour par le déploiement : il tourne en
 root et ne se réécrit pas depuis Internet. Après une modification de

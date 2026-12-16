@@ -56,7 +56,14 @@ MAIN_SHA="$(git rev-parse origin/main)"
 [ "$HEAD_SHA" = "$MAIN_SHA" ] ||
   die "HEAD ($(git rev-parse --short HEAD)) n'est pas origin/main ($(git rev-parse --short origin/main)) : « git switch main && git pull --ff-only »"
 
-LAST_TAG="$(git tag --list 'v[0-9]*.[0-9]*.[0-9]*' --sort=-v:refname | head -n 1)"
+# Source de vérité : les tags d'`origin`, pas ceux du clone (un tag local
+# jamais poussé, ou supprimé sur GitHub, fausserait le calcul). Seules les
+# versions strictes vX.Y.Z comptent : un `v1.2.3-rc.1` est ignoré.
+LAST_TAG="$(git ls-remote --tags --refs origin 'refs/tags/v*' |
+  sed -n 's#^.*refs/tags/##p' |
+  grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' |
+  sed 's/^v//' | sort -t. -k1,1n -k2,2n -k3,3n | tail -n 1 |
+  sed 's/^./v&/' || true)"
 CURRENT="${LAST_TAG:-v0.0.0}"
 [[ "$CURRENT" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || die "dernier tag illisible : $CURRENT"
 MAJOR="${BASH_REMATCH[1]}"
