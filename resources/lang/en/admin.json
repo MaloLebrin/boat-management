@@ -9,6 +9,7 @@
     "organizations": "Organizations",
     "users": "Users",
     "contactMessages": "Messages",
+    "aiUsage": "AI usage",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -210,6 +211,41 @@
       "receivedAt": "Received",
       "reply": "Reply by email",
       "none": "—"
+    }
+  },
+  "aiUsage": {
+    "title": "AI usage",
+    "month": "Month",
+    "total": "{month}: {tokens} tokens used by organizations",
+    "organizationsTitle": "Organizations by tokens used",
+    "empty": "No organization used AI this month.",
+    "columns": {
+      "organization": "Organization",
+      "plan": "Plan",
+      "tokens": "Tokens",
+      "quota": "Monthly quota",
+      "share": "Quota used",
+      "provider": "Provider"
+    },
+    "unlimited": "Unlimited",
+    "byok": "Copilot on own key: {provider}",
+    "platformKey": "Platform key",
+    "surfaces": {
+      "diagnosis": "Breakdown diagnosis",
+      "part_search": "Part search"
+    },
+    "public": {
+      "title": "Public AI chats",
+      "counters": "{conversations} conv. · {tokens} tokens",
+      "day": "Day",
+      "empty": "No public AI usage this month.",
+      "note": "Anonymous visitors only: signed-in users are counted with their organization."
+    },
+    "history": {
+      "title": "Last 6 months",
+      "detail": "{total} tokens ({organizations} organizations, {public} public)",
+      "organizations": "Organizations",
+      "public": "Public chats"
     }
   },
   "featureFlags": {

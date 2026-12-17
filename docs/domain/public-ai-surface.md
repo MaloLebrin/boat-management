@@ -76,23 +76,34 @@ WHERE conversations < ?`) : un `SELECT` suivi d'un `UPDATE` laisserait deux
   un budget qui en autorise des centaines. Un verrou coûterait plus cher que
   ce qu'il éviterait ; ce qui compte est que le budget s'arrête, pas qu'il
   s'arrête à la molécule près.
-- **Pas de cron de purge.** Chaque ligne meurt en 24 h d'utilité.
-  `assertDailyBudgetAvailable()` balaye les lignes au-delà de
+- **Pas de cron de purge.** Une ligne de visiteur meurt en 24 h d'utilité.
+  `assertDailyBudgetAvailable()` balaye les lignes de visiteur au-delà de
   `PUBLIC_AI_USAGE_RETENTION_DAYS` (7) au **premier passage de la journée** —
   le seul moment où l'on sait qu'aucune ligne du jour n'existe encore, donc le
-  moins cher.
+  moins cher. Les lignes agrégées (client `global`) restent
+  `PUBLIC_AI_AGGREGATE_RETENTION_MONTHS` (12) mois (#1126).
 
 ## Mesure
 
 Les tokens des anonymes n'apparaissaient **nulle part** : `ai_token_usages` ne
-compte que les organisations. `recordTokens()` les inscrit sur deux lignes, celle
-du visiteur et l'agrégée — sans mesure, on ne savait pas ce que la surface
-publique coûtait réellement.
+compte que les organisations. `recordTokens()` les inscrit sur trois lignes :
+celle du visiteur, le total du jour de la surface (client `global`, #1126) et
+l'agrégée `all` qui porte le budget — sans mesure, on ne savait pas ce que la
+surface publique coûtait réellement. Une conversation accordée par
+`reserveConversation()` incrémente aussi le total du jour de sa surface.
+
+Les lignes `global` ne portent aucune donnée de visiteur : elles sont gardées un
+an et alimentent l'écran « Consommation IA » du back-office (`/admin/ai-usage`),
+qui ne lit jamais les lignes par visiteur.
 
 ```sql
 -- Ce qu'a coûté la surface publique hier
 SELECT tokens_used FROM public_ai_usages
 WHERE day = CURRENT_DATE - 1 AND surface = 'all' AND client_key = 'global';
+
+-- Conversations et tokens d'hier, par surface (#1126)
+SELECT surface, conversations, tokens_used FROM public_ai_usages
+WHERE day = CURRENT_DATE - 1 AND surface <> 'all' AND client_key = 'global';
 ```
 
 ## Durée des appels (#853)
@@ -137,11 +148,11 @@ pour un gain borné désormais par ce délai.
 
 ## Où c'est testé
 
-| Fichier                                                   | Ce qu'il couvre                                                                                                                                                                                                                                       |
-| --------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `tests/functional/marketing/public_ai_budget.spec.ts`     | le plafond par IP survit au vidage de cookies ; les deux surfaces ne se volent pas leur plafond ; le budget global dégrade les deux chats ; les tokens sont comptés et la clé n'est pas l'IP ; le budget coupe aussi les messages suivants ; la purge |
-| `tests/functional/ai/public_diagnosis.spec.ts`            | le chat de diagnostic lui-même (#602) ; un délai dépassé affiche `flash.ai.timeout` sans rien persister (#853)                                                                                                                                        |
-| `tests/functional/spare_parts/public_part_search.spec.ts` | le chat de recherche de pièce (#634)                                                                                                                                                                                                                  |
+| Fichier                                                   | Ce qu'il couvre                                                                                                                                                                                                                                                                                                                                   |
+| --------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `tests/functional/marketing/public_ai_budget.spec.ts`     | le plafond par IP survit au vidage de cookies ; les deux surfaces ne se volent pas leur plafond ; le budget global dégrade les deux chats ; les tokens sont comptés (visiteur, surface, global) et la clé n'est pas l'IP ; le budget coupe aussi les messages suivants ; une conversation refusée ne compte pas ; la purge garde un an d'agrégats |
+| `tests/functional/ai/public_diagnosis.spec.ts`            | le chat de diagnostic lui-même (#602) ; un délai dépassé affiche `flash.ai.timeout` sans rien persister (#853)                                                                                                                                                                                                                                    |
+| `tests/functional/spare_parts/public_part_search.spec.ts` | le chat de recherche de pièce (#634)                                                                                                                                                                                                                                                                                                              |
 
 ## Hors périmètre
 

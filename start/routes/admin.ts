@@ -29,6 +29,7 @@ router
       .get('contact-messages/:id', [controllers.AdminContactMessages, 'show'])
       .where('id', router.matchers.uuid())
       .as('admin.contactMessages.show')
+    router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router
       .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])
       .as('admin.featureFlags.index')

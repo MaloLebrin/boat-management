@@ -156,16 +156,24 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
     response.assertStatus(302)
 
     const rows = await PublicAiUsage.query().orderBy('surface')
-    // Deux lignes : celle du visiteur (`diagnosis`) et l'agrégée (`all`).
-    assert.lengthOf(rows, 2)
+    // Trois lignes : celle du visiteur, le total du jour de la surface (#1126)
+    // et l'agrégée `all` qui porte le budget.
+    assert.lengthOf(rows, 3)
 
     const global = rows.find((row) => row.surface === PUBLIC_AI_GLOBAL_SURFACE)!
-    const perIp = rows.find((row) => row.surface === 'diagnosis')!
+    const surfaceTotal = rows.find(
+      (row) => row.surface === 'diagnosis' && row.clientKey === PUBLIC_AI_GLOBAL_CLIENT_KEY
+    )!
+    const perIp = rows.find(
+      (row) => row.surface === 'diagnosis' && row.clientKey !== PUBLIC_AI_GLOBAL_CLIENT_KEY
+    )!
 
     assert.equal(global.clientKey, PUBLIC_AI_GLOBAL_CLIENT_KEY)
     assert.equal(global.tokensUsed, 42)
     assert.equal(perIp.tokensUsed, 42)
     assert.equal(perIp.conversations, 1)
+    assert.equal(surfaceTotal.tokensUsed, 42)
+    assert.equal(surfaceTotal.conversations, 1)
 
     // La clé du visiteur n'est **jamais** son IP : ce serait un journal
     // d'adresses. C'est un HMAC salé par le jour, donc pas non plus
@@ -204,6 +212,51 @@ test.group('Surface IA publique — bornes de coût (#762)', (group) => {
     await conversation.refresh()
     // Le fil n'a pas bougé : la question initiale et sa réponse, rien de plus.
     assert.lengthOf(conversation.messages, 2)
+  })
+
+  test('une conversation refusée au plafond par IP ne compte pas dans le total de la surface', async ({
+    assert,
+  }) => {
+    const budgetService = await app.container.make(PublicAiBudgetService)
+    for (let i = 0; i < PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY; i++) {
+      assert.isTrue(await budgetService.reserveConversation('part_search', '203.0.113.9'))
+    }
+    assert.isFalse(await budgetService.reserveConversation('part_search', '203.0.113.9'))
+
+    const total = await PublicAiUsage.query()
+      .where('surface', 'part_search')
+      .where('clientKey', PUBLIC_AI_GLOBAL_CLIENT_KEY)
+      .firstOrFail()
+    assert.equal(total.conversations, PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY)
+  })
+
+  test('la purge garde un an de lignes agrégées, une semaine de lignes par visiteur', async ({
+    assert,
+  }) => {
+    const budgetService = await app.container.make(PublicAiBudgetService)
+    const row = (daysAgo: number, surface: string, clientKey: string) =>
+      PublicAiUsage.create({
+        day: DateTime.now().minus({ days: daysAgo }),
+        surface,
+        clientKey,
+        conversations: 1,
+        tokensUsed: 10,
+      })
+
+    await row(30, 'diagnosis', 'b'.repeat(32))
+    await row(30, 'diagnosis', PUBLIC_AI_GLOBAL_CLIENT_KEY)
+    await row(30, PUBLIC_AI_GLOBAL_SURFACE, PUBLIC_AI_GLOBAL_CLIENT_KEY)
+    await row(400, 'diagnosis', PUBLIC_AI_GLOBAL_CLIENT_KEY)
+
+    assert.equal(await budgetService.purgeExpired(), 2)
+    const remaining = await PublicAiUsage.query().orderBy('surface')
+    assert.deepEqual(
+      remaining.map((r) => [r.surface, r.clientKey]),
+      [
+        [PUBLIC_AI_GLOBAL_SURFACE, PUBLIC_AI_GLOBAL_CLIENT_KEY],
+        ['diagnosis', PUBLIC_AI_GLOBAL_CLIENT_KEY],
+      ]
+    )
   })
 
   test('la purge efface les compteurs périmés, garde ceux du jour', async ({ assert }) => {

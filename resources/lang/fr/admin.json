@@ -9,6 +9,7 @@
     "organizations": "Organisations",
     "users": "Utilisateurs",
     "contactMessages": "Messages",
+    "aiUsage": "IA",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -210,6 +211,41 @@
       "receivedAt": "Reçu le",
       "reply": "Répondre par e-mail",
       "none": "—"
+    }
+  },
+  "aiUsage": {
+    "title": "Consommation IA",
+    "month": "Mois",
+    "total": "{month} : {tokens} tokens consommés par les organisations",
+    "organizationsTitle": "Organisations par tokens consommés",
+    "empty": "Aucune organisation n'a utilisé l'IA ce mois-ci.",
+    "columns": {
+      "organization": "Organisation",
+      "plan": "Plan",
+      "tokens": "Tokens",
+      "quota": "Quota mensuel",
+      "share": "Part du quota",
+      "provider": "Fournisseur"
+    },
+    "unlimited": "Illimité",
+    "byok": "Copilote sur sa clé : {provider}",
+    "platformKey": "Clé de la plateforme",
+    "surfaces": {
+      "diagnosis": "Diagnostic de panne",
+      "part_search": "Recherche de pièce"
+    },
+    "public": {
+      "title": "Chats IA publics",
+      "counters": "{conversations} conv. · {tokens} tokens",
+      "day": "Jour",
+      "empty": "Aucun usage public de l'IA ce mois-ci.",
+      "note": "Visiteurs anonymes uniquement : un utilisateur connecté est compté avec son organisation."
+    },
+    "history": {
+      "title": "6 derniers mois",
+      "detail": "{total} tokens ({organizations} organisations, {public} public)",
+      "organizations": "Organisations",
+      "public": "Chats publics"
     }
   },
   "featureFlags": {

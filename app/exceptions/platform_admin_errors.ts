@@ -1,5 +1,6 @@
 import { DomainError } from '#exceptions/domain_error'
 import {
+  ADMIN_AI_USAGE_PATH,
   ADMIN_CONTACT_MESSAGES_PATH,
   ADMIN_ORGANIZATIONS_PATH,
   ADMIN_USERS_PATH,
@@ -51,4 +52,17 @@ export class AdminContactMessageNotFoundError extends DomainError {
   readonly kind = 'not_found'
   readonly flashKey = 'flash.admin.contactMessageNotFound'
   readonly redirectTo = ADMIN_CONTACT_MESSAGES_PATH
+}
+
+/**
+ * `/admin/ai-usage?month=` : mois mal formé, futur ou au-delà de l'historique
+ * conservé (#1126). Redirige vers le mois courant.
+ */
+export class AdminAiUsageInvalidMonthError extends DomainError {
+  name = 'AdminAiUsageInvalidMonthError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.invalidAiUsageMonth'
+  readonly redirectTo = ADMIN_AI_USAGE_PATH
+  // Sans cela, la redirection recopierait le `?month=` refusé : boucle.
+  readonly forwardQueryString = false
 }

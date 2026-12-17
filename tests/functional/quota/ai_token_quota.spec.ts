@@ -106,20 +106,24 @@ test.group('AiTokenQuota (functional)', (group) => {
     assert.equal(rows.length, 0)
   })
 
-  test('resetMonth deletes records for that month', async ({ assert }) => {
+  test('purgeBefore deletes only the months before the one given (#1126)', async ({ assert }) => {
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const svc = await app.container.make(AiTokenQuotaService)
-    const month = DateTime.now().minus({ months: 1 }).toFormat('yyyy-MM')
+    const monthOf = (offset: number) => DateTime.now().plus({ months: offset }).toFormat('yyyy-MM')
 
-    await AiTokenUsage.create({ organizationId: org.id, month, tokensUsed: 99000 })
+    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(-3), tokensUsed: 1 })
+    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(-2), tokensUsed: 2 })
+    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(0), tokensUsed: 3 })
 
-    await svc.resetMonth(month)
+    assert.equal(await svc.purgeBefore(monthOf(-2)), 1)
 
-    const row = await AiTokenUsage.query()
+    const months = await AiTokenUsage.query()
       .where('organizationId', org.id)
-      .where('month', month)
-      .first()
-    assert.isNull(row)
+      .orderBy('month', 'asc')
+    assert.deepEqual(
+      months.map((row) => row.month),
+      [monthOf(-2), monthOf(0)]
+    )
   })
 
   test('QuotaExceededError for ai_tokens has correct fields', ({ assert }) => {
