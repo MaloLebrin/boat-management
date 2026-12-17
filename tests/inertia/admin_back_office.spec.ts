@@ -182,6 +182,25 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
+  test('les parts arrondies totalisent toujours 100 %', () => {
+    const wrapper = mountPage({
+      overview: {
+        ...props.overview,
+        organizations: {
+          total: 3,
+          newRecently: 0,
+          byPlan: { starter: 1, pro: 1, enterprise: 1 },
+          pendingDeletion: 0,
+        },
+      },
+    })
+    const text = wrapper.get('[data-testid="admin-plan-breakdown"]').text()
+    const shares = [...text.matchAll(/(\d+) %/g)].map((match) => Number(match[1]))
+    expect(shares).toHaveLength(3)
+    expect(shares.reduce((sum, share) => sum + share, 0)).toBe(100)
+    expect(shares).toEqual([34, 33, 33])
+  })
+
   test('aucun total : les parts restent à zéro', () => {
     const wrapper = mountPage({
       overview: {

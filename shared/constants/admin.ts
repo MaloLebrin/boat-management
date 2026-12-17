@@ -1,0 +1,7 @@
+/** Back-office plateforme (#1121) : réglages du tableau de bord `/admin`. */
+
+/** Fenêtre glissante des indicateurs « récents ». */
+export const ADMIN_DASHBOARD_RECENT_DAYS = 30
+
+/** Nombre d'organisations listées dans « Dernières inscriptions ». */
+export const ADMIN_DASHBOARD_RECENT_ORGANIZATIONS = 5

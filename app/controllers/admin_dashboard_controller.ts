@@ -1,6 +1,7 @@
 import AdminDashboardService from '#services/admin_dashboard_service'
 import { toAdminRecentOrganization } from '#transformers/admin_dashboard_transformer'
-import { ADMIN_DASHBOARD_RECENT_DAYS, type AdminDashboardProps } from '#shared/types/admin'
+import { ADMIN_DASHBOARD_RECENT_DAYS } from '#shared/constants/admin'
+import type { AdminDashboardProps } from '#shared/types/admin'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 

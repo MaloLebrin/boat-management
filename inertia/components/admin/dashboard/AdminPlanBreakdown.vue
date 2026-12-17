@@ -16,13 +16,26 @@ const { formatNumber } = useNumberFormat()
 
 const PLANS: PlanTier[] = ['starter', 'pro', 'enterprise']
 
-const rows = computed(() =>
-  PLANS.map((plan) => {
+/**
+ * Parts entières qui totalisent exactement 100 % (méthode du plus fort
+ * reste) : arrondies une à une, trois tiers donneraient 99 %.
+ */
+const rows = computed(() => {
+  const exact = PLANS.map((plan) => {
     const count = props.byPlan[plan]
-    const share = props.total > 0 ? Math.round((count / props.total) * 100) : 0
-    return { plan, count, share }
+    const raw = props.total > 0 ? (count / props.total) * 100 : 0
+    return { plan, count, share: Math.floor(raw), remainder: raw - Math.floor(raw) }
   })
-)
+  if (props.total > 0) {
+    let missing = 100 - exact.reduce((sum, row) => sum + row.share, 0)
+    for (const row of [...exact].sort((a, b) => b.remainder - a.remainder)) {
+      if (missing <= 0) break
+      row.share += 1
+      missing -= 1
+    }
+  }
+  return exact.map(({ plan, count, share }) => ({ plan, count, share }))
+})
 </script>
 
 <template>

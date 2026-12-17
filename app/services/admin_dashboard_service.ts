@@ -1,12 +1,11 @@
 import Organization from '#models/organization'
-import AiTokenQuotaService from '#services/ai_token_quota_service'
 import {
   ADMIN_DASHBOARD_RECENT_DAYS,
   ADMIN_DASHBOARD_RECENT_ORGANIZATIONS,
-  type AdminDashboardOverview,
-} from '#shared/types/admin'
+} from '#shared/constants/admin'
+import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
+import type { AdminDashboardOverview } from '#shared/types/admin'
 import type { PlanTier } from '#shared/types/plan'
-import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
@@ -20,23 +19,22 @@ interface CountRow {
  * organisations confondues. Aucune donnée d'un client n'y est détaillée, hors
  * le nom des dernières organisations inscrites.
  *
- * Les comptes anonymisés ne sont pas des utilisateurs, et les bateaux en
- * corbeille ne sont pas comptés.
+ * Ne sont pas comptés : les comptes anonymisés, les bateaux en corbeille et
+ * **la démo publique** — son organisation, son compte et leurs données sont
+ * supprimés puis recréés chaque nuit (`DemoService.reset`) : comptés, ils
+ * passeraient pour une inscription quotidienne et un utilisateur actif.
  */
-@inject()
 export default class AdminDashboardService {
-  constructor(private aiTokenQuotaService: AiTokenQuotaService) {}
-
   async overview(now: DateTime = DateTime.now()): Promise<AdminDashboardOverview> {
     const since = now.minus({ days: ADMIN_DASHBOARD_RECENT_DAYS }).toSQL() ?? ''
-    const month = this.aiTokenQuotaService.currentMonthKey()
+    const month = now.toFormat('yyyy-MM')
 
     const [organizations, users, subscriptions, boats, contactMessages, aiTokens] =
       await Promise.all([
         this.#organizations(since),
         this.#users(since),
         this.#subscriptions(),
-        this.#count(db.from('boats').whereNull('deleted_at')),
+        this.#count(this.#outsideDemo(db.from('boats').whereNull('deleted_at'))),
         this.#count(db.from('contact_messages').where('created_at', '>=', since)),
         this.#aiTokens(month),
       ])
@@ -51,19 +49,20 @@ export default class AdminDashboardService {
     }
   }
 
-  /** Dernières organisations inscrites, les plus récentes d'abord. */
+  /** Dernières organisations inscrites, les plus récentes d'abord, démo exclue. */
   async recentOrganizations(): Promise<Organization[]> {
     return Organization.query()
       .select('id', 'name', 'plan', 'createdAt')
+      .whereNot('slug', DEMO_ORG_SLUG)
       .orderBy('createdAt', 'desc')
       .orderBy('id', 'desc')
       .limit(ADMIN_DASHBOARD_RECENT_ORGANIZATIONS)
   }
 
   async #organizations(since: string): Promise<AdminDashboardOverview['organizations']> {
+    const organizations = () => db.from('organizations').whereNot('slug', DEMO_ORG_SLUG)
     const byPlan: Record<PlanTier, number> = { starter: 0, pro: 0, enterprise: 0 }
-    const rows: (CountRow & { plan: PlanTier })[] = await db
-      .from('organizations')
+    const rows: (CountRow & { plan: PlanTier })[] = await organizations()
       .select('plan')
       .count('* as total')
       .groupBy('plan')
@@ -72,8 +71,8 @@ export default class AdminDashboardService {
     }
 
     const [newRecently, pendingDeletion] = await Promise.all([
-      this.#count(db.from('organizations').where('created_at', '>=', since)),
-      this.#count(db.from('organizations').whereNotNull('deletion_requested_at')),
+      this.#count(organizations().where('created_at', '>=', since)),
+      this.#count(organizations().whereNotNull('deletion_requested_at')),
     ])
 
     return {
@@ -85,7 +84,7 @@ export default class AdminDashboardService {
   }
 
   async #users(since: string): Promise<AdminDashboardOverview['users']> {
-    const users = () => db.from('users').whereNull('anonymized_at')
+    const users = () => db.from('users').whereNull('anonymized_at').whereNot('email', DEMO_EMAIL)
     const [total, newRecently, activeRecently] = await Promise.all([
       this.#count(users()),
       this.#count(users().where('created_at', '>=', since)),
@@ -95,20 +94,29 @@ export default class AdminDashboardService {
   }
 
   async #subscriptions(): Promise<AdminDashboardOverview['subscriptions']> {
+    const subscriptions = () => this.#outsideDemo(db.from('subscriptions'))
     const [active, pastDue] = await Promise.all([
-      this.#count(db.from('subscriptions').whereIn('status', ['active', 'trialing'])),
-      this.#count(db.from('subscriptions').where('status', 'past_due')),
+      this.#count(subscriptions().whereIn('status', ['active', 'trialing'])),
+      this.#count(subscriptions().where('status', 'past_due')),
     ])
     return { active, pastDue }
   }
 
   async #aiTokens(month: string): Promise<number> {
-    const row: { used: string | number | null } | null = await db
-      .from('ai_token_usages')
-      .where('month', month)
+    const row: { used: string | number | null } | null = await this.#outsideDemo(
+      db.from('ai_token_usages').where('month', month)
+    )
       .sum('tokens_used as used')
       .first()
     return Number(row?.used ?? 0)
+  }
+
+  /** Écarte les lignes rattachées à l'organisation démo (`organization_id`). */
+  #outsideDemo<Query extends ReturnType<typeof db.from>>(query: Query): Query {
+    return query.whereNotIn(
+      'organization_id',
+      db.from('organizations').select('id').where('slug', DEMO_ORG_SLUG)
+    )
   }
 
   async #count(query: ReturnType<typeof db.from>): Promise<number> {

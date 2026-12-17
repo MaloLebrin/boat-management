@@ -10,6 +10,7 @@ import { OrganizationFactory } from '#database/factories/organization_factory'
 import { SubscriptionFactory } from '#database/factories/subscription_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { CONTACT_SUBJECTS } from '#shared/types/contact'
+import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
 import type { AdminDashboardOverview, AdminRecentOrganization } from '#shared/types/admin'
 import { createAdminUser } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
@@ -141,6 +142,53 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     assert.equal(overview.boats, 1)
     assert.equal(overview.contactMessagesRecently, 1)
     assert.deepEqual(overview.aiTokens, { month, used: 1500 })
+  })
+
+  test('la démo publique, recréée chaque nuit, n’est pas comptée', async ({ client, assert }) => {
+    const now = DateTime.now()
+    const demoOrg = await OrganizationFactory.merge({ slug: DEMO_ORG_SLUG, plan: 'pro' }).create()
+    await UserFactory.merge({
+      email: DEMO_EMAIL,
+      organizationId: demoOrg.id,
+      lastLoginAt: now,
+    }).create()
+    await BoatFactory.merge({ organizationId: demoOrg.id }).create()
+    await SubscriptionFactory.merge({ organizationId: demoOrg.id, status: 'active' }).create()
+    await AiTokenUsage.create({
+      organizationId: demoOrg.id,
+      month: now.toFormat('yyyy-MM'),
+      tokensUsed: 500,
+    })
+    const real = await OrganizationFactory.merge({ name: 'Vraie organisation' }).create()
+
+    const service = await app.container.make(AdminDashboardService)
+    const overview = await service.overview(now)
+
+    assert.deepEqual(overview.organizations.byPlan, { starter: 1, pro: 0, enterprise: 0 })
+    assert.equal(overview.organizations.newRecently, 1)
+    assert.deepEqual(overview.users, { total: 0, newRecently: 0, activeRecently: 0 })
+    assert.equal(overview.boats, 0)
+    assert.deepEqual(overview.subscriptions, { active: 0, pastDue: 0 })
+    assert.equal(overview.aiTokens.used, 0)
+
+    const admin = await createPlatformAdmin()
+    const response = await client.get('/admin').loginAs(admin).withInertia()
+    const recent = response.inertiaProps.recentOrganizations as AdminRecentOrganization[]
+    assert.deepEqual(
+      recent.map((org) => org.id),
+      [real.id]
+    )
+  })
+
+  test('le mois des tokens IA suit la date demandée', async ({ assert }) => {
+    const org = await OrganizationFactory.create()
+    await AiTokenUsage.create({ organizationId: org.id, month: '2026-03', tokensUsed: 42 })
+    await AiTokenUsage.create({ organizationId: org.id, month: '2026-04', tokensUsed: 7 })
+
+    const service = await app.container.make(AdminDashboardService)
+    const overview = await service.overview(DateTime.fromISO('2026-03-20T12:00:00'))
+
+    assert.deepEqual(overview.aiTokens, { month: '2026-03', used: 42 })
   })
 
   test('une base vide rend des zéros', async ({ assert }) => {

@@ -5,12 +5,6 @@ import type { PlanTier } from './plan.js'
  * contrôleurs `/admin/*` et leurs pages.
  */
 
-/** Fenêtre glissante des indicateurs « récents » du tableau de bord. */
-export const ADMIN_DASHBOARD_RECENT_DAYS = 30
-
-/** Nombre d'organisations listées dans « Dernières inscriptions ». */
-export const ADMIN_DASHBOARD_RECENT_ORGANIZATIONS = 5
-
 /** Chiffres bruts lus par `AdminDashboardService`, avant mise en forme. */
 export interface AdminDashboardOverview {
   organizations: {

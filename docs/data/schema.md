@@ -68,7 +68,7 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
   back-office plateforme `/admin/*`, à ne pas confondre avec le rôle `admin`
   d'une organisation. Posé par la seule commande `admin:grant`, remis à `false`
   à l'anonymisation. Doc : `docs/domain/auth-acl.md` « Back-office plateforme ».
-- `lastLoginAt` (nullable)
+- `lastLoginAt` (nullable, indexé : comptage des utilisateurs actifs du back-office, #1121)
 - `sessionsValidAfter` (nullable, non sérialisé, #763) — toute session ouverte
   **avant** cet instant est révoquée par `RevokedSessionMiddleware`. Daté à la
   réinitialisation du mot de passe et au changement depuis les réglages.

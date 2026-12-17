@@ -232,6 +232,45 @@ export class AuditLogSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class AuthAccessTokenSchema extends BaseModel {
+  static $columns = [
+    'abilities',
+    'createdAt',
+    'createdByUserId',
+    'expiresAt',
+    'hash',
+    'id',
+    'lastUsedAt',
+    'name',
+    'tokenableId',
+    'type',
+    'updatedAt',
+  ] as const
+  $columns = AuthAccessTokenSchema.$columns
+  @column()
+  declare abilities: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByUserId: number | null
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare hash: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare name: string | null
+  @column()
+  declare tokenableId: number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class BoatAisSightingSchema extends BaseModel {
   static $columns = [
     'boatId',
@@ -3566,6 +3605,7 @@ export class PendingImportSchema extends BaseModel {
     'boatId',
     'createdAt',
     'id',
+    'organizationId',
     'queuedAt',
     'rows',
     'status',
@@ -3575,11 +3615,13 @@ export class PendingImportSchema extends BaseModel {
   ] as const
   $columns = PendingImportSchema.$columns
   @column()
-  declare boatId: number
+  declare boatId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare organizationId: number | null
   @column.dateTime()
   declare queuedAt: DateTime | null
   @column()
@@ -3902,90 +3944,6 @@ export class QueueDedupKeySchema extends BaseModel {
   declare status: string
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime
-}
-
-export class QueueJobSchema extends BaseModel {
-  static $columns = [
-    'acquiredAt',
-    'data',
-    'error',
-    'executeAt',
-    'finishedAt',
-    'id',
-    'queue',
-    'score',
-    'status',
-    'workerId',
-  ] as const
-  $columns = QueueJobSchema.$columns
-  @column()
-  declare acquiredAt: bigint | number | null
-  @column()
-  declare data: string
-  @column()
-  declare error: string | null
-  @column()
-  declare executeAt: bigint | number | null
-  @column()
-  declare finishedAt: bigint | number | null
-  @column({ isPrimary: true })
-  declare id: string
-  @column()
-  declare queue: string
-  @column()
-  declare score: bigint | number | null
-  @column()
-  declare status: string
-  @column()
-  declare workerId: string | null
-}
-
-export class QueueScheduleSchema extends BaseModel {
-  static $columns = [
-    'createdAt',
-    'cronExpression',
-    'everyMs',
-    'fromDate',
-    'id',
-    'lastRunAt',
-    'name',
-    'nextRunAt',
-    'payload',
-    'runCount',
-    'runLimit',
-    'status',
-    'timezone',
-    'toDate',
-  ] as const
-  $columns = QueueScheduleSchema.$columns
-  @column.dateTime({ autoCreate: true })
-  declare createdAt: DateTime
-  @column()
-  declare cronExpression: string | null
-  @column()
-  declare everyMs: bigint | number | null
-  @column.dateTime()
-  declare fromDate: DateTime | null
-  @column({ isPrimary: true })
-  declare id: string
-  @column.dateTime()
-  declare lastRunAt: DateTime | null
-  @column()
-  declare name: string
-  @column.dateTime()
-  declare nextRunAt: DateTime | null
-  @column()
-  declare payload: string
-  @column()
-  declare runCount: number
-  @column()
-  declare runLimit: number | null
-  @column()
-  declare status: string
-  @column()
-  declare timezone: string
-  @column.dateTime()
-  declare toDate: DateTime | null
 }
 
 export class RateLimitSchema extends BaseModel {
