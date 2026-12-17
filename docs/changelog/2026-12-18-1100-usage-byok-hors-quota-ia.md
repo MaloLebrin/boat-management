@@ -1,0 +1,13 @@
+# 2026-12-18 — Quota IA : l'usage BYOK du copilote ne consomme plus le quota de la plateforme (#1132)
+
+Une organisation qui a un fournisseur BYOK actif fait passer son copilote par sa propre clé, sans réservation sur le quota. Son usage était pourtant émargé dans `ai_token_usages.tokens_used`, la colonne que lisent le quota et la notification de seuil. Sur un plan `pro`, une organisation qui utilisait beaucoup le copilote sur **sa** clé épuisait le quota de la plateforme et perdait les analyses de flotte, les suggestions, le diagnostic et le reste (`QuotaExceededError('ai_tokens')`), alors qu'elle n'avait rien consommé sur le compte Mistral de l'app. Les réglages IA lui promettaient pourtant que cet usage « ne compte plus dans le quota mensuel de tokens ».
+
+Décision retenue (option A de l'issue) : décompter à part.
+
+- **Migration** `1904000000000_alter_ai_token_usages_add_byok_tokens_used` : colonne `ai_token_usages.byok_tokens_used` (`bigint unsigned`, défaut `0`, rollback implémenté). Les mois antérieurs gardent leur historique mélangé : la part BYOK d'un mois passé ne se reconstitue pas.
+- **Émargement** : `AiGateway` émarge un appel payé par la clé de l'org par `AiTokenQuotaService.recordByokUsage()` (compteur `byok_tokens_used`, **sans** évaluation de seuil) et un appel payé par la clé de l'app par `recordUsage()`, inchangé.
+- **Quota et notification 80 % / 100 %** : ne lisent que `tokens_used`, désormais limité aux tokens payés par l'app. Le chiffre « Tokens IA » de l'onglet Facturation de l'organisation suit la même règle.
+- **Back-office** : le tableau de bord `/admin` et la fiche organisation `/admin/organizations/:id` affichent les tokens de l'app et, en dessous, la part payée par les clés BYOK (`aiTokens.byokUsed`, type `AdminAiTokens` dans `shared/types/admin.ts`). Clés i18n `admin.dashboard.stats.aiTokensByok` et `admin.organizations.show.aiTokensByok`, en EN et en FR.
+- **Hygiène** : `tests/unit/hygiene/ai_gateway_only.spec.ts` refuse aussi un appel à `recordByokUsage` hors de la passerelle.
+- **Base de connaissance du copilote** : inchangée — l'entrée `settings-ai-byok` disait déjà que les appels BYOK sautent le quota mensuel ; c'est maintenant vrai.
+- **Tests** : `tests/integration/services/ai_gateway.spec.ts` (BYOK mesuré à part sans toucher au quota ; le copilote sur la clé de l'org au-delà du plafond laisse passer une analyse de flotte ; pas de notification de seuil sur l'usage BYOK ; le seuil 80 % se calcule sur les seuls tokens de l'app), `tests/functional/assistant/assistant_chat.spec.ts`, `tests/functional/admin/{dashboard,organizations}.spec.ts`, `tests/inertia/admin_{back_office,organizations}.spec.ts`.

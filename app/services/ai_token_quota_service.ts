@@ -199,6 +199,26 @@ export default class AiTokenQuotaService {
     }
   }
 
+  /**
+   * Émarge des tokens payés par la clé BYOK de l'organisation (#1132).
+   *
+   * Colonne à part : le quota (`reserveTokens`, `getUsage`) et les seuils de
+   * notification ne lisent que `tokens_used`, donc l'usage du copilote sur la
+   * clé de l'org ne prive pas les autres fonctions IA du quota de l'app.
+   */
+  async recordByokUsage(org: Organization, tokensUsed: number): Promise<void> {
+    if (tokensUsed <= 0) return
+
+    await db.rawQuery(
+      `INSERT INTO ai_token_usages (organization_id, month, byok_tokens_used, created_at, updated_at)
+       VALUES (?, ?, ?, NOW(), NOW())
+       ON CONFLICT (organization_id, month)
+       DO UPDATE SET byok_tokens_used = ai_token_usages.byok_tokens_used + EXCLUDED.byok_tokens_used,
+                    updated_at = NOW()`,
+      [org.id, this.currentMonthKey(), tokensUsed]
+    )
+  }
+
   async resetMonth(month: string): Promise<void> {
     await AiTokenUsage.query().where('month', month).delete()
   }

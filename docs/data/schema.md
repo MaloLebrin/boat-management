@@ -709,7 +709,7 @@ Compteur mensuel de tokens Mistral par organisation, adossé au plafond du plan
 - `organizationId` (FK `organizations` cascade)
 - `month` (`yyyy-MM`)
 - `tokensUsed` — consommation **réelle**, émargée après chaque appel par
-  `recordUsage()`. C'est la seule colonne que lisent `getUsage()`, les
+  `recordUsage()`, **payée par la clé de l'app**. C'est la seule colonne que lisent `getUsage()`, les
   statistiques et les seuils de notification (80 %, 100 %)
 - `reservedTokens` (#776) — tokens **réservés le temps d'un appel en vol**,
   puis relâchés. C'est ce qui rend le plafond opposable pendant un appel
@@ -717,6 +717,11 @@ Compteur mensuel de tokens Mistral par organisation, adossé au plafond du plan
   conditionnel (`… WHERE tokens_used + reserved_tokens + N <= limite`) dont le
   zéro-ligne-affectée signifie « plafond atteint ». Colonne distincte à
   dessein, pour qu'une réservation ne déclenche pas d'alerte de seuil
+- `byokTokensUsed` (#1132) — tokens payés par la clé BYOK de l'organisation
+  (le copilote, seule feature ouverte au BYOK), émargés par
+  `recordByokUsage()`. Mesurés pour le back-office, mais ni le quota ni les
+  seuils de notification ne les lisent : `tokensUsed` ne compte plus que les
+  tokens payés par la clé de l'app
 - `createdAt`, `updatedAt`
 - unique sur `(organization_id, month)` — la clé du `ON CONFLICT`
 

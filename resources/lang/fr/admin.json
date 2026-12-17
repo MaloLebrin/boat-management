@@ -24,6 +24,7 @@
       "boats": "Bateaux",
       "contactMessages": "Messages de contact ({days} j)",
       "aiTokens": "Tokens IA ce mois-ci",
+      "aiTokensByok": "+{count} sur les clés des organisations",
       "pendingDeletion": "Suppressions programmées",
       "newRecently": "+{count} en {days} jours"
     },
@@ -82,6 +83,7 @@
       "ssoDomain": "Domaine SSO",
       "createdAt": "Créée le",
       "aiTokens": "Tokens IA ce mois-ci",
+      "aiTokensByok": "+{count} sur sa propre clé",
       "modules": "Modules",
       "granted": "offert",
       "renewsAt": "Renouvellement le",

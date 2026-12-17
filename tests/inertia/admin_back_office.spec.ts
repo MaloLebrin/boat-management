@@ -153,7 +153,7 @@ describe('page admin/dashboard', () => {
       subscriptions: { active: 2, pastDue: 1 },
       boats: 12,
       contactMessagesRecently: 7,
-      aiTokens: { month: '2026-12', used: 1500 },
+      aiTokens: { month: '2026-12', used: 1500, byokUsed: 0 },
     },
     recentOrganizations: [
       { id: 1, name: 'Voiles du Port', plan: 'pro', createdAt: '2026-12-10T09:00:00.000Z' },
@@ -177,6 +177,17 @@ describe('page admin/dashboard', () => {
     expect(value('contactMessages')).toContain('7')
     expect(value('aiTokens')).toContain('1500')
     expect(value('pendingDeletion')).toContain('1')
+  })
+
+  test('signale à part les tokens payés par les clés BYOK (#1132)', () => {
+    const none = mountPage().get('[data-testid="admin-stat-aiTokens"]').text()
+    expect(none).not.toContain('aiTokensByok')
+
+    const byok = mountPage({
+      overview: { ...props.overview, aiTokens: { month: '2026-12', used: 1500, byokUsed: 800 } },
+    }).get('[data-testid="admin-stat-aiTokens"]')
+    expect(byok.text()).toContain('1500')
+    expect(byok.text()).toContain('admin.dashboard.stats.aiTokensByok(800)')
   })
 
   test('signale les abonnements en retard de paiement', () => {

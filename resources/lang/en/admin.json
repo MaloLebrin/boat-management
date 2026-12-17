@@ -24,6 +24,7 @@
       "boats": "Boats",
       "contactMessages": "Contact messages ({days} d)",
       "aiTokens": "AI tokens this month",
+      "aiTokensByok": "+{count} on organizations’ own keys",
       "pendingDeletion": "Scheduled deletions",
       "newRecently": "+{count} in {days} days"
     },
@@ -82,6 +83,7 @@
       "ssoDomain": "SSO domain",
       "createdAt": "Created",
       "aiTokens": "AI tokens this month",
+      "aiTokensByok": "+{count} on its own key",
       "modules": "Modules",
       "granted": "granted",
       "renewsAt": "Renews on",

@@ -72,7 +72,7 @@ AiTokenQuotaService
        │  recordUsage()  ← upsert atomique PostgreSQL
        │  release()      ← rend la réservation
        ▼
-Table ai_token_usages (organization_id, month, tokens_used, reserved_tokens)
+Table ai_token_usages (organization_id, month, tokens_used, reserved_tokens, byok_tokens_used)
        │
        │  seuil 80% ou 100% franchi ?
        ▼
@@ -96,14 +96,16 @@ Email admins  (template: resources/views/emails/ai_token_quota_warning.edge)
 
 Migration : `database/migrations/1793000000000_create_ai_token_usages_table.ts`
 
-| Colonne           | Type               | Notes               |
-| ----------------- | ------------------ | ------------------- |
-| `id`              | PK auto-increment  |                     |
-| `organization_id` | FK → organizations | `ON DELETE CASCADE` |
-| `month`           | `varchar(7)`       | Format `YYYY-MM`    |
-| `tokens_used`     | `bigint unsigned`  | Défaut `0`          |
-| `created_at`      | datetime           |                     |
-| `updated_at`      | datetime           |                     |
+| Colonne            | Type               | Notes                                                                     |
+| ------------------ | ------------------ | ------------------------------------------------------------------------- |
+| `id`               | PK auto-increment  |                                                                           |
+| `organization_id`  | FK → organizations | `ON DELETE CASCADE`                                                       |
+| `month`            | `varchar(7)`       | Format `YYYY-MM`                                                          |
+| `tokens_used`      | `bigint unsigned`  | Défaut `0` — tokens payés par la clé de l'app, seuls comptés par le quota |
+| `reserved_tokens`  | `bigint unsigned`  | Défaut `0` — réservations en vol (#776)                                   |
+| `byok_tokens_used` | `bigint unsigned`  | Défaut `0` — tokens payés par la clé BYOK de l'org (#1132), hors quota    |
+| `created_at`       | datetime           |                                                                           |
+| `updated_at`       | datetime           |                                                                           |
 
 Contrainte unique : `(organization_id, month)` — une seule ligne par organisation par mois.
 
@@ -164,6 +166,12 @@ si oldPercent < 100 && newPercent >= 100 → dispatch AiTokenThresholdCrossed(or
 
 Les deux seuils peuvent être déclenchés dans le même appel si l'incrément est suffisamment grand.
 
+### `recordByokUsage(org, tokensUsed): Promise<void>`
+
+Émarge dans `byok_tokens_used` les tokens payés par la clé BYOK de l'organisation (#1132), par le même upsert atomique que `recordUsage`. **Aucun seuil n'est évalué** et `tokens_used` ne bouge pas : l'org paie ces tokens chez son fournisseur, ils ne doivent ni entamer le quota de l'app (qui couvre les analyses, le diagnostic, les suggestions…) ni déclencher la notification 80 % / 100 %. Ils restent mesurés pour le back-office (`/admin`, fiche organisation).
+
+Avant #1132, l'usage BYOK allait dans `tokens_used` : une org `pro` qui parlait beaucoup au copilote sur sa propre clé épuisait le quota de la plateforme et perdait les autres fonctions IA. Les mois antérieurs à la migration gardent leur historique mélangé.
+
 ### `resetMonth(month): Promise<void>`
 
 Supprime toutes les lignes de `ai_token_usages` pour le mois donné. Appelé par `ResetAiTokenUsage` le 1er de chaque mois.
@@ -182,6 +190,7 @@ Cycle d'un appel, identique pour toutes les features :
                   (rien en BYOK ; budget quotidien global pour un anonyme)
 3. appel          adaptateur du fournisseur, borné par AI_FEATURE_TIMEOUT_MS[feature]
 4. émargement     recordUsage(org, tokensUsed)  ← seuils 80 % / 100 %
+                  (recordByokUsage en BYOK : compteur à part, sans seuil)
 5. libération     reservation.release()         ← dans un finally
 ```
 
@@ -207,7 +216,7 @@ Cycle d'un appel, identique pour toutes les features :
 
 ### 5.2 `AssistantChatService` (copilote, #642)
 
-Voir `docs/domain/assistant.md`. Toute la boucle d'outils d'un tour (un à quatre appels, relance corrective comprise) tient dans **une** session : une seule réservation, les tokens de tous les appels sont sommés et émargés une fois. En BYOK (`session.byok`), pas de réservation — l'org consomme sur son compte — mais l'usage reste émargé pour les statistiques.
+Voir `docs/domain/assistant.md`. Toute la boucle d'outils d'un tour (un à quatre appels, relance corrective comprise) tient dans **une** session : une seule réservation, les tokens de tous les appels sont sommés et émargés une fois. En BYOK (`session.byok`), pas de réservation — l'org consomme sur son compte — et l'usage est émargé à part, dans `byok_tokens_used` (#1132) : mesuré, mais hors quota et hors notification de seuil.
 
 ### 5.3 Outils publics (diagnostic, recherche de pièces)
 

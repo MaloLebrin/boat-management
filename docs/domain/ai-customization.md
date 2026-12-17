@@ -132,6 +132,8 @@ La passerelle sait router **n'importe quelle** feature sur la clé de l'organisa
 - **qualité** — les prompts d'analyse, de diagnostic et de recherche de pièces sont calibrés sur Mistral, et leurs sorties JSON sont analysées sans relance corrective (seul le copilote en a une) ;
 - **outils publics** — un anonyme ou un `starter` n'a pas de clé d'organisation.
 
+**Usage BYOK hors quota** (#1132) : les tokens d'un appel payé par la clé de l'org sont émargés dans `ai_token_usages.byok_tokens_used`, pas dans `tokens_used`. Le quota de l'app et la notification 80 % / 100 % ne lisent que `tokens_used` : un copilote très utilisé sur la clé de l'org ne prive donc pas l'organisation des analyses, du diagnostic ou des suggestions, qui restent sur la clé de l'app. Le back-office affiche les deux compteurs.
+
 Ouvrir une feature tient en une ligne (l'ajouter à `AI_FEATURES_WITH_BYOK`), plus la mise à jour des deux textes des réglages IA et de l'entrée `settings-ai-byok` de la base de connaissance du copilote. Le test `ai_gateway.spec.ts` vérifie les deux côtés : une feature ouverte part sur la clé de l'org hors quota, une feature fermée reste sur la clé de l'app et le quota s'applique.
 
 **Garde-fous** : `tests/unit/hygiene/ai_gateway_only.spec.ts` relit `app/` et échoue si un fichier hors de `app/services/ai/` importe un SDK de fournisseur, un adaptateur ou l'annuaire, réserve ou émarge des tokens, ou résout une clé BYOK ; il vérifie aussi que chaque feature déclarée a un site d'appel. `tests/integration/services/ai_gateway.spec.ts` exerce la vraie passerelle pour **chaque** feature (quota épuisé → refus avant tout appel ; sous le quota → usage émargé, réservation rendue).

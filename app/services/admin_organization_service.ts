@@ -12,6 +12,8 @@ import {
   toTrimmedStringOrUndefined,
 } from '#shared/helpers/query'
 import type {
+  AdminAiTokens,
+  AiTokenSumsRow,
   AdminOrganizationDeletionFilter,
   AdminOrganizationFilters,
   AdminOrganizationRow,
@@ -44,7 +46,7 @@ export interface AdminOrganizationRecord {
   organization: Organization
   members: OrganizationMembership[]
   boatCount: number
-  aiTokens: { month: string; used: number }
+  aiTokens: AdminAiTokens
   flagOverrides: FeatureFlagOverride[]
 }
 
@@ -179,7 +181,7 @@ export default class AdminOrganizationService {
       organization,
       members,
       boatCount,
-      aiTokens: { month, used: aiTokensUsed },
+      aiTokens: { month, ...aiTokensUsed },
       flagOverrides,
     }
   }
@@ -199,14 +201,18 @@ export default class AdminOrganizationService {
     }
   }
 
-  async #aiTokens(organizationId: number, month: string): Promise<number> {
-    const row: { used: string | number | null } | null = await db
+  async #aiTokens(
+    organizationId: number,
+    month: string
+  ): Promise<Pick<AdminAiTokens, 'used' | 'byokUsed'>> {
+    const row: AiTokenSumsRow | null = await db
       .from('ai_token_usages')
       .where('organization_id', organizationId)
       .where('month', month)
       .sum('tokens_used as used')
+      .sum('byok_tokens_used as byok_used')
       .first()
-    return Number(row?.used ?? 0)
+    return { used: Number(row?.used ?? 0), byokUsed: Number(row?.byok_used ?? 0) }
   }
 
   async #count(query: ReturnType<typeof db.from>): Promise<number> {

@@ -76,6 +76,13 @@ const counters = computed(() => {
       key: 'aiTokens',
       label: t('admin.organizations.show.aiTokens'),
       value: formatNumber(org.aiTokens.used),
+      // Payés par la clé BYOK de l'org : hors quota, mesurés à part (#1132).
+      hint:
+        org.aiTokens.byokUsed > 0
+          ? t('admin.organizations.show.aiTokensByok', {
+              count: formatNumber(org.aiTokens.byokUsed),
+            })
+          : null,
     },
   ]
 })
@@ -90,6 +97,13 @@ const counters = computed(() => {
       <div v-for="counter in counters" :key="counter.key" class="rounded-lg bg-surface-muted p-3">
         <dt class="text-xs text-fg-muted">{{ counter.label }}</dt>
         <dd class="mt-1 text-lg font-semibold text-fg tabular-nums">{{ counter.value }}</dd>
+        <dd
+          v-if="'hint' in counter && counter.hint"
+          class="text-xs text-fg-muted tabular-nums"
+          :data-testid="`admin-organization-counter-${counter.key}-hint`"
+        >
+          {{ counter.hint }}
+        </dd>
       </div>
     </dl>
     <dl class="mt-4 divide-y divide-border text-sm" data-testid="admin-organization-identity">

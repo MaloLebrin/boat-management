@@ -30,10 +30,24 @@ export interface AdminDashboardOverview {
   }
   boats: number
   contactMessagesRecently: number
-  aiTokens: {
-    month: string
-    used: number
-  }
+  aiTokens: AdminAiTokens
+}
+
+/**
+ * Tokens IA d'un mois (`YYYY-MM`). `used` : payés par la clé de l'app, ceux
+ * que compte le quota ; `byokUsed` : payés par la clé BYOK des organisations,
+ * mesurés à part (#1132).
+ */
+export interface AdminAiTokens {
+  month: string
+  used: number
+  byokUsed: number
+}
+
+/** Sommes brutes de `ai_token_usages` (PostgreSQL rend `SUM` en chaîne). */
+export interface AiTokenSumsRow {
+  used: string | number | null
+  byok_used: string | number | null
 }
 
 /** Ligne de « Dernières inscriptions ». */
@@ -146,7 +160,7 @@ export interface AdminOrganizationDetail {
   modules: AdminOrganizationModule[]
   members: AdminOrganizationMember[]
   boatCount: number
-  aiTokens: { month: string; used: number }
+  aiTokens: AdminAiTokens
   flagOverrides: AdminOrganizationFlagOverride[]
 }
 

@@ -598,9 +598,10 @@ test.group('Assistant FleetAi chat (functional)', (group) => {
     assert.equal(calls[0].provider, 'mistral')
     assert.equal(calls[0].apiKey, 'sk-org-own-key')
 
-    // L'usage reste émargé pour les statistiques.
+    // L'usage reste mesuré, mais hors du quota de l'app (#1132).
     const usage = await AiTokenUsage.query().where('organizationId', user.organizationId!).first()
-    assert.equal(Number(usage!.tokensUsed), 1_000_060)
+    assert.equal(Number(usage!.tokensUsed), 1_000_000)
+    assert.equal(Number(usage!.byokTokensUsed), 60)
   })
 
   test('a BYOK timeout is reported as a timeout, not as a broken key (#853)', async ({

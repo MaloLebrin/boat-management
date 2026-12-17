@@ -15,8 +15,16 @@ export default class AiTokenUsage extends BaseModel {
   @column()
   declare month: string
 
+  /** Tokens payés par la clé de l'app : seuls ils comptent dans le quota. */
   @column()
   declare tokensUsed: number
+
+  /**
+   * Tokens payés par la clé BYOK de l'organisation (#1132). Mesurés, mais
+   * hors quota et hors notification de seuil : l'org les paie elle-même.
+   */
+  @column()
+  declare byokTokensUsed: number
 
   /**
    * Tokens réservés le temps d'un appel IA en vol, puis relâchés (#776).

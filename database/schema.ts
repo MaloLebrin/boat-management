@@ -177,6 +177,7 @@ export class AiPartSearchConversationSchema extends BaseModel {
 
 export class AiTokenUsageSchema extends BaseModel {
   static $columns = [
+    'byokTokensUsed',
     'createdAt',
     'id',
     'month',
@@ -186,6 +187,8 @@ export class AiTokenUsageSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = AiTokenUsageSchema.$columns
+  @column()
+  declare byokTokensUsed: bigint | number
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column({ isPrimary: true })

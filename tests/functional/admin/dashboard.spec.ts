@@ -122,7 +122,12 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     const service = await app.container.make(AdminDashboardService)
     const month = now.toFormat('yyyy-MM')
     await AiTokenUsage.create({ organizationId: pro.id, month, tokensUsed: 1200 })
-    await AiTokenUsage.create({ organizationId: enterprise.id, month, tokensUsed: 300 })
+    await AiTokenUsage.create({
+      organizationId: enterprise.id,
+      month,
+      tokensUsed: 300,
+      byokTokensUsed: 80,
+    })
     await AiTokenUsage.create({
       organizationId: pro.id,
       month: now.minus({ months: 1 }).toFormat('yyyy-MM'),
@@ -141,7 +146,7 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     assert.deepEqual(overview.subscriptions, { active: 1, pastDue: 1 })
     assert.equal(overview.boats, 1)
     assert.equal(overview.contactMessagesRecently, 1)
-    assert.deepEqual(overview.aiTokens, { month, used: 1500 })
+    assert.deepEqual(overview.aiTokens, { month, used: 1500, byokUsed: 80 })
   })
 
   test('la démo publique, recréée chaque nuit, n’est pas comptée', async ({ client, assert }) => {
@@ -158,6 +163,7 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
       organizationId: demoOrg.id,
       month: now.toFormat('yyyy-MM'),
       tokensUsed: 500,
+      byokTokensUsed: 200,
     })
     const real = await OrganizationFactory.merge({ name: 'Vraie organisation' }).create()
 
@@ -169,7 +175,7 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     assert.deepEqual(overview.users, { total: 0, newRecently: 0, activeRecently: 0 })
     assert.equal(overview.boats, 0)
     assert.deepEqual(overview.subscriptions, { active: 0, pastDue: 0 })
-    assert.equal(overview.aiTokens.used, 0)
+    assert.deepEqual(overview.aiTokens, { month: now.toFormat('yyyy-MM'), used: 0, byokUsed: 0 })
 
     const admin = await createPlatformAdmin()
     const response = await client.get('/admin').loginAs(admin).withInertia()
@@ -188,7 +194,7 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     const service = await app.container.make(AdminDashboardService)
     const overview = await service.overview(DateTime.fromISO('2026-03-20T12:00:00'))
 
-    assert.deepEqual(overview.aiTokens, { month: '2026-03', used: 42 })
+    assert.deepEqual(overview.aiTokens, { month: '2026-03', used: 42, byokUsed: 0 })
   })
 
   test('une base vide rend des zéros', async ({ assert }) => {
