@@ -740,8 +740,11 @@ Suite de #845. Les pages moteur à l'échelle de la flotte vérifiaient `mainten
 
 Middleware `platformAdmin` sur le groupe `/admin` : **404** pour tout autre visiteur, anonyme compris. Il n'est volontairement pas précédé de `auth()` — la redirection vers `/login` trahirait l'existence du back-office.
 
+Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que pour un admin plateforme (absente sinon) et affiche le lien « Back-office » de la sidebar et du tiroir mobile.
+
 | Route                                                         | Action                                                      |
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
+| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)  |
 | `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags       |
 | `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=` |
 | `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)            |

@@ -8,6 +8,7 @@ import Logo from '~/components/Logo.vue'
 import NavItem from '~/components/layout/NavItem.vue'
 import NavScrollArea from '~/components/layout/NavScrollArea.vue'
 import NotificationBell from '~/components/layout/NotificationBell.vue'
+import PlatformAdminNavItem from '~/components/layout/PlatformAdminNavItem.vue'
 import { useNavSections } from '~/composables/use_nav_sections'
 import { usePwaInstall } from '~/composables/use_pwa_install'
 import { useT } from '~/composables/use_t'
@@ -69,6 +70,7 @@ function isActive(path: string): boolean {
     <div class="mt-auto shrink-0 border-t border-navy-700 px-4 py-4">
       <div class="mb-3">
         <AssistantEntryButton class="mb-2" />
+        <PlatformAdminNavItem class="mb-1" />
         <NavItem
           :name="settingsItem.name"
           :path="settingsItem.path"

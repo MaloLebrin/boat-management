@@ -288,6 +288,10 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // Clés des feature flags actifs (#1104) — seulement les actifs : un flag
       // coupé ou caché n'apparaît pas dans les props d'un client.
       featureFlags: ctx.inertia.always(featureFlags),
+      // Lien « Back-office » de la sidebar (#1121) : la clé n'existe que pour
+      // un admin plateforme — absente sinon, elle ne signale pas `/admin` aux
+      // autres comptes. Le champ du modèle, lui, n'est jamais sérialisé.
+      isPlatformAdmin: ctx.inertia.always(auth?.user?.isPlatformAdmin === true ? true : undefined),
       // Conversation du copilote FleetAi : prop « optional » — évaluée
       // uniquement quand le panneau la demande via un partial reload
       // (`only: ['assistantConversation']`), zéro coût sur les pages normales.

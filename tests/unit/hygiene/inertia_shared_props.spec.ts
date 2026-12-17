@@ -57,6 +57,10 @@ const REVIEWED_SHARED_KEYS = [
   // #1104 — clés des feature flags actifs pour l'organisation de l'utilisateur ;
   // tableau vide pour un visiteur anonyme (aucune requête sur les pages publiques).
   'featureFlags',
+  // #1121 — `true` pour un admin plateforme (lien « Back-office » de la
+  // sidebar), clé absente pour tout autre compte et pour un visiteur anonyme :
+  // elle ne coûte aucune requête (champ déjà chargé) et ne signale pas `/admin`.
+  'isPlatformAdmin',
   'assistantConversation',
 ]
 

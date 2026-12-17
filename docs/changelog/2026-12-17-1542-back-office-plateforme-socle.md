@@ -1,0 +1,11 @@
+# 2026-12-17 — Back-office plateforme : tableau de bord `/admin`, navigation et accès depuis l'app (#1121)
+
+Premier lot de l'espace d'administration plateforme. Jusqu'ici le back-office (#1104) ne contenait que les feature flags, joignables en tapant `/admin/feature-flags` : pas de page d'accueil, aucun lien dans l'application, aucune navigation entre écrans.
+
+- **Route.** `GET /admin` (`admin.dashboard`, `AdminDashboardController.index`) dans le groupe existant, derrière `middleware.platformAdmin()` : **404** pour tout autre visiteur, anonyme et admin d'organisation compris.
+- **Tableau de bord** (page `admin/dashboard`, lecture seule, toutes organisations confondues) : organisations (total, nouvelles sur 30 jours, répartition par plan, suppressions programmées), utilisateurs (hors comptes anonymisés : total, nouveaux, actifs sur 30 jours d'après `last_login_at`), abonnements Stripe actifs (`active` + `trialing`) avec les retards de paiement (`past_due`) signalés, bateaux (hors corbeille), messages de contact reçus sur 30 jours, tokens IA consommés ce mois (`ai_token_usages`), et les cinq dernières organisations inscrites. Calculs dans `AdminDashboardService`, ligne d'organisation par `admin_dashboard_transformer`, types dans `shared/types/admin.ts`.
+- **Navigation.** `components/admin/AdminShell.vue` : bandeau « Back-office plateforme » et onglets entre le tableau de bord et les feature flags ; les pages feature flags y sont désormais rendues.
+- **Accès depuis l'app.** Prop partagée `isPlatformAdmin`, présente **seulement** quand elle vaut `true` (absente pour tout autre compte, elle ne signale pas `/admin`). Elle affiche l'entrée « Back-office » (`PlatformAdminNavItem`, icône bouclier) au pied de la sidebar et du tiroir mobile. Le champ du modèle reste non sérialisé ; le serveur reste l'autorité.
+- **i18n.** `admin.shell.*`, `admin.nav.*`, `admin.dashboard.*` et `nav.platformAdmin` en EN et FR (vouvoiement).
+- **Pas d'entrée dans la base de connaissance du copilote** : outil interne, invisible des clients.
+- **Tests.** `tests/functional/admin/dashboard.spec.ts` (404 anonyme / admin d'organisation, 200 admin plateforme, prop partagée, chiffres, base vide, dernières inscriptions), `tests/inertia/admin_back_office.spec.ts` (entrée de sidebar, onglets actifs, rendu des indicateurs).

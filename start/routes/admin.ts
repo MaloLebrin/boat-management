@@ -9,6 +9,7 @@ import router from '@adonisjs/core/services/router'
  */
 router
   .group(() => {
+    router.get('/', [controllers.AdminDashboard, 'index']).as('admin.dashboard')
     router
       .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])
       .as('admin.featureFlags.index')

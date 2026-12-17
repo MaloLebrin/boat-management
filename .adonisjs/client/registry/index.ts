@@ -1260,6 +1260,18 @@ const routes = {
     tokens: [{"old":"/login/2fa","type":0,"val":"login","end":""},{"old":"/login/2fa","type":0,"val":"2fa","end":""}],
     types: placeholder as Registry['login.two_factor.store']['types'],
   },
+  'sso.redirect': {
+    methods: ["GET","HEAD"],
+    pattern: '/auth/sso/:provider/redirect',
+    tokens: [{"old":"/auth/sso/:provider/redirect","type":0,"val":"auth","end":""},{"old":"/auth/sso/:provider/redirect","type":0,"val":"sso","end":""},{"old":"/auth/sso/:provider/redirect","type":1,"val":"provider","end":""},{"old":"/auth/sso/:provider/redirect","type":0,"val":"redirect","end":""}],
+    types: placeholder as Registry['sso.redirect']['types'],
+  },
+  'sso.callback': {
+    methods: ["GET","HEAD"],
+    pattern: '/auth/sso/:provider/callback',
+    tokens: [{"old":"/auth/sso/:provider/callback","type":0,"val":"auth","end":""},{"old":"/auth/sso/:provider/callback","type":0,"val":"sso","end":""},{"old":"/auth/sso/:provider/callback","type":1,"val":"provider","end":""},{"old":"/auth/sso/:provider/callback","type":0,"val":"callback","end":""}],
+    types: placeholder as Registry['sso.callback']['types'],
+  },
   'password.forgot': {
     methods: ["GET","HEAD"],
     pattern: '/forgot-password',
@@ -1788,6 +1800,12 @@ const routes = {
     tokens: [{"old":"/settings/org/two-factor","type":0,"val":"settings","end":""},{"old":"/settings/org/two-factor","type":0,"val":"org","end":""},{"old":"/settings/org/two-factor","type":0,"val":"two-factor","end":""}],
     types: placeholder as Registry['settings.org.two_factor']['types'],
   },
+  'settings.org.sso': {
+    methods: ["PUT"],
+    pattern: '/settings/org/sso',
+    tokens: [{"old":"/settings/org/sso","type":0,"val":"settings","end":""},{"old":"/settings/org/sso","type":0,"val":"org","end":""},{"old":"/settings/org/sso","type":0,"val":"sso","end":""}],
+    types: placeholder as Registry['settings.org.sso']['types'],
+  },
   'settings.notifications': {
     methods: ["GET","HEAD"],
     pattern: '/settings/notifications',
@@ -2022,6 +2040,12 @@ const routes = {
     tokens: [{"old":"/settings/import","type":0,"val":"settings","end":""},{"old":"/settings/import","type":0,"val":"import","end":""}],
     types: placeholder as Registry['settings.import']['types'],
   },
+  'settings.import.guide': {
+    methods: ["GET","HEAD"],
+    pattern: '/settings/import/guide',
+    tokens: [{"old":"/settings/import/guide","type":0,"val":"settings","end":""},{"old":"/settings/import/guide","type":0,"val":"import","end":""},{"old":"/settings/import/guide","type":0,"val":"guide","end":""}],
+    types: placeholder as Registry['settings.import.guide']['types'],
+  },
   'settings.import.preview': {
     methods: ["POST"],
     pattern: '/settings/import/preview',
@@ -2039,6 +2063,12 @@ const routes = {
     pattern: '/settings/import/cancel',
     tokens: [{"old":"/settings/import/cancel","type":0,"val":"settings","end":""},{"old":"/settings/import/cancel","type":0,"val":"import","end":""},{"old":"/settings/import/cancel","type":0,"val":"cancel","end":""}],
     types: placeholder as Registry['settings.import.cancel']['types'],
+  },
+  'settings.import.template': {
+    methods: ["GET","HEAD"],
+    pattern: '/settings/import/template/:type',
+    tokens: [{"old":"/settings/import/template/:type","type":0,"val":"settings","end":""},{"old":"/settings/import/template/:type","type":0,"val":"import","end":""},{"old":"/settings/import/template/:type","type":0,"val":"template","end":""},{"old":"/settings/import/template/:type","type":1,"val":"type","end":""}],
+    types: placeholder as Registry['settings.import.template']['types'],
   },
   'maintenance.history': {
     methods: ["GET","HEAD"],
@@ -2201,6 +2231,12 @@ const routes = {
     pattern: '/invitations/accept',
     tokens: [{"old":"/invitations/accept","type":0,"val":"invitations","end":""},{"old":"/invitations/accept","type":0,"val":"accept","end":""}],
     types: placeholder as Registry['invitations.accept']['types'],
+  },
+  'invitations.register': {
+    methods: ["POST"],
+    pattern: '/invitations/register',
+    tokens: [{"old":"/invitations/register","type":0,"val":"invitations","end":""},{"old":"/invitations/register","type":0,"val":"register","end":""}],
+    types: placeholder as Registry['invitations.register']['types'],
   },
   'invitations.decline': {
     methods: ["POST"],
@@ -2861,6 +2897,42 @@ const routes = {
     pattern: '/install/signalk-plugin.sh',
     tokens: [{"old":"/install/signalk-plugin.sh","type":0,"val":"install","end":""},{"old":"/install/signalk-plugin.sh","type":0,"val":"signalk-plugin.sh","end":""}],
     types: placeholder as Registry['install.signalkPlugin']['types'],
+  },
+  'admin.dashboard': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin',
+    tokens: [{"old":"/admin","type":0,"val":"admin","end":""}],
+    types: placeholder as Registry['admin.dashboard']['types'],
+  },
+  'admin.featureFlags.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/feature-flags',
+    tokens: [{"old":"/admin/feature-flags","type":0,"val":"admin","end":""},{"old":"/admin/feature-flags","type":0,"val":"feature-flags","end":""}],
+    types: placeholder as Registry['admin.featureFlags.index']['types'],
+  },
+  'admin.featureFlags.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/feature-flags/:flag',
+    tokens: [{"old":"/admin/feature-flags/:flag","type":0,"val":"admin","end":""},{"old":"/admin/feature-flags/:flag","type":0,"val":"feature-flags","end":""},{"old":"/admin/feature-flags/:flag","type":1,"val":"flag","end":""}],
+    types: placeholder as Registry['admin.featureFlags.show']['types'],
+  },
+  'admin.featureFlags.update': {
+    methods: ["PUT"],
+    pattern: '/admin/feature-flags/:flag',
+    tokens: [{"old":"/admin/feature-flags/:flag","type":0,"val":"admin","end":""},{"old":"/admin/feature-flags/:flag","type":0,"val":"feature-flags","end":""},{"old":"/admin/feature-flags/:flag","type":1,"val":"flag","end":""}],
+    types: placeholder as Registry['admin.featureFlags.update']['types'],
+  },
+  'admin.featureFlags.overrides.store': {
+    methods: ["PUT"],
+    pattern: '/admin/feature-flags/:flag/overrides',
+    tokens: [{"old":"/admin/feature-flags/:flag/overrides","type":0,"val":"admin","end":""},{"old":"/admin/feature-flags/:flag/overrides","type":0,"val":"feature-flags","end":""},{"old":"/admin/feature-flags/:flag/overrides","type":1,"val":"flag","end":""},{"old":"/admin/feature-flags/:flag/overrides","type":0,"val":"overrides","end":""}],
+    types: placeholder as Registry['admin.featureFlags.overrides.store']['types'],
+  },
+  'admin.featureFlags.overrides.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/feature-flags/:flag/overrides/:organizationId',
+    tokens: [{"old":"/admin/feature-flags/:flag/overrides/:organizationId","type":0,"val":"admin","end":""},{"old":"/admin/feature-flags/:flag/overrides/:organizationId","type":0,"val":"feature-flags","end":""},{"old":"/admin/feature-flags/:flag/overrides/:organizationId","type":1,"val":"flag","end":""},{"old":"/admin/feature-flags/:flag/overrides/:organizationId","type":0,"val":"overrides","end":""},{"old":"/admin/feature-flags/:flag/overrides/:organizationId","type":1,"val":"organizationId","end":""}],
+    types: placeholder as Registry['admin.featureFlags.overrides.destroy']['types'],
   },
   'api.instruments.ingest': {
     methods: ["POST"],

@@ -383,6 +383,10 @@ export interface ApiDefinition {
       store: typeof routes['login.two_factor.store']
     }
   }
+  sso: {
+    redirect: typeof routes['sso.redirect']
+    callback: typeof routes['sso.callback']
+  }
   password: {
     forgot: typeof routes['password.forgot']
     reset: typeof routes['password.reset']
@@ -513,6 +517,7 @@ export interface ApiDefinition {
       destroy: typeof routes['settings.org.destroy']
       restore: typeof routes['settings.org.restore']
       twoFactor: typeof routes['settings.org.two_factor']
+      sso: typeof routes['settings.org.sso']
       update: typeof routes['settings.org.update']
     }
     notifications: typeof routes['settings.notifications'] & {
@@ -584,9 +589,11 @@ export interface ApiDefinition {
     }
     exports: typeof routes['settings.exports']
     import: typeof routes['settings.import'] & {
+      guide: typeof routes['settings.import.guide']
       preview: typeof routes['settings.import.preview']
       confirm: typeof routes['settings.import.confirm']
       cancel: typeof routes['settings.import.cancel']
+      template: typeof routes['settings.import.template']
     }
   }
   exports: {
@@ -639,6 +646,7 @@ export interface ApiDefinition {
   invitations: {
     show: typeof routes['invitations.show']
     accept: typeof routes['invitations.accept']
+    register: typeof routes['invitations.register']
     decline: typeof routes['invitations.decline']
   }
   webhooks: {
@@ -809,6 +817,18 @@ export interface ApiDefinition {
   }
   install: {
     signalkPlugin: typeof routes['install.signalkPlugin']
+  }
+  admin: {
+    dashboard: typeof routes['admin.dashboard']
+    featureFlags: {
+      index: typeof routes['admin.featureFlags.index']
+      show: typeof routes['admin.featureFlags.show']
+      update: typeof routes['admin.featureFlags.update']
+      overrides: {
+        store: typeof routes['admin.featureFlags.overrides.store']
+        destroy: typeof routes['admin.featureFlags.overrides.destroy']
+      }
+    }
   }
   api: {
     instruments: {
