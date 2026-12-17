@@ -7,6 +7,7 @@
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type { InferSharedProps } from '@adonisjs/inertia/types'
 import type AdminDashboardTransformer from '#transformers/admin_dashboard_transformer'
+import type AdminOrganizationTransformer from '#transformers/admin_organization_transformer'
 import type AssistantTransformer from '#transformers/assistant_transformer'
 import type BoatBatteryTransformer from '#transformers/boat_battery_transformer'
 import type BoatEngineTransformer from '#transformers/boat_engine_transformer'
@@ -50,6 +51,10 @@ export namespace Data {
   export type AdminDashboard = InferData<AdminDashboardTransformer>
   export namespace AdminDashboard {
     export type Variants = InferVariants<AdminDashboardTransformer>
+  }
+  export type AdminOrganization = InferData<AdminOrganizationTransformer>
+  export namespace AdminOrganization {
+    export type Variants = InferVariants<AdminOrganizationTransformer>
   }
   export type Assistant = InferData<AssistantTransformer>
   export namespace Assistant {

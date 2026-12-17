@@ -820,6 +820,10 @@ export interface ApiDefinition {
   }
   admin: {
     dashboard: typeof routes['admin.dashboard']
+    organizations: {
+      index: typeof routes['admin.organizations.index']
+      show: typeof routes['admin.organizations.show']
+    }
     featureFlags: {
       index: typeof routes['admin.featureFlags.index']
       show: typeof routes['admin.featureFlags.show']

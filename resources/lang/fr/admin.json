@@ -6,6 +6,7 @@
   },
   "nav": {
     "dashboard": "Tableau de bord",
+    "organizations": "Organisations",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -30,6 +31,67 @@
     "recent": {
       "title": "Dernières inscriptions",
       "empty": "Aucune organisation pour l’instant."
+    }
+  },
+  "organizations": {
+    "title": "Organisations",
+    "count": "{count, plural, one {{formatted} organisation} other {{formatted} organisations}}, démo publique exclue",
+    "empty": "Aucune organisation ne correspond à ces critères.",
+    "pendingDeletion": "Suppression programmée",
+    "noSubscription": "Sans abonnement",
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "Nom ou slug",
+      "plan": "Plan",
+      "allPlans": "Tous les plans",
+      "deletion": "Suppression",
+      "deletionAll": "Toutes",
+      "deletionPending": "Suppression programmée",
+      "deletionNone": "Sans suppression programmée"
+    },
+    "columns": {
+      "name": "Organisation",
+      "plan": "Plan",
+      "subscription": "Abonnement",
+      "members": "Membres",
+      "boats": "Bateaux",
+      "storage": "Stockage",
+      "createdAt": "Créée le"
+    },
+    "modules": {
+      "charter": "Location",
+      "crm_invoicing": "CRM & Facturation",
+      "extra_boats": "Bateaux supplémentaires"
+    },
+    "show": {
+      "back": "← Toutes les organisations",
+      "overview": "Vue d’ensemble",
+      "billing": "Plan et abonnement",
+      "members": "Membres",
+      "noMembers": "Aucun membre.",
+      "joinedAt": "depuis le {date}",
+      "flagOverrides": "Exceptions de feature flags",
+      "noFlagOverrides": "Aucune exception : cette organisation suit l’état global de chaque flag.",
+      "slug": "Slug",
+      "type": "Type",
+      "fleetSize": "Taille de flotte déclarée",
+      "currency": "Devise",
+      "requireTwoFactor": "2FA obligatoire",
+      "ssoDomain": "Domaine SSO",
+      "createdAt": "Créée le",
+      "aiTokens": "Tokens IA ce mois-ci",
+      "modules": "Modules",
+      "granted": "offert",
+      "renewsAt": "Renouvellement le",
+      "endsAt": "Fin d’abonnement le",
+      "interval": {
+        "month": "mensuel",
+        "year": "annuel"
+      },
+      "deletionRequested": "Suppression demandée le {date} : l’organisation sera supprimée à l’issue du délai de grâce.",
+      "yes": "Oui",
+      "no": "Non",
+      "none": "—"
     }
   },
   "featureFlags": {

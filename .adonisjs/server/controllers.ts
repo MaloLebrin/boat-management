@@ -8,6 +8,7 @@ export const controllers = {
   AccountingSettings: () => import('#controllers/accounting_settings_controller'),
   AdminDashboard: () => import('#controllers/admin_dashboard_controller'),
   AdminFeatureFlags: () => import('#controllers/admin_feature_flags_controller'),
+  AdminOrganizations: () => import('#controllers/admin_organizations_controller'),
   Ai: () => import('#controllers/ai_controller'),
   ApiTokens: () => import('#controllers/api_tokens_controller'),
   apiV1: {

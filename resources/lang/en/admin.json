@@ -6,6 +6,7 @@
   },
   "nav": {
     "dashboard": "Dashboard",
+    "organizations": "Organizations",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -30,6 +31,67 @@
     "recent": {
       "title": "Latest sign-ups",
       "empty": "No organization yet."
+    }
+  },
+  "organizations": {
+    "title": "Organizations",
+    "count": "{count, plural, one {{formatted} organization} other {{formatted} organizations}}, public demo excluded",
+    "empty": "No organization matches these filters.",
+    "pendingDeletion": "Deletion scheduled",
+    "noSubscription": "No subscription",
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Name or slug",
+      "plan": "Plan",
+      "allPlans": "All plans",
+      "deletion": "Deletion",
+      "deletionAll": "All",
+      "deletionPending": "Deletion scheduled",
+      "deletionNone": "No deletion scheduled"
+    },
+    "columns": {
+      "name": "Organization",
+      "plan": "Plan",
+      "subscription": "Subscription",
+      "members": "Members",
+      "boats": "Boats",
+      "storage": "Storage",
+      "createdAt": "Created"
+    },
+    "modules": {
+      "charter": "Charter",
+      "crm_invoicing": "CRM & Invoicing",
+      "extra_boats": "Extra boats"
+    },
+    "show": {
+      "back": "← All organizations",
+      "overview": "Overview",
+      "billing": "Plan and subscription",
+      "members": "Members",
+      "noMembers": "No members.",
+      "joinedAt": "since {date}",
+      "flagOverrides": "Feature flag exceptions",
+      "noFlagOverrides": "No exception: this organization follows each flag's global state.",
+      "slug": "Slug",
+      "type": "Type",
+      "fleetSize": "Declared fleet size",
+      "currency": "Currency",
+      "requireTwoFactor": "2FA required",
+      "ssoDomain": "SSO domain",
+      "createdAt": "Created",
+      "aiTokens": "AI tokens this month",
+      "modules": "Modules",
+      "granted": "granted",
+      "renewsAt": "Renews on",
+      "endsAt": "Ends on",
+      "interval": {
+        "month": "monthly",
+        "year": "yearly"
+      },
+      "deletionRequested": "Deletion requested on {date}: the organization will be deleted at the end of the grace period.",
+      "yes": "Yes",
+      "no": "No",
+      "none": "—"
     }
   },
   "featureFlags": {

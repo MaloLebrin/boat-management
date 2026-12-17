@@ -1,6 +1,10 @@
+import { DomainError } from '#exceptions/domain_error'
+import { ADMIN_ORGANIZATIONS_PATH } from '#shared/constants/admin'
+
 /**
- * Erreurs de la commande `admin:grant` (#1104). Hors parcours HTTP : elles
- * n'étendent pas `DomainError`, la commande les affiche.
+ * Erreurs du back-office plateforme. Celles de la commande `admin:grant`
+ * (#1104) sont hors parcours HTTP : elles n'étendent pas `DomainError`, la
+ * commande les affiche.
  */
 
 export class PlatformAdminUserNotFoundError extends Error {
@@ -19,4 +23,12 @@ export class PlatformAdminIneligibleError extends Error {
   ) {
     super(`"${email}" is a ${reason} account and cannot be a platform admin`)
   }
+}
+
+/** Fiche `/admin/organizations/:id` : l'organisation n'existe pas, ou c'est la démo (#1123). */
+export class AdminOrganizationNotFoundError extends DomainError {
+  name = 'AdminOrganizationNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.admin.organizationNotFound'
+  readonly redirectTo = ADMIN_ORGANIZATIONS_PATH
 }
