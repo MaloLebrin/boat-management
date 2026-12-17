@@ -8,6 +8,7 @@
     "dashboard": "Dashboard",
     "organizations": "Organizations",
     "users": "Users",
+    "contactMessages": "Messages",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -159,6 +160,55 @@
       "deletionRequested": "Deletion requested on {date}: the account will be anonymized after the grace period.",
       "yes": "Yes",
       "no": "No",
+      "none": "—"
+    }
+  },
+  "contactMessages": {
+    "title": "Contact messages",
+    "count": "{count, plural, one {{formatted} message} other {{formatted} messages}}",
+    "empty": "No message matches these criteria.",
+    "noOrganization": "—",
+    "subjects": {
+      "demo": "Demo",
+      "pricing": "Pricing",
+      "migration": "Migration",
+      "technical": "Technical question",
+      "partnership": "Partnership",
+      "other": "Other"
+    },
+    "periods": {
+      "recent": "Last {days} days"
+    },
+    "locales": {
+      "en": "English",
+      "fr": "French"
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Email, name or organization",
+      "subject": "Subject",
+      "allSubjects": "All subjects",
+      "period": "Period",
+      "allPeriods": "All periods"
+    },
+    "columns": {
+      "sender": "Sender",
+      "subject": "Subject",
+      "organization": "Organization",
+      "message": "Message",
+      "receivedAt": "Received"
+    },
+    "show": {
+      "back": "← All messages",
+      "details": "Details",
+      "message": "Message",
+      "sender": "Sender",
+      "email": "Email",
+      "organization": "Organization",
+      "fleetSize": "Fleet size",
+      "locale": "Language",
+      "receivedAt": "Received",
+      "reply": "Reply by email",
       "none": "—"
     }
   },

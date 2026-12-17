@@ -17,3 +17,12 @@ export const ADMIN_USERS_PATH = '/admin/users'
 
 /** Lignes par page de la liste des utilisateurs. */
 export const ADMIN_USERS_PER_PAGE = 25
+
+/** Écran Messages de contact (#1125). */
+export const ADMIN_CONTACT_MESSAGES_PATH = '/admin/contact-messages'
+
+/** Lignes par page de la liste des messages de contact. */
+export const ADMIN_CONTACT_MESSAGES_PER_PAGE = 25
+
+/** Longueur de l'aperçu du message dans la liste, en caractères. */
+export const ADMIN_CONTACT_MESSAGE_EXCERPT_LENGTH = 140

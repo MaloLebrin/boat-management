@@ -739,6 +739,7 @@
   },
   "admin": {
     "organizationNotFound": "Organisation introuvable.",
-    "userNotFound": "Utilisateur introuvable."
+    "userNotFound": "Utilisateur introuvable.",
+    "contactMessageNotFound": "Message de contact introuvable."
   }
 }

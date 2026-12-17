@@ -4,6 +4,7 @@ export default { layout: DefaultLayout }
 </script>
 
 <script setup lang="ts">
+import { Link } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import { computed } from 'vue'
 import AdminShell from '~/components/admin/AdminShell.vue'
@@ -13,6 +14,7 @@ import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseStatCard from '~/components/base/BaseStatCard.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
+import { ADMIN_CONTACT_MESSAGES_PATH } from '#shared/constants/admin'
 import type { AdminDashboardProps } from '#shared/types/admin'
 
 /**
@@ -32,6 +34,8 @@ interface StatCard {
   value: string
   delta?: string
   tone?: 'neutral' | 'warning'
+  /** La tuile ouvre l'écran qui détaille son chiffre, sur la même période. */
+  href?: string
 }
 
 const cards = computed<StatCard[]>(() => {
@@ -72,6 +76,7 @@ const cards = computed<StatCard[]>(() => {
       key: 'contactMessages',
       label: t('admin.dashboard.stats.contactMessages', { days: days.value }),
       value: formatNumber(contactMessagesRecently),
+      href: `${ADMIN_CONTACT_MESSAGES_PATH}?period=recent`,
     },
     {
       key: 'aiTokens',
@@ -102,15 +107,30 @@ const cards = computed<StatCard[]>(() => {
       class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
       data-testid="admin-stats"
     >
-      <BaseStatCard
-        v-for="card in cards"
-        :key="card.key"
-        :label="card.label"
-        :value="card.value"
-        :delta="card.delta"
-        :tone="card.tone ?? 'neutral'"
-        :data-testid="`admin-stat-${card.key}`"
-      />
+      <template v-for="card in cards" :key="card.key">
+        <Link
+          v-if="card.href"
+          :href="card.href"
+          class="block rounded-(--radius-card)"
+          :data-testid="`admin-stat-${card.key}-link`"
+        >
+          <BaseStatCard
+            :label="card.label"
+            :value="card.value"
+            :delta="card.delta"
+            :tone="card.tone ?? 'neutral'"
+            :data-testid="`admin-stat-${card.key}`"
+          />
+        </Link>
+        <BaseStatCard
+          v-else
+          :label="card.label"
+          :value="card.value"
+          :delta="card.delta"
+          :tone="card.tone ?? 'neutral'"
+          :data-testid="`admin-stat-${card.key}`"
+        />
+      </template>
     </section>
 
     <div class="grid gap-6 lg:grid-cols-2">

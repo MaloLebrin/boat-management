@@ -5851,6 +5851,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['show']>>>
     }
   }
+  'admin.contactMessages.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/contact-messages'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['index']>>>
+    }
+  }
+  'admin.contactMessages.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/contact-messages/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['show']>>>
+    }
+  }
   'admin.featureFlags.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/feature-flags'

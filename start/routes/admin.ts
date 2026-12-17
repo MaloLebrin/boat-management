@@ -23,6 +23,13 @@ router
       .where('id', /^\d+$/)
       .as('admin.users.show')
     router
+      .get('contact-messages', [controllers.AdminContactMessages, 'index'])
+      .as('admin.contactMessages.index')
+    router
+      .get('contact-messages/:id', [controllers.AdminContactMessages, 'show'])
+      .where('id', router.matchers.uuid())
+      .as('admin.contactMessages.show')
+    router
       .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])
       .as('admin.featureFlags.index')
     router
