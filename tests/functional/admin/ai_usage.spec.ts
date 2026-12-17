@@ -113,12 +113,13 @@ test.group('Admin — consommation IA : accès (#1126)', (group) => {
 test.group('Admin — consommation IA : organisations (#1126)', (group) => {
   group.each.setup(() => truncateDb())
 
-  test('classement du mois, part du quota et fournisseur', async ({ client, assert }) => {
+  test('classement du mois, part du quota et fournisseur actif', async ({ client, assert }) => {
     const admin = await createPlatformAdmin()
     const pro = await OrganizationFactory.merge({ name: 'Voiles Pro', plan: 'pro' }).create()
     const enterprise = await OrganizationFactory.merge({
       name: 'Flotte Entreprise',
       plan: 'enterprise',
+      aiProvider: 'anthropic',
     }).create()
     const idle = await OrganizationFactory.merge({ plan: 'pro' }).create()
     await usage(pro.id, 250_000)
@@ -127,8 +128,9 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
     await usage(idle.id, 0)
     // Un autre mois ne compte pas.
     await usage(pro.id, 777, monthOf(-1))
+    // Clé enregistrée sans être activée (`ai_provider` nul).
     await OrganizationAiKey.create({
-      organizationId: enterprise.id,
+      organizationId: pro.id,
       provider: 'openai',
       apiKeyEncrypted: 'chiffrée',
     })
@@ -150,7 +152,7 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
         tokensUsed: 900_000,
         quota: null,
         quotaShare: null,
-        byokProviders: ['anthropic', 'openai'],
+        byokProvider: 'anthropic',
       },
       {
         id: pro.id,
@@ -159,7 +161,8 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
         tokensUsed: 250_000,
         quota: PLAN_LIMITS.pro.aiTokensPerMonth,
         quotaShare: 250_000 / PLAN_LIMITS.pro.aiTokensPerMonth!,
-        byokProviders: [],
+        // Clé enregistrée mais pas activée : la plateforme paie.
+        byokProvider: null,
       },
     ])
     assert.notInclude(JSON.stringify(props), 'chiffrée')
@@ -297,6 +300,21 @@ test.group('Admin — consommation IA : usage public et évolution (#1126)', (gr
     assert.equal(
       props.history.reduce((sum, m) => sum + m.organizationTokens, 0),
       400
+    )
+  })
+
+  test('évolution : les mois purgés ne sont pas montrés comme des mois à zéro', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const oldest = monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS)
+
+    const props = await show(client, admin, { month: oldest })
+
+    assert.deepEqual(
+      props.history.map((m) => m.month),
+      [oldest]
     )
   })
 })

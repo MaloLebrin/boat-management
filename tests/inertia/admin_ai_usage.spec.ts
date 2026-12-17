@@ -65,7 +65,7 @@ const pro: AdminAiUsageOrganizationRow = {
   tokensUsed: 850_000,
   quota: 1_000_000,
   quotaShare: 0.85,
-  byokProviders: [],
+  byokProvider: null,
 }
 
 const enterprise: AdminAiUsageOrganizationRow = {
@@ -75,7 +75,7 @@ const enterprise: AdminAiUsageOrganizationRow = {
   tokensUsed: 2_000_000,
   quota: null,
   quotaShare: null,
-  byokProviders: ['anthropic', 'openai'],
+  byokProvider: 'anthropic',
 }
 
 const zero = { conversations: 0, tokensUsed: 0 }
@@ -133,7 +133,7 @@ describe('admin/ai_usage/index', () => {
     expect(rows[0].text()).toContain('admin.aiUsage.unlimited')
     expect(rows[0].get('[data-testid="admin-ai-usage-share"]').text()).toBe('—')
     expect(rows[0].get('[data-testid="admin-ai-usage-provider"]').text()).toBe(
-      'admin.aiUsage.byok(Claude, ChatGPT)'
+      'admin.aiUsage.byok(Claude)'
     )
 
     const share = rows[1].get('[data-testid="admin-ai-usage-share"]')
@@ -157,6 +157,29 @@ describe('admin/ai_usage/index', () => {
     const share = wrapper.get('[data-testid="admin-ai-usage-share"]')
     expect(share.text()).toBe('120%')
     expect(share.get('span').classes()).toContain('bg-coral-100')
+  })
+
+  test('part arrondie vers le bas : 99,6 % reste « 99 % » en alerte, BYOK compris', () => {
+    const almost = {
+      ...pro,
+      tokensUsed: 996_000,
+      quotaShare: 0.996,
+      byokProvider: 'openai' as const,
+    }
+    const wrapper = mount(AiUsageIndex, {
+      props: props({
+        organizations: {
+          data: [almost],
+          meta: { total: 1, perPage: 25, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    const share = wrapper.get('[data-testid="admin-ai-usage-share"]')
+    expect(share.text()).toBe('99%')
+    expect(share.get('span').classes()).toContain('bg-peach-100')
+    expect(wrapper.get('[data-testid="admin-ai-usage-provider"]').text()).toBe(
+      'admin.aiUsage.byok(ChatGPT)'
+    )
   })
 
   test('aucune organisation : état vide, sans tableau', () => {

@@ -31,6 +31,7 @@ interface OrganizationUsageRow {
   id: number
   name: string
   plan: PlanTier
+  ai_provider: AiProvider | null
   tokens_used: string | number
 }
 
@@ -108,10 +109,9 @@ export default class AdminAiUsageService {
       )
     }
     const rows = paginator.all() as OrganizationUsageRow[]
-    const providers = await this.#byokProviders(rows.map((row) => row.id))
 
     return {
-      data: rows.map((row) => this.#toRow(row, providers.get(row.id) ?? [])),
+      data: rows.map((row) => this.#toRow(row)),
       meta: {
         total: paginator.total,
         perPage: paginator.perPage,
@@ -151,13 +151,16 @@ export default class AdminAiUsageService {
 
   /**
    * Total plateforme des `ADMIN_AI_USAGE_HISTORY_MONTHS` mois qui finissent à
-   * `month`, du plus ancien au plus récent. Un mois sans ligne vaut zéro.
+   * `month`, du plus ancien au plus récent, limités aux mois que la purge garde
+   * (`months()`). Un mois gardé sans ligne vaut zéro.
    */
-  async history(month: string): Promise<AdminAiUsageMonthTotal[]> {
+  async history(month: string, now: DateTime = DateTime.now()): Promise<AdminAiUsageMonthTotal[]> {
     const last = DateTime.fromFormat(month, MONTH_FORMAT)
+    // Un mois purgé n'est pas un mois sans consommation : il n'est pas montré.
+    const retained = new Set(this.months(now))
     const months = Array.from({ length: ADMIN_AI_USAGE_HISTORY_MONTHS }, (_, index) =>
       last.minus({ months: ADMIN_AI_USAGE_HISTORY_MONTHS - 1 - index }).toFormat(MONTH_FORMAT)
-    )
+    ).filter((key) => retained.has(key))
     const first = months[0]
     const { end } = this.#monthBounds(month)
 
@@ -198,7 +201,7 @@ export default class AdminAiUsageService {
   #ranking(month: string) {
     return (
       this.#usages()
-        .select('o.id', 'o.name', 'o.plan', 'u.tokens_used')
+        .select('o.id', 'o.name', 'o.plan', 'o.ai_provider', 'u.tokens_used')
         .where('u.month', month)
         // Une ligne à zéro ne porte qu'une réservation relâchée : rien consommé.
         .where('u.tokens_used', '>', 0)
@@ -207,25 +210,7 @@ export default class AdminAiUsageService {
     )
   }
 
-  async #byokProviders(organizationIds: number[]): Promise<Map<number, AiProvider[]>> {
-    const byOrganization = new Map<number, AiProvider[]>()
-    if (organizationIds.length === 0) return byOrganization
-
-    // Le fournisseur seulement : la clé chiffrée ne sort jamais d'ici.
-    const rows: { organization_id: number; provider: AiProvider }[] = await db
-      .from('organization_ai_keys')
-      .select('organization_id', 'provider')
-      .whereIn('organization_id', organizationIds)
-      .orderBy('provider', 'asc')
-    for (const row of rows) {
-      const list = byOrganization.get(row.organization_id) ?? []
-      list.push(row.provider)
-      byOrganization.set(row.organization_id, list)
-    }
-    return byOrganization
-  }
-
-  #toRow(row: OrganizationUsageRow, byokProviders: AiProvider[]): AdminAiUsageOrganizationRow {
+  #toRow(row: OrganizationUsageRow): AdminAiUsageOrganizationRow {
     const tokensUsed = Number(row.tokens_used)
     const quota = PLAN_LIMITS[row.plan]?.aiTokensPerMonth ?? null
     return {
@@ -235,7 +220,10 @@ export default class AdminAiUsageService {
       tokensUsed,
       quota,
       quotaShare: quota === null || quota <= 0 ? null : tokensUsed / quota,
-      byokProviders,
+      // Le fournisseur **actif** décide de la clé (`resolveActiveKey`) : une
+      // clé enregistrée sans être activée laisse l'org sur la clé de l'app.
+      // Jamais la clé chiffrée.
+      byokProvider: row.ai_provider,
     }
   }
 

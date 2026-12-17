@@ -351,8 +351,12 @@ export interface AdminAiUsageOrganizationRow {
   quota: number | null
   /** `tokensUsed / quota` (1 = quota atteint), ou `null` si illimité. */
   quotaShare: number | null
-  /** Fournisseurs dont l'organisation a une clé (BYOK) ; vide : clé de la plateforme. */
-  byokProviders: AiProvider[]
+  /**
+   * Fournisseur BYOK **actif** (`organizations.ai_provider`), ou `null` : clé
+   * de la plateforme. Le BYOK ne couvre que le copilote : les autres fonctions
+   * restent sur la clé et le quota de la plateforme.
+   */
+  byokProvider: AiProvider | null
 }
 
 export interface AdminAiUsageOrganizationsPaginated {
@@ -400,6 +404,9 @@ export interface AdminAiUsageIndexProps {
   organizationTokens: number
   organizations: AdminAiUsageOrganizationsPaginated
   public: AdminAiUsagePublic
-  /** Les `ADMIN_AI_USAGE_HISTORY_MONTHS` mois qui finissent au mois choisi, du plus ancien au plus récent. */
+  /**
+   * Les `ADMIN_AI_USAGE_HISTORY_MONTHS` mois qui finissent au mois choisi, du
+   * plus ancien au plus récent ; moins si certains sont au-delà de la rétention.
+   */
   history: AdminAiUsageMonthTotal[]
 }

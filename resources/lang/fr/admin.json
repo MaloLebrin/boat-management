@@ -228,7 +228,7 @@
       "provider": "Fournisseur"
     },
     "unlimited": "Illimité",
-    "byok": "Clé propre : {providers}",
+    "byok": "Copilote sur sa clé : {provider}",
     "platformKey": "Clé de la plateforme",
     "surfaces": {
       "diagnosis": "Diagnostic de panne",

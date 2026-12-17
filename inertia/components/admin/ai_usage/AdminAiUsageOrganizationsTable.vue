@@ -14,11 +14,20 @@ defineProps<{
 const { t } = useT()
 const { formatNumber } = useNumberFormat()
 
-/** 80 % : seuil de la notification au client ; 100 % : quota atteint. */
+/**
+ * 80 % : seuil de la notification au client ; 100 % : quota atteint. Le BYOK
+ * ne change rien : ses tokens comptent aussi dans le quota, qui bloque les
+ * fonctions hors copilote.
+ */
 function shareVariant(share: number): 'neutral' | 'warning' | 'danger' {
   if (share >= 1) return 'danger'
   if (share >= 0.8) return 'warning'
   return 'neutral'
+}
+
+/** Arrondi vers le bas : « 100 % » n'apparaît qu'une fois le quota atteint. */
+function shareLabel(share: number): string {
+  return formatNumber(Math.floor(share * 100) / 100, { style: 'percent' })
 }
 </script>
 
@@ -72,19 +81,17 @@ function shareVariant(share: number): 'neutral' | 'warning' | 'danger' {
               v-if="organization.quotaShare !== null"
               :variant="shareVariant(organization.quotaShare)"
             >
-              {{ formatNumber(organization.quotaShare, { style: 'percent' }) }}
+              {{ shareLabel(organization.quotaShare) }}
             </BaseBadge>
             <span v-else class="text-fg-subtle">—</span>
           </td>
           <td class="px-4 py-3 text-fg-muted" data-testid="admin-ai-usage-provider">
             {{
-              organization.byokProviders.length > 0
-                ? t('admin.aiUsage.byok', {
-                    providers: organization.byokProviders
-                      .map((provider) => AI_PROVIDER_LABELS[provider])
-                      .join(', '),
+              organization.byokProvider === null
+                ? t('admin.aiUsage.platformKey')
+                : t('admin.aiUsage.byok', {
+                    provider: AI_PROVIDER_LABELS[organization.byokProvider],
                   })
-                : t('admin.aiUsage.platformKey')
             }}
           </td>
         </tr>

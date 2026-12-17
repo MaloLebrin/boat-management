@@ -228,7 +228,7 @@
       "provider": "Provider"
     },
     "unlimited": "Unlimited",
-    "byok": "Own key: {providers}",
+    "byok": "Copilot on own key: {provider}",
     "platformKey": "Platform key",
     "surfaces": {
       "diagnosis": "Breakdown diagnosis",

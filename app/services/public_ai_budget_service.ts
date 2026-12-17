@@ -67,29 +67,39 @@ export default class PublicAiBudgetService {
    */
   async reserveConversation(surface: PublicAiSurface, ip: string): Promise<boolean> {
     const day = this.today()
+    // Une seule instruction, donc atomique : le total du jour de la surface
+    // (sans clé de visiteur, gardé pour l'historique du back-office, #1126)
+    // n'avance que si la ligne du visiteur a été accordée, et jamais l'une
+    // sans l'autre. La ligne du visiteur meurt en 7 jours.
     const result = await db.rawQuery<{ rows: Array<{ conversations: number }> }>(
-      `INSERT INTO public_ai_usages (day, surface, client_key, conversations, tokens_used, created_at, updated_at)
-       VALUES (?, ?, ?, 1, 0, NOW(), NOW())
-       ON CONFLICT (day, surface, client_key)
-       DO UPDATE SET conversations = public_ai_usages.conversations + 1,
-                     updated_at = NOW()
-       WHERE public_ai_usages.conversations < ?
-       RETURNING conversations`,
-      [day, surface, this.clientKeyFor(ip, day), PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY]
+      `WITH visitor AS (
+         INSERT INTO public_ai_usages (day, surface, client_key, conversations, tokens_used, created_at, updated_at)
+         VALUES (?, ?, ?, 1, 0, NOW(), NOW())
+         ON CONFLICT (day, surface, client_key)
+         DO UPDATE SET conversations = public_ai_usages.conversations + 1,
+                       updated_at = NOW()
+         WHERE public_ai_usages.conversations < ?
+         RETURNING conversations
+       ), aggregate AS (
+         INSERT INTO public_ai_usages (day, surface, client_key, conversations, tokens_used, created_at, updated_at)
+         SELECT ?::date, ?, ?, 1, 0, NOW(), NOW()
+         WHERE EXISTS (SELECT 1 FROM visitor)
+         ON CONFLICT (day, surface, client_key)
+         DO UPDATE SET conversations = public_ai_usages.conversations + 1,
+                       updated_at = NOW()
+       )
+       SELECT conversations FROM visitor`,
+      [
+        day,
+        surface,
+        this.clientKeyFor(ip, day),
+        PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY,
+        day,
+        surface,
+        PUBLIC_AI_GLOBAL_CLIENT_KEY,
+      ]
     )
-    if (result.rows.length === 0) return false
-
-    // Total du jour de la surface, sans clé de visiteur : c'est lui que garde
-    // l'historique du back-office (#1126), la ligne du visiteur meurt en 7 jours.
-    await db.rawQuery(
-      `INSERT INTO public_ai_usages (day, surface, client_key, conversations, tokens_used, created_at, updated_at)
-       VALUES (?, ?, ?, 1, 0, NOW(), NOW())
-       ON CONFLICT (day, surface, client_key)
-       DO UPDATE SET conversations = public_ai_usages.conversations + 1,
-                     updated_at = NOW()`,
-      [day, surface, PUBLIC_AI_GLOBAL_CLIENT_KEY]
-    )
-    return true
+    return result.rows.length > 0
   }
 
   /**
