@@ -1,0 +1,8 @@
+# 2026-12-18 — Release : notes en français classées par type et liées aux fiches changelog (#1137)
+
+`pnpm release` créait la Release GitHub avec `gh release create --generate-notes` : une liste à plat des PR (titre, auteur, lien), sans regroupement ni renvoi aux fiches `docs/changelog/`. Les PR ne portant pas de labels, un `.github/release.yml` à catégories n'aurait rien classé.
+
+- **`scripts/release_notes.mjs`.** `node scripts/release_notes.mjs <tag précédent | ""> <nouveau tag> [<révision>]` écrit les notes sur la sortie standard. Les commits squashés `type(scope) : titre (#issue) (#PR)` entre le tag précédent et la révision sont rangés en **✨ Nouveautés** (`feat`), **🐛 Correctifs** (`fix`), **🔧 Technique** (`build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test`, et les scopes `ci`, `deploy`, `deps`, `docker`, `e2e`, `test(s)`) et **Autres** ; une section vide n'apparaît pas. **📚 Détails** liste les fiches `docs/changelog/*.md` ajoutées depuis le tag précédent, par leur titre (sans la date), avec un lien vers le fichier au nouveau tag. Un lien de comparaison entre les deux tags termine le document. Sans tag précédent : les 20 derniers commits, ni détails ni comparaison.
+- **`scripts/release.sh`.** Génère les notes **avant** de pousser le tag (un échec du générateur n'a rien publié), les affiche avec la liste des commits avant la confirmation, puis crée la Release avec `--notes-file`. En cas d'échec de `gh`, les deux commandes à relancer sont affichées. `node` est vérifié au démarrage.
+- **Docs.** `docs/dev/runbook.md` § 7 : tableau des sections et commande d'aperçu.
+- **Tests.** `tests/unit/hygiene/release_notes.spec.ts` : classement par type et scope, titre des fiches, ordre des sections, liens au tag, première version, aucun commit.

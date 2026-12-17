@@ -239,10 +239,25 @@ Le script exige un arbre propre et `HEAD` = `origin/main`. Il calcule la version
 depuis le dernier tag `vX.Y.Z` présent **sur `origin`** (les tags locaux et les
 pré-versions comme `v1.2.3-rc.1` sont ignorés ; v0.0.0 s'il n'y en a aucun), refuse s'il n'y a aucun
 commit depuis, et affiche les commits inclus avant de demander confirmation
-(`--yes` pour la sauter). Il pousse ensuite le tag annoté, puis crée la Release
-GitHub avec des notes générées automatiquement (`gh` connecté requis). Si la
-Release échoue, le tag est déjà poussé : le script affiche la commande `gh` à
-relancer. Repli sans le script :
+(`--yes` pour la sauter), avec un aperçu des notes de la Release. Il pousse
+ensuite le tag annoté, puis crée la Release GitHub (`gh` connecté requis). Si la
+Release échoue, le tag est déjà poussé : le script affiche les commandes à
+relancer.
+
+Les notes viennent de `scripts/release_notes.mjs` (#1137), pas de
+`--generate-notes` : les PR n'ont pas de labels, on classe donc les commits
+squashés de `main` d'après leur préfixe `type(scope) : titre`.
+
+| Section | Contenu |
+| --- | --- |
+| ✨ Nouveautés | `feat` |
+| 🐛 Correctifs | `fix` |
+| 🔧 Technique | `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test`, et tout commit de scope `ci`, `deploy`, `deps`, `docker`, `e2e`, `test(s)` |
+| Autres | le reste (`perf`, sujet hors convention) |
+| 📚 Détails | une ligne par fiche `docs/changelog/*.md` ajoutée depuis le tag précédent, liée au fichier au nouveau tag |
+
+Suit un lien de comparaison entre les deux tags. Aperçu sans rien publier :
+`node scripts/release_notes.mjs v0.1.1 v0.1.2`. Repli sans le script :
 `git tag -a v1.4.1 -m v1.4.1 origin/main && git push origin v1.4.1`.
 
 Le job `deploy` attend que l'image `:<sha>` du commit taggé soit publiée (30 min
