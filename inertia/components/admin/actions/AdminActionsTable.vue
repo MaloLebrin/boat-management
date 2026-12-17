@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { Link } from '@adonisjs/inertia/vue'
+import BaseBadge from '~/components/base/BaseBadge.vue'
+import { useDateFormat } from '~/composables/use_date_format'
+import { useT } from '~/composables/use_t'
+import type { AdminActionRow, PlatformAdminActionValue } from '#shared/types/admin'
+
+/** Tableau du journal `/admin/actions` (#1127) : chaque cible renvoie vers son écran. */
+defineProps<{
+  actions: AdminActionRow[]
+}>()
+
+const { t } = useT()
+const { formatDateTime } = useDateFormat()
+
+function formatValue(value: PlatformAdminActionValue): string {
+  if (value === null) return t('admin.actions.values.none')
+  if (typeof value === 'boolean') {
+    return t(value ? 'admin.actions.values.enabled' : 'admin.actions.values.disabled')
+  }
+  return String(value)
+}
+</script>
+
+<template>
+  <div class="overflow-x-auto rounded-(--radius-card) border border-border bg-surface-elevated">
+    <table class="w-full text-left text-sm" data-testid="admin-actions-table">
+      <thead class="border-b border-border bg-surface-muted text-xs text-fg-muted uppercase">
+        <tr>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.date') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.admin') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.action') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.target') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.organization') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.change') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.actions.columns.ip') }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        <tr
+          v-for="action in actions"
+          :key="action.id"
+          :data-testid="`admin-action-row-${action.id}`"
+        >
+          <td class="px-4 py-3 whitespace-nowrap text-fg-muted">
+            {{ formatDateTime(action.createdAt) }}
+          </td>
+          <td class="px-4 py-3">
+            <Link
+              route="admin.users.show"
+              :params="{ id: action.adminUserId }"
+              class="break-all text-brand hover:underline"
+            >
+              {{
+                action.adminEmail ??
+                t('admin.actions.deletedAdmin', { id: String(action.adminUserId) })
+              }}
+            </Link>
+          </td>
+          <td class="px-4 py-3">
+            <BaseBadge variant="info">{{ t(`admin.actions.types.${action.action}`) }}</BaseBadge>
+          </td>
+          <td class="px-4 py-3">
+            <Link
+              v-if="action.targetType === 'featureFlag'"
+              route="admin.featureFlags.show"
+              :params="{ flag: action.targetId }"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
+          </td>
+          <td class="px-4 py-3 text-fg-muted">
+            <template v-if="action.organizationId === null">
+              {{ t('admin.actions.values.none') }}
+            </template>
+            <Link
+              v-else-if="action.organizationName !== null"
+              route="admin.organizations.show"
+              :params="{ id: action.organizationId }"
+              class="text-brand hover:underline"
+            >
+              {{ action.organizationName }}
+            </Link>
+            <template v-else>
+              {{ t('admin.actions.deletedOrganization', { id: String(action.organizationId) }) }}
+            </template>
+          </td>
+          <td class="px-4 py-3 whitespace-nowrap" data-testid="admin-action-change">
+            {{ formatValue(action.metadata.before) }} → {{ formatValue(action.metadata.after) }}
+          </td>
+          <td class="px-4 py-3 font-mono text-xs text-fg-muted">
+            {{ action.ipAddress ?? t('admin.actions.values.none') }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

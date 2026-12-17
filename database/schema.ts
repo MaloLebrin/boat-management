@@ -3597,6 +3597,39 @@ export class PendingImportSchema extends BaseModel {
   declare userId: number
 }
 
+export class PlatformAdminActionSchema extends BaseModel {
+  static $columns = [
+    'action',
+    'adminUserId',
+    'createdAt',
+    'id',
+    'ipAddress',
+    'metadata',
+    'organizationId',
+    'targetId',
+    'targetType',
+  ] as const
+  $columns = PlatformAdminActionSchema.$columns
+  @column()
+  declare action: string
+  @column()
+  declare adminUserId: number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare ipAddress: string | null
+  @column()
+  declare metadata: any
+  @column()
+  declare organizationId: number | null
+  @column()
+  declare targetId: string
+  @column()
+  declare targetType: string
+}
+
 export class PontoonSchema extends BaseModel {
   static $columns = [
     'createdAt',

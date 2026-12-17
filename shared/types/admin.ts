@@ -430,3 +430,108 @@ export interface AdminAiUsageIndexProps {
    */
   history: AdminAiUsageMonthTotal[]
 }
+
+/** Journal des actions admin du back-office (#1127). */
+
+/**
+ * Actions tracées. Toute écriture du back-office passe par
+ * `PlatformAdminActionService.record()` avec une de ces valeurs : en ajouter
+ * une, c'est aussi ajouter son libellé `admin.actions.types.<action>`.
+ */
+export const PLATFORM_ADMIN_ACTIONS = [
+  'featureFlagGlobalSet',
+  'featureFlagOverrideSet',
+  'featureFlagOverrideRemoved',
+] as const
+export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
+
+/** Nature de la cible : dit vers quel écran pointe le lien du journal. */
+export const PLATFORM_ADMIN_TARGET_TYPES = ['featureFlag'] as const
+export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
+
+/** Valeur avant ou après une action ; `null` : absente (pas de ligne, retour au défaut). */
+export type PlatformAdminActionValue = string | number | boolean | null
+
+export interface PlatformAdminActionMetadata {
+  before: PlatformAdminActionValue
+  after: PlatformAdminActionValue
+}
+
+/** Auteur d'une écriture du back-office : l'admin connecté et l'IP de sa requête. */
+export interface PlatformAdminActor {
+  userId: number
+  ipAddress: string | null
+}
+
+/** Entrée à consigner, telle que l'écriture la décrit. */
+export interface PlatformAdminActionInput {
+  action: PlatformAdminActionType
+  targetType: PlatformAdminTargetType
+  targetId: string
+  /** Organisation concernée, s'il y en a une (exception de flag…). */
+  organizationId: number | null
+  metadata: PlatformAdminActionMetadata
+}
+
+/** Les clés sont celles de la query string (`?admin=&action=&organization=&page=`). */
+export interface AdminActionFilters {
+  /** Id de l'admin auteur ; `null` : tous les admins. */
+  admin: number | null
+  /** `''` : toutes les actions. */
+  action: PlatformAdminActionType | ''
+  /** Id de l'organisation concernée ; `null` : toutes. */
+  organization: number | null
+  page: number
+}
+
+/** Ligne du journal `/admin/actions`. */
+export interface AdminActionRow {
+  id: number
+  action: PlatformAdminActionType
+  targetType: PlatformAdminTargetType
+  targetId: string
+  /** Libellé de la cible résolu côté serveur (libellé du flag…), sinon son id. */
+  targetLabel: string
+  adminUserId: number
+  /** `null` : compte supprimé depuis (le journal n'a pas de clé étrangère). */
+  adminEmail: string | null
+  organizationId: number | null
+  /** `null` : organisation supprimée depuis, ou action sans organisation. */
+  organizationName: string | null
+  metadata: PlatformAdminActionMetadata
+  ipAddress: string | null
+  /** ISO 8601. */
+  createdAt: string
+}
+
+export interface AdminActionsPaginated {
+  data: AdminActionRow[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+/** Entrée lue en base, avant que le transformer résolve le libellé de la cible. */
+export type PlatformAdminActionRecord = Omit<AdminActionRow, 'targetLabel'>
+
+export interface PlatformAdminActionPage {
+  records: PlatformAdminActionRecord[]
+  meta: AdminActionsPaginated['meta']
+}
+
+/** Option d'un filtre du journal (admin ou organisation déjà présents au journal). */
+export interface AdminActionFilterOption {
+  id: number
+  label: string
+}
+
+/** Props de la page `admin/actions/index`. */
+export interface AdminActionsIndexProps {
+  actions: AdminActionsPaginated
+  filters: AdminActionFilters
+  admins: AdminActionFilterOption[]
+  organizations: AdminActionFilterOption[]
+}

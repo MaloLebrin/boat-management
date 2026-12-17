@@ -93,7 +93,7 @@ describe('AdminShell', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, l’IA et les feature flags, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, l’IA, les feature flags et le journal, et rend le contenu', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -102,6 +102,7 @@ describe('AdminShell', () => {
       'admin.contactMessages.index',
       'admin.aiUsage.index',
       'admin.featureFlags.index',
+      'admin.actions.index',
     ])
     expect(wrapper.find('.content').exists()).toBe(true)
     expect(wrapper.text()).toContain('admin.shell.title')
@@ -117,6 +118,12 @@ describe('AdminShell', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
     expect(items[5].attributes('aria-current')).toBe('page')
+  })
+
+  test('le journal des actions allume l’entrée Journal (#1127)', () => {
+    const { items } = links('/admin/actions')
+    expect(items[0].attributes('aria-current')).toBeUndefined()
+    expect(items[6].attributes('aria-current')).toBe('page')
   })
 
   test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {

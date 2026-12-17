@@ -596,7 +596,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 ### Back-office plateforme — socle (`/admin`, #1121)
 
 - Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages de contact — la tuile, enveloppée dans un `<Link>`, ouvre `/admin/contact-messages?period=recent`, sur la même période que son chiffre (#1125) —, tokens IA du mois — la tuile ouvre `/admin/ai-usage`, sur le mois courant (#1126) —, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions, chacune liée à sa fiche organisation, #1123).
-- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, organisations, utilisateurs, messages, IA, feature flags) ; chaque page admin s'y rend et garde son `h1`.
+- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, organisations, utilisateurs, messages, IA, feature flags, journal) ; chaque page admin s'y rend et garde son `h1`.
 - Entrée : `components/layout/PlatformAdminNavItem.vue`, au pied de `AsideMenu` et de `MobileSidebarDrawer`, rendu si la prop partagée `isPlatformAdmin` vaut `true`.
 
 ### Back-office plateforme — organisations (`/admin/organizations`, #1123)
@@ -618,6 +618,11 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 ### Back-office plateforme — consommation IA (`/admin/ai-usage`, #1126)
 
 - Page : `inertia/pages/admin/ai_usage/index.vue` (props `AdminAiUsageIndexProps`, lecture seule) : en-tête avec le total du mois des organisations (payé par la plateforme ; la part du copilote payée par les clés BYOK s'affiche en dessous si elle existe, #1132) et `components/admin/ai_usage/AdminAiUsageMonthSelect.vue` (`?month=yyyy-MM`, mois courant et 12 précédents, `visitList` en page 1), puis `AdminAiUsageOrganizationsTable.vue` (organisations classées par tokens payés par la plateforme, liées à leur fiche : plan actuel, tokens — avec « +N sur sa propre clé » en dessous si l'org a consommé en BYOK, #1132 —, quota mensuel ou « Illimité », part du quota en pastille — alerte dès 80 %, danger dès 100 % —, part arrondie vers le bas, fournisseur « Copilote sur sa clé : … » si l'organisation a un fournisseur BYOK actif, sinon « Clé de la plateforme ») et `BasePagination` (25 par page). En dessous, `AdminAiUsagePublic.vue` (chats publics : totaux par surface puis conversations et tokens par jour) et `AdminAiUsageHistory.vue` (6 mois finissant au mois choisi, sans les mois déjà purgés, barres organisations + chats publics proportionnelles au mois le plus chargé). Démo publique exclue.
+
+### Back-office plateforme — journal des actions admin (`/admin/actions`, #1127)
+
+- Page : `inertia/pages/admin/actions/index.vue` (props `AdminActionsIndexProps`, lecture seule) → `components/admin/actions/AdminActionsToolbar.vue` (trois `BaseSelect` : admin, type d'action, organisation — les admins et organisations proposés sont ceux déjà présents au journal ; `visitList`, retour en page 1, « tous » repasse à `null`) et `AdminActionsTable.vue` (date, auteur lié à sa fiche utilisateur, pastille d'action, cible liée à son écran — l'écran du flag —, organisation liée à sa fiche, « avant → après » — Actif / Coupé / —, adresse IP), puis `BasePagination` (50 par page, les plus récentes d'abord).
+- Un auteur ou une organisation supprimés depuis restent affichés par leur identifiant (`admin.actions.deletedAdmin`, `deletedOrganization`) : le journal n'a pas de clé étrangère.
 
 ### Back-office plateforme — feature flags (`/admin/feature-flags`, #1104)
 

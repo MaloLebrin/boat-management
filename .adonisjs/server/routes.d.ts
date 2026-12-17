@@ -494,6 +494,7 @@ export type ScannedRoutes = {
     'admin.contactMessages.index': { paramsTuple?: []; params?: {} }
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
+    'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.show': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'admin.featureFlags.update': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
@@ -691,6 +692,7 @@ export type ScannedRoutes = {
     'admin.contactMessages.index': { paramsTuple?: []; params?: {} }
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
+    'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.show': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'api.v1.boats.index': { paramsTuple?: []; params?: {} }
@@ -881,6 +883,7 @@ export type ScannedRoutes = {
     'admin.contactMessages.index': { paramsTuple?: []; params?: {} }
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
+    'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.show': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'api.v1.boats.index': { paramsTuple?: []; params?: {} }

@@ -4,6 +4,7 @@ import BoatMaintenanceEvent from '#models/boat_maintenance_event'
 import Notification from '#models/notification'
 import PendingImport from '#models/pending_import'
 import FeatureFlagService from '#services/feature_flag_service'
+import PlatformAdminActionService from '#services/platform_admin_action_service'
 import CsvImportQueueService from '#services/csv_import_queue_service'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { createEnterpriseAdminUser } from '#tests/functional/helpers'
@@ -45,8 +46,12 @@ function preview(client: ApiClient, user: User, boatId: number) {
     .redirects(0)
 }
 
+function flagService(): FeatureFlagService {
+  return new FeatureFlagService(new PlatformAdminActionService())
+}
+
 async function cutGlobally(user: User) {
-  await new FeatureFlagService().setGlobal('csvImport', false, user)
+  await flagService().setGlobal('csvImport', false, { userId: user.id, ipAddress: null })
 }
 
 test.group('Import CSV — flag csvImport (#1104)', (group) => {
@@ -96,7 +101,10 @@ test.group('Import CSV — flag csvImport (#1104)', (group) => {
     const user = await createEnterpriseAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
     await cutGlobally(user)
-    await new FeatureFlagService().setOverride('csvImport', user.organizationId!, true, user)
+    await flagService().setOverride('csvImport', user.organizationId!, true, {
+      userId: user.id,
+      ipAddress: null,
+    })
 
     const response = await preview(client, user, boat.id)
 

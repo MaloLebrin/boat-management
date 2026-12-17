@@ -6,6 +6,7 @@
 export const controllers = {
   Account: () => import('#controllers/account_controller'),
   AccountingSettings: () => import('#controllers/accounting_settings_controller'),
+  AdminActions: () => import('#controllers/admin_actions_controller'),
   AdminAiUsage: () => import('#controllers/admin_ai_usage_controller'),
   AdminContactMessages: () => import('#controllers/admin_contact_messages_controller'),
   AdminDashboard: () => import('#controllers/admin_dashboard_controller'),

@@ -967,6 +967,26 @@ Elle peut ouvrir (« forcé actif », qui survit à une coupure globale) ou ferm
 - `updatedBy` (FK `users`, `SET NULL`, indexé)
 - `createdAt`, `updatedAt`
 
+### platform_admin_actions
+
+Journal des actions des admins plateforme (#1127) — doc de domaine :
+`docs/domain/auth-acl.md` « Journal des actions admin ». Toute écriture du
+back-office y laisse une entrée, dans sa propre transaction. Distinct
+d'`audit_logs`, que les clients lisent : celui-ci ne sort que par `/admin/actions`.
+
+- `id`
+- `adminUserId` (indexé) — auteur. **Pas de clé étrangère** : l'entrée survit à
+  la suppression du compte
+- `action` (texte 64, indexé) — une valeur de `PLATFORM_ADMIN_ACTIONS`
+  (`shared/types/admin.ts`)
+- `targetType` (texte 32) — une valeur de `PLATFORM_ADMIN_TARGET_TYPES`
+- `targetId` (texte 64) — clé de flag, id ou uuid de la cible
+- `organizationId` (nullable, indexé) — organisation concernée, **sans clé
+  étrangère** pour la même raison
+- `metadata` (jsonb) — `{ before, after }`, `null` pour une valeur absente
+- `ipAddress` (nullable) — IP de la requête de l'admin
+- `createdAt` (indexé)
+
 ### user_sso_identities
 
 Identités SSO Google / Microsoft liées à un compte (#874) — doc de domaine :

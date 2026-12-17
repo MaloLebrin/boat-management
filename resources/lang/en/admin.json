@@ -10,7 +10,8 @@
     "users": "Users",
     "contactMessages": "Messages",
     "aiUsage": "AI usage",
-    "featureFlags": "Feature flags"
+    "featureFlags": "Feature flags",
+    "actions": "Log"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -251,6 +252,40 @@
       "public": "Public chats"
     },
     "byokTokens": "+{count} on its own key"
+  },
+  "actions": {
+    "title": "Admin action log",
+    "count": "{count, plural, one {{formatted} action} other {{formatted} actions}}",
+    "empty": "No action matches these filters.",
+    "deletedAdmin": "Deleted account (#{id})",
+    "deletedOrganization": "Deleted organization (#{id})",
+    "types": {
+      "featureFlagGlobalSet": "Flag global state",
+      "featureFlagOverrideSet": "Override set",
+      "featureFlagOverrideRemoved": "Override removed"
+    },
+    "values": {
+      "enabled": "On",
+      "disabled": "Off",
+      "none": "—"
+    },
+    "filters": {
+      "admin": "Admin",
+      "allAdmins": "All admins",
+      "action": "Action",
+      "allActions": "All actions",
+      "organization": "Organization",
+      "allOrganizations": "All organizations"
+    },
+    "columns": {
+      "date": "Date",
+      "admin": "Admin",
+      "action": "Action",
+      "target": "Target",
+      "organization": "Organization",
+      "change": "Before → after",
+      "ip": "IP address"
+    }
   },
   "featureFlags": {
     "title": "Feature flags",

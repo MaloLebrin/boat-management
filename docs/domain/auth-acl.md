@@ -748,20 +748,30 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 
 `/admin/contact-messages` et sa fiche (#1125) relisent les messages du formulaire de contact public, en lecture seule. L'adresse IP (`contact_messages.ip_address`), gardée contre l'abus, n'est jamais servie : colonnes explicites dans le service, liste blanche dans le transformer. Un message purgé par la rétention (24 mois) renvoie vers la liste avec un flash.
 
-| Route                                                         | Action                                                      |
-| ------------------------------------------------------------- | ----------------------------------------------------------- |
-| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)  |
-| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags       |
-| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=` |
-| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)            |
-| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)  |
-| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                     |
+| Route                                                         | Action                                                       |
+| ------------------------------------------------------------- | ------------------------------------------------------------ |
+| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)   |
+| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags        |
+| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`  |
+| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)             |
+| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)   |
+| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                      |
+| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127) |
+
+### Journal des actions admin (#1127)
+
+**Toute écriture du back-office passe par `PlatformAdminActionService.record()`**, appelé **dans la transaction de l'écriture** : une écriture refusée ou annulée ne laisse pas d'entrée, une écriture validée en laisse toujours une. Une nouvelle action d'écriture ajoute sa valeur à `PLATFORM_ADMIN_ACTIONS` (`shared/types/admin.ts`) et son libellé `admin.actions.types.<action>` dans les deux locales ; une nouvelle nature de cible ajoute sa valeur à `PLATFORM_ADMIN_TARGET_TYPES` et son lien dans `AdminActionsTable.vue`.
+
+- Table `platform_admin_actions` : `admin_user_id`, `action`, `target_type`, `target_id` (chaîne : clé de flag, id ou uuid), `organization_id` (nullable), `metadata` jsonb (`{ before, after }`), `ip_address`, `created_at`. **Sans clé étrangère** : une trace d'audit survit à la suppression de son auteur comme de sa cible.
+- L'auteur est un `PlatformAdminActor` (`{ userId, ipAddress }`), construit par le contrôleur depuis `auth` et `request.ip()`.
+- Écritures tracées aujourd'hui : état global d'un flag (`featureFlagGlobalSet`), pose et retrait d'une exception d'organisation (`featureFlagOverrideSet`, `featureFlagOverrideRemoved`).
+- **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags
 
 - **Déclarés dans le code** : `FEATURE_FLAG_KEYS` (`shared/types/feature_flag.ts`) et `FEATURE_FLAGS` (`shared/constants/feature_flags.ts`, défaut par flag). La base (`feature_flags`, `feature_flag_overrides`) ne stocke que l'état ; une clé inconnue est ignorée.
 - **Résolution** (`FeatureFlagService`) : exception d'organisation > état global > défaut du code. **Pas de cache de process** (web + workers, pas de Redis). Une exception « forcé actif » survit à une coupure globale : l'écran la liste (`forcedOnCount`) et permet de la retirer. Pas de rollout en pourcentage.
-- **Traçabilité** : `updated_by` et logger — pas `audit_logs`, visible des clients.
+- **Traçabilité** : `updated_by`, logger et journal des actions admin (#1127) — pas `audit_logs`, visible des clients.
 - **Garde** : `middleware.requireFeature({ flag })` — 404 en lecture, flash `flash.featureFlags.unavailable` + retour en écriture (`FeatureUnavailableError`). Un traitement en file appelle `assertEnabled()`.
 - **Côté front** : prop partagée `featureFlags` (clés **actives** seulement, `[]` pour un anonyme) lue par `useFeatureFlags().isEnabled()`.
 - **`csvImport`** : coupé, `POST /settings/import/preview|confirm` répondent « indisponible », l'écran annonce l'indisponibilité, le bouton « Importer des dépenses » du budget disparaît et un import en file échoue proprement (demandeur notifié). Exports et `cancel` restent disponibles.
