@@ -2904,6 +2904,18 @@ const routes = {
     tokens: [{"old":"/admin","type":0,"val":"admin","end":""}],
     types: placeholder as Registry['admin.dashboard']['types'],
   },
+  'admin.organizations.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/organizations',
+    tokens: [{"old":"/admin/organizations","type":0,"val":"admin","end":""},{"old":"/admin/organizations","type":0,"val":"organizations","end":""}],
+    types: placeholder as Registry['admin.organizations.index']['types'],
+  },
+  'admin.organizations.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/organizations/:id',
+    tokens: [{"old":"/admin/organizations/:id","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.organizations.show']['types'],
+  },
   'admin.featureFlags.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/feature-flags',

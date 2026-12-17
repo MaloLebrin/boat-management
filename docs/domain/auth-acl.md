@@ -742,6 +742,8 @@ Middleware `platformAdmin` sur le groupe `/admin` : **404** pour tout autre visi
 
 Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que pour un admin plateforme (absente sinon) et affiche le lien « Back-office » de la sidebar et du tiroir mobile.
 
+Écrans en lecture seule (#1123) : `/admin/organizations` et sa fiche montrent des données de toutes les organisations, démo exclue, sans aucun champ sensible des membres (pas de hash, de secret TOTP ni de jeton : colonnes explicites et transformer dédié). Une organisation absente renvoie vers la liste avec un flash.
+
 | Route                                                         | Action                                                      |
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)  |

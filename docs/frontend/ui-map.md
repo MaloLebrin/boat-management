@@ -595,9 +595,14 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 ### Back-office plateforme — socle (`/admin`, #1121)
 
-- Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages de contact, tokens IA du mois, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions).
-- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, feature flags) ; chaque page admin s'y rend et garde son `h1`.
+- Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages de contact, tokens IA du mois, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions, chacune liée à sa fiche organisation, #1123).
+- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, organisations, feature flags) ; chaque page admin s'y rend et garde son `h1`.
 - Entrée : `components/layout/PlatformAdminNavItem.vue`, au pied de `AsideMenu` et de `MobileSidebarDrawer`, rendu si la prop partagée `isPlatformAdmin` vaut `true`.
+
+### Back-office plateforme — organisations (`/admin/organizations`, #1123)
+
+- Liste : `inertia/pages/admin/organizations/index.vue` (props `AdminOrganizationsIndexProps`) → `components/admin/organizations/AdminOrganizationsToolbar.vue` (recherche nom/slug avec debounce, filtres plan et suppression programmée, via `useListFilters` + `visitList`, retour en page 1) et `AdminOrganizationsTable.vue` (nom lié à la fiche, slug, pastille « Suppression programmée », plan, statut d'abonnement, membres, bateaux, stockage, date de création), puis `BasePagination` (25 par page). Démo publique exclue.
+- Fiche : `inertia/pages/admin/organizations/show.vue` (props `AdminOrganizationShowProps`, lecture seule), avec une alerte si une suppression est programmée → `AdminOrganizationOverview.vue` (compteurs : membres, bateaux, stockage, tokens IA du mois ; identité : slug, type, taille de flotte déclarée, devise, 2FA obligatoire, domaine SSO, création), `AdminOrganizationBilling.vue` (plan, abonnement Stripe et périodicité, renouvellement ou fin, modules avec « offert »), `AdminOrganizationFlags.vue` (exceptions de feature flags, liées à l'écran du flag) et `AdminOrganizationMembers.vue` (membres, e-mail, rôle, date d'arrivée).
 
 ### Back-office plateforme — feature flags (`/admin/feature-flags`, #1104)
 

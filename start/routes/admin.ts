@@ -11,6 +11,13 @@ router
   .group(() => {
     router.get('/', [controllers.AdminDashboard, 'index']).as('admin.dashboard')
     router
+      .get('organizations', [controllers.AdminOrganizations, 'index'])
+      .as('admin.organizations.index')
+    router
+      .get('organizations/:id', [controllers.AdminOrganizations, 'show'])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.show')
+    router
       .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])
       .as('admin.featureFlags.index')
     router

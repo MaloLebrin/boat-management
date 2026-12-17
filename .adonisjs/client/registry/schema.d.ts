@@ -5803,6 +5803,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_dashboard_controller').default['index']>>>
     }
   }
+  'admin.organizations.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/organizations'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['index']>>>
+    }
+  }
+  'admin.organizations.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/organizations/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['show']>>>
+    }
+  }
   'admin.featureFlags.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/feature-flags'

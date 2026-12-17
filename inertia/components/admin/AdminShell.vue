@@ -26,6 +26,11 @@ const shared = useSharedProps()
 const links = computed<AdminLink[]>(() => [
   { path: '/admin', route: 'admin.dashboard', label: t('admin.nav.dashboard'), exact: true },
   {
+    path: '/admin/organizations',
+    route: 'admin.organizations.index',
+    label: t('admin.nav.organizations'),
+  },
+  {
     path: '/admin/feature-flags',
     route: 'admin.featureFlags.index',
     label: t('admin.nav.featureFlags'),

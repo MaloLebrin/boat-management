@@ -735,5 +735,8 @@
     "globalUpdated": "Global state updated.",
     "overrideSaved": "Exception saved.",
     "overrideRemoved": "Exception removed."
+  },
+  "admin": {
+    "organizationNotFound": "Organization not found."
   }
 }
