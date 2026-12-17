@@ -43,7 +43,7 @@ export const PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY = 5
 export const PUBLIC_AI_DAILY_TOKEN_BUDGET = 3_000_000
 
 /**
- * Rétention des compteurs journaliers.
+ * Rétention des compteurs journaliers **par visiteur**.
  *
  * Les lignes ne servent qu'au jour courant ; une semaine laisse de quoi
  * regarder après coup ce qu'a coûté la surface publique — mesure qui
@@ -52,6 +52,20 @@ export const PUBLIC_AI_DAILY_TOKEN_BUDGET = 3_000_000
  */
 export const PUBLIC_AI_USAGE_RETENTION_DAYS = 7
 
+/**
+ * Rétention des lignes agrégées (client `global`) : la ligne `all` qui porte le
+ * budget, et une ligne par surface (#1126). Elles ne portent aucune donnée de
+ * visiteur et alimentent l'historique de l'écran « Consommation IA » du
+ * back-office. Les lignes par visiteur restent à
+ * `PUBLIC_AI_USAGE_RETENTION_DAYS`.
+ */
+export const PUBLIC_AI_AGGREGATE_RETENTION_MONTHS = 12
+
 /** Ligne agrégée : surface `all`, client `global`. */
 export const PUBLIC_AI_GLOBAL_SURFACE = 'all'
+
+/**
+ * Client des lignes agrégées : `all` pour le budget, et chaque surface pour son
+ * propre total du jour (#1126). Jamais un HMAC (32 caractères hexadécimaux).
+ */
 export const PUBLIC_AI_GLOBAL_CLIENT_KEY = 'global'

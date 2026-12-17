@@ -2,6 +2,7 @@ import { PublicAiDailyBudgetExhaustedError } from '#exceptions/public_ai_budget_
 import PublicAiUsage from '#models/public_ai_usage'
 import env from '#start/env'
 import {
+  PUBLIC_AI_AGGREGATE_RETENTION_MONTHS,
   PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY,
   PUBLIC_AI_DAILY_TOKEN_BUDGET,
   PUBLIC_AI_GLOBAL_CLIENT_KEY,
@@ -76,8 +77,19 @@ export default class PublicAiBudgetService {
        RETURNING conversations`,
       [day, surface, this.clientKeyFor(ip, day), PUBLIC_AI_CONVERSATIONS_PER_IP_PER_DAY]
     )
+    if (result.rows.length === 0) return false
 
-    return result.rows.length > 0
+    // Total du jour de la surface, sans clé de visiteur : c'est lui que garde
+    // l'historique du back-office (#1126), la ligne du visiteur meurt en 7 jours.
+    await db.rawQuery(
+      `INSERT INTO public_ai_usages (day, surface, client_key, conversations, tokens_used, created_at, updated_at)
+       VALUES (?, ?, ?, 1, 0, NOW(), NOW())
+       ON CONFLICT (day, surface, client_key)
+       DO UPDATE SET conversations = public_ai_usages.conversations + 1,
+                     updated_at = NOW()`,
+      [day, surface, PUBLIC_AI_GLOBAL_CLIENT_KEY]
+    )
+    return true
   }
 
   /**
@@ -107,8 +119,9 @@ export default class PublicAiBudgetService {
   }
 
   /**
-   * Comptabilise les tokens consommés, sur la ligne du visiteur **et** sur la
-   * ligne agrégée.
+   * Comptabilise les tokens consommés sur trois lignes : celle du visiteur,
+   * le total du jour de la surface (#1126) et la ligne agrégée `all` qui porte
+   * le budget.
    *
    * Ces tokens n'apparaissaient nulle part : `ai_token_usages` ne compte que
    * les organisations, et un anonyme n'en a pas. Sans mesure, on ne savait pas
@@ -120,7 +133,7 @@ export default class PublicAiBudgetService {
     const day = this.today()
     await db.rawQuery(
       `INSERT INTO public_ai_usages (day, surface, client_key, conversations, tokens_used, created_at, updated_at)
-       VALUES (?, ?, ?, 0, ?, NOW(), NOW()), (?, ?, ?, 0, ?, NOW(), NOW())
+       VALUES (?, ?, ?, 0, ?, NOW(), NOW()), (?, ?, ?, 0, ?, NOW(), NOW()), (?, ?, ?, 0, ?, NOW(), NOW())
        ON CONFLICT (day, surface, client_key)
        DO UPDATE SET tokens_used = public_ai_usages.tokens_used + EXCLUDED.tokens_used,
                      updated_at = NOW()`,
@@ -128,6 +141,10 @@ export default class PublicAiBudgetService {
         day,
         surface,
         this.clientKeyFor(ip, day),
+        tokensUsed,
+        day,
+        surface,
+        PUBLIC_AI_GLOBAL_CLIENT_KEY,
         tokensUsed,
         day,
         PUBLIC_AI_GLOBAL_SURFACE,
@@ -143,12 +160,35 @@ export default class PublicAiBudgetService {
     return row?.tokensUsed ?? 0
   }
 
-  /** Supprime les compteurs au-delà de la rétention. Rend le nombre de lignes. */
+  /**
+   * Supprime les compteurs au-delà de leur rétention : `retentionDays` pour
+   * les lignes par visiteur, `PUBLIC_AI_AGGREGATE_RETENTION_MONTHS` pour les
+   * lignes agrégées (client `global`). Rend le nombre de lignes.
+   */
   async purgeExpired(retentionDays = PUBLIC_AI_USAGE_RETENTION_DAYS): Promise<number> {
-    const cutoff = DateTime.now().minus({ days: retentionDays }).toISODate()
+    const now = DateTime.now()
+    const visitorCutoff = now.minus({ days: retentionDays }).toISODate()!
+    const aggregateCutoff = now
+      .minus({ months: PUBLIC_AI_AGGREGATE_RETENTION_MONTHS })
+      .startOf('month')
+      .toISODate()!
 
     // `delete()` rend `[count]` sur PostgreSQL.
-    const deleted = await PublicAiUsage.query().where('day', '<', cutoff!).delete()
+    const deleted = await PublicAiUsage.query()
+      .where((query) => {
+        query
+          .where((visitor) => {
+            visitor
+              .whereNot('clientKey', PUBLIC_AI_GLOBAL_CLIENT_KEY)
+              .where('day', '<', visitorCutoff)
+          })
+          .orWhere((aggregate) => {
+            aggregate
+              .where('clientKey', PUBLIC_AI_GLOBAL_CLIENT_KEY)
+              .where('day', '<', aggregateCutoff)
+          })
+      })
+      .delete()
 
     return Number(deleted[0] ?? 0)
   }

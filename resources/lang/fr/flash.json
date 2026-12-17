@@ -740,6 +740,7 @@
   "admin": {
     "organizationNotFound": "Organisation introuvable.",
     "userNotFound": "Utilisateur introuvable.",
-    "contactMessageNotFound": "Message de contact introuvable."
+    "contactMessageNotFound": "Message de contact introuvable.",
+    "invalidAiUsageMonth": "Ce mois n'est pas disponible : affichage du mois en cours."
   }
 }

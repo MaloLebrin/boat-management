@@ -14,7 +14,7 @@ import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseStatCard from '~/components/base/BaseStatCard.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
-import { ADMIN_CONTACT_MESSAGES_PATH } from '#shared/constants/admin'
+import { ADMIN_AI_USAGE_PATH, ADMIN_CONTACT_MESSAGES_PATH } from '#shared/constants/admin'
 import type { AdminDashboardProps } from '#shared/types/admin'
 
 /**
@@ -82,6 +82,8 @@ const cards = computed<StatCard[]>(() => {
       key: 'aiTokens',
       label: t('admin.dashboard.stats.aiTokens'),
       value: formatNumber(aiTokens.used),
+      // Sans `?month=`, l'écran ouvre le mois courant : celui de la tuile.
+      href: ADMIN_AI_USAGE_PATH,
     },
     {
       key: 'pendingDeletion',

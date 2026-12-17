@@ -1,0 +1,94 @@
+<script setup lang="ts">
+import { Link } from '@adonisjs/inertia/vue'
+import BaseBadge from '~/components/base/BaseBadge.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
+import { useT } from '~/composables/use_t'
+import { AI_PROVIDER_LABELS } from '#shared/types/ai'
+import type { AdminAiUsageOrganizationRow } from '#shared/types/admin'
+
+/** Classement des organisations par tokens consommés, `/admin/ai-usage` (#1126). */
+defineProps<{
+  organizations: AdminAiUsageOrganizationRow[]
+}>()
+
+const { t } = useT()
+const { formatNumber } = useNumberFormat()
+
+/** 80 % : seuil de la notification au client ; 100 % : quota atteint. */
+function shareVariant(share: number): 'neutral' | 'warning' | 'danger' {
+  if (share >= 1) return 'danger'
+  if (share >= 0.8) return 'warning'
+  return 'neutral'
+}
+</script>
+
+<template>
+  <div class="overflow-x-auto rounded-(--radius-card) border border-border bg-surface-elevated">
+    <table class="w-full text-left text-sm" data-testid="admin-ai-usage-organizations">
+      <thead class="border-b border-border bg-surface-muted text-xs text-fg-muted uppercase">
+        <tr>
+          <th scope="col" class="px-4 py-3">{{ t('admin.aiUsage.columns.organization') }}</th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.aiUsage.columns.plan') }}</th>
+          <th scope="col" class="px-4 py-3 text-right">
+            {{ t('admin.aiUsage.columns.tokens') }}
+          </th>
+          <th scope="col" class="px-4 py-3 text-right">
+            {{ t('admin.aiUsage.columns.quota') }}
+          </th>
+          <th scope="col" class="px-4 py-3 text-right">
+            {{ t('admin.aiUsage.columns.share') }}
+          </th>
+          <th scope="col" class="px-4 py-3">{{ t('admin.aiUsage.columns.provider') }}</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-border">
+        <tr v-for="organization in organizations" :key="organization.id">
+          <td class="px-4 py-3">
+            <Link
+              route="admin.organizations.show"
+              :params="{ id: organization.id }"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ organization.name }}
+            </Link>
+          </td>
+          <td class="px-4 py-3">
+            <BaseBadge variant="neutral">
+              {{ t(`settings.billing.planName.${organization.plan}`) }}
+            </BaseBadge>
+          </td>
+          <td class="px-4 py-3 text-right tabular-nums">
+            {{ formatNumber(organization.tokensUsed) }}
+          </td>
+          <td class="px-4 py-3 text-right text-fg-muted tabular-nums">
+            {{
+              organization.quota === null
+                ? t('admin.aiUsage.unlimited')
+                : formatNumber(organization.quota)
+            }}
+          </td>
+          <td class="px-4 py-3 text-right" data-testid="admin-ai-usage-share">
+            <BaseBadge
+              v-if="organization.quotaShare !== null"
+              :variant="shareVariant(organization.quotaShare)"
+            >
+              {{ formatNumber(organization.quotaShare, { style: 'percent' }) }}
+            </BaseBadge>
+            <span v-else class="text-fg-subtle">—</span>
+          </td>
+          <td class="px-4 py-3 text-fg-muted" data-testid="admin-ai-usage-provider">
+            {{
+              organization.byokProviders.length > 0
+                ? t('admin.aiUsage.byok', {
+                    providers: organization.byokProviders
+                      .map((provider) => AI_PROVIDER_LABELS[provider])
+                      .join(', '),
+                  })
+                : t('admin.aiUsage.platformKey')
+            }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</template>

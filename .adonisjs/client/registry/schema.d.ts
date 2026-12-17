@@ -5875,6 +5875,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['show']>>>
     }
   }
+  'admin.aiUsage.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/ai-usage'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_ai_usage_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_ai_usage_controller').default['index']>>>
+    }
+  }
   'admin.featureFlags.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/feature-flags'
