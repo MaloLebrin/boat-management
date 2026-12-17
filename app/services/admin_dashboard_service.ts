@@ -4,7 +4,7 @@ import {
   ADMIN_DASHBOARD_RECENT_ORGANIZATIONS,
 } from '#shared/constants/admin'
 import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
-import type { AdminDashboardOverview } from '#shared/types/admin'
+import type { AdminAiTokens, AdminDashboardOverview, AiTokenSumsRow } from '#shared/types/admin'
 import type { PlanTier } from '#shared/types/plan'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
@@ -45,7 +45,7 @@ export default class AdminDashboardService {
       subscriptions,
       boats,
       contactMessagesRecently: contactMessages,
-      aiTokens: { month, used: aiTokens },
+      aiTokens: { month, ...aiTokens },
     }
   }
 
@@ -102,13 +102,14 @@ export default class AdminDashboardService {
     return { active, pastDue }
   }
 
-  async #aiTokens(month: string): Promise<number> {
-    const row: { used: string | number | null } | null = await this.#outsideDemo(
+  async #aiTokens(month: string): Promise<Pick<AdminAiTokens, 'used' | 'byokUsed'>> {
+    const row: AiTokenSumsRow | null = await this.#outsideDemo(
       db.from('ai_token_usages').where('month', month)
     )
       .sum('tokens_used as used')
+      .sum('byok_tokens_used as byok_used')
       .first()
-    return Number(row?.used ?? 0)
+    return { used: Number(row?.used ?? 0), byokUsed: Number(row?.byok_used ?? 0) }
   }
 
   /** Écarte les lignes rattachées à l'organisation démo (`organization_id`). */

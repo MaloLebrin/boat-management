@@ -102,7 +102,7 @@ test.group('Passerelle IA — seul chemin vers un modèle (hygiène)', () => {
   }) => {
     assert.deepEqual(
       offenders(
-        /\.(reserveTokens|withReservedTokens|recordUsage|assertCanUseTokens)\(/,
+        /\.(reserveTokens|withReservedTokens|recordUsage|recordByokUsage|assertCanUseTokens)\(/,
         (file) => file === GATEWAY
       ),
       []

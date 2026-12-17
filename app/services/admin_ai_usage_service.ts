@@ -18,6 +18,7 @@ import type {
   AdminAiUsageOrganizationsPaginated,
   AdminAiUsagePublic,
   AdminAiUsagePublicDay,
+  AiTokenSumsRow,
 } from '#shared/types/admin'
 import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
 import db from '@adonisjs/lucid/services/db'
@@ -33,6 +34,7 @@ interface OrganizationUsageRow {
   plan: PlanTier
   ai_provider: AiProvider | null
   tokens_used: string | number
+  byok_tokens_used: string | number
 }
 
 interface PublicUsageRow {
@@ -84,13 +86,17 @@ export default class AdminAiUsageService {
     return { month, page }
   }
 
-  /** Tokens consommés par les organisations sur le mois, démo exclue. */
-  async organizationTokens(month: string): Promise<number> {
-    const row: { total: string | number | null } | null = await this.#usages()
+  /**
+   * Tokens consommés par les organisations sur le mois, démo exclue : `used`
+   * payés par la plateforme, `byokUsed` payés par la clé BYOK de l'org (#1132).
+   */
+  async organizationTokens(month: string): Promise<{ used: number; byokUsed: number }> {
+    const row: AiTokenSumsRow | null = await this.#usages()
       .where('u.month', month)
-      .sum('u.tokens_used as total')
+      .sum('u.tokens_used as used')
+      .sum('u.byok_tokens_used as byok_used')
       .first()
-    return Number(row?.total ?? 0)
+    return { used: Number(row?.used ?? 0), byokUsed: Number(row?.byok_used ?? 0) }
   }
 
   /**
@@ -201,11 +207,16 @@ export default class AdminAiUsageService {
   #ranking(month: string) {
     return (
       this.#usages()
-        .select('o.id', 'o.name', 'o.plan', 'o.ai_provider', 'u.tokens_used')
+        .select('o.id', 'o.name', 'o.plan', 'o.ai_provider', 'u.tokens_used', 'u.byok_tokens_used')
         .where('u.month', month)
         // Une ligne à zéro ne porte qu'une réservation relâchée : rien consommé.
-        .where('u.tokens_used', '>', 0)
+        // Une org qui n'a consommé que sur sa clé BYOK reste classée (#1132).
+        .where((query) =>
+          query.where('u.tokens_used', '>', 0).orWhere('u.byok_tokens_used', '>', 0)
+        )
+        // Classement sur ce que paie la plateforme ; le BYOK départage.
         .orderBy('u.tokens_used', 'desc')
+        .orderBy('u.byok_tokens_used', 'desc')
         .orderBy('o.id', 'asc')
     )
   }
@@ -218,6 +229,7 @@ export default class AdminAiUsageService {
       name: row.name,
       plan: row.plan,
       tokensUsed,
+      byokTokensUsed: Number(row.byok_tokens_used),
       quota,
       quotaShare: quota === null || quota <= 0 ? null : tokensUsed / quota,
       // Le fournisseur **actif** décide de la clé (`resolveActiveKey`) : une

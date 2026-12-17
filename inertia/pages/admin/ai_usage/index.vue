@@ -46,6 +46,13 @@ function onPageChange(page: number) {
             })
           }}
         </p>
+        <p
+          v-if="organizationByokTokens > 0"
+          class="text-sm text-fg-muted"
+          data-testid="admin-ai-usage-total-byok"
+        >
+          {{ t('admin.aiUsage.totalByok', { tokens: formatNumber(organizationByokTokens) }) }}
+        </p>
       </div>
       <AdminAiUsageMonthSelect :month="filters.month" :months="months" />
     </header>

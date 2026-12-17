@@ -24,7 +24,8 @@ export default class AdminAiUsageController {
       // La page servie peut différer de la page demandée (au-delà de la dernière).
       filters: { ...filters, page: organizations.meta.currentPage },
       months: this.adminAiUsageService.months(),
-      organizationTokens,
+      organizationTokens: organizationTokens.used,
+      organizationByokTokens: organizationTokens.byokUsed,
       organizations,
       public: publicUsage,
       history,

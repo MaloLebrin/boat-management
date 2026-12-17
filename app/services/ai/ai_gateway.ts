@@ -52,7 +52,8 @@ const NOTHING_TO_RELEASE = async () => {}
  * 3. **appel borné dans le temps** — délai de la feature
  *    (`AI_FEATURE_TIMEOUT_MS`), modèle résolu pour le fournisseur ;
  * 4. **émargement** — tokens enregistrés sur l'org ou sur le budget public,
- *    y compris quand le tour échoue après avoir consommé ;
+ *    y compris quand le tour échoue après avoir consommé ; en BYOK, dans un
+ *    compteur à part, hors quota (#1132) ;
  * 5. **libération** de la réservation, quoi qu'il arrive.
  *
  * Aucun autre fichier n'appelle un adaptateur de fournisseur ni n'émarge au
@@ -143,7 +144,7 @@ export default class AiGateway {
       closed = true
       // L'erreur qui compte est celle du tour : un échec d'émargement est
       // journalisé, il ne la masque pas.
-      await this.#recordUsage(resolvedPayer, tokensUsed).catch((recordError: unknown) => {
+      await this.#recordUsage(resolvedPayer, funding, tokensUsed).catch((recordError: unknown) => {
         logger.error(
           { err: recordError, feature, tokensUsed },
           'AiGateway: usage non émargé après un tour en échec'
@@ -155,7 +156,7 @@ export default class AiGateway {
 
     closed = true
     try {
-      await this.#recordUsage(resolvedPayer, tokensUsed)
+      await this.#recordUsage(resolvedPayer, funding, tokensUsed)
     } finally {
       await funding.release()
     }
@@ -212,10 +213,20 @@ export default class AiGateway {
     return { provider: 'mistral', apiKey: null, byok: false, release: NOTHING_TO_RELEASE }
   }
 
-  /** Étape 4. En BYOK l'usage reste émargé, pour les statistiques. */
-  async #recordUsage(payer: AiPayer<Organization>, tokensUsed: number): Promise<void> {
+  /**
+   * Étape 4. En BYOK l'usage reste mesuré, mais à part (#1132) : payé par la
+   * clé de l'org, il ne doit ni entamer le quota de l'app ni déclencher la
+   * notification de seuil.
+   */
+  async #recordUsage(
+    payer: AiPayer<Organization>,
+    funding: AiFunding,
+    tokensUsed: number
+  ): Promise<void> {
     if (payer.kind === 'organization') {
-      await this.aiTokenQuotaService.recordUsage(payer.organization, tokensUsed)
+      await (funding.byok
+        ? this.aiTokenQuotaService.recordByokUsage(payer.organization, tokensUsed)
+        : this.aiTokenQuotaService.recordUsage(payer.organization, tokensUsed))
     } else if (payer.kind === 'public') {
       await this.publicAiBudgetService.recordTokens(payer.surface, payer.ip, tokensUsed)
     }

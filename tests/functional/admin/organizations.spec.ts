@@ -215,7 +215,12 @@ test.group('Admin — organisations : fiche (#1123)', (group) => {
     await OrganizationModule.create({ organizationId: org.id, module: 'charter' })
     await BoatFactory.merge({ organizationId: org.id }).create()
     const month = DateTime.now().toFormat('yyyy-MM')
-    await AiTokenUsage.create({ organizationId: org.id, month, tokensUsed: 1234 })
+    await AiTokenUsage.create({
+      organizationId: org.id,
+      month,
+      tokensUsed: 1234,
+      byokTokensUsed: 56,
+    })
     await FeatureFlagOverride.create({
       organizationId: org.id,
       flag: 'csvImport',
@@ -237,7 +242,7 @@ test.group('Admin — organisations : fiche (#1123)', (group) => {
       requireTwoFactor: true,
       deletionRequestedAt: null,
       boatCount: 1,
-      aiTokens: { month, used: 1234 },
+      aiTokens: { month, used: 1234, byokUsed: 56 },
       modules: [{ module: 'charter', source: 'subscription' }],
     })
     assert.containsSubset(detail.subscription, {

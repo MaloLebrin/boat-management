@@ -25,6 +25,7 @@
       "boats": "Boats",
       "contactMessages": "Contact messages ({days} d)",
       "aiTokens": "AI tokens this month",
+      "aiTokensByok": "+{count} on organizations’ own keys",
       "pendingDeletion": "Scheduled deletions",
       "newRecently": "+{count} in {days} days"
     },
@@ -83,6 +84,7 @@
       "ssoDomain": "SSO domain",
       "createdAt": "Created",
       "aiTokens": "AI tokens this month",
+      "aiTokensByok": "+{count} on its own key",
       "modules": "Modules",
       "granted": "granted",
       "renewsAt": "Renews on",
@@ -217,6 +219,7 @@
     "title": "AI usage",
     "month": "Month",
     "total": "{month}: {tokens} tokens used by organizations",
+    "totalByok": "+{tokens} copilot tokens paid with organizations’ own keys, outside the quota",
     "organizationsTitle": "Organizations by tokens used",
     "empty": "No organization used AI this month.",
     "columns": {
@@ -246,7 +249,8 @@
       "detail": "{total} tokens ({organizations} organizations, {public} public)",
       "organizations": "Organizations",
       "public": "Public chats"
-    }
+    },
+    "byokTokens": "+{count} on its own key"
   },
   "featureFlags": {
     "title": "Feature flags",

@@ -38,8 +38,13 @@ async function createPlatformAdmin(): Promise<User> {
   return user
 }
 
-async function usage(organizationId: number, tokensUsed: number, month = monthOf(0)) {
-  return AiTokenUsage.create({ organizationId, month, tokensUsed })
+async function usage(
+  organizationId: number,
+  tokensUsed: number,
+  month = monthOf(0),
+  byokTokensUsed = 0
+) {
+  return AiTokenUsage.create({ organizationId, month, tokensUsed, byokTokensUsed })
 }
 
 async function publicRow(
@@ -122,8 +127,16 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
       aiProvider: 'anthropic',
     }).create()
     const idle = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const byokOnly = await OrganizationFactory.merge({
+      name: 'Copilote Seul',
+      plan: 'pro',
+      aiProvider: 'openai',
+    }).create()
     await usage(pro.id, 250_000)
-    await usage(enterprise.id, 900_000)
+    // Tokens BYOK du copilote : mesurés à part, hors quota (#1132).
+    await usage(enterprise.id, 900_000, monthOf(0), 300_000)
+    // N'a consommé que sur sa clé : classé, part du quota nulle.
+    await usage(byokOnly.id, 0, monthOf(0), 40_000)
     // Réservation relâchée, rien consommé : absente du classement.
     await usage(idle.id, 0)
     // Un autre mois ne compte pas.
@@ -143,13 +156,15 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
     const props = await show(client, admin)
 
     assert.equal(props.organizationTokens, 1_150_000)
-    assert.equal(props.organizations.meta.total, 2)
+    assert.equal(props.organizationByokTokens, 340_000)
+    assert.equal(props.organizations.meta.total, 3)
     assert.deepEqual(props.organizations.data, [
       {
         id: enterprise.id,
         name: 'Flotte Entreprise',
         plan: 'enterprise',
         tokensUsed: 900_000,
+        byokTokensUsed: 300_000,
         quota: null,
         quotaShare: null,
         byokProvider: 'anthropic',
@@ -159,10 +174,21 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
         name: 'Voiles Pro',
         plan: 'pro',
         tokensUsed: 250_000,
+        byokTokensUsed: 0,
         quota: PLAN_LIMITS.pro.aiTokensPerMonth,
         quotaShare: 250_000 / PLAN_LIMITS.pro.aiTokensPerMonth!,
         // Clé enregistrée mais pas activée : la plateforme paie.
         byokProvider: null,
+      },
+      {
+        id: byokOnly.id,
+        name: 'Copilote Seul',
+        plan: 'pro',
+        tokensUsed: 0,
+        byokTokensUsed: 40_000,
+        quota: PLAN_LIMITS.pro.aiTokensPerMonth,
+        quotaShare: 0,
+        byokProvider: 'openai',
       },
     ])
     assert.notInclude(JSON.stringify(props), 'chiffrée')

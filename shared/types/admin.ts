@@ -32,10 +32,24 @@ export interface AdminDashboardOverview {
   }
   boats: number
   contactMessagesRecently: number
-  aiTokens: {
-    month: string
-    used: number
-  }
+  aiTokens: AdminAiTokens
+}
+
+/**
+ * Tokens IA d'un mois (`YYYY-MM`). `used` : payés par la clé de l'app, ceux
+ * que compte le quota ; `byokUsed` : payés par la clé BYOK des organisations,
+ * mesurés à part (#1132).
+ */
+export interface AdminAiTokens {
+  month: string
+  used: number
+  byokUsed: number
+}
+
+/** Sommes brutes de `ai_token_usages` (PostgreSQL rend `SUM` en chaîne). */
+export interface AiTokenSumsRow {
+  used: string | number | null
+  byok_used: string | number | null
 }
 
 /** Ligne de « Dernières inscriptions ». */
@@ -148,7 +162,7 @@ export interface AdminOrganizationDetail {
   modules: AdminOrganizationModule[]
   members: AdminOrganizationMember[]
   boatCount: number
-  aiTokens: { month: string; used: number }
+  aiTokens: AdminAiTokens
   flagOverrides: AdminOrganizationFlagOverride[]
 }
 
@@ -346,7 +360,10 @@ export interface AdminAiUsageOrganizationRow {
   name: string
   /** Plan **actuel** : la base ne garde pas le plan d'un mois passé. */
   plan: PlanTier
+  /** Tokens payés par la plateforme : les seuls que le quota compte (#1132). */
   tokensUsed: number
+  /** Tokens du copilote payés par la clé BYOK de l'org : hors quota (#1132). */
+  byokTokensUsed: number
   /** Quota mensuel du plan, ou `null` si illimité. */
   quota: number | null
   /** `tokensUsed / quota` (1 = quota atteint), ou `null` si illimité. */
@@ -355,6 +372,7 @@ export interface AdminAiUsageOrganizationRow {
    * Fournisseur BYOK **actif** (`organizations.ai_provider`), ou `null` : clé
    * de la plateforme. Le BYOK ne couvre que le copilote : les autres fonctions
    * restent sur la clé et le quota de la plateforme.
+   * Les tokens BYOK n'entrent pas dans le quota (#1132).
    */
   byokProvider: AiProvider | null
 }
@@ -400,8 +418,10 @@ export interface AdminAiUsageIndexProps {
   filters: AdminAiUsageFilters
   /** Mois proposés par le sélecteur, du plus récent au plus ancien. */
   months: string[]
-  /** Tokens des organisations sur le mois, démo exclue. */
+  /** Tokens des organisations payés par la plateforme sur le mois, démo exclue. */
   organizationTokens: number
+  /** Tokens du copilote payés par les clés BYOK des organisations, hors quota (#1132). */
+  organizationByokTokens: number
   organizations: AdminAiUsageOrganizationsPaginated
   public: AdminAiUsagePublic
   /**

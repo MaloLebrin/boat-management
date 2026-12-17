@@ -5,6 +5,7 @@ import { OrganizationFactory } from '#database/factories/organization_factory'
 import { AiPayerNotAllowedError, AiSessionClosedError } from '#exceptions/ai_errors'
 import { PublicAiDailyBudgetExhaustedError } from '#exceptions/public_ai_budget_errors'
 import { QuotaExceededError } from '#exceptions/quota_errors'
+import AiTokenThresholdCrossed from '#events/ai_token_threshold_crossed'
 import AiTokenUsage from '#models/ai_token_usage'
 import type Organization from '#models/organization'
 import OrganizationAiKey from '#models/organization_ai_key'
@@ -26,6 +27,7 @@ import {
   type AiProvider,
 } from '#shared/types/ai'
 import env from '#start/env'
+import emitter from '@adonisjs/core/services/emitter'
 import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 /**
@@ -73,6 +75,15 @@ async function usageRow(org: Organization): Promise<{ used: number; reserved: nu
     .where('month', MONTH())
     .first()
   return { used: Number(row?.tokensUsed ?? 0), reserved: Number(row?.reservedTokens ?? 0) }
+}
+
+/** Tokens payés par la clé BYOK de l'org ce mois-ci (#1132). */
+async function byokUsed(org: Organization): Promise<number> {
+  const row = await AiTokenUsage.query()
+    .where('organizationId', org.id)
+    .where('month', MONTH())
+    .first()
+  return Number(row?.byokTokensUsed ?? 0)
 }
 
 /**
@@ -123,7 +134,7 @@ test.group('AiGateway — le quota est contrôlé ici, pour chaque feature', (gr
     })
 
     if (AI_FEATURES_WITH_BYOK.includes(feature)) {
-      test(`${feature} : BYOK → clé de l'org, hors quota de l'app, usage émargé quand même`, async ({
+      test(`${feature} : BYOK → clé de l'org, hors quota de l'app, usage mesuré à part`, async ({
         assert,
       }) => {
         // Quota épuisé : sans BYOK l'appel serait refusé.
@@ -138,7 +149,9 @@ test.group('AiGateway — le quota est contrôlé ici, pour chaque feature', (gr
         assert.equal(calls[0].provider, 'anthropic')
         assert.equal(calls[0].apiKey, 'sk-ant-org-key')
         assert.equal(calls[0].model, DEFAULT_AI_MODEL_BY_PROVIDER.anthropic)
-        assert.deepEqual(await usageRow(org), { used: PRO_LIMIT + 50, reserved: 0 })
+        // #1132 : le quota de l'app ne bouge pas, l'usage BYOK reste mesuré.
+        assert.deepEqual(await usageRow(org), { used: PRO_LIMIT, reserved: 0 })
+        assert.equal(await byokUsed(org), 50)
       })
     } else {
       test(`${feature} : la clé BYOK de l'org n'est pas utilisée, le quota de l'app s'applique`, async ({
@@ -172,6 +185,61 @@ test.group('AiGateway — le quota est contrôlé ici, pour chaque feature', (gr
     await gateway.run(org, 'fleet_analysis', MESSAGES)
 
     assert.deepEqual(await usageRow(org), { used: 50, reserved: 0 })
+  })
+})
+
+test.group('AiGateway — usage BYOK hors quota de l’app (#1132)', (group) => {
+  group.each.teardown(() => {
+    restoreFakeAiProvider()
+    emitter.restore()
+  })
+
+  test('le copilote sur la clé de l’org n’épuise pas le quota des autres features', async ({
+    assert,
+  }) => {
+    const org = await proOrg(0)
+    await activateByok(org, 'anthropic', 'sk-ant-org-key')
+    swapFakeAiProvider('réponse', PRO_LIMIT + 1)
+    const gateway = await app.container.make(AiGateway)
+
+    await gateway.run(org, 'assistant', MESSAGES)
+    await gateway.run(org, 'fleet_analysis', MESSAGES)
+
+    assert.deepEqual(await usageRow(org), { used: PRO_LIMIT + 1, reserved: 0 })
+    assert.equal(await byokUsed(org), PRO_LIMIT + 1)
+    assert.isTrue(await gateway.hasCapacity(org, 'assistant'))
+  })
+
+  test('l’usage BYOK ne déclenche pas la notification de seuil', async ({ assert }) => {
+    const events = emitter.fake([AiTokenThresholdCrossed])
+    const org = await proOrg(0)
+    await activateByok(org, 'anthropic', 'sk-ant-org-key')
+    swapFakeAiProvider('réponse', PRO_LIMIT)
+    const gateway = await app.container.make(AiGateway)
+
+    await gateway.run(org, 'assistant', MESSAGES)
+
+    events.assertNotEmitted(AiTokenThresholdCrossed)
+    assert.equal(await byokUsed(org), PRO_LIMIT)
+  })
+
+  test('les tokens de l’app atteignent le seuil sans compter l’usage BYOK', async ({ assert }) => {
+    const events = emitter.fake([AiTokenThresholdCrossed])
+    const org = await proOrg(0)
+    await activateByok(org, 'anthropic', 'sk-ant-org-key')
+    swapFakeAiProvider([
+      { content: 'réponse', tokensUsed: PRO_LIMIT },
+      { content: 'réponse', tokensUsed: PRO_LIMIT * 0.8 - 1 },
+      { content: 'réponse', tokensUsed: 1 },
+    ])
+    const gateway = await app.container.make(AiGateway)
+
+    await gateway.run(org, 'assistant', MESSAGES)
+    await gateway.run(org, 'fleet_analysis', MESSAGES)
+    events.assertNotEmitted(AiTokenThresholdCrossed)
+
+    await gateway.run(org, 'fleet_analysis', MESSAGES)
+    events.assertEmitted(AiTokenThresholdCrossed, ({ data }) => data.percent === 80)
   })
 })
 

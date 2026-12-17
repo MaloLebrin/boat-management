@@ -204,7 +204,7 @@ describe('admin/organizations/show', () => {
       },
     ],
     boatCount: 5,
-    aiTokens: { month: '2026-12', used: 1234 },
+    aiTokens: { month: '2026-12', used: 1234, byokUsed: 0 },
     flagOverrides: [{ flag: 'csvImport', label: 'Import CSV', enabled: false }],
   }
 
@@ -226,6 +226,14 @@ describe('admin/organizations/show', () => {
     expect(identity).toContain('5-20')
     expect(identity).toContain('admin.organizations.show.yes')
     expect(identity).toContain('admin.organizations.show.none')
+  })
+
+  test('signale à part les tokens payés par la clé BYOK de l’org (#1132)', () => {
+    const hint = '[data-testid="admin-organization-counter-aiTokens-hint"]'
+    expect(mountShow().find(hint).exists()).toBe(false)
+
+    const byok = mountShow({ aiTokens: { month: '2026-12', used: 1234, byokUsed: 56 } })
+    expect(byok.get(hint).text()).toBe('admin.organizations.show.aiTokensByok(56)')
   })
 
   test('rend abonnement, renouvellement et modules (offert signalé)', () => {

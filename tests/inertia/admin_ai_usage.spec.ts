@@ -63,6 +63,7 @@ const pro: AdminAiUsageOrganizationRow = {
   name: 'Voiles Pro',
   plan: 'pro',
   tokensUsed: 850_000,
+  byokTokensUsed: 0,
   quota: 1_000_000,
   quotaShare: 0.85,
   byokProvider: null,
@@ -73,6 +74,7 @@ const enterprise: AdminAiUsageOrganizationRow = {
   name: 'Flotte Entreprise',
   plan: 'enterprise',
   tokensUsed: 2_000_000,
+  byokTokensUsed: 0,
   quota: null,
   quotaShare: null,
   byokProvider: 'anthropic',
@@ -85,6 +87,7 @@ function props(over: Partial<AdminAiUsageIndexProps> = {}): AdminAiUsageIndexPro
     filters: { month: '2026-12', page: 1 },
     months: ['2026-12', '2026-11', '2026-10'],
     organizationTokens: 2_850_000,
+    organizationByokTokens: 0,
     organizations: {
       data: [enterprise, pro],
       meta: { total: 2, perPage: 25, currentPage: 1, lastPage: 1 },
@@ -142,6 +145,33 @@ describe('admin/ai_usage/index', () => {
     expect(rows[1].get('[data-testid="admin-ai-usage-provider"]').text()).toBe(
       'admin.aiUsage.platformKey'
     )
+  })
+
+  test('usage BYOK hors quota (#1132) : affiché à part sous le total et sous les tokens', () => {
+    const byok = { ...enterprise, byokTokensUsed: 120_000 }
+    const wrapper = mount(AiUsageIndex, {
+      props: props({
+        organizationByokTokens: 120_000,
+        organizations: {
+          data: [byok, pro],
+          meta: { total: 2, perPage: 25, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    expect(wrapper.get('[data-testid="admin-ai-usage-total-byok"]').text()).toBe(
+      'admin.aiUsage.totalByok(120000)'
+    )
+    const rows = wrapper.findAll('[data-testid="admin-ai-usage-organizations"] tbody tr')
+    expect(rows[0].get('[data-testid="admin-ai-usage-byok-tokens"]').text()).toBe(
+      'admin.aiUsage.byokTokens(120000)'
+    )
+    expect(rows[1].find('[data-testid="admin-ai-usage-byok-tokens"]').exists()).toBe(false)
+  })
+
+  test('sans usage BYOK : aucune ligne BYOK', () => {
+    const wrapper = mount(AiUsageIndex, { props: props() })
+    expect(wrapper.find('[data-testid="admin-ai-usage-total-byok"]').exists()).toBe(false)
+    expect(wrapper.find('[data-testid="admin-ai-usage-byok-tokens"]').exists()).toBe(false)
   })
 
   test('quota dépassé : badge danger', () => {

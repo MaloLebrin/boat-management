@@ -15,9 +15,8 @@ const { t } = useT()
 const { formatNumber } = useNumberFormat()
 
 /**
- * 80 % : seuil de la notification au client ; 100 % : quota atteint. Le BYOK
- * ne change rien : ses tokens comptent aussi dans le quota, qui bloque les
- * fonctions hors copilote.
+ * 80 % : seuil de la notification au client ; 100 % : quota atteint. Seuls
+ * les tokens payés par la plateforme comptent : le BYOK est hors quota (#1132).
  */
 function shareVariant(share: number): 'neutral' | 'warning' | 'danger' {
   if (share >= 1) return 'danger'
@@ -68,6 +67,17 @@ function shareLabel(share: number): string {
           </td>
           <td class="px-4 py-3 text-right tabular-nums">
             {{ formatNumber(organization.tokensUsed) }}
+            <span
+              v-if="organization.byokTokensUsed > 0"
+              class="block text-xs text-fg-muted"
+              data-testid="admin-ai-usage-byok-tokens"
+            >
+              {{
+                t('admin.aiUsage.byokTokens', {
+                  count: formatNumber(organization.byokTokensUsed),
+                })
+              }}
+            </span>
           </td>
           <td class="px-4 py-3 text-right text-fg-muted tabular-nums">
             {{

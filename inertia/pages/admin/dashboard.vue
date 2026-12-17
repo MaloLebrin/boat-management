@@ -82,6 +82,11 @@ const cards = computed<StatCard[]>(() => {
       key: 'aiTokens',
       label: t('admin.dashboard.stats.aiTokens'),
       value: formatNumber(aiTokens.used),
+      // Payés par la clé BYOK des organisations : hors quota, mesurés à part (#1132).
+      delta:
+        aiTokens.byokUsed > 0
+          ? t('admin.dashboard.stats.aiTokensByok', { count: formatNumber(aiTokens.byokUsed) })
+          : undefined,
       // Sans `?month=`, l'écran ouvre le mois courant : celui de la tuile.
       href: ADMIN_AI_USAGE_PATH,
     },

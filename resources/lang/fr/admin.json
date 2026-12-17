@@ -25,6 +25,7 @@
       "boats": "Bateaux",
       "contactMessages": "Messages de contact ({days} j)",
       "aiTokens": "Tokens IA ce mois-ci",
+      "aiTokensByok": "+{count} sur les clés des organisations",
       "pendingDeletion": "Suppressions programmées",
       "newRecently": "+{count} en {days} jours"
     },
@@ -83,6 +84,7 @@
       "ssoDomain": "Domaine SSO",
       "createdAt": "Créée le",
       "aiTokens": "Tokens IA ce mois-ci",
+      "aiTokensByok": "+{count} sur sa propre clé",
       "modules": "Modules",
       "granted": "offert",
       "renewsAt": "Renouvellement le",
@@ -217,6 +219,7 @@
     "title": "Consommation IA",
     "month": "Mois",
     "total": "{month} : {tokens} tokens consommés par les organisations",
+    "totalByok": "+{tokens} tokens du copilote payés par les clés des organisations, hors quota",
     "organizationsTitle": "Organisations par tokens consommés",
     "empty": "Aucune organisation n'a utilisé l'IA ce mois-ci.",
     "columns": {
@@ -246,7 +249,8 @@
       "detail": "{total} tokens ({organizations} organisations, {public} public)",
       "organizations": "Organisations",
       "public": "Chats publics"
-    }
+    },
+    "byokTokens": "+{count} sur sa propre clé"
   },
   "featureFlags": {
     "title": "Feature flags",
