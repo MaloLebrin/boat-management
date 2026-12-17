@@ -264,10 +264,19 @@ export interface AdminUserShowProps {
 
 /** Écran Messages de contact du back-office (#1125). */
 
+/**
+ * Périodes de la liste : `recent` = les `ADMIN_DASHBOARD_RECENT_DAYS` derniers
+ * jours, la fenêtre de la tuile du tableau de bord.
+ */
+export const ADMIN_CONTACT_MESSAGE_PERIODS = ['recent'] as const
+export type AdminContactMessagePeriod = (typeof ADMIN_CONTACT_MESSAGE_PERIODS)[number]
+
 export interface AdminContactMessageFilters {
   q: string
   /** `''` : tous les sujets. */
   subject: ContactSubject | ''
+  /** `''` : toute la période conservée. */
+  period: AdminContactMessagePeriod | ''
   page: number
 }
 

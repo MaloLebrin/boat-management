@@ -38,7 +38,8 @@ vi.mock('~/composables/use_date_format', () => ({
 
 vi.mock('@adonisjs/inertia/vue', () => ({
   Link: {
-    template: '<a data-inertia-link :data-route="route" :aria-current="ariaCurrent"><slot /></a>',
+    template:
+      '<a data-inertia-link :href="href" :data-route="route" :aria-current="ariaCurrent"><slot /></a>',
     props: ['href', 'route', 'ariaCurrent'],
   },
 }))
@@ -205,10 +206,10 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
-  test('la tuile Messages de contact ouvre leur liste, les autres tuiles restent inertes (#1125)', () => {
+  test('la tuile Messages de contact ouvre leur liste sur sa période, les autres tuiles restent inertes (#1125)', () => {
     const wrapper = mountPage()
     const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
-    expect(link.attributes('data-route')).toBe('admin.contactMessages.index')
+    expect(link.attributes('href')).toBe('/admin/contact-messages?period=recent')
     expect(link.find('[data-testid="admin-stat-contactMessages"]').exists()).toBe(true)
     expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(1)
   })

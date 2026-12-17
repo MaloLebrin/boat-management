@@ -176,11 +176,20 @@
       "partnership": "Partenariat",
       "other": "Autre"
     },
+    "periods": {
+      "recent": "{days} derniers jours"
+    },
+    "locales": {
+      "en": "Anglais",
+      "fr": "Français"
+    },
     "filters": {
       "search": "Rechercher",
       "searchPlaceholder": "E-mail, nom ou organisation",
       "subject": "Sujet",
-      "allSubjects": "Tous les sujets"
+      "allSubjects": "Tous les sujets",
+      "period": "Période",
+      "allPeriods": "Toutes les périodes"
     },
     "columns": {
       "sender": "Expéditeur",

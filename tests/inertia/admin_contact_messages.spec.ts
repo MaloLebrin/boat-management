@@ -63,7 +63,7 @@ import type {
 
 const ID = '4f1c2b7e-9a0d-4c3e-8b21-6d5f0a1e2c3b'
 
-const filters: AdminContactMessageFilters = { q: '', subject: '', page: 1 }
+const filters: AdminContactMessageFilters = { q: '', subject: '', period: '', page: 1 }
 
 const row: AdminContactMessageRow = {
   id: ID,
@@ -150,7 +150,7 @@ describe('admin/contact_messages/index', () => {
     const wrapper = mount(MessagesIndex, {
       props: indexProps({ filters: { ...filters, page: 3 } }),
     })
-    const select = wrapper.get('[data-testid="admin-contact-messages-toolbar"] select')
+    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[0]
     const values = select.findAll('option').map((option) => option.attributes('value'))
     expect(values).toEqual(
       expect.arrayContaining(['demo', 'pricing', 'migration', 'technical', 'partnership', 'other'])
@@ -160,6 +160,21 @@ describe('admin/contact_messages/index', () => {
     expect(visits.calls.at(-1)).toEqual([
       '/admin/contact-messages',
       { ...filters, subject: 'technical', page: 1 },
+    ])
+  })
+
+  test('le filtre période propose les derniers jours et revient en page 1', async () => {
+    const wrapper = mount(MessagesIndex, {
+      props: indexProps({ filters: { ...filters, page: 3 } }),
+    })
+    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[1]
+    const recent = select.get('option[value="recent"]')
+    expect(recent.text()).toBe('admin.contactMessages.periods.recent(30)')
+
+    await select.setValue('recent')
+    expect(visits.calls.at(-1)).toEqual([
+      '/admin/contact-messages',
+      { ...filters, period: 'recent', page: 1 },
     ])
   })
 })
@@ -194,7 +209,7 @@ describe('admin/contact_messages/show', () => {
     expect(details).toContain('ada@example.test')
     expect(details).toContain('Marina Bleue')
     expect(details).toContain('5-20')
-    expect(details).toContain('en')
+    expect(details).toContain('admin.contactMessages.locales.en')
     expect(details).toContain('datetime:2026-12-10T09:30')
   })
 
@@ -203,6 +218,14 @@ describe('admin/contact_messages/show', () => {
       .get('[data-testid="admin-contact-message-details"]')
       .text()
     expect(details.match(/admin\.contactMessages\.show\.none/g)).toHaveLength(2)
+  })
+
+  test('une locale hors de l’app reste affichée telle quelle', () => {
+    const details = mountShow({ locale: 'de' })
+      .get('[data-testid="admin-contact-message-details"]')
+      .text()
+    expect(details).toContain('de')
+    expect(details).not.toContain('admin.contactMessages.locales')
   })
 
   test('le bouton Répondre ouvre le client mail, hors routage Inertia', () => {

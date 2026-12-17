@@ -4,11 +4,15 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { useListFilters, visitList } from '~/composables/use_list_filters'
 import { useT } from '~/composables/use_t'
-import { ADMIN_CONTACT_MESSAGES_PATH } from '#shared/constants/admin'
-import type { AdminContactMessageFilters } from '#shared/types/admin'
+import { ADMIN_CONTACT_MESSAGES_PATH, ADMIN_DASHBOARD_RECENT_DAYS } from '#shared/constants/admin'
+import {
+  ADMIN_CONTACT_MESSAGE_PERIODS,
+  type AdminContactMessageFilters,
+  type AdminContactMessagePeriod,
+} from '#shared/types/admin'
 import { CONTACT_SUBJECTS, type ContactSubject } from '#shared/types/contact'
 
-/** Recherche et filtre par sujet de la liste `/admin/contact-messages` (#1125). */
+/** Recherche, filtres par sujet et par période de la liste `/admin/contact-messages` (#1125). */
 const props = defineProps<{
   filters: AdminContactMessageFilters
 }>()
@@ -21,6 +25,7 @@ const { qDraft, update, onSearchInput } = useListFilters<AdminContactMessageFilt
     visitList(ADMIN_CONTACT_MESSAGES_PATH, {
       q: next.q,
       subject: next.subject,
+      period: next.period,
       page: next.page,
     }),
 })
@@ -32,8 +37,21 @@ const subjectOptions = computed(() =>
   }))
 )
 
+const periodOptions = computed(() =>
+  ADMIN_CONTACT_MESSAGE_PERIODS.map((period) => ({
+    label: t(`admin.contactMessages.periods.${period}`, {
+      days: String(ADMIN_DASHBOARD_RECENT_DAYS),
+    }),
+    value: period,
+  }))
+)
+
 function onSubjectChange(value: string | number) {
   update({ subject: String(value) as ContactSubject | '', page: 1 })
+}
+
+function onPeriodChange(value: string | number) {
+  update({ period: String(value) as AdminContactMessagePeriod | '', page: 1 })
 }
 </script>
 
@@ -56,6 +74,16 @@ function onSubjectChange(value: string | number) {
         allow-empty
         :placeholder="t('admin.contactMessages.filters.allSubjects')"
         @update:model-value="onSubjectChange"
+      />
+    </div>
+    <div class="md:col-span-3">
+      <BaseSelect
+        :label="t('admin.contactMessages.filters.period')"
+        :model-value="filters.period"
+        :options="periodOptions"
+        allow-empty
+        :placeholder="t('admin.contactMessages.filters.allPeriods')"
+        @update:model-value="onPeriodChange"
       />
     </div>
   </div>

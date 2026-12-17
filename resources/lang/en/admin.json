@@ -176,11 +176,20 @@
       "partnership": "Partnership",
       "other": "Other"
     },
+    "periods": {
+      "recent": "Last {days} days"
+    },
+    "locales": {
+      "en": "English",
+      "fr": "French"
+    },
     "filters": {
       "search": "Search",
       "searchPlaceholder": "Email, name or organization",
       "subject": "Subject",
-      "allSubjects": "All subjects"
+      "allSubjects": "All subjects",
+      "period": "Period",
+      "allPeriods": "All periods"
     },
     "columns": {
       "sender": "Sender",

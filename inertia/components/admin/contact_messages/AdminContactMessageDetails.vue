@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
+import { isAppLocale } from '#shared/helpers/locale_path'
 import type { AdminContactMessageDetail } from '#shared/types/admin'
 
 /** Expéditeur et contexte d'un message, fiche `/admin/contact-messages/:id` (#1125). */
@@ -33,7 +34,14 @@ const rows = computed(() => {
       label: t('admin.contactMessages.show.fleetSize'),
       value: message.fleetSize ?? none,
     },
-    { key: 'locale', label: t('admin.contactMessages.show.locale'), value: message.locale },
+    {
+      key: 'locale',
+      label: t('admin.contactMessages.show.locale'),
+      // Une locale hors de l'app (donnée ancienne) reste affichée telle quelle.
+      value: isAppLocale(message.locale)
+        ? t(`admin.contactMessages.locales.${message.locale}`)
+        : message.locale,
+    },
     {
       key: 'receivedAt',
       label: t('admin.contactMessages.show.receivedAt'),

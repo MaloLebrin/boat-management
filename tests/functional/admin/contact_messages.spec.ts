@@ -8,6 +8,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import {
   ADMIN_CONTACT_MESSAGE_EXCERPT_LENGTH,
   ADMIN_CONTACT_MESSAGES_PER_PAGE,
+  ADMIN_DASHBOARD_RECENT_DAYS,
 } from '#shared/constants/admin'
 import type {
   AdminContactMessageDetail,
@@ -23,7 +24,7 @@ import { truncateDb } from '#tests/utils/db'
  * autre). L'adresse IP n'est jamais servie.
  */
 
-const DEFAULT_FILTERS: AdminContactMessageFilters = { q: '', subject: '', page: 1 }
+const DEFAULT_FILTERS: AdminContactMessageFilters = { q: '', subject: '', period: '', page: 1 }
 
 const ROW_KEYS = [
   'id',
@@ -159,6 +160,7 @@ test.group('Admin — messages de contact : liste (#1125)', (group) => {
 
     assert.deepEqual(await ids('SKIPPER@'), [byEmail.id])
     assert.deepEqual(await ids('grace hop'), [byName.id])
+    assert.deepEqual(await ids('hopper grace'), [byName.id])
     assert.deepEqual(await ids('100%'), [byOrg.id])
     assert.deepEqual(await ids('0%'), [byOrg.id])
     assert.deepEqual(await ids('%'), [byOrg.id])
@@ -178,7 +180,7 @@ test.group('Admin — messages de contact : liste (#1125)', (group) => {
 
     const response = await client
       .get('/admin/contact-messages')
-      .qs({ subject: 'spam', page: 'abc' })
+      .qs({ subject: 'spam', period: 'forever', page: 'abc' })
       .loginAs(admin)
       .withInertia()
     assert.deepEqual(response.inertiaProps.filters as AdminContactMessageFilters, DEFAULT_FILTERS)
@@ -187,6 +189,62 @@ test.group('Admin — messages de contact : liste (#1125)', (group) => {
       all.data.map((row) => row.id),
       [demo.id, partnership.id]
     )
+  })
+
+  test('période `recent` : les messages de la fenêtre du tableau de bord', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const recent = await createMessage({
+      createdAt: DateTime.now().minus({ days: ADMIN_DASHBOARD_RECENT_DAYS - 1 }),
+    })
+    const old = await createMessage({
+      createdAt: DateTime.now().minus({ days: ADMIN_DASHBOARD_RECENT_DAYS + 1 }),
+    })
+
+    const response = await client
+      .get('/admin/contact-messages')
+      .qs({ period: 'recent' })
+      .loginAs(admin)
+      .withInertia()
+    const filtersProp = response.inertiaProps.filters as AdminContactMessageFilters
+    assert.equal(filtersProp.period, 'recent')
+    const { data, meta } = response.inertiaProps.messages as AdminContactMessagesPaginated
+    assert.equal(meta.total, 1)
+    assert.deepEqual(
+      data.map((row) => row.id),
+      [recent.id]
+    )
+
+    const all = await list(client, admin)
+    assert.sameMembers(
+      all.data.map((row) => row.id),
+      [recent.id, old.id]
+    )
+  })
+
+  test('une page au-delà de la dernière rend la dernière page', async ({ client, assert }) => {
+    const admin = await createPlatformAdmin()
+    const message = await createMessage()
+
+    const response = await client
+      .get('/admin/contact-messages')
+      .qs({ page: 5 })
+      .loginAs(admin)
+      .withInertia()
+    const { data, meta } = response.inertiaProps.messages as AdminContactMessagesPaginated
+    assert.equal(meta.currentPage, 1)
+    assert.deepEqual(
+      data.map((row) => row.id),
+      [message.id]
+    )
+    assert.equal((response.inertiaProps.filters as AdminContactMessageFilters).page, 1)
+
+    await ContactMessage.query().delete()
+    const empty = await list(client, admin, { page: 5 })
+    assert.equal(empty.meta.total, 0)
+    assert.lengthOf(empty.data, 0)
   })
 
   test('pagine, les plus récents d’abord', async ({ client, assert }) => {

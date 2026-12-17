@@ -18,9 +18,11 @@ export default class AdminContactMessagesController {
 
   async index({ inertia, request }: HttpContext) {
     const filters = this.adminContactMessageService.normalizeFilters(request.qs())
+    const messages = await this.adminContactMessageService.search(filters)
     const props: AdminContactMessagesIndexProps = {
-      messages: await this.adminContactMessageService.search(filters),
-      filters,
+      messages,
+      // La page servie peut différer de la page demandée (au-delà de la dernière).
+      filters: { ...filters, page: messages.meta.currentPage },
     }
     return inertia.render('admin/contact_messages/index', props)
   }
