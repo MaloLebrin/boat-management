@@ -1,5 +1,5 @@
 import { DomainError } from '#exceptions/domain_error'
-import { ADMIN_ORGANIZATIONS_PATH } from '#shared/constants/admin'
+import { ADMIN_ORGANIZATIONS_PATH, ADMIN_USERS_PATH } from '#shared/constants/admin'
 
 /**
  * Erreurs du back-office plateforme. Celles de la commande `admin:grant`
@@ -31,4 +31,12 @@ export class AdminOrganizationNotFoundError extends DomainError {
   readonly kind = 'not_found'
   readonly flashKey = 'flash.admin.organizationNotFound'
   readonly redirectTo = ADMIN_ORGANIZATIONS_PATH
+}
+
+/** Fiche `/admin/users/:id` : le compte n'existe pas, ou c'est la démo (#1124). */
+export class AdminUserNotFoundError extends DomainError {
+  name = 'AdminUserNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.admin.userNotFound'
+  readonly redirectTo = ADMIN_USERS_PATH
 }

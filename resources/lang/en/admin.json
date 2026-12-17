@@ -7,6 +7,7 @@
   "nav": {
     "dashboard": "Dashboard",
     "organizations": "Organizations",
+    "users": "Users",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -89,6 +90,73 @@
         "year": "yearly"
       },
       "deletionRequested": "Deletion requested on {date}: the organization will be deleted at the end of the grace period.",
+      "yes": "Yes",
+      "no": "No",
+      "none": "—"
+    }
+  },
+  "users": {
+    "title": "Users",
+    "count": "{count, plural, one {{formatted} account} other {{formatted} accounts}}, demo account excluded",
+    "empty": "No account matches these criteria.",
+    "noOrganization": "No organization",
+    "neverLoggedIn": "Never",
+    "badges": {
+      "twoFactor": "2FA",
+      "sso": "SSO",
+      "platformAdmin": "Platform admin",
+      "anonymized": "Anonymized"
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Email or name",
+      "twoFactor": "2FA",
+      "sso": "SSO identity",
+      "platformAdmin": "Platform admin",
+      "all": "All",
+      "yes": "Yes",
+      "no": "No",
+      "anonymized": "Anonymized accounts",
+      "anonymizedExcluded": "Excluded",
+      "anonymizedInclude": "Included",
+      "anonymizedOnly": "Only them"
+    },
+    "columns": {
+      "name": "Name",
+      "email": "Email",
+      "organizations": "Organizations",
+      "lastLoginAt": "Last sign-in",
+      "createdAt": "Created"
+    },
+    "show": {
+      "back": "← All users",
+      "account": "Account",
+      "security": "Security",
+      "memberships": "Organizations",
+      "noMemberships": "This account does not belong to any organization.",
+      "joinedAt": "since {date}",
+      "email": "Email",
+      "emailVerified": "Email verified",
+      "verifiedAt": "Yes, on {date}",
+      "locale": "Language",
+      "createdAt": "Created",
+      "lastLoginAt": "Last sign-in",
+      "twoFactor": "2FA",
+      "enabled": "On",
+      "disabled": "Off",
+      "platformAdmin": "Platform admin",
+      "platformAdminHint": "Granted only by the admin:grant command.",
+      "ssoIdentities": "SSO identities",
+      "noSsoIdentities": "None",
+      "ssoLinkedAt": "linked on {date}",
+      "providers": {
+        "google": "Google",
+        "microsoft": "Microsoft"
+      },
+      "activeSessions": "Active sessions",
+      "lastSeenAt": "Last activity",
+      "anonymized": "Account anonymized on {date}: personal data has been erased.",
+      "deletionRequested": "Deletion requested on {date}: the account will be anonymized after the grace period.",
       "yes": "Yes",
       "no": "No",
       "none": "—"
