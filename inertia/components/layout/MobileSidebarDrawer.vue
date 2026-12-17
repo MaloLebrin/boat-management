@@ -5,6 +5,7 @@ import brandIconUrl from '~/assets/brand/fleetai_compass.svg'
 import AssistantEntryButton from '~/components/assistant/AssistantEntryButton.vue'
 import NavItem from '~/components/layout/NavItem.vue'
 import NavScrollArea from '~/components/layout/NavScrollArea.vue'
+import PlatformAdminNavItem from '~/components/layout/PlatformAdminNavItem.vue'
 import { useNavSections } from '~/composables/use_nav_sections'
 import { useT } from '~/composables/use_t'
 
@@ -118,6 +119,7 @@ function close() {
       >
         <div class="mb-3">
           <AssistantEntryButton class="mb-2" @activate="close" />
+          <PlatformAdminNavItem class="mb-1" @click="close" />
           <NavItem
             :name="settingsItem.name"
             :path="settingsItem.path"

@@ -1,4 +1,37 @@
 {
+  "shell": {
+    "badge": "Platform",
+    "title": "Platform back office",
+    "navLabel": "Back office sections"
+  },
+  "nav": {
+    "dashboard": "Dashboard",
+    "featureFlags": "Feature flags"
+  },
+  "dashboard": {
+    "title": "Dashboard",
+    "intro": "Read-only figures across every organization. “Recent” means the last {days} days.",
+    "stats": {
+      "label": "Key figures",
+      "organizations": "Organizations",
+      "users": "Users",
+      "activeUsers": "Active users ({days} d)",
+      "subscriptions": "Active subscriptions",
+      "pastDue": "{count} past due",
+      "boats": "Boats",
+      "contactMessages": "Contact messages ({days} d)",
+      "aiTokens": "AI tokens this month",
+      "pendingDeletion": "Scheduled deletions",
+      "newRecently": "+{count} in {days} days"
+    },
+    "plans": {
+      "title": "Organizations by plan"
+    },
+    "recent": {
+      "title": "Latest sign-ups",
+      "empty": "No organization yet."
+    }
+  },
   "featureFlags": {
     "title": "Feature flags",
     "intro": "Enable a hidden feature later, cut one off in an emergency, or open a beta to a few organizations. Resolution: organization exception > global state > default declared in the code.",

@@ -31,5 +31,6 @@
   },
   "spareParts": "Spare parts",
   "engines": "Engines",
-  "inventory": "Inventory"
+  "inventory": "Inventory",
+  "platformAdmin": "Back office"
 }

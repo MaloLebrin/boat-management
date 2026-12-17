@@ -1,0 +1,218 @@
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { mount } from '@vue/test-utils'
+import { describe, expect, test, vi } from 'vitest'
+
+/**
+ * Socle du back-office plateforme (#1121) : entrée « Back-office » de la
+ * sidebar, coquille `AdminShell` et tableau de bord `/admin`.
+ */
+
+const mockProps = vi.hoisted(() => ({
+  value: { path: '/dashboard' } as Record<string, unknown>,
+}))
+
+vi.mock('@inertiajs/vue3', () => ({
+  usePage: () => ({
+    get props() {
+      return mockProps.value
+    },
+  }),
+  Head: { template: '<span />' },
+}))
+
+vi.mock('~/composables/use_t', () => ({
+  useT: () => ({
+    t: (k: string, params?: Record<string, string>) =>
+      params ? `${k}(${Object.values(params).join(',')})` : k,
+  }),
+}))
+
+vi.mock('~/composables/use_number_format', () => ({
+  useNumberFormat: () => ({ formatNumber: (v: number) => String(v) }),
+}))
+
+vi.mock('~/composables/use_date_format', () => ({
+  useDateFormat: () => ({ formatDate: (v: string) => `date:${v.slice(0, 10)}` }),
+}))
+
+vi.mock('@adonisjs/inertia/vue', () => ({
+  Link: {
+    template: '<a data-inertia-link :data-route="route" :aria-current="ariaCurrent"><slot /></a>',
+    props: ['href', 'route', 'ariaCurrent'],
+  },
+}))
+
+vi.mock('~/layouts/default.vue', () => ({ default: { template: '<div><slot /></div>' } }))
+
+import AdminShell from '../../inertia/components/admin/AdminShell.vue'
+import PlatformAdminNavItem from '../../inertia/components/layout/PlatformAdminNavItem.vue'
+import AdminDashboard from '../../inertia/pages/admin/dashboard.vue'
+import type { AdminDashboardProps } from '../../shared/types/admin'
+
+function setProps(props: Record<string, unknown>) {
+  mockProps.value = props
+}
+
+describe('PlatformAdminNavItem', () => {
+  test('rendu pour un admin plateforme, vers admin.dashboard', () => {
+    setProps({ path: '/dashboard', isPlatformAdmin: true })
+    const wrapper = mount(PlatformAdminNavItem)
+
+    const link = wrapper.get('[data-testid="platform-admin-nav"]')
+    expect(link.attributes('data-route')).toBe('admin.dashboard')
+    expect(link.text()).toContain('nav.platformAdmin')
+  })
+
+  test('absent quand la prop partagée manque', () => {
+    setProps({ path: '/dashboard' })
+    const wrapper = mount(PlatformAdminNavItem)
+    expect(wrapper.find('[data-testid="platform-admin-nav"]').exists()).toBe(false)
+  })
+
+  test('actif sur /admin et ses sous-écrans', () => {
+    setProps({ path: '/admin/feature-flags', isPlatformAdmin: true })
+    const wrapper = mount(PlatformAdminNavItem)
+    expect(wrapper.get('[data-testid="platform-admin-nav"]').classes()).toContain('bg-navy-700')
+  })
+
+  test.each([
+    'inertia/components/layout/AsideMenu.vue',
+    'inertia/components/layout/MobileSidebarDrawer.vue',
+  ])('%s monte l’entrée Back-office', (path) => {
+    const content = readFileSync(resolve(process.cwd(), path), 'utf8')
+    expect(content).toContain('<PlatformAdminNavItem')
+  })
+})
+
+describe('AdminShell', () => {
+  function links(path: string) {
+    setProps({ path })
+    const wrapper = mount(AdminShell, { slots: { default: '<p class="content">x</p>' } })
+    return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
+  }
+
+  test('liste le tableau de bord et les feature flags, et rend le contenu', () => {
+    const { wrapper, items } = links('/admin')
+    expect(items.map((item) => item.attributes('data-route'))).toEqual([
+      'admin.dashboard',
+      'admin.featureFlags.index',
+    ])
+    expect(wrapper.find('.content').exists()).toBe(true)
+    expect(wrapper.text()).toContain('admin.shell.title')
+  })
+
+  test('le tableau de bord n’est actif que sur /admin', () => {
+    const { items } = links('/admin/')
+    expect(items[0].attributes('aria-current')).toBe('page')
+    expect(items[1].attributes('aria-current')).toBeUndefined()
+  })
+
+  test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
+    const { items } = links('/admin/feature-flags/csvImport')
+    expect(items[0].attributes('aria-current')).toBeUndefined()
+    expect(items[1].attributes('aria-current')).toBe('page')
+  })
+})
+
+describe('page admin/dashboard', () => {
+  const props: AdminDashboardProps = {
+    recentDays: 30,
+    overview: {
+      organizations: {
+        total: 4,
+        newRecently: 2,
+        byPlan: { starter: 2, pro: 1, enterprise: 1 },
+        pendingDeletion: 1,
+      },
+      users: { total: 9, newRecently: 3, activeRecently: 5 },
+      subscriptions: { active: 2, pastDue: 1 },
+      boats: 12,
+      contactMessagesRecently: 7,
+      aiTokens: { month: '2026-12', used: 1500 },
+    },
+    recentOrganizations: [
+      { id: 1, name: 'Voiles du Port', plan: 'pro', createdAt: '2026-12-10T09:00:00.000Z' },
+    ],
+  }
+
+  function mountPage(over: Partial<AdminDashboardProps> = {}) {
+    setProps({ path: '/admin', isPlatformAdmin: true })
+    return mount(AdminDashboard, { props: { ...props, ...over } })
+  }
+
+  test('affiche les indicateurs avec leurs valeurs', () => {
+    const wrapper = mountPage()
+    const value = (key: string) => wrapper.get(`[data-testid="admin-stat-${key}"]`).text()
+
+    expect(value('organizations')).toContain('4')
+    expect(value('organizations')).toContain('admin.dashboard.stats.newRecently(2,30)')
+    expect(value('users')).toContain('9')
+    expect(value('activeUsers')).toContain('5')
+    expect(value('boats')).toContain('12')
+    expect(value('contactMessages')).toContain('7')
+    expect(value('aiTokens')).toContain('1500')
+    expect(value('pendingDeletion')).toContain('1')
+  })
+
+  test('signale les abonnements en retard de paiement', () => {
+    const late = mountPage().get('[data-testid="admin-stat-subscriptions"]').text()
+    expect(late).toContain('admin.dashboard.stats.pastDue(1)')
+
+    const ok = mountPage({
+      overview: { ...props.overview, subscriptions: { active: 2, pastDue: 0 } },
+    })
+    expect(ok.get('[data-testid="admin-stat-subscriptions"]').text()).not.toContain('pastDue')
+  })
+
+  test('répartit les organisations par plan, en pourcentage du total', () => {
+    const text = mountPage().get('[data-testid="admin-plan-breakdown"]').text()
+    expect(text).toContain('settings.billing.planName.starter')
+    expect(text).toContain('2 · 50 %')
+    expect(text).toContain('1 · 25 %')
+  })
+
+  test('liste les dernières inscriptions, ou un état vide', () => {
+    const text = mountPage().get('[data-testid="admin-recent-organizations"]').text()
+    expect(text).toContain('Voiles du Port')
+    expect(text).toContain('date:2026-12-10')
+    expect(text).toContain('settings.billing.planName.pro')
+
+    const empty = mountPage({ recentOrganizations: [] })
+    expect(empty.text()).toContain('admin.dashboard.recent.empty')
+  })
+
+  test('les parts arrondies totalisent toujours 100 %', () => {
+    const wrapper = mountPage({
+      overview: {
+        ...props.overview,
+        organizations: {
+          total: 3,
+          newRecently: 0,
+          byPlan: { starter: 1, pro: 1, enterprise: 1 },
+          pendingDeletion: 0,
+        },
+      },
+    })
+    const text = wrapper.get('[data-testid="admin-plan-breakdown"]').text()
+    const shares = [...text.matchAll(/(\d+) %/g)].map((match) => Number(match[1]))
+    expect(shares).toHaveLength(3)
+    expect(shares.reduce((sum, share) => sum + share, 0)).toBe(100)
+    expect(shares).toEqual([34, 33, 33])
+  })
+
+  test('aucun total : les parts restent à zéro', () => {
+    const wrapper = mountPage({
+      overview: {
+        ...props.overview,
+        organizations: {
+          total: 0,
+          newRecently: 0,
+          byPlan: { starter: 0, pro: 0, enterprise: 0 },
+          pendingDeletion: 0,
+        },
+      },
+    })
+    expect(wrapper.get('[data-testid="admin-plan-breakdown"]').text()).toContain('0 · 0 %')
+  })
+})

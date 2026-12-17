@@ -1,4 +1,37 @@
 {
+  "shell": {
+    "badge": "Plateforme",
+    "title": "Back-office plateforme",
+    "navLabel": "Rubriques du back-office"
+  },
+  "nav": {
+    "dashboard": "Tableau de bord",
+    "featureFlags": "Feature flags"
+  },
+  "dashboard": {
+    "title": "Tableau de bord",
+    "intro": "Chiffres en lecture seule, toutes organisations confondues. « Récent » couvre les {days} derniers jours.",
+    "stats": {
+      "label": "Chiffres clés",
+      "organizations": "Organisations",
+      "users": "Utilisateurs",
+      "activeUsers": "Utilisateurs actifs ({days} j)",
+      "subscriptions": "Abonnements actifs",
+      "pastDue": "{count} en retard de paiement",
+      "boats": "Bateaux",
+      "contactMessages": "Messages de contact ({days} j)",
+      "aiTokens": "Tokens IA ce mois-ci",
+      "pendingDeletion": "Suppressions programmées",
+      "newRecently": "+{count} en {days} jours"
+    },
+    "plans": {
+      "title": "Organisations par plan"
+    },
+    "recent": {
+      "title": "Dernières inscriptions",
+      "empty": "Aucune organisation pour l’instant."
+    }
+  },
   "featureFlags": {
     "title": "Feature flags",
     "intro": "Activez plus tard une feature cachée, coupez-en une en urgence ou ouvrez une bêta à quelques organisations. Résolution : exception d'organisation > état global > défaut déclaré dans le code.",

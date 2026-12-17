@@ -31,5 +31,6 @@
   },
   "spareParts": "Pièces détachées",
   "engines": "Moteurs",
-  "inventory": "Inventaire"
+  "inventory": "Inventaire",
+  "platformAdmin": "Back-office"
 }

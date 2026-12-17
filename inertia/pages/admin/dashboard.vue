@@ -1,0 +1,124 @@
+<script lang="ts">
+import DefaultLayout from '~/layouts/default.vue'
+export default { layout: DefaultLayout }
+</script>
+
+<script setup lang="ts">
+import { Head } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import AdminShell from '~/components/admin/AdminShell.vue'
+import AdminPlanBreakdown from '~/components/admin/dashboard/AdminPlanBreakdown.vue'
+import AdminRecentOrganizations from '~/components/admin/dashboard/AdminRecentOrganizations.vue'
+import BaseHeading from '~/components/base/BaseHeading.vue'
+import BaseStatCard from '~/components/base/BaseStatCard.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
+import { useT } from '~/composables/use_t'
+import type { AdminDashboardProps } from '#shared/types/admin'
+
+/**
+ * Accueil du back-office plateforme `/admin` (#1121) : indicateurs en lecture
+ * seule, toutes organisations confondues.
+ */
+const props = defineProps<AdminDashboardProps>()
+
+const { t } = useT()
+const { formatNumber } = useNumberFormat()
+
+const days = computed(() => String(props.recentDays))
+
+interface StatCard {
+  key: string
+  label: string
+  value: string
+  delta?: string
+  tone?: 'neutral' | 'warning'
+}
+
+const cards = computed<StatCard[]>(() => {
+  const { organizations, users, subscriptions, boats, contactMessagesRecently, aiTokens } =
+    props.overview
+  const recent = (count: number) =>
+    t('admin.dashboard.stats.newRecently', { count: formatNumber(count), days: days.value })
+  return [
+    {
+      key: 'organizations',
+      label: t('admin.dashboard.stats.organizations'),
+      value: formatNumber(organizations.total),
+      delta: recent(organizations.newRecently),
+    },
+    {
+      key: 'users',
+      label: t('admin.dashboard.stats.users'),
+      value: formatNumber(users.total),
+      delta: recent(users.newRecently),
+    },
+    {
+      key: 'activeUsers',
+      label: t('admin.dashboard.stats.activeUsers', { days: days.value }),
+      value: formatNumber(users.activeRecently),
+    },
+    {
+      key: 'subscriptions',
+      label: t('admin.dashboard.stats.subscriptions'),
+      value: formatNumber(subscriptions.active),
+      delta:
+        subscriptions.pastDue > 0
+          ? t('admin.dashboard.stats.pastDue', { count: formatNumber(subscriptions.pastDue) })
+          : undefined,
+      tone: subscriptions.pastDue > 0 ? 'warning' : 'neutral',
+    },
+    { key: 'boats', label: t('admin.dashboard.stats.boats'), value: formatNumber(boats) },
+    {
+      key: 'contactMessages',
+      label: t('admin.dashboard.stats.contactMessages', { days: days.value }),
+      value: formatNumber(contactMessagesRecently),
+    },
+    {
+      key: 'aiTokens',
+      label: t('admin.dashboard.stats.aiTokens'),
+      value: formatNumber(aiTokens.used),
+    },
+    {
+      key: 'pendingDeletion',
+      label: t('admin.dashboard.stats.pendingDeletion'),
+      value: formatNumber(organizations.pendingDeletion),
+    },
+  ]
+})
+</script>
+
+<template>
+  <Head :title="t('admin.dashboard.title')" />
+  <AdminShell>
+    <header>
+      <BaseHeading level="1">{{ t('admin.dashboard.title') }}</BaseHeading>
+      <p class="mt-1 text-sm text-fg-muted">
+        {{ t('admin.dashboard.intro', { days }) }}
+      </p>
+    </header>
+
+    <section
+      :aria-label="t('admin.dashboard.stats.label')"
+      class="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4"
+      data-testid="admin-stats"
+    >
+      <BaseStatCard
+        v-for="card in cards"
+        :key="card.key"
+        :label="card.label"
+        :value="card.value"
+        :delta="card.delta"
+        :tone="card.tone ?? 'neutral'"
+        :data-testid="`admin-stat-${card.key}`"
+      />
+    </section>
+
+    <div class="grid gap-6 lg:grid-cols-2">
+      <AdminPlanBreakdown
+        :by-plan="overview.organizations.byPlan"
+        :total="overview.organizations.total"
+      />
+      <AdminRecentOrganizations :organizations="recentOrganizations" />
+    </div>
+  </AdminShell>
+</template>

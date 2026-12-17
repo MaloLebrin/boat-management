@@ -5,6 +5,7 @@ export default { layout: DefaultLayout }
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import AdminShell from '~/components/admin/AdminShell.vue'
 import { Head, router } from '@inertiajs/vue3'
 import BaseBreadcrumb from '~/components/base/BaseBreadcrumb.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
@@ -31,80 +32,84 @@ function applyGlobal() {
 
 <template>
   <Head :title="flag.label" />
-  <div class="mx-auto max-w-4xl space-y-6 p-6">
-    <BaseBreadcrumb
-      :items="[
-        { label: t('admin.featureFlags.title'), href: '/admin/feature-flags' },
-        { label: flag.label },
-      ]"
-    />
-    <header>
-      <BaseHeading level="1">{{ flag.label }}</BaseHeading>
-      <p class="mt-1 text-sm text-fg-muted">{{ flag.description }}</p>
-    </header>
+  <AdminShell>
+    <div class="max-w-4xl space-y-6">
+      <BaseBreadcrumb
+        :items="[
+          { label: t('admin.featureFlags.title'), href: '/admin/feature-flags' },
+          { label: flag.label },
+        ]"
+      />
+      <header>
+        <BaseHeading level="1">{{ flag.label }}</BaseHeading>
+        <p class="mt-1 text-sm text-fg-muted">{{ flag.description }}</p>
+      </header>
 
-    <BaseCard>
-      <div class="flex items-center justify-between gap-4">
-        <div>
-          <BaseHeading level="3">{{ t('admin.featureFlags.global.title') }}</BaseHeading>
-          <p class="mt-1 text-sm text-fg-muted">{{ t('admin.featureFlags.global.help') }}</p>
+      <BaseCard>
+        <div class="flex items-center justify-between gap-4">
+          <div>
+            <BaseHeading level="3">{{ t('admin.featureFlags.global.title') }}</BaseHeading>
+            <p class="mt-1 text-sm text-fg-muted">{{ t('admin.featureFlags.global.help') }}</p>
+          </div>
+          <div class="flex items-center gap-3">
+            <FeatureFlagStateBadge
+              :global-enabled="flag.globalEnabled"
+              :default-enabled="flag.defaultEnabled"
+            />
+            <BaseButton
+              :variant="flag.effectiveEnabled ? 'danger' : 'primary'"
+              size="sm"
+              type="button"
+              data-testid="feature-flag-toggle-global"
+              @click="confirmOpen = true"
+            >
+              {{
+                t(
+                  flag.effectiveEnabled
+                    ? 'admin.featureFlags.global.disable'
+                    : 'admin.featureFlags.global.enable'
+                )
+              }}
+            </BaseButton>
+          </div>
         </div>
-        <div class="flex items-center gap-3">
-          <FeatureFlagStateBadge
-            :global-enabled="flag.globalEnabled"
-            :default-enabled="flag.defaultEnabled"
-          />
-          <BaseButton
-            :variant="flag.effectiveEnabled ? 'danger' : 'primary'"
-            size="sm"
-            type="button"
-            data-testid="feature-flag-toggle-global"
-            @click="confirmOpen = true"
-          >
-            {{
-              t(
-                flag.effectiveEnabled
-                  ? 'admin.featureFlags.global.disable'
-                  : 'admin.featureFlags.global.enable'
-              )
-            }}
-          </BaseButton>
-        </div>
-      </div>
-      <p
-        v-if="!flag.effectiveEnabled && flag.forcedOnCount > 0"
-        class="mt-3 text-sm text-warning"
-        data-testid="feature-flag-forced-on-warning"
-      >
-        {{ t('admin.featureFlags.global.forcedOnWarning', { count: String(flag.forcedOnCount) }) }}
-      </p>
-    </BaseCard>
+        <p
+          v-if="!flag.effectiveEnabled && flag.forcedOnCount > 0"
+          class="mt-3 text-sm text-warning"
+          data-testid="feature-flag-forced-on-warning"
+        >
+          {{
+            t('admin.featureFlags.global.forcedOnWarning', { count: String(flag.forcedOnCount) })
+          }}
+        </p>
+      </BaseCard>
 
-    <FeatureFlagOverrides
-      :flag="flag.key"
-      :overrides="flag.overrides"
-      :organization-results="organizationResults"
-      :query="query"
-    />
+      <FeatureFlagOverrides
+        :flag="flag.key"
+        :overrides="flag.overrides"
+        :organization-results="organizationResults"
+        :query="query"
+      />
 
-    <BaseConfirmModal
-      v-model:open="confirmOpen"
-      :title="
-        t(
-          flag.effectiveEnabled
-            ? 'admin.featureFlags.confirm.disableTitle'
-            : 'admin.featureFlags.confirm.enableTitle'
-        )
-      "
-      :message="
-        t(
-          flag.effectiveEnabled
-            ? 'admin.featureFlags.confirm.disableMessage'
-            : 'admin.featureFlags.confirm.enableMessage'
-        )
-      "
-      :confirm-label="t('admin.featureFlags.confirm.confirm')"
-      @confirm="applyGlobal"
-    />
-  </div>
+      <BaseConfirmModal
+        v-model:open="confirmOpen"
+        :title="
+          t(
+            flag.effectiveEnabled
+              ? 'admin.featureFlags.confirm.disableTitle'
+              : 'admin.featureFlags.confirm.enableTitle'
+          )
+        "
+        :message="
+          t(
+            flag.effectiveEnabled
+              ? 'admin.featureFlags.confirm.disableMessage'
+              : 'admin.featureFlags.confirm.enableMessage'
+          )
+        "
+        :confirm-label="t('admin.featureFlags.confirm.confirm')"
+        @confirm="applyGlobal"
+      />
+    </div>
+  </AdminShell>
 </template>

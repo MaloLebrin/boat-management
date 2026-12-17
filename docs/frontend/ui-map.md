@@ -593,11 +593,17 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - **`hasPendingImport` vient de la table `pending_imports`**, plus de la session (#774) : les lignes à confirmer y vivent désormais, et seul `pendingImportId` reste en session. Un `confirm` joué dans un autre onglet laissait sinon l'écran proposer de confirmer un import déjà consommé.
 - **Les bornes affichées viennent du code** : `settings.import.fileHint` et `settings.import.help.step2` interpolent `CSV_IMPORT_MAX_FILE_SIZE_MB` et `CSV_IMPORT_MAX_ROWS` (`shared/constants/csv_import.ts`). L'aide annonçait « max 5 Mo » sans plafond de lignes — une limite que le code n'appliquait pas.
 
+### Back-office plateforme — socle (`/admin`, #1121)
+
+- Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages de contact, tokens IA du mois, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions).
+- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, feature flags) ; chaque page admin s'y rend et garde son `h1`.
+- Entrée : `components/layout/PlatformAdminNavItem.vue`, au pied de `AsideMenu` et de `MobileSidebarDrawer`, rendu si la prop partagée `isPlatformAdmin` vaut `true`.
+
 ### Back-office plateforme — feature flags (`/admin/feature-flags`, #1104)
 
 - Pages : `inertia/pages/admin/feature_flags/index.vue` (liste : libellé, description, pastille d'état `FeatureFlagStateBadge`, nombre d'exceptions dont « forcées actives ») et `show.vue` (état global avec bascule et **modale de confirmation** `BaseConfirmModal`, puis `components/admin/FeatureFlagOverrides.vue` : exceptions listées avec auteur et date, retrait, recherche d'organisation `?q=` en partial reload `only: ['organizationResults', 'query']`, boutons « Forcer actif / coupé »). Props typées par `shared/types/feature_flag.ts` (`FeatureFlagsIndexProps`, `FeatureFlagShowProps`), libellés des flags servis par le serveur (`featureFlags.json`, backend-only), chaînes d'écran dans `admin.json`.
 - Un avertissement s'affiche quand le flag est coupé globalement mais que des exceptions « forcées actives » subsistent.
-- Pas d'entrée de navigation : l'accès est par URL, réservé aux comptes `is_platform_admin` (404 sinon).
+- Rendues dans `AdminShell` ; entrée par le lien « Back-office » de la sidebar (#1121), réservé aux comptes `is_platform_admin` (404 sinon).
 - `/settings/import` : prop `importUnavailable` (flag `csvImport` coupé) → message `settings.import.unavailable` sans renvoi vers un plan ; `boats/budget.vue` masque « Importer des dépenses » via `useFeatureFlags()`.
 
 ## Flotte mono-bateau (#603, #823)

@@ -2515,6 +2515,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_challenge_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'sso.redirect': {
+    methods: ["GET","HEAD"]
+    pattern: '/auth/sso/:provider/redirect'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { provider: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sso_controller').default['redirect']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sso_controller').default['redirect']>>>
+    }
+  }
+  'sso.callback': {
+    methods: ["GET","HEAD"]
+    pattern: '/auth/sso/:provider/callback'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { provider: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sso_controller').default['callback']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sso_controller').default['callback']>>>
+    }
+  }
   'password.forgot': {
     methods: ["GET","HEAD"]
     pattern: '/forgot-password'
@@ -3571,6 +3595,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/two_factor_settings_controller').default['updateOrganizationPolicy']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'settings.org.sso': {
+    methods: ["PUT"]
+    pattern: '/settings/org/sso'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/sso').organizationSsoSettingsValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/sso').organizationSsoSettingsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/sso_settings_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sso_settings_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'settings.notifications': {
     methods: ["GET","HEAD"]
     pattern: '/settings/notifications'
@@ -4039,6 +4075,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['show']>>>
     }
   }
+  'settings.import.guide': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings/import/guide'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['guide']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['guide']>>>
+    }
+  }
   'settings.import.preview': {
     methods: ["POST"]
     pattern: '/settings/import/preview'
@@ -4073,6 +4121,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['cancel']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['cancel']>>>
+    }
+  }
+  'settings.import.template': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings/import/template/:type'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { type: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/csv_import_templates_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_templates_controller').default['show']>>>
     }
   }
   'maintenance.history': {
@@ -4397,6 +4457,18 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').acceptInvitationValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['accept']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['accept']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'invitations.register': {
+    methods: ["POST"]
+    pattern: '/invitations/register'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').registerFromInvitationValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').registerFromInvitationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['register']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_invitations_controller').default['register']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'invitations.decline': {
@@ -5717,6 +5789,78 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/install_scripts_controller').default['signalkPlugin']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/install_scripts_controller').default['signalkPlugin']>>>
+    }
+  }
+  'admin.dashboard': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_dashboard_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_dashboard_controller').default['index']>>>
+    }
+  }
+  'admin.featureFlags.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/feature-flags'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['index']>>>
+    }
+  }
+  'admin.featureFlags.show': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/feature-flags/:flag'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { flag: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['show']>>>
+    }
+  }
+  'admin.featureFlags.update': {
+    methods: ["PUT"]
+    pattern: '/admin/feature-flags/:flag'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/feature_flag').featureFlagStateValidator)>>
+      paramsTuple: [ParamValue]
+      params: { flag: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/feature_flag').featureFlagStateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.featureFlags.overrides.store': {
+    methods: ["PUT"]
+    pattern: '/admin/feature-flags/:flag/overrides'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/feature_flag').featureFlagOverrideValidator)>>
+      paramsTuple: [ParamValue]
+      params: { flag: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/feature_flag').featureFlagOverrideValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['storeOverride']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['storeOverride']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.featureFlags.overrides.destroy': {
+    methods: ["DELETE"]
+    pattern: '/admin/feature-flags/:flag/overrides/:organizationId'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { flag: ParamValue; organizationId: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['destroyOverride']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_feature_flags_controller').default['destroyOverride']>>>
     }
   }
   'api.instruments.ingest': {

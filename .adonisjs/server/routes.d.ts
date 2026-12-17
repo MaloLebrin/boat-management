@@ -213,6 +213,8 @@ export type ScannedRoutes = {
     'login.store': { paramsTuple?: []; params?: {} }
     'login.two_factor.create': { paramsTuple?: []; params?: {} }
     'login.two_factor.store': { paramsTuple?: []; params?: {} }
+    'sso.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'sso.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'password.forgot': { paramsTuple?: []; params?: {} }
     'password_reset.store': { paramsTuple?: []; params?: {} }
     'password.reset': { paramsTuple?: []; params?: {} }
@@ -301,6 +303,7 @@ export type ScannedRoutes = {
     'settings.org.destroy': { paramsTuple?: []; params?: {} }
     'settings.org.restore': { paramsTuple?: []; params?: {} }
     'settings.org.two_factor': { paramsTuple?: []; params?: {} }
+    'settings.org.sso': { paramsTuple?: []; params?: {} }
     'settings.notifications': { paramsTuple?: []; params?: {} }
     'settings.notifications.preferences': { paramsTuple?: []; params?: {} }
     'settings.org': { paramsTuple?: []; params?: {} }
@@ -340,9 +343,11 @@ export type ScannedRoutes = {
     'settings.exports': { paramsTuple?: []; params?: {} }
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
+    'settings.import.guide': { paramsTuple?: []; params?: {} }
     'settings.import.preview': { paramsTuple?: []; params?: {} }
     'settings.import.confirm': { paramsTuple?: []; params?: {} }
     'settings.import.cancel': { paramsTuple?: []; params?: {} }
+    'settings.import.template': { paramsTuple: [ParamValue]; params: {'type': ParamValue} }
     'maintenance.history': { paramsTuple?: []; params?: {} }
     'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
     'maintenance.history.csv': { paramsTuple?: []; params?: {} }
@@ -370,6 +375,7 @@ export type ScannedRoutes = {
     'organization.invitations.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invitations.show': { paramsTuple?: []; params?: {} }
     'invitations.accept': { paramsTuple?: []; params?: {} }
+    'invitations.register': { paramsTuple?: []; params?: {} }
     'invitations.decline': { paramsTuple?: []; params?: {} }
     'webhooks.stripe': { paramsTuple?: []; params?: {} }
     'webhooks.stripe.connect': { paramsTuple?: []; params?: {} }
@@ -480,6 +486,12 @@ export type ScannedRoutes = {
     'boats.instrumentPairing.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
+    'admin.dashboard': { paramsTuple?: []; params?: {} }
+    'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
+    'admin.featureFlags.show': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
+    'admin.featureFlags.update': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
+    'admin.featureFlags.overrides.store': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
+    'admin.featureFlags.overrides.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'flag': ParamValue,'organizationId': ParamValue} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
     'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
@@ -543,6 +555,8 @@ export type ScannedRoutes = {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'login.two_factor.create': { paramsTuple?: []; params?: {} }
+    'sso.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'sso.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'password.forgot': { paramsTuple?: []; params?: {} }
     'password.reset': { paramsTuple?: []; params?: {} }
     'email_verification.show': { paramsTuple?: []; params?: {} }
@@ -605,6 +619,8 @@ export type ScannedRoutes = {
     'settings.exports': { paramsTuple?: []; params?: {} }
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
+    'settings.import.guide': { paramsTuple?: []; params?: {} }
+    'settings.import.template': { paramsTuple: [ParamValue]; params: {'type': ParamValue} }
     'maintenance.history': { paramsTuple?: []; params?: {} }
     'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
     'maintenance.history.csv': { paramsTuple?: []; params?: {} }
@@ -660,6 +676,9 @@ export type ScannedRoutes = {
     'purchaseOrders.index': { paramsTuple?: []; params?: {} }
     'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
+    'admin.dashboard': { paramsTuple?: []; params?: {} }
+    'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
+    'admin.featureFlags.show': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'api.v1.boats.index': { paramsTuple?: []; params?: {} }
     'api.v1.boats.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.v1.boats.maintenance_tasks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -719,6 +738,8 @@ export type ScannedRoutes = {
     'new_account.create': { paramsTuple?: []; params?: {} }
     'session.create': { paramsTuple?: []; params?: {} }
     'login.two_factor.create': { paramsTuple?: []; params?: {} }
+    'sso.redirect': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
+    'sso.callback': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'password.forgot': { paramsTuple?: []; params?: {} }
     'password.reset': { paramsTuple?: []; params?: {} }
     'email_verification.show': { paramsTuple?: []; params?: {} }
@@ -781,6 +802,8 @@ export type ScannedRoutes = {
     'settings.exports': { paramsTuple?: []; params?: {} }
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
+    'settings.import.guide': { paramsTuple?: []; params?: {} }
+    'settings.import.template': { paramsTuple: [ParamValue]; params: {'type': ParamValue} }
     'maintenance.history': { paramsTuple?: []; params?: {} }
     'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
     'maintenance.history.csv': { paramsTuple?: []; params?: {} }
@@ -836,6 +859,9 @@ export type ScannedRoutes = {
     'purchaseOrders.index': { paramsTuple?: []; params?: {} }
     'inventory.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
+    'admin.dashboard': { paramsTuple?: []; params?: {} }
+    'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
+    'admin.featureFlags.show': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'api.v1.boats.index': { paramsTuple?: []; params?: {} }
     'api.v1.boats.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.v1.boats.maintenance_tasks': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -953,6 +979,7 @@ export type ScannedRoutes = {
     'organization.members.store': { paramsTuple?: []; params?: {} }
     'organization.invitations.store': { paramsTuple?: []; params?: {} }
     'invitations.accept': { paramsTuple?: []; params?: {} }
+    'invitations.register': { paramsTuple?: []; params?: {} }
     'invitations.decline': { paramsTuple?: []; params?: {} }
     'webhooks.stripe': { paramsTuple?: []; params?: {} }
     'webhooks.stripe.connect': { paramsTuple?: []; params?: {} }
@@ -1021,6 +1048,7 @@ export type ScannedRoutes = {
     'spots.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.sessions.notifications': { paramsTuple?: []; params?: {} }
     'settings.org.two_factor': { paramsTuple?: []; params?: {} }
+    'settings.org.sso': { paramsTuple?: []; params?: {} }
     'settings.notifications.preferences': { paramsTuple?: []; params?: {} }
     'settings.profile.update': { paramsTuple?: []; params?: {} }
     'settings.password.update': { paramsTuple?: []; params?: {} }
@@ -1042,6 +1070,8 @@ export type ScannedRoutes = {
     'inventory.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
+    'admin.featureFlags.update': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
+    'admin.featureFlags.overrides.store': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
   }
   DELETE: {
     'dashboard.layout.destroy': { paramsTuple?: []; params?: {} }
@@ -1127,6 +1157,7 @@ export type ScannedRoutes = {
     'boats.instrumentSource.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentAlertRules.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
     'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'admin.featureFlags.overrides.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'flag': ParamValue,'organizationId': ParamValue} }
   }
   PATCH: {
     'boats.portStays.update': { paramsTuple: [ParamValue,ParamValue]; params: {'id': ParamValue,'stayId': ParamValue} }
