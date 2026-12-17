@@ -92,11 +92,12 @@ describe('AdminShell', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations et les feature flags, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs et les feature flags, et rend le contenu', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
       'admin.organizations.index',
+      'admin.users.index',
       'admin.featureFlags.index',
     ])
     expect(wrapper.find('.content').exists()).toBe(true)
@@ -112,13 +113,19 @@ describe('AdminShell', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[2].attributes('aria-current')).toBe('page')
+    expect(items[3].attributes('aria-current')).toBe('page')
   })
 
   test('une fiche organisation allume l’entrée Organisations (#1123)', () => {
     const { items } = links('/admin/organizations/42')
     expect(items[0].attributes('aria-current')).toBeUndefined()
     expect(items[1].attributes('aria-current')).toBe('page')
+  })
+
+  test('une fiche utilisateur allume l’entrée Utilisateurs (#1124)', () => {
+    const { items } = links('/admin/users/42')
+    expect(items[1].attributes('aria-current')).toBeUndefined()
+    expect(items[2].attributes('aria-current')).toBe('page')
   })
 })
 

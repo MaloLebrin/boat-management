@@ -824,6 +824,10 @@ export interface ApiDefinition {
       index: typeof routes['admin.organizations.index']
       show: typeof routes['admin.organizations.show']
     }
+    users: {
+      index: typeof routes['admin.users.index']
+      show: typeof routes['admin.users.show']
+    }
     featureFlags: {
       index: typeof routes['admin.featureFlags.index']
       show: typeof routes['admin.featureFlags.show']

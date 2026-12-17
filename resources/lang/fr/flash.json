@@ -730,6 +730,7 @@
   "featureFlags": {
     "unknownFlag": "Feature flag inconnu.",
     "organizationNotFound": "Organisation introuvable.",
+    "userNotFound": "Utilisateur introuvable.",
     "overrideNotFound": "Cette organisation n'a pas d'exception pour ce flag.",
     "unavailable": "Cette fonctionnalité est momentanément indisponible.",
     "globalUpdated": "État global mis à jour.",
@@ -737,6 +738,7 @@
     "overrideRemoved": "Exception retirée."
   },
   "admin": {
-    "organizationNotFound": "Organisation introuvable."
+    "organizationNotFound": "Organisation introuvable.",
+    "userNotFound": "Utilisateur introuvable."
   }
 }

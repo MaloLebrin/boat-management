@@ -744,6 +744,8 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 
 Écrans en lecture seule (#1123) : `/admin/organizations` et sa fiche montrent des données de toutes les organisations, démo exclue, sans aucun champ sensible des membres (pas de hash, de secret TOTP ni de jeton : colonnes explicites et transformer dédié). Une organisation absente renvoie vers la liste avec un flash.
 
+`/admin/users` et sa fiche (#1124) suivent la même règle : compte démo exclu, comptes anonymisés exclus de la liste par défaut (filtre `anonymized=include|only`) mais leur fiche reste consultable. Ni hash de mot de passe, ni secret TOTP, ni code de secours, ni jeton, ni `subject` SSO ne sortent : le service lit des colonnes explicites et le transformer pose une liste blanche de champs. `is_platform_admin` y est **affiché**, jamais modifiable : il reste posé par `node ace admin:grant` seulement. Les sessions actives sont comptées par `UserSessionService.listActive`, la même règle que l'écran « Sessions » des réglages.
+
 | Route                                                         | Action                                                      |
 | ------------------------------------------------------------- | ----------------------------------------------------------- |
 | `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)  |

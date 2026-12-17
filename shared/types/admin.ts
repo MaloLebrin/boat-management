@@ -3,6 +3,7 @@ import type { CurrencyCode } from './currency.js'
 import type { FeatureFlagKey } from './feature_flag.js'
 import type { FleetSize, OrganizationType, OrgRole } from './organization.js'
 import type { ModuleSource, PlanAddon, PlanModule, PlanTier } from './plan.js'
+import type { SsoProvider } from './sso.js'
 
 /**
  * Back-office plateforme (#1104, #1121) : types partagés entre les
@@ -151,4 +152,111 @@ export interface AdminOrganizationDetail {
 /** Props de la page `admin/organizations/show`. */
 export interface AdminOrganizationShowProps {
   organization: AdminOrganizationDetail
+}
+
+/** Écran Utilisateurs du back-office (#1124). */
+
+/** Filtre oui / non : tous, seulement ceux qui l'ont, ou seulement les autres. */
+export type AdminUserFlagFilter = '' | 'yes' | 'no'
+
+/** Comptes anonymisés : exclus par défaut, inclus, ou seuls. */
+export type AdminUserAnonymizedFilter = '' | 'include' | 'only'
+
+export interface AdminUserFilters {
+  q: string
+  twoFactor: AdminUserFlagFilter
+  sso: AdminUserFlagFilter
+  platformAdmin: AdminUserFlagFilter
+  anonymized: AdminUserAnonymizedFilter
+  page: number
+}
+
+/** Organisation d'un compte, dans la liste. */
+export interface AdminUserOrganizationRef {
+  id: number
+  name: string
+}
+
+/** Ligne de la liste `/admin/users`. */
+export interface AdminUserRow {
+  id: number
+  fullName: string | null
+  email: string
+  organizations: AdminUserOrganizationRef[]
+  twoFactorEnabled: boolean
+  hasSso: boolean
+  isPlatformAdmin: boolean
+  /** ISO 8601, ou `null` sans connexion enregistrée. */
+  lastLoginAt: string | null
+  /** ISO 8601. */
+  createdAt: string
+  /** ISO 8601, ou `null`. */
+  anonymizedAt: string | null
+}
+
+export interface AdminUsersPaginated {
+  data: AdminUserRow[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+/** Props de la page `admin/users/index`. */
+export interface AdminUsersIndexProps {
+  users: AdminUsersPaginated
+  filters: AdminUserFilters
+}
+
+/** Adhésion d'un compte, fiche `/admin/users/:id`. */
+export interface AdminUserMembership {
+  organizationId: number
+  name: string
+  plan: PlanTier
+  role: OrgRole
+  /** ISO 8601. */
+  joinedAt: string
+}
+
+/** Identité SSO : le fournisseur seulement, jamais le `subject`. */
+export interface AdminUserSsoIdentity {
+  provider: SsoProvider
+  /** ISO 8601. */
+  linkedAt: string
+  /** ISO 8601, ou `null`. */
+  lastLoginAt: string | null
+}
+
+/** Fiche `/admin/users/:id`, en lecture seule. */
+export interface AdminUserDetail {
+  id: number
+  fullName: string | null
+  email: string
+  locale: string | null
+  /** ISO 8601, ou `null` si l'adresse n'est pas vérifiée. */
+  emailVerifiedAt: string | null
+  twoFactorEnabled: boolean
+  isPlatformAdmin: boolean
+  /** ISO 8601. */
+  createdAt: string
+  /** ISO 8601, ou `null`. */
+  lastLoginAt: string | null
+  /** ISO 8601, ou `null`. */
+  deletionRequestedAt: string | null
+  /** ISO 8601, ou `null`. */
+  anonymizedAt: string | null
+  memberships: AdminUserMembership[]
+  ssoIdentities: AdminUserSsoIdentity[]
+  sessions: {
+    active: number
+    /** ISO 8601 de la dernière activité, ou `null` sans session active. */
+    lastSeenAt: string | null
+  }
+}
+
+/** Props de la page `admin/users/show`. */
+export interface AdminUserShowProps {
+  user: AdminUserDetail
 }

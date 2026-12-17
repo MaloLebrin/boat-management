@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import { useDateFormat } from '~/composables/use_date_format'
@@ -29,9 +30,13 @@ const { formatDate } = useDateFormat()
         class="flex items-center gap-3 py-3 first:pt-0 last:pb-0"
       >
         <div class="min-w-0 flex-1">
-          <p class="truncate font-medium text-fg">
+          <Link
+            route="admin.users.show"
+            :params="{ id: member.userId }"
+            class="truncate font-medium text-brand hover:underline"
+          >
             {{ member.fullName ?? t('settings.members.noName') }}
-          </p>
+          </Link>
           <p class="truncate text-xs text-fg-subtle">
             {{ member.email }} ·
             {{ t('admin.organizations.show.joinedAt', { date: formatDate(member.joinedAt) }) }}

@@ -30,6 +30,7 @@ const links = computed<AdminLink[]>(() => [
     route: 'admin.organizations.index',
     label: t('admin.nav.organizations'),
   },
+  { path: '/admin/users', route: 'admin.users.index', label: t('admin.nav.users') },
   {
     path: '/admin/feature-flags',
     route: 'admin.featureFlags.index',

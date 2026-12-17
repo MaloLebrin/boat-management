@@ -17,6 +17,11 @@ router
       .get('organizations/:id', [controllers.AdminOrganizations, 'show'])
       .where('id', /^\d+$/)
       .as('admin.organizations.show')
+    router.get('users', [controllers.AdminUsers, 'index']).as('admin.users.index')
+    router
+      .get('users/:id', [controllers.AdminUsers, 'show'])
+      .where('id', /^\d+$/)
+      .as('admin.users.show')
     router
       .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])
       .as('admin.featureFlags.index')

@@ -730,6 +730,7 @@
   "featureFlags": {
     "unknownFlag": "Unknown feature flag.",
     "organizationNotFound": "Organization not found.",
+    "userNotFound": "User not found.",
     "overrideNotFound": "This organization has no exception for this flag.",
     "unavailable": "This feature is temporarily unavailable.",
     "globalUpdated": "Global state updated.",
@@ -737,6 +738,7 @@
     "overrideRemoved": "Exception removed."
   },
   "admin": {
-    "organizationNotFound": "Organization not found."
+    "organizationNotFound": "Organization not found.",
+    "userNotFound": "User not found."
   }
 }

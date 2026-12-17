@@ -7,6 +7,7 @@
   "nav": {
     "dashboard": "Tableau de bord",
     "organizations": "Organisations",
+    "users": "Utilisateurs",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -89,6 +90,73 @@
         "year": "annuel"
       },
       "deletionRequested": "Suppression demandée le {date} : l’organisation sera supprimée à l’issue du délai de grâce.",
+      "yes": "Oui",
+      "no": "Non",
+      "none": "—"
+    }
+  },
+  "users": {
+    "title": "Utilisateurs",
+    "count": "{count, plural, one {{formatted} compte} other {{formatted} comptes}}, compte démo exclu",
+    "empty": "Aucun compte ne correspond à ces critères.",
+    "noOrganization": "Aucune organisation",
+    "neverLoggedIn": "Jamais",
+    "badges": {
+      "twoFactor": "2FA",
+      "sso": "SSO",
+      "platformAdmin": "Admin plateforme",
+      "anonymized": "Anonymisé"
+    },
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "E-mail ou nom",
+      "twoFactor": "2FA",
+      "sso": "Identité SSO",
+      "platformAdmin": "Admin plateforme",
+      "all": "Tous",
+      "yes": "Oui",
+      "no": "Non",
+      "anonymized": "Comptes anonymisés",
+      "anonymizedExcluded": "Exclus",
+      "anonymizedInclude": "Inclus",
+      "anonymizedOnly": "Seulement eux"
+    },
+    "columns": {
+      "name": "Nom",
+      "email": "E-mail",
+      "organizations": "Organisations",
+      "lastLoginAt": "Dernière connexion",
+      "createdAt": "Créé le"
+    },
+    "show": {
+      "back": "← Tous les utilisateurs",
+      "account": "Compte",
+      "security": "Sécurité",
+      "memberships": "Organisations",
+      "noMemberships": "Ce compte n’appartient à aucune organisation.",
+      "joinedAt": "depuis le {date}",
+      "email": "E-mail",
+      "emailVerified": "E-mail vérifié",
+      "verifiedAt": "Oui, le {date}",
+      "locale": "Langue",
+      "createdAt": "Créé le",
+      "lastLoginAt": "Dernière connexion",
+      "twoFactor": "2FA",
+      "enabled": "Active",
+      "disabled": "Inactive",
+      "platformAdmin": "Admin plateforme",
+      "platformAdminHint": "Attribué seulement par la commande admin:grant.",
+      "ssoIdentities": "Identités SSO",
+      "noSsoIdentities": "Aucune",
+      "ssoLinkedAt": "liée le {date}",
+      "providers": {
+        "google": "Google",
+        "microsoft": "Microsoft"
+      },
+      "activeSessions": "Sessions actives",
+      "lastSeenAt": "Dernière activité",
+      "anonymized": "Compte anonymisé le {date} : les données personnelles ont été effacées.",
+      "deletionRequested": "Suppression demandée le {date} : le compte sera anonymisé à l’issue du délai de grâce.",
       "yes": "Oui",
       "no": "Non",
       "none": "—"

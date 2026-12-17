@@ -257,6 +257,15 @@ describe('admin/organizations/show', () => {
     expect(members).toContain('settings.members.roles.mechanic')
   })
 
+  test('chaque membre renvoie vers sa fiche utilisateur (#1124)', () => {
+    const links = mountShow().get('[data-testid="admin-organization-members"]').findAll('a')
+    expect(links.map((link) => link.attributes('data-route'))).toEqual([
+      'admin.users.show',
+      'admin.users.show',
+    ])
+    expect(JSON.parse(links[1].attributes('data-params') ?? '{}')).toEqual({ id: 2 })
+  })
+
   test('les exceptions de flags renvoient vers l’écran du flag', () => {
     const flags = mountShow().get('[data-testid="admin-organization-flags"]')
     const link = flags.get('a')
