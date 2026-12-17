@@ -42,6 +42,7 @@ const links = computed<AdminLink[]>(() => [
     route: 'admin.featureFlags.index',
     label: t('admin.nav.featureFlags'),
   },
+  { path: '/admin/actions', route: 'admin.actions.index', label: t('admin.nav.actions') },
 ])
 
 function isActive(link: AdminLink): boolean {

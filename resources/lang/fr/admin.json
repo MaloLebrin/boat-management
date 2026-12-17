@@ -10,7 +10,8 @@
     "users": "Utilisateurs",
     "contactMessages": "Messages",
     "aiUsage": "IA",
-    "featureFlags": "Feature flags"
+    "featureFlags": "Feature flags",
+    "actions": "Journal"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -251,6 +252,40 @@
       "public": "Chats publics"
     },
     "byokTokens": "+{count} sur sa propre clé"
+  },
+  "actions": {
+    "title": "Journal des actions admin",
+    "count": "{count, plural, one {{formatted} action} other {{formatted} actions}}",
+    "empty": "Aucune action ne correspond à ces critères.",
+    "deletedAdmin": "Compte supprimé (#{id})",
+    "deletedOrganization": "Organisation supprimée (#{id})",
+    "types": {
+      "featureFlagGlobalSet": "État global d'un flag",
+      "featureFlagOverrideSet": "Exception posée",
+      "featureFlagOverrideRemoved": "Exception retirée"
+    },
+    "values": {
+      "enabled": "Actif",
+      "disabled": "Coupé",
+      "none": "—"
+    },
+    "filters": {
+      "admin": "Admin",
+      "allAdmins": "Tous les admins",
+      "action": "Action",
+      "allActions": "Toutes les actions",
+      "organization": "Organisation",
+      "allOrganizations": "Toutes les organisations"
+    },
+    "columns": {
+      "date": "Date",
+      "admin": "Admin",
+      "action": "Action",
+      "target": "Cible",
+      "organization": "Organisation",
+      "change": "Avant → après",
+      "ip": "Adresse IP"
+    }
   },
   "featureFlags": {
     "title": "Feature flags",

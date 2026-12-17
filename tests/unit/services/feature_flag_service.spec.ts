@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import FeatureFlag from '#models/feature_flag'
 import FeatureFlagOverride from '#models/feature_flag_override'
 import FeatureFlagService from '#services/feature_flag_service'
+import PlatformAdminActionService from '#services/platform_admin_action_service'
 import {
   FeatureFlagOrganizationNotFoundError,
   FeatureFlagOverrideNotFoundError,
@@ -21,7 +22,7 @@ import { truncateDb } from '#tests/utils/db'
 test.group('FeatureFlagService (#1104)', (group) => {
   group.each.setup(() => truncateDb())
 
-  const service = new FeatureFlagService()
+  const service = new FeatureFlagService(new PlatformAdminActionService())
 
   test('sans rien en base, le défaut déclaré dans le code s’applique', async ({ assert }) => {
     const org = await OrganizationFactory.create()
@@ -35,7 +36,8 @@ test.group('FeatureFlagService (#1104)', (group) => {
 
   test('l’état global l’emporte sur le défaut', async ({ assert }) => {
     const org = await OrganizationFactory.create()
-    const admin = await UserFactory.create()
+    const user = await UserFactory.create()
+    const admin = { userId: user.id, ipAddress: null }
 
     await service.setGlobal('csvImport', false, admin)
     assert.isFalse(await service.isEnabled('csvImport', org.id))
@@ -44,13 +46,14 @@ test.group('FeatureFlagService (#1104)', (group) => {
     assert.isTrue(await service.isEnabled('csvImport', org.id))
 
     const row = await FeatureFlag.findOrFail('csvImport')
-    assert.equal(row.updatedBy, admin.id)
+    assert.equal(row.updatedBy, user.id)
   })
 
   test('une exception « forcé actif » survit à une coupure globale', async ({ assert }) => {
     const beta = await OrganizationFactory.create()
     const other = await OrganizationFactory.create()
-    const admin = await UserFactory.create()
+    const user = await UserFactory.create()
+    const admin = { userId: user.id, ipAddress: null }
 
     await service.setGlobal('csvImport', false, admin)
     await service.setOverride('csvImport', beta.id, true, admin)
@@ -68,7 +71,8 @@ test.group('FeatureFlagService (#1104)', (group) => {
 
   test('une exception « forcé coupé » l’emporte sur un état global actif', async ({ assert }) => {
     const org = await OrganizationFactory.create()
-    const admin = await UserFactory.create()
+    const user = await UserFactory.create()
+    const admin = { userId: user.id, ipAddress: null }
 
     await service.setGlobal('csvImport', true, admin)
     await service.setOverride('csvImport', org.id, false, admin)
@@ -81,7 +85,8 @@ test.group('FeatureFlagService (#1104)', (group) => {
     assert,
   }) => {
     const org = await OrganizationFactory.create()
-    const admin = await UserFactory.create()
+    const user = await UserFactory.create()
+    const admin = { userId: user.id, ipAddress: null }
 
     await service.setGlobal('csvImport', false, admin)
     await service.setOverride('csvImport', org.id, true, admin)
@@ -108,7 +113,8 @@ test.group('FeatureFlagService (#1104)', (group) => {
   })
 
   test('les erreurs métier sont typées', async ({ assert }) => {
-    const admin = await UserFactory.create()
+    const user = await UserFactory.create()
+    const admin = { userId: user.id, ipAddress: null }
 
     await assert.rejects(() => service.setGlobal('nope', true, admin), UnknownFeatureFlagError)
     await assert.rejects(

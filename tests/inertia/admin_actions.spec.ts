@@ -1,0 +1,209 @@
+import { mount } from '@vue/test-utils'
+import { beforeEach, describe, expect, test, vi } from 'vitest'
+
+/** Journal des actions admin du back-office plateforme (#1127). */
+
+const visits = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, unknown>]> }))
+
+vi.mock('@inertiajs/vue3', () => ({
+  usePage: () => ({ props: { path: '/admin/actions', isPlatformAdmin: true } }),
+  Head: { template: '<span />' },
+  router: { get: vi.fn() },
+}))
+
+vi.mock('~/composables/use_list_filters', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('~/composables/use_list_filters')>()
+  return {
+    ...actual,
+    visitList: (url: string, query: Record<string, unknown>) => {
+      visits.calls.push([url, query])
+    },
+  }
+})
+
+vi.mock('~/composables/use_t', () => ({
+  useT: () => ({
+    t: (k: string, params?: Record<string, string>) =>
+      params ? `${k}(${Object.values(params).join(',')})` : k,
+  }),
+}))
+
+vi.mock('~/composables/use_number_format', () => ({
+  useNumberFormat: () => ({ formatNumber: (v: number) => String(v) }),
+}))
+
+vi.mock('~/composables/use_date_format', () => ({
+  useDateFormat: () => ({
+    formatDateTime: (v: string) => `datetime:${v.slice(0, 16)}`,
+  }),
+}))
+
+vi.mock('@adonisjs/inertia/vue', () => ({
+  Link: {
+    template:
+      '<a data-inertia-link :data-route="route" :data-params="JSON.stringify(params ?? {})"><slot /></a>',
+    props: ['href', 'route', 'params', 'ariaCurrent'],
+  },
+}))
+
+vi.mock('~/layouts/default.vue', () => ({ default: { template: '<div><slot /></div>' } }))
+
+import ActionsIndex from '../../inertia/pages/admin/actions/index.vue'
+import type {
+  AdminActionFilters,
+  AdminActionRow,
+  AdminActionsIndexProps,
+} from '../../shared/types/admin'
+
+const filters: AdminActionFilters = { admin: null, action: '', organization: null, page: 1 }
+
+const globalRow: AdminActionRow = {
+  id: 1,
+  action: 'featureFlagGlobalSet',
+  targetType: 'featureFlag',
+  targetId: 'csvImport',
+  targetLabel: 'Import CSV / Excel',
+  adminUserId: 7,
+  adminEmail: 'ops@example.test',
+  organizationId: null,
+  organizationName: null,
+  metadata: { before: null, after: false },
+  ipAddress: '203.0.113.9',
+  createdAt: '2026-12-18T09:30:00.000Z',
+}
+
+const overrideRow: AdminActionRow = {
+  ...globalRow,
+  id: 2,
+  action: 'featureFlagOverrideSet',
+  organizationId: 42,
+  organizationName: 'Marina Bleue',
+  metadata: { before: false, after: true },
+}
+
+function indexProps(over: Partial<AdminActionsIndexProps> = {}): AdminActionsIndexProps {
+  return {
+    actions: {
+      data: [globalRow, overrideRow],
+      meta: { total: 2, perPage: 50, currentPage: 1, lastPage: 1 },
+    },
+    filters,
+    admins: [{ id: 7, label: 'ops@example.test' }],
+    organizations: [{ id: 42, label: 'Marina Bleue' }],
+    ...over,
+  }
+}
+
+function linksOf(wrapper: ReturnType<typeof mount>, rowId: number) {
+  return wrapper.get(`[data-testid="admin-action-row-${rowId}"]`).findAll('a')
+}
+
+beforeEach(() => {
+  visits.calls = []
+})
+
+describe('admin/actions/index', () => {
+  test('une ligne par action : date, auteur, action, cible liée, changement et IP', () => {
+    const wrapper = mount(ActionsIndex, { props: indexProps() })
+    const row = wrapper.get('[data-testid="admin-action-row-1"]')
+    const [admin, target] = linksOf(wrapper, 1)
+
+    expect(admin.attributes('data-route')).toBe('admin.users.show')
+    expect(JSON.parse(admin.attributes('data-params') ?? '{}')).toEqual({ id: 7 })
+    expect(admin.text()).toBe('ops@example.test')
+    expect(target.attributes('data-route')).toBe('admin.featureFlags.show')
+    expect(JSON.parse(target.attributes('data-params') ?? '{}')).toEqual({ flag: 'csvImport' })
+    expect(target.text()).toBe('Import CSV / Excel')
+    expect(row.text()).toContain('datetime:2026-12-18T09:30')
+    expect(row.text()).toContain('admin.actions.types.featureFlagGlobalSet')
+    expect(row.text()).toContain('203.0.113.9')
+    expect(row.get('[data-testid="admin-action-change"]').text()).toBe(
+      'admin.actions.values.none → admin.actions.values.disabled'
+    )
+    expect(wrapper.text()).toContain('admin.actions.count(2,2)')
+  })
+
+  test('une exception renvoie vers la fiche de son organisation', () => {
+    const wrapper = mount(ActionsIndex, { props: indexProps() })
+    const organization = linksOf(wrapper, 2)[2]
+
+    expect(organization.attributes('data-route')).toBe('admin.organizations.show')
+    expect(JSON.parse(organization.attributes('data-params') ?? '{}')).toEqual({ id: 42 })
+    expect(organization.text()).toBe('Marina Bleue')
+    expect(
+      wrapper.get('[data-testid="admin-action-row-2"] [data-testid="admin-action-change"]').text()
+    ).toBe('admin.actions.values.disabled → admin.actions.values.enabled')
+  })
+
+  test('auteur et organisation supprimés depuis : identifiant, sans lien', () => {
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [{ ...overrideRow, adminEmail: null, organizationName: null, ipAddress: null }],
+          meta: { total: 1, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    const row = wrapper.get('[data-testid="admin-action-row-2"]')
+
+    expect(row.text()).toContain('admin.actions.deletedAdmin(7)')
+    expect(row.text()).toContain('admin.actions.deletedOrganization(42)')
+    expect(row.findAll('a').map((a) => a.attributes('data-route'))).not.toContain(
+      'admin.organizations.show'
+    )
+  })
+
+  test('état vide sans résultat', () => {
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: { data: [], meta: { total: 0, perPage: 50, currentPage: 1, lastPage: 1 } },
+      }),
+    })
+    expect(wrapper.text()).toContain('admin.actions.empty')
+    expect(wrapper.find('[data-testid="admin-actions-table"]').exists()).toBe(false)
+  })
+
+  test('changer de page garde les filtres', async () => {
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [globalRow],
+          meta: { total: 60, perPage: 50, currentPage: 1, lastPage: 2 },
+        },
+        filters: { ...filters, admin: 7 },
+      }),
+    })
+    const next = wrapper.findAll('button').find((button) => button.text() === 'Next')
+    await next?.trigger('click')
+
+    expect(visits.calls).toEqual([['/admin/actions', { ...filters, admin: 7, page: 2 }]])
+  })
+
+  test('chaque filtre revient en page 1 ; « tous » repasse à null', async () => {
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({ filters: { ...filters, page: 3 } }),
+    })
+    const [admin, action, organization] = wrapper
+      .get('[data-testid="admin-actions-toolbar"]')
+      .findAll('select')
+
+    expect(action.findAll('option').map((option) => option.attributes('value'))).toEqual([
+      '',
+      'featureFlagGlobalSet',
+      'featureFlagOverrideSet',
+      'featureFlagOverrideRemoved',
+    ])
+
+    await admin.setValue('7')
+    await action.setValue('featureFlagOverrideSet')
+    await organization.setValue('42')
+    await organization.setValue('')
+
+    expect(visits.calls).toEqual([
+      ['/admin/actions', { ...filters, admin: 7, page: 1 }],
+      ['/admin/actions', { ...filters, action: 'featureFlagOverrideSet', page: 1 }],
+      ['/admin/actions', { ...filters, organization: 42, page: 1 }],
+      ['/admin/actions', { ...filters, organization: null, page: 1 }],
+    ])
+  })
+})

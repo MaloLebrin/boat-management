@@ -6,6 +6,7 @@
 /// <reference path="./manifest.d.ts" />
 import type { InferData, InferVariants } from '@adonisjs/core/types/transformers'
 import type { InferSharedProps } from '@adonisjs/inertia/types'
+import type AdminActionTransformer from '#transformers/admin_action_transformer'
 import type AdminContactMessageTransformer from '#transformers/admin_contact_message_transformer'
 import type AdminDashboardTransformer from '#transformers/admin_dashboard_transformer'
 import type AdminOrganizationTransformer from '#transformers/admin_organization_transformer'
@@ -50,6 +51,10 @@ import type UserTransformer from '#transformers/user_transformer'
 import type InertiaMiddleware from '#middleware/inertia_middleware'
 
 export namespace Data {
+  export type AdminAction = InferData<AdminActionTransformer>
+  export namespace AdminAction {
+    export type Variants = InferVariants<AdminActionTransformer>
+  }
   export type AdminContactMessage = InferData<AdminContactMessageTransformer>
   export namespace AdminContactMessage {
     export type Variants = InferVariants<AdminContactMessageTransformer>

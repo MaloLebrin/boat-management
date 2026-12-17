@@ -35,3 +35,9 @@ export const ADMIN_AI_USAGE_PER_PAGE = 25
 
 /** Mois de l'évolution des tokens, mois choisi compris. */
 export const ADMIN_AI_USAGE_HISTORY_MONTHS = 6
+
+/** Journal des actions admin (#1127). */
+export const ADMIN_ACTIONS_PATH = '/admin/actions'
+
+/** Entrées par page du journal. */
+export const ADMIN_ACTIONS_PER_PAGE = 50

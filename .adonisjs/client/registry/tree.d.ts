@@ -835,6 +835,9 @@ export interface ApiDefinition {
     aiUsage: {
       index: typeof routes['admin.aiUsage.index']
     }
+    actions: {
+      index: typeof routes['admin.actions.index']
+    }
     featureFlags: {
       index: typeof routes['admin.featureFlags.index']
       show: typeof routes['admin.featureFlags.show']

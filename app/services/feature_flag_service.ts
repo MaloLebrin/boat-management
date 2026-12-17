@@ -1,7 +1,7 @@
 import FeatureFlag from '#models/feature_flag'
 import FeatureFlagOverride from '#models/feature_flag_override'
 import Organization from '#models/organization'
-import type User from '#models/user'
+import PlatformAdminActionService from '#services/platform_admin_action_service'
 import {
   FeatureFlagOrganizationNotFoundError,
   FeatureFlagOverrideNotFoundError,
@@ -18,6 +18,8 @@ import {
   type FeatureFlagKey,
   type FeatureFlagOrganizationOption,
 } from '#shared/types/feature_flag'
+import type { PlatformAdminActor } from '#shared/types/admin'
+import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
 
@@ -43,10 +45,14 @@ interface StoredFlagRow {
  * **Aucun cache de process** : le web et les deux workers sont des processus
  * distincts sans Redis entre eux. Chaque lecture interroge la base, c'est ce
  * qui rend une coupure d'urgence immédiate partout. Les changements sont
- * tracés par `updated_by` et par le logger — pas par `audit_logs`, que les
- * clients voient dans leur journal.
+ * tracés par `updated_by`, le logger et le journal des actions admin (#1127),
+ * écrit dans la même transaction — pas par `audit_logs`, que les clients voient
+ * dans leur journal.
  */
+@inject()
 export default class FeatureFlagService {
+  constructor(private platformAdminActionService: PlatformAdminActionService) {}
+
   /** Résout un flag pour une organisation (`null` : utilisateur sans organisation). */
   async isEnabled(flag: FeatureFlagKey, organizationId: number | null): Promise<boolean> {
     if (organizationId !== null) {
@@ -121,11 +127,33 @@ export default class FeatureFlagService {
   }
 
   /** Tranche l'état global d'un flag. */
-  async setGlobal(rawFlag: string, enabled: boolean, actor: User): Promise<void> {
+  async setGlobal(rawFlag: string, enabled: boolean, actor: PlatformAdminActor): Promise<void> {
     const key = this.#assertKnown(rawFlag)
-    await FeatureFlag.updateOrCreate({ flag: key }, { enabled, updatedBy: actor.id })
+    await db.transaction(async (trx) => {
+      const previous = await FeatureFlag.query({ client: trx })
+        .select('enabled')
+        .where('flag', key)
+        .forUpdate()
+        .first()
+      await FeatureFlag.updateOrCreate(
+        { flag: key },
+        { enabled, updatedBy: actor.userId },
+        { client: trx }
+      )
+      await this.platformAdminActionService.record(
+        actor,
+        {
+          action: 'featureFlagGlobalSet',
+          targetType: 'featureFlag',
+          targetId: key,
+          organizationId: null,
+          metadata: { before: previous?.enabled ?? null, after: enabled },
+        },
+        trx
+      )
+    })
     logger.info(
-      { flag: key, enabled, scope: 'global', userId: actor.id },
+      { flag: key, enabled, scope: 'global', userId: actor.userId },
       'FeatureFlagService: global state changed'
     )
   }
@@ -135,34 +163,72 @@ export default class FeatureFlagService {
     rawFlag: string,
     organizationId: number,
     enabled: boolean,
-    actor: User
+    actor: PlatformAdminActor
   ): Promise<void> {
     const key = this.#assertKnown(rawFlag)
     const organization = await Organization.query().select('id').where('id', organizationId).first()
     if (!organization) throw new FeatureFlagOrganizationNotFoundError()
 
-    await FeatureFlagOverride.updateOrCreate(
-      { flag: key, organizationId },
-      { enabled, updatedBy: actor.id }
-    )
+    await db.transaction(async (trx) => {
+      const previous = await FeatureFlagOverride.query({ client: trx })
+        .select('enabled')
+        .where('flag', key)
+        .where('organizationId', organizationId)
+        .forUpdate()
+        .first()
+      await FeatureFlagOverride.updateOrCreate(
+        { flag: key, organizationId },
+        { enabled, updatedBy: actor.userId },
+        { client: trx }
+      )
+      await this.platformAdminActionService.record(
+        actor,
+        {
+          action: 'featureFlagOverrideSet',
+          targetType: 'featureFlag',
+          targetId: key,
+          organizationId,
+          metadata: { before: previous?.enabled ?? null, after: enabled },
+        },
+        trx
+      )
+    })
     logger.info(
-      { flag: key, enabled, scope: 'organization', organizationId, userId: actor.id },
+      { flag: key, enabled, scope: 'organization', organizationId, userId: actor.userId },
       'FeatureFlagService: override set'
     )
   }
 
   /** Retire l'exception d'une organisation : le flag retombe sur l'état global. */
-  async removeOverride(rawFlag: string, organizationId: number, actor: User): Promise<void> {
+  async removeOverride(
+    rawFlag: string,
+    organizationId: number,
+    actor: PlatformAdminActor
+  ): Promise<void> {
     const key = this.#assertKnown(rawFlag)
-    const override = await FeatureFlagOverride.query()
-      .where('flag', key)
-      .where('organizationId', organizationId)
-      .first()
-    if (!override) throw new FeatureFlagOverrideNotFoundError()
+    await db.transaction(async (trx) => {
+      const override = await FeatureFlagOverride.query({ client: trx })
+        .where('flag', key)
+        .where('organizationId', organizationId)
+        .forUpdate()
+        .first()
+      if (!override) throw new FeatureFlagOverrideNotFoundError()
 
-    await override.delete()
+      await override.delete()
+      await this.platformAdminActionService.record(
+        actor,
+        {
+          action: 'featureFlagOverrideRemoved',
+          targetType: 'featureFlag',
+          targetId: key,
+          organizationId,
+          metadata: { before: override.enabled, after: null },
+        },
+        trx
+      )
+    })
     logger.info(
-      { flag: key, scope: 'organization', organizationId, userId: actor.id },
+      { flag: key, scope: 'organization', organizationId, userId: actor.userId },
       'FeatureFlagService: override removed'
     )
   }
