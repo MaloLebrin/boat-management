@@ -1,5 +1,9 @@
 import { DomainError } from '#exceptions/domain_error'
-import { ADMIN_ORGANIZATIONS_PATH, ADMIN_USERS_PATH } from '#shared/constants/admin'
+import {
+  ADMIN_CONTACT_MESSAGES_PATH,
+  ADMIN_ORGANIZATIONS_PATH,
+  ADMIN_USERS_PATH,
+} from '#shared/constants/admin'
 
 /**
  * Erreurs du back-office plateforme. Celles de la commande `admin:grant`
@@ -39,4 +43,12 @@ export class AdminUserNotFoundError extends DomainError {
   readonly kind = 'not_found'
   readonly flashKey = 'flash.admin.userNotFound'
   readonly redirectTo = ADMIN_USERS_PATH
+}
+
+/** Fiche `/admin/contact-messages/:id` : le message n'existe pas, ou a été purgé (#1125). */
+export class AdminContactMessageNotFoundError extends DomainError {
+  name = 'AdminContactMessageNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.admin.contactMessageNotFound'
+  readonly redirectTo = ADMIN_CONTACT_MESSAGES_PATH
 }

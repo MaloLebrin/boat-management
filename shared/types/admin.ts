@@ -1,4 +1,5 @@
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
+import type { ContactFleetSize, ContactSubject } from './contact.js'
 import type { CurrencyCode } from './currency.js'
 import type { FeatureFlagKey } from './feature_flag.js'
 import type { FleetSize, OrganizationType, OrgRole } from './organization.js'
@@ -259,4 +260,63 @@ export interface AdminUserDetail {
 /** Props de la page `admin/users/show`. */
 export interface AdminUserShowProps {
   user: AdminUserDetail
+}
+
+/** Écran Messages de contact du back-office (#1125). */
+
+export interface AdminContactMessageFilters {
+  q: string
+  /** `''` : tous les sujets. */
+  subject: ContactSubject | ''
+  page: number
+}
+
+/** Ligne de la liste : l'adresse IP n'est jamais servie. */
+export interface AdminContactMessageRow {
+  id: string
+  subject: ContactSubject
+  firstName: string
+  lastName: string
+  email: string
+  organization: string | null
+  /** Début du message, coupé à `ADMIN_CONTACT_MESSAGE_EXCERPT_LENGTH` caractères. */
+  excerpt: string
+  /** ISO 8601. */
+  createdAt: string
+}
+
+export interface AdminContactMessagesPaginated {
+  data: AdminContactMessageRow[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+/** Props de la page `admin/contact_messages/index`. */
+export interface AdminContactMessagesIndexProps {
+  messages: AdminContactMessagesPaginated
+  filters: AdminContactMessageFilters
+}
+
+/** Fiche d'un message : tout sauf l'adresse IP. */
+export interface AdminContactMessageDetail {
+  id: string
+  subject: ContactSubject
+  firstName: string
+  lastName: string
+  email: string
+  organization: string | null
+  fleetSize: ContactFleetSize | null
+  message: string
+  locale: string
+  /** ISO 8601. */
+  createdAt: string
+}
+
+/** Props de la page `admin/contact_messages/show`. */
+export interface AdminContactMessageShowProps {
+  message: AdminContactMessageDetail
 }

@@ -2928,6 +2928,18 @@ const routes = {
     tokens: [{"old":"/admin/users/:id","type":0,"val":"admin","end":""},{"old":"/admin/users/:id","type":0,"val":"users","end":""},{"old":"/admin/users/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.users.show']['types'],
   },
+  'admin.contactMessages.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/contact-messages',
+    tokens: [{"old":"/admin/contact-messages","type":0,"val":"admin","end":""},{"old":"/admin/contact-messages","type":0,"val":"contact-messages","end":""}],
+    types: placeholder as Registry['admin.contactMessages.index']['types'],
+  },
+  'admin.contactMessages.show': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/contact-messages/:id',
+    tokens: [{"old":"/admin/contact-messages/:id","type":0,"val":"admin","end":""},{"old":"/admin/contact-messages/:id","type":0,"val":"contact-messages","end":""},{"old":"/admin/contact-messages/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.contactMessages.show']['types'],
+  },
   'admin.featureFlags.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/feature-flags',

@@ -92,12 +92,13 @@ describe('AdminShell', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs et les feature flags, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages et les feature flags, et rend le contenu', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
       'admin.organizations.index',
       'admin.users.index',
+      'admin.contactMessages.index',
       'admin.featureFlags.index',
     ])
     expect(wrapper.find('.content').exists()).toBe(true)
@@ -113,7 +114,7 @@ describe('AdminShell', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[3].attributes('aria-current')).toBe('page')
+    expect(items[4].attributes('aria-current')).toBe('page')
   })
 
   test('une fiche organisation allume l’entrée Organisations (#1123)', () => {
@@ -126,6 +127,14 @@ describe('AdminShell', () => {
     const { items } = links('/admin/users/42')
     expect(items[1].attributes('aria-current')).toBeUndefined()
     expect(items[2].attributes('aria-current')).toBe('page')
+  })
+
+  test('une fiche message allume l’entrée Messages (#1125)', () => {
+    const { items } = links(
+      `/admin/contact-messages/${'0'.repeat(8)}-0000-0000-0000-${'0'.repeat(12)}`
+    )
+    expect(items[2].attributes('aria-current')).toBeUndefined()
+    expect(items[3].attributes('aria-current')).toBe('page')
   })
 })
 
@@ -194,6 +203,14 @@ describe('page admin/dashboard', () => {
 
     const empty = mountPage({ recentOrganizations: [] })
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
+  })
+
+  test('la tuile Messages de contact ouvre leur liste, les autres tuiles restent inertes (#1125)', () => {
+    const wrapper = mountPage()
+    const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
+    expect(link.attributes('data-route')).toBe('admin.contactMessages.index')
+    expect(link.find('[data-testid="admin-stat-contactMessages"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(1)
   })
 
   test('chaque inscription renvoie vers sa fiche organisation (#1123)', () => {

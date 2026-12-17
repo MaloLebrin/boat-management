@@ -9,6 +9,8 @@ type ExtractProps<T> = Omit<
 
 declare module '@adonisjs/inertia/types' {
   export interface InertiaPages {
+    'admin/contact_messages/index': ExtractProps<(typeof import('../../inertia/pages/admin/contact_messages/index.vue'))['default']>
+    'admin/contact_messages/show': ExtractProps<(typeof import('../../inertia/pages/admin/contact_messages/show.vue'))['default']>
     'admin/dashboard': ExtractProps<(typeof import('../../inertia/pages/admin/dashboard.vue'))['default']>
     'admin/feature_flags/index': ExtractProps<(typeof import('../../inertia/pages/admin/feature_flags/index.vue'))['default']>
     'admin/feature_flags/show': ExtractProps<(typeof import('../../inertia/pages/admin/feature_flags/show.vue'))['default']>

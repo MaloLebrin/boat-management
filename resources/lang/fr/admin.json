@@ -8,6 +8,7 @@
     "dashboard": "Tableau de bord",
     "organizations": "Organisations",
     "users": "Utilisateurs",
+    "contactMessages": "Messages",
     "featureFlags": "Feature flags"
   },
   "dashboard": {
@@ -159,6 +160,46 @@
       "deletionRequested": "Suppression demandée le {date} : le compte sera anonymisé à l’issue du délai de grâce.",
       "yes": "Oui",
       "no": "Non",
+      "none": "—"
+    }
+  },
+  "contactMessages": {
+    "title": "Messages de contact",
+    "count": "{count, plural, one {{formatted} message} other {{formatted} messages}}",
+    "empty": "Aucun message ne correspond à ces critères.",
+    "noOrganization": "—",
+    "subjects": {
+      "demo": "Démo",
+      "pricing": "Tarifs",
+      "migration": "Migration",
+      "technical": "Question technique",
+      "partnership": "Partenariat",
+      "other": "Autre"
+    },
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "E-mail, nom ou organisation",
+      "subject": "Sujet",
+      "allSubjects": "Tous les sujets"
+    },
+    "columns": {
+      "sender": "Expéditeur",
+      "subject": "Sujet",
+      "organization": "Organisation",
+      "message": "Message",
+      "receivedAt": "Reçu le"
+    },
+    "show": {
+      "back": "← Tous les messages",
+      "details": "Détails",
+      "message": "Message",
+      "sender": "Expéditeur",
+      "email": "E-mail",
+      "organization": "Organisation",
+      "fleetSize": "Taille de flotte",
+      "locale": "Langue",
+      "receivedAt": "Reçu le",
+      "reply": "Répondre par e-mail",
       "none": "—"
     }
   },

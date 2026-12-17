@@ -595,8 +595,8 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 ### Back-office plateforme — socle (`/admin`, #1121)
 
-- Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages de contact, tokens IA du mois, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions, chacune liée à sa fiche organisation, #1123).
-- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, organisations, utilisateurs, feature flags) ; chaque page admin s'y rend et garde son `h1`.
+- Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages de contact — la tuile, enveloppée dans un `<Link>`, ouvre `/admin/contact-messages` (#1125) —, tokens IA du mois, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions, chacune liée à sa fiche organisation, #1123).
+- Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » et onglets (tableau de bord, organisations, utilisateurs, messages, feature flags) ; chaque page admin s'y rend et garde son `h1`.
 - Entrée : `components/layout/PlatformAdminNavItem.vue`, au pied de `AsideMenu` et de `MobileSidebarDrawer`, rendu si la prop partagée `isPlatformAdmin` vaut `true`.
 
 ### Back-office plateforme — organisations (`/admin/organizations`, #1123)
@@ -608,6 +608,12 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 - Liste : `inertia/pages/admin/users/index.vue` (props `AdminUsersIndexProps`) → `components/admin/users/AdminUsersToolbar.vue` (recherche e-mail/nom avec debounce, filtres 2FA, identité SSO, admin plateforme et comptes anonymisés — exclus par défaut, inclus ou seuls —, via `useListFilters` + `visitList`, retour en page 1) et `AdminUsersTable.vue` (nom lié à la fiche, pastilles 2FA / SSO / admin plateforme / anonymisé, e-mail, organisations liées à leur fiche, dernière connexion, date de création), puis `BasePagination` (25 par page). Compte démo exclu.
 - Fiche : `inertia/pages/admin/users/show.vue` (props `AdminUserShowProps`, lecture seule), avec une alerte si le compte est anonymisé ou, à défaut, si une suppression est programmée → `AdminUserAccount.vue` (e-mail, vérifié ou non, langue, création, dernière connexion), `AdminUserSecurity.vue` (2FA, sessions actives et dernière activité, identités SSO par fournisseur, admin plateforme en lecture seule) et `AdminUserMemberships.vue` (organisations liées à leur fiche, plan, rôle, date d'arrivée).
+
+### Back-office plateforme — messages de contact (`/admin/contact-messages`, #1125)
+
+- Liste : `inertia/pages/admin/contact_messages/index.vue` (props `AdminContactMessagesIndexProps`) → `components/admin/contact_messages/AdminContactMessagesToolbar.vue` (recherche e-mail/nom/organisation avec debounce, filtre par sujet, via `useListFilters` + `visitList`, retour en page 1) et `AdminContactMessagesTable.vue` (expéditeur lié à la fiche avec son e-mail, pastille de sujet, organisation déclarée, aperçu du message sur deux lignes, date de réception), puis `BasePagination` (25 par page, les plus récents d'abord).
+- Fiche : `inertia/pages/admin/contact_messages/show.vue` (props `AdminContactMessageShowProps`, lecture seule) : message complet (retours à la ligne conservés), sujet, bouton « Répondre par e-mail » (`BaseButton` en `mailto:`, donc ancre brute) et `AdminContactMessageDetails.vue` (expéditeur, e-mail, organisation, taille de flotte, langue, réception). L'adresse IP n'est jamais servie.
+- Libellés des sujets dans `admin.contactMessages.subjects.*` : `marketing.json`, qui les porte pour le formulaire public, est backend-only.
 
 ### Back-office plateforme — feature flags (`/admin/feature-flags`, #1104)
 

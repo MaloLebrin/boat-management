@@ -828,6 +828,10 @@ export interface ApiDefinition {
       index: typeof routes['admin.users.index']
       show: typeof routes['admin.users.show']
     }
+    contactMessages: {
+      index: typeof routes['admin.contactMessages.index']
+      show: typeof routes['admin.contactMessages.show']
+    }
     featureFlags: {
       index: typeof routes['admin.featureFlags.index']
       show: typeof routes['admin.featureFlags.show']
