@@ -61,8 +61,8 @@ app/exceptions/port_errors.ts           — PortsUnavailableForPrivateProfileErr
 app/services/quota_service.ts           — méthodes can*/assert*/storage
 app/middleware/require_ports_plan_middleware.ts — garde de plan et de profil du groupe /ports/* (#604)
 app/services/media_service.ts           — upload/deleteById avec tracking quota
-app/services/ai_token_quota_service.ts  — getUsage/assertCanUseTokens/recordUsage/resetMonth
-app/jobs/reset_ai_token_usage.ts        — reset mensuel (cron 1er du mois 01h00)
+app/services/ai_token_quota_service.ts  — getUsage/reserveTokens/recordUsage/purgeBefore
+app/jobs/reset_ai_token_usage.ts        — purge mensuelle au-delà de 12 mois (cron 1er du mois 01h00)
 ```
 
 Voir [`docs/domain/ai-token-quota.md`](domain/ai-token-quota.md) pour la doc détaillée du quota tokens IA.

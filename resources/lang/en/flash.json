@@ -740,6 +740,7 @@
   "admin": {
     "organizationNotFound": "Organization not found.",
     "userNotFound": "User not found.",
-    "contactMessageNotFound": "Contact message not found."
+    "contactMessageNotFound": "Contact message not found.",
+    "invalidAiUsageMonth": "This month is not available: showing the current month."
   }
 }

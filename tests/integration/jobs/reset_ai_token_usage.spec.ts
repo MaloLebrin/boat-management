@@ -4,22 +4,18 @@ import { DateTime } from 'luxon'
 import AiTokenUsage from '#models/ai_token_usage'
 import ResetAiTokenUsage from '#jobs/reset_ai_token_usage'
 import { OrganizationFactory } from '#database/factories/organization_factory'
+import { AI_TOKEN_USAGE_RETENTION_MONTHS } from '#shared/constants/ai_token_usage'
 
 /**
- * Remise à zéro du compteur de tokens IA — cron mensuel, le 1er à 01:00 (#699).
+ * Purge mensuelle du compteur de tokens IA — cron, le 1er à 01:00 (#699).
  *
- * Le job efface **le mois précédent**, pas le mois courant :
+ * Jusqu'à #1126, le job effaçait le mois précédent. Il garde maintenant
+ * `AI_TOKEN_USAGE_RETENTION_MONTHS` mois d'historique pour l'écran
+ * « Consommation IA » du back-office, et ne supprime que les plus anciens.
  *
- * ```ts
- * const previousMonth = DateTime.now().minus({ months: 1 }).toFormat('yyyy-MM')
- * await this.aiTokenQuotaService.resetMonth(previousMonth)
- * ```
- *
- * L'asymétrie est facile à inverser par mégarde, et l'erreur serait invisible :
- * effacer le mois **courant** rendrait le quota IA illimité — chaque
- * organisation repartirait de zéro le 1er, puis garderait un compteur remis à
- * zéro à chaque passage. Personne ne s'en plaindrait, et la facture Mistral
- * parlerait à leur place.
+ * Le mois **courant** ne doit jamais partir : effacé, il rendrait le quota IA
+ * illimité — chaque organisation repartirait de zéro, et la facture Mistral
+ * parlerait à sa place.
  */
 
 const MONTH_FORMAT = 'yyyy-MM'
@@ -33,47 +29,55 @@ function monthOf(offset: number) {
   return DateTime.now().plus({ months: offset }).toFormat(MONTH_FORMAT)
 }
 
+/** La suite partage une transaction globale : on ne lit que ses organisations. */
+async function monthsLeft(...organizationIds: number[]): Promise<string[]> {
+  const rows = await AiTokenUsage.query()
+    .whereIn('organizationId', organizationIds)
+    .orderBy('month', 'desc')
+  return rows.map((row) => row.month)
+}
+
 test.group('ResetAiTokenUsage (cron mensuel)', () => {
-  test('the previous month is cleared', async ({ assert }) => {
-    const org = await OrganizationFactory.create()
-    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(-1), tokensUsed: 50_000 })
-
-    await run()
-
-    assert.lengthOf(await AiTokenUsage.query().where('month', monthOf(-1)), 0)
-  })
-
   test('the current month survives — otherwise the quota would never bind', async ({ assert }) => {
     const org = await OrganizationFactory.create()
     await AiTokenUsage.create({ organizationId: org.id, month: monthOf(0), tokensUsed: 120_000 })
-    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(-1), tokensUsed: 50_000 })
 
     await run()
 
-    const current = await AiTokenUsage.query().where('month', monthOf(0))
+    const current = await AiTokenUsage.query()
+      .where('organizationId', org.id)
+      .where('month', monthOf(0))
     assert.lengthOf(current, 1)
     assert.equal(current[0].tokensUsed, 120_000)
   })
 
-  test('every organization of the previous month is cleared, not just one', async ({ assert }) => {
-    const [first, second] = await OrganizationFactory.createMany(2)
-    await AiTokenUsage.create({ organizationId: first.id, month: monthOf(-1), tokensUsed: 10 })
-    await AiTokenUsage.create({ organizationId: second.id, month: monthOf(-1), tokensUsed: 20 })
+  test('the retained months are kept for the back-office history', async ({ assert }) => {
+    const org = await OrganizationFactory.create()
+    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(-1), tokensUsed: 50_000 })
+    await AiTokenUsage.create({
+      organizationId: org.id,
+      month: monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS),
+      tokensUsed: 10,
+    })
 
     await run()
 
-    assert.lengthOf(await AiTokenUsage.query().where('month', monthOf(-1)), 0)
+    assert.deepEqual(await monthsLeft(org.id), [
+      monthOf(-1),
+      monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS),
+    ])
   })
 
-  test('an older month is left untouched', async ({ assert }) => {
-    // Le job ne vise qu'un mois : l'historique plus ancien, s'il en reste,
-    // n'est pas de son ressort. Figé tel quel — un nettoyage plus large serait
-    // une décision, pas un effet de bord.
-    const org = await OrganizationFactory.create()
-    await AiTokenUsage.create({ organizationId: org.id, month: monthOf(-6), tokensUsed: 999 })
+  test('months beyond the retention are deleted, for every organization', async ({ assert }) => {
+    const [first, second] = await OrganizationFactory.createMany(2)
+    const expired = monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS - 1)
+    await AiTokenUsage.create({ organizationId: first.id, month: expired, tokensUsed: 10 })
+    await AiTokenUsage.create({ organizationId: second.id, month: expired, tokensUsed: 20 })
+    await AiTokenUsage.create({ organizationId: first.id, month: monthOf(-30), tokensUsed: 30 })
+    await AiTokenUsage.create({ organizationId: first.id, month: monthOf(0), tokensUsed: 40 })
 
     await run()
 
-    assert.lengthOf(await AiTokenUsage.query().where('month', monthOf(-6)), 1)
+    assert.deepEqual(await monthsLeft(first.id, second.id), [monthOf(0)])
   })
 })

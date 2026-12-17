@@ -219,7 +219,13 @@ export default class AiTokenQuotaService {
     )
   }
 
-  async resetMonth(month: string): Promise<void> {
-    await AiTokenUsage.query().where('month', month).delete()
+  /**
+   * Supprime les mois **antérieurs** à `oldestKeptMonth` (`yyyy-MM`, comparé
+   * comme une chaîne). Les mois gardés servent l'historique du back-office
+   * (#1126) ; le quota, lui, ne lit que le mois courant. Rend le nombre de lignes.
+   */
+  async purgeBefore(oldestKeptMonth: string): Promise<number> {
+    const deleted = await AiTokenUsage.query().where('month', '<', oldestKeptMonth).delete()
+    return Number(deleted[0] ?? 0)
   }
 }

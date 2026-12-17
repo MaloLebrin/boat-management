@@ -48,7 +48,8 @@ consommation réelle, donc une réservation en vol ne déclenche pas d'alerte
 prématurée ni de double notification.
 
 ⚠️ Un processus tué en plein appel ne relâche pas sa réservation : elle reste
-comptée jusqu'à la remise à zéro mensuelle (`ResetAiTokenUsage`). La fuite est
+comptée sur la ligne du mois en cours, qui cesse de servir au quota le 1er du
+mois suivant. La fuite est
 bornée à 4 000 tokens par appel interrompu, soit 0,4 % du plafond Pro ;
 `clearReservations(organizationId)` existe pour le rattrapage.
 
@@ -172,9 +173,9 @@ Les deux seuils peuvent être déclenchés dans le même appel si l'incrément e
 
 Avant #1132, l'usage BYOK allait dans `tokens_used` : une org `pro` qui parlait beaucoup au copilote sur sa propre clé épuisait le quota de la plateforme et perdait les autres fonctions IA. Les mois antérieurs à la migration gardent leur historique mélangé.
 
-### `resetMonth(month): Promise<void>`
+### `purgeBefore(oldestKeptMonth): Promise<number>`
 
-Supprime toutes les lignes de `ai_token_usages` pour le mois donné. Appelé par `ResetAiTokenUsage` le 1er de chaque mois.
+Supprime les lignes de `ai_token_usages` des mois **antérieurs** à `oldestKeptMonth` (`yyyy-MM`) et rend leur nombre. Appelé par `ResetAiTokenUsage` le 1er de chaque mois (#1126).
 
 ---
 
@@ -268,13 +269,13 @@ CTA : bouton "Manage subscription / Gérer l'abonnement" → `APP_URL/settings/b
 
 ---
 
-## 7. Reset mensuel
+## 7. Purge mensuelle et historique
 
 ### Job `ResetAiTokenUsage`
 
 `app/jobs/reset_ai_token_usage.ts` — queue `default`, `maxRetries: 2`.
 
-Calcule le mois précédent (`DateTime.now().minus({ months: 1 })`), puis appelle `aiTokenQuotaService.resetMonth(previousMonth)` pour supprimer les lignes correspondantes.
+Le quota se lit sur la ligne du mois courant, qui naît vide le 1er : aucune remise à zéro n'est nécessaire. Depuis #1126, le job garde le mois courant et les `AI_TOKEN_USAGE_RETENTION_MONTHS` (12) précédents (`shared/constants/ai_token_usage.ts`), et supprime les plus anciens par `aiTokenQuotaService.purgeBefore(...)`. Ces mois alimentent l'écran « Consommation IA » du back-office (`/admin/ai-usage`), qui montre `tokens_used` (part du quota) et `byok_tokens_used` à côté (#1132). La table ne porte aucune donnée personnelle.
 
 ### Planification
 
@@ -288,7 +289,7 @@ await ResetAiTokenUsage.schedule({})
   .run()
 ```
 
-> Historique : les données supprimées ne sont pas archivées. Si un historique de consommation est nécessaire à l'avenir, il faudra passer à une approche d'archivage plutôt que de suppression.
+> Historique : jusqu'à #1126, le job supprimait le mois précédent. L'historique se remplit donc à partir du déploiement de #1126 ; les mois antérieurs sont perdus.
 
 ---
 
@@ -380,14 +381,14 @@ RunAiChat (queue 'ai')
 | ------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
 | `shared/types/plan.ts`                                              | `PlanQuotas.aiTokensPerMonth`, `QuotaUsage.aiTokens`, `PLAN_LIMITS`           |
 | `app/services/ai/ai_gateway.ts`                                     | Seul point de réservation et d'émargement (#1064)                             |
-| `app/services/ai_token_quota_service.ts`                            | `reserveTokens`, `hasRemainingTokens`, `recordUsage`, `resetMonth`            |
+| `app/services/ai_token_quota_service.ts`                            | `reserveTokens`, `hasRemainingTokens`, `recordUsage`, `purgeBefore`           |
 | `app/models/ai_token_usage.ts`                                      | Modèle Lucid                                                                  |
 | `database/migrations/1793000000000_create_ai_token_usages_table.ts` | Schema + contrainte unique                                                    |
 | `app/events/ai_token_threshold_crossed.ts`                          | Event dispatché à 80% et 100%                                                 |
 | `app/listeners/send_ai_token_quota_notification.ts`                 | Charge les admins + enqueue les emails                                        |
 | `app/services/email_queue_service.ts` → `sendAiTokenQuotaWarning()` | Email avec dedup — rendu dans `app/services/email/billing_email_templates.ts` |
 | `resources/views/emails/ai_token_quota_warning.edge`                | Template FR+EN                                                                |
-| `app/jobs/reset_ai_token_usage.ts`                                  | Suppression mensuelle des entrées                                             |
+| `app/jobs/reset_ai_token_usage.ts`                                  | Purge mensuelle au-delà de 12 mois d'historique                               |
 | `start/scheduler.ts`                                                | Cron `0 1 1 * *` Europe/Paris                                                 |
 | `app/exceptions/quota_errors.ts`                                    | `QuotaFeature` inclut `'ai_tokens'`                                           |
 | `app/services/ai_analysis_service.ts`                               | Points d'application fleet + boat                                             |

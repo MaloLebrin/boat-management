@@ -26,3 +26,12 @@ export const ADMIN_CONTACT_MESSAGES_PER_PAGE = 25
 
 /** Longueur de l'aperçu du message dans la liste, en caractères. */
 export const ADMIN_CONTACT_MESSAGE_EXCERPT_LENGTH = 140
+
+/** Écran Consommation IA (#1126). */
+export const ADMIN_AI_USAGE_PATH = '/admin/ai-usage'
+
+/** Organisations par page du classement. */
+export const ADMIN_AI_USAGE_PER_PAGE = 25
+
+/** Mois de l'évolution des tokens, mois choisi compris. */
+export const ADMIN_AI_USAGE_HISTORY_MONTHS = 6

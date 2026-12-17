@@ -1,3 +1,5 @@
+import type { PublicAiSurface } from '../constants/public_ai_budget.js'
+import type { AiProvider } from './ai.js'
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
 import type { ContactFleetSize, ContactSubject } from './contact.js'
 import type { CurrencyCode } from './currency.js'
@@ -342,4 +344,89 @@ export interface AdminContactMessageDetail {
 /** Props de la page `admin/contact_messages/show`. */
 export interface AdminContactMessageShowProps {
   message: AdminContactMessageDetail
+}
+
+/** Écran Consommation IA du back-office (#1126). */
+
+export interface AdminAiUsageFilters {
+  /** `yyyy-MM`, un des mois de `AdminAiUsageIndexProps.months`. */
+  month: string
+  page: number
+}
+
+/** Organisation qui a consommé des tokens IA sur le mois. */
+export interface AdminAiUsageOrganizationRow {
+  id: number
+  name: string
+  /** Plan **actuel** : la base ne garde pas le plan d'un mois passé. */
+  plan: PlanTier
+  /** Tokens payés par la plateforme : les seuls que le quota compte (#1132). */
+  tokensUsed: number
+  /** Tokens du copilote payés par la clé BYOK de l'org : hors quota (#1132). */
+  byokTokensUsed: number
+  /** Quota mensuel du plan, ou `null` si illimité. */
+  quota: number | null
+  /** `tokensUsed / quota` (1 = quota atteint), ou `null` si illimité. */
+  quotaShare: number | null
+  /**
+   * Fournisseur BYOK **actif** (`organizations.ai_provider`), ou `null` : clé
+   * de la plateforme. Le BYOK ne couvre que le copilote : les autres fonctions
+   * restent sur la clé et le quota de la plateforme.
+   * Les tokens BYOK n'entrent pas dans le quota (#1132).
+   */
+  byokProvider: AiProvider | null
+}
+
+export interface AdminAiUsageOrganizationsPaginated {
+  data: AdminAiUsageOrganizationRow[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+export interface AdminAiUsageCounters {
+  conversations: number
+  tokensUsed: number
+}
+
+/** Usage public d'un jour, par surface. */
+export interface AdminAiUsagePublicDay {
+  /** `yyyy-MM-dd`. */
+  day: string
+  bySurface: Record<PublicAiSurface, AdminAiUsageCounters>
+}
+
+export interface AdminAiUsagePublic {
+  totals: Record<PublicAiSurface, AdminAiUsageCounters>
+  /** Jours avec de l'activité, les plus récents d'abord. */
+  days: AdminAiUsagePublicDay[]
+}
+
+/** Total plateforme d'un mois de l'évolution. */
+export interface AdminAiUsageMonthTotal {
+  /** `yyyy-MM`. */
+  month: string
+  organizationTokens: number
+  publicTokens: number
+}
+
+/** Props de la page `admin/ai_usage/index`. */
+export interface AdminAiUsageIndexProps {
+  filters: AdminAiUsageFilters
+  /** Mois proposés par le sélecteur, du plus récent au plus ancien. */
+  months: string[]
+  /** Tokens des organisations payés par la plateforme sur le mois, démo exclue. */
+  organizationTokens: number
+  /** Tokens du copilote payés par les clés BYOK des organisations, hors quota (#1132). */
+  organizationByokTokens: number
+  organizations: AdminAiUsageOrganizationsPaginated
+  public: AdminAiUsagePublic
+  /**
+   * Les `ADMIN_AI_USAGE_HISTORY_MONTHS` mois qui finissent au mois choisi, du
+   * plus ancien au plus récent ; moins si certains sont au-delà de la rétention.
+   */
+  history: AdminAiUsageMonthTotal[]
 }

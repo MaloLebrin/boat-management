@@ -93,13 +93,14 @@ describe('AdminShell', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages et les feature flags, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, l’IA et les feature flags, et rend le contenu', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
       'admin.organizations.index',
       'admin.users.index',
       'admin.contactMessages.index',
+      'admin.aiUsage.index',
       'admin.featureFlags.index',
     ])
     expect(wrapper.find('.content').exists()).toBe(true)
@@ -114,6 +115,12 @@ describe('AdminShell', () => {
 
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
+    expect(items[0].attributes('aria-current')).toBeUndefined()
+    expect(items[5].attributes('aria-current')).toBe('page')
+  })
+
+  test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {
+    const { items } = links('/admin/ai-usage')
     expect(items[0].attributes('aria-current')).toBeUndefined()
     expect(items[4].attributes('aria-current')).toBe('page')
   })
@@ -217,12 +224,15 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
-  test('la tuile Messages de contact ouvre leur liste sur sa période, les autres tuiles restent inertes (#1125)', () => {
+  test('les tuiles Messages de contact et Tokens IA ouvrent leur écran sur leur période, les autres restent inertes (#1125, #1126)', () => {
     const wrapper = mountPage()
     const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
     expect(link.attributes('href')).toBe('/admin/contact-messages?period=recent')
     expect(link.find('[data-testid="admin-stat-contactMessages"]').exists()).toBe(true)
-    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(1)
+    const ai = wrapper.get('[data-testid="admin-stat-aiTokens-link"]')
+    expect(ai.attributes('href')).toBe('/admin/ai-usage')
+    expect(ai.find('[data-testid="admin-stat-aiTokens"]').exists()).toBe(true)
+    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(2)
   })
 
   test('chaque inscription renvoie vers sa fiche organisation (#1123)', () => {
