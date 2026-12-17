@@ -48,6 +48,9 @@ command -v git >/dev/null || die "git introuvable"
 command -v node >/dev/null || die "node introuvable (notes de release)"
 command -v gh >/dev/null || die "gh (GitHub CLI) introuvable : https://cli.github.com"
 gh auth status >/dev/null 2>&1 || die "gh n'est pas connecté : lancez « gh auth login »"
+# URL lue par GitHub, pas déduite d'`origin` : un jeton dans l'URL du remote
+# finirait dans les notes publiques de la Release.
+REPO_URL="$(gh repo view --json url -q .url)" || die "dépôt GitHub introuvable (gh repo view)"
 
 cd "$(git rev-parse --show-toplevel)"
 
@@ -92,10 +95,10 @@ if git rev-parse -q --verify "refs/tags/$NEXT" >/dev/null ||
 fi
 
 if [ -n "$LAST_TAG" ]; then
-  CHANGES="$(git log --oneline "$LAST_TAG..HEAD")"
+  CHANGES="$(git log --oneline --no-merges "$LAST_TAG..HEAD")"
   [ -n "$CHANGES" ] || die "aucun commit depuis $LAST_TAG : rien à publier"
 else
-  CHANGES="$(git log --oneline -n 20 HEAD)"
+  CHANGES="$(git log --oneline --no-merges -n 20 HEAD)"
 fi
 
 echo "Version actuelle : ${LAST_TAG:-aucune}"
@@ -109,7 +112,7 @@ echo
 # Notes écrites avant le tag : une erreur du générateur n'a encore rien poussé.
 NOTES_FILE="$(mktemp)"
 trap 'rm -f "$NOTES_FILE"' EXIT
-node scripts/release_notes.mjs "$LAST_TAG" "$NEXT" "$HEAD_SHA" >"$NOTES_FILE" ||
+node scripts/release_notes.mjs "$LAST_TAG" "$NEXT" "$HEAD_SHA" "$REPO_URL" >"$NOTES_FILE" ||
   die "génération des notes de release impossible"
 echo "Notes de la Release :"
 sed 's/^/  │ /' "$NOTES_FILE"
@@ -128,11 +131,10 @@ echo "✔ Tag $NEXT poussé : déploiement lancé."
 # Le tag est déjà en ligne : un échec ici ne l'annule pas.
 if ! gh release create "$NEXT" --verify-tag --notes-file "$NOTES_FILE" --title "$NEXT"; then
   echo "✖ Release GitHub non créée. Le déploiement suit son cours ; pour la créer :" >&2
-  echo "    node scripts/release_notes.mjs '$LAST_TAG' $NEXT $HEAD_SHA > notes.md" >&2
+  echo "    node scripts/release_notes.mjs '$LAST_TAG' $NEXT $HEAD_SHA $REPO_URL > notes.md" >&2
   echo "    gh release create $NEXT --verify-tag --notes-file notes.md --title $NEXT" >&2
   exit 1
 fi
 echo "✔ Release $NEXT créée."
 
-REPO_URL="$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#; s#\.git$##')"
 echo "Suivi du déploiement : $REPO_URL/actions/workflows/docker.yml"

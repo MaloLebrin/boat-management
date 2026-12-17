@@ -1,4 +1,8 @@
 import { test } from '@japa/runner'
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { dirname, join } from 'node:path'
 
 /**
  * Notes de la Release GitHub produites par `pnpm release` (#1137).
@@ -15,9 +19,23 @@ interface ChangelogEntry {
 
 // Spécifieur non littéral : le module est un .mjs sans déclarations de types.
 const generatorUrl = new URL('../../../scripts/release_notes.mjs', import.meta.url).href
-const { classifyCommit, changelogTitle, buildReleaseNotes } = (await import(generatorUrl)) as {
+const {
+  classifyCommit,
+  changelogTitle,
+  escapeLinkText,
+  webUrlFromRemote,
+  collectFromGit,
+  buildReleaseNotes,
+} = (await import(generatorUrl)) as {
   classifyCommit: (subject: string) => { section: string; line: string }
   changelogTitle: (markdown: string) => string | null
+  escapeLinkText: (text: string) => string
+  webUrlFromRemote: (remote: string) => string
+  collectFromGit: (
+    previousTag: string | null,
+    ref: string,
+    cwd?: string
+  ) => { commits: string[]; changelogs: ChangelogEntry[] }
   buildReleaseNotes: (input: {
     commits: string[]
     changelogs: ChangelogEntry[]
@@ -112,6 +130,30 @@ test.group('release notes — document complet', () => {
     assert.isTrue(notes.endsWith('\n'))
   })
 
+  test('les commits sont listés dans l’ordre chronologique', ({ assert }) => {
+    // `git log` donne le plus récent en premier.
+    const notes = buildReleaseNotes({
+      commits: ['feat : troisième', 'feat : deuxième', 'feat : premier'],
+      changelogs: [],
+      repoUrl: REPO,
+      previousTag: 'v1.0.0',
+      nextTag: 'v1.1.0',
+    })
+    assert.include(notes, '- premier\n- deuxième\n- troisième')
+  })
+
+  test('un crochet dans le titre d’une fiche ne casse pas le lien', ({ assert }) => {
+    assert.equal(escapeLinkText('Écran [beta] \\ test'), 'Écran \\[beta\\] \\\\ test')
+    const notes = buildReleaseNotes({
+      commits: ['feat : x'],
+      changelogs: [{ path: 'docs/changelog/a.md', title: 'Écran [beta]' }],
+      repoUrl: REPO,
+      previousTag: 'v1.0.0',
+      nextTag: 'v1.1.0',
+    })
+    assert.include(notes, `- [Écran \\[beta\\]](${REPO}/blob/v1.1.0/docs/changelog/a.md)`)
+  })
+
   test('première version : ni détails ni comparaison', ({ assert }) => {
     const notes = buildReleaseNotes({
       commits: ['feat : premier écran'],
@@ -133,5 +175,109 @@ test.group('release notes — document complet', () => {
       nextTag: 'v1.0.1',
     })
     assert.include(notes, '_Aucun changement._')
+  })
+})
+
+test.group('release notes — URL du dépôt', () => {
+  test('toutes les formes de remote donnent l’URL web, sans identifiants', ({ assert }) => {
+    for (const remote of [
+      'git@github.com:acme/app.git',
+      'ssh://git@github.com/acme/app.git',
+      'ssh://git@github.com:22/acme/app.git',
+      'https://github.com/acme/app.git',
+      'https://user:ghp_secret@github.com/acme/app.git',
+      'https://x-access-token@github.com/acme/app/\n',
+    ]) {
+      assert.equal(webUrlFromRemote(remote), REPO, remote)
+    }
+  })
+})
+
+test.group('release notes — lecture du dépôt git', (group) => {
+  let repo = ''
+  const git = (...args: string[]) =>
+    execFileSync(
+      'git',
+      [
+        '-c',
+        'user.name=Test',
+        '-c',
+        'user.email=test@example.com',
+        '-c',
+        'commit.gpgsign=false',
+        '-c',
+        'tag.gpgsign=false',
+        ...args,
+      ],
+      { cwd: repo, encoding: 'utf8' }
+    )
+  const commit = (subject: string, files: Record<string, string> = {}) => {
+    for (const [path, content] of Object.entries(files)) {
+      mkdirSync(dirname(join(repo, path)), { recursive: true })
+      writeFileSync(join(repo, path), content)
+    }
+    git('add', '-A')
+    git('commit', '--allow-empty', '-q', '--no-verify', '-m', subject)
+  }
+
+  group.each.setup(() => {
+    repo = mkdtempSync(join(tmpdir(), 'release-notes-'))
+    git('init', '-q', '-b', 'main')
+    commit('feat : socle', {
+      'docs/changelog/README.md': '# Changelog\n',
+      'docs/changelog/2026-01-01-0900-socle.md': '# 2026-01-01 — Socle (#1)\n',
+    })
+    git('tag', '-a', 'v0.1.0', '-m', 'v0.1.0')
+    return () => rmSync(repo, { recursive: true, force: true })
+  })
+
+  test('commits et fiches ajoutées depuis le tag, README et fiches modifiées exclus', ({
+    assert,
+  }) => {
+    commit('fix(auth) : e-mails (#2) (#3)', {
+      'docs/changelog/2026-01-02-1000-emails.md': '# 2026-01-02 — E-mails en minuscules (#2)\n',
+      'docs/changelog/2026-01-01-0900-socle.md': '# 2026-01-01 — Socle (#1)\n\nComplément\n',
+      'docs/changelog/README.md': '# Changelog\n\nMis à jour\n',
+      'docs/changelog/notes.txt': 'pas une fiche\n',
+    })
+    commit('feat(boats) : liste (#4) (#5)', {
+      'docs/changelog/2026-01-03-1100-liste.md': 'Sans titre de niveau 1\n',
+    })
+
+    const { commits, changelogs } = collectFromGit('v0.1.0', 'HEAD', repo)
+
+    assert.deepEqual(commits, ['feat(boats) : liste (#4) (#5)', 'fix(auth) : e-mails (#2) (#3)'])
+    assert.deepEqual(changelogs, [
+      { path: 'docs/changelog/2026-01-02-1000-emails.md', title: 'E-mails en minuscules (#2)' },
+      // Sans `# titre`, le chemin sert de libellé.
+      {
+        path: 'docs/changelog/2026-01-03-1100-liste.md',
+        title: 'docs/changelog/2026-01-03-1100-liste.md',
+      },
+    ])
+  })
+
+  test('la révision borne la lecture : un commit postérieur n’apparaît pas', ({ assert }) => {
+    commit('fix : inclus', {
+      'docs/changelog/2026-01-02-1000-inclus.md': '# 2026-01-02 — Inclus\n',
+    })
+    const taggedSha = git('rev-parse', 'HEAD').trim()
+    commit('feat : après le tag', {
+      'docs/changelog/2026-01-03-1000-apres.md': '# 2026-01-03 — Après\n',
+    })
+
+    const { commits, changelogs } = collectFromGit('v0.1.0', taggedSha, repo)
+    assert.deepEqual(commits, ['fix : inclus'])
+    assert.deepEqual(
+      changelogs.map(({ title }) => title),
+      ['Inclus']
+    )
+  })
+
+  test('sans tag précédent : derniers commits, aucune fiche', ({ assert }) => {
+    commit('fix : deuxième')
+    const { commits, changelogs } = collectFromGit(null, 'HEAD', repo)
+    assert.deepEqual(commits, ['fix : deuxième', 'feat : socle'])
+    assert.deepEqual(changelogs, [])
   })
 })

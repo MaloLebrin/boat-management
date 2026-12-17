@@ -256,8 +256,11 @@ squashés de `main` d'après leur préfixe `type(scope) : titre`.
 | Autres | le reste (`perf`, sujet hors convention) |
 | 📚 Détails | une ligne par fiche `docs/changelog/*.md` ajoutée depuis le tag précédent, liée au fichier au nouveau tag |
 
-Suit un lien de comparaison entre les deux tags. Aperçu sans rien publier :
-`node scripts/release_notes.mjs v0.1.1 v0.1.2`. Repli sans le script :
+Les commits sont listés dans l'ordre chronologique, suivis d'un lien de
+comparaison entre les deux tags. L'URL des liens est lue par
+`gh repo view` (jamais déduite d'`origin`, qui peut contenir un jeton). Aperçu
+sans rien publier : `node scripts/release_notes.mjs v0.1.1 v0.1.2` (URL
+déduite d'`origin`, identifiants retirés). Repli sans le script :
 `git tag -a v1.4.1 -m v1.4.1 origin/main && git push origin v1.4.1`.
 
 Le job `deploy` attend que l'image `:<sha>` du commit taggé soit publiée (30 min
