@@ -741,6 +741,12 @@
     "organizationNotFound": "Organisation introuvable.",
     "userNotFound": "Utilisateur introuvable.",
     "contactMessageNotFound": "Message de contact introuvable.",
-    "invalidAiUsageMonth": "Ce mois n'est pas disponible : affichage du mois en cours."
+    "invalidAiUsageMonth": "Ce mois n'est pas disponible : affichage du mois en cours.",
+    "contactMessageStatusUnchanged": "Ce message est déjà dans cet état.",
+    "contactMessageActions": {
+      "handle": "Message marqué comme traité.",
+      "reopen": "Message rouvert.",
+      "archive": "Message archivé."
+    }
   }
 }

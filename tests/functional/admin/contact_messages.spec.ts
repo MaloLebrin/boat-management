@@ -24,7 +24,13 @@ import { truncateDb } from '#tests/utils/db'
  * autre). L'adresse IP n'est jamais servie.
  */
 
-const DEFAULT_FILTERS: AdminContactMessageFilters = { q: '', subject: '', period: '', page: 1 }
+const DEFAULT_FILTERS: AdminContactMessageFilters = {
+  q: '',
+  subject: '',
+  period: '',
+  status: '',
+  page: 1,
+}
 
 const ROW_KEYS = [
   'id',
@@ -34,6 +40,7 @@ const ROW_KEYS = [
   'email',
   'organization',
   'excerpt',
+  'status',
   'createdAt',
 ]
 
@@ -47,6 +54,9 @@ const DETAIL_KEYS = [
   'fleetSize',
   'message',
   'locale',
+  'status',
+  'handledAt',
+  'handledByEmail',
   'createdAt',
 ]
 
@@ -180,7 +190,7 @@ test.group('Admin — messages de contact : liste (#1125)', (group) => {
 
     const response = await client
       .get('/admin/contact-messages')
-      .qs({ subject: 'spam', period: 'forever', page: 'abc' })
+      .qs({ subject: 'spam', period: 'forever', status: 'deleted', page: 'abc' })
       .loginAs(admin)
       .withInertia()
     assert.deepEqual(response.inertiaProps.filters as AdminContactMessageFilters, DEFAULT_FILTERS)

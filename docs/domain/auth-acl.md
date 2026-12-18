@@ -748,15 +748,18 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 
 `/admin/contact-messages` et sa fiche (#1125) relisent les messages du formulaire de contact public, en lecture seule. L'adresse IP (`contact_messages.ip_address`), gardée contre l'abus, n'est jamais servie : colonnes explicites dans le service, liste blanche dans le transformer. Un message purgé par la rétention (24 mois) renvoie vers la liste avec un flash.
 
-| Route                                                         | Action                                                       |
-| ------------------------------------------------------------- | ------------------------------------------------------------ |
-| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)   |
-| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags        |
-| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`  |
-| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)             |
-| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)   |
-| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                      |
-| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127) |
+Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/contact-messages/:id/status` (`action` = `handle` | `reopen` | `archive`) passe le message en `handled`, `new` ou `archived`, avec `handled_at` / `handled_by` (première clôture ; « rouvrir » les efface). Chaque action passe par `PlatformAdminActionService.record()` dans sa transaction, cible `contactMessage`. Une action qui ne change rien (statut déjà visé) est refusée par `AdminContactMessageStatusUnchangedError` (`DomainError` `conflict`), sans trace au journal. Pas d'envoi de réponse depuis l'app : la fiche ouvre le client mail (`mailto:` pré-rempli) ; pas de suppression, laissée à la rétention.
+
+| Route                                                         | Action                                                                           |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)                       |
+| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags                            |
+| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`                      |
+| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)                                 |
+| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)                       |
+| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                                          |
+| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)                     |
+| `PATCH /admin/contact-messages/:id/status`                    | `AdminContactMessagesController.updateStatus` — traité, rouvert, archivé (#1136) |
 
 ### Journal des actions admin (#1127)
 
@@ -765,6 +768,7 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 - Table `platform_admin_actions` : `admin_user_id`, `action`, `target_type`, `target_id` (chaîne : clé de flag, id ou uuid), `organization_id` (nullable), `metadata` jsonb (`{ before, after }`), `ip_address`, `created_at`. **Sans clé étrangère** : une trace d'audit survit à la suppression de son auteur comme de sa cible.
 - L'auteur est un `PlatformAdminActor` (`{ userId, ipAddress }`), construit par le contrôleur depuis `auth` et `request.ip()`.
 - Écritures tracées aujourd'hui : état global d'un flag (`featureFlagGlobalSet`), pose et retrait d'une exception d'organisation (`featureFlagOverrideSet`, `featureFlagOverrideRemoved`).
+- Messages de contact (#1136) : `contactMessageHandled`, `contactMessageReopened`, `contactMessageArchived` — cible `contactMessage` (uuid du message, libellé « Message <8 premiers caractères> », lien vers la fiche), `metadata` `{ before, after }` = statuts, sans organisation.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags

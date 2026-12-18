@@ -15,5 +15,9 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'featureFlag' && isFeatureFlagKey(record.targetId)) {
     return i18n.t(`featureFlags.flags.${record.targetId}.label`)
   }
+  if (record.targetType === 'contactMessage') {
+    // Pas de nom d'expéditeur : le message peut avoir été purgé depuis (#1136).
+    return i18n.t('admin.actions.targets.contactMessage', { id: record.targetId.slice(0, 8) })
+  }
   return record.targetId
 }

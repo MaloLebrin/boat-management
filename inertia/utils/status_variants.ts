@@ -66,3 +66,10 @@ export function boatStatusVariant(status: string): BadgeVariant {
   if (status === 'out_of_service') return 'danger'
   return 'neutral'
 }
+
+/** Traitement d'un message de contact au back-office (#1136) : à traiter ressort. */
+export function contactMessageStatusVariant(status: string): BadgeVariant {
+  if (status === 'new') return 'warning'
+  if (status === 'handled') return 'success'
+  return 'neutral'
+}

@@ -29,6 +29,10 @@ router
       .get('contact-messages/:id', [controllers.AdminContactMessages, 'show'])
       .where('id', router.matchers.uuid())
       .as('admin.contactMessages.show')
+    router
+      .patch('contact-messages/:id/status', [controllers.AdminContactMessages, 'updateStatus'])
+      .where('id', router.matchers.uuid())
+      .as('admin.contactMessages.status.update')
     router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router.get('actions', [controllers.AdminActions, 'index']).as('admin.actions.index')
     router
