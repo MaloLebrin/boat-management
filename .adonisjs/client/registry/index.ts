@@ -2064,6 +2064,30 @@ const routes = {
     tokens: [{"old":"/settings/import/cancel","type":0,"val":"settings","end":""},{"old":"/settings/import/cancel","type":0,"val":"import","end":""},{"old":"/settings/import/cancel","type":0,"val":"cancel","end":""}],
     types: placeholder as Registry['settings.import.cancel']['types'],
   },
+  'settings.tags': {
+    methods: ["GET","HEAD"],
+    pattern: '/settings/tags',
+    tokens: [{"old":"/settings/tags","type":0,"val":"settings","end":""},{"old":"/settings/tags","type":0,"val":"tags","end":""}],
+    types: placeholder as Registry['settings.tags']['types'],
+  },
+  'settings.tags.store': {
+    methods: ["POST"],
+    pattern: '/settings/tags',
+    tokens: [{"old":"/settings/tags","type":0,"val":"settings","end":""},{"old":"/settings/tags","type":0,"val":"tags","end":""}],
+    types: placeholder as Registry['settings.tags.store']['types'],
+  },
+  'settings.tags.update': {
+    methods: ["PUT"],
+    pattern: '/settings/tags/:id',
+    tokens: [{"old":"/settings/tags/:id","type":0,"val":"settings","end":""},{"old":"/settings/tags/:id","type":0,"val":"tags","end":""},{"old":"/settings/tags/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['settings.tags.update']['types'],
+  },
+  'settings.tags.destroy': {
+    methods: ["DELETE"],
+    pattern: '/settings/tags/:id',
+    tokens: [{"old":"/settings/tags/:id","type":0,"val":"settings","end":""},{"old":"/settings/tags/:id","type":0,"val":"tags","end":""},{"old":"/settings/tags/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['settings.tags.destroy']['types'],
+  },
   'settings.import.template': {
     methods: ["GET","HEAD"],
     pattern: '/settings/import/template/:type',

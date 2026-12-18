@@ -3,6 +3,10 @@
     "csvImport": {
       "label": "CSV / Excel import",
       "description": "Import of budget expenses and maintenance history (preview, confirmation, queued jobs). Exports always stay available."
+    },
+    "tags": {
+      "label": "Tags",
+      "description": "Organisation tag catalogue (Settings → Tags) and tags on fleet objects: engines, parts, inventory, equipment."
     }
   }
 }

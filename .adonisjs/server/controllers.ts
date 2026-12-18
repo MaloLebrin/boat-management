@@ -147,6 +147,7 @@ export const controllers = {
   Sso: () => import('#controllers/sso_controller'),
   SsoSettings: () => import('#controllers/sso_settings_controller'),
   Suppliers: () => import('#controllers/suppliers_controller'),
+  Tags: () => import('#controllers/tags_controller'),
   TwoFactorChallenge: () => import('#controllers/two_factor_challenge_controller'),
   TwoFactorSettings: () => import('#controllers/two_factor_settings_controller'),
   UserSessions: () => import('#controllers/user_sessions_controller'),

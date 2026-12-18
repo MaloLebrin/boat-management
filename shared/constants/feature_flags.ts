@@ -12,6 +12,9 @@ import type { FeatureFlagDefinition, FeatureFlagKey } from '#shared/types/featur
 export const FEATURE_FLAGS: Record<FeatureFlagKey, FeatureFlagDefinition> = {
   // Import CSV / Excel (#934) : les exports, eux, restent toujours disponibles.
   csvImport: { defaultEnabled: true },
+  // Tags sur les objets de la flotte (épopée #1156) : caché tant que le premier
+  // objet taggable (inventaire, lot B) n'est pas livré.
+  tags: { defaultEnabled: false },
 }
 
 /** Page d'accueil du back-office plateforme. */

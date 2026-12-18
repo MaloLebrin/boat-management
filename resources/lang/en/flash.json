@@ -803,5 +803,13 @@
       "hasMembers": "This organization already has members: use the ownership transfer.",
       "emailNotAllowed": "This address cannot receive an invitation."
     }
+  },
+  "tags": {
+    "created": "Tag created.",
+    "updated": "Tag updated.",
+    "deleted": "Tag deleted.",
+    "notFound": "Tag not found.",
+    "nameTaken": "A tag named “{name}” already exists.",
+    "limitReached": "Limit of {limit} tags reached: delete a tag before creating another one."
   }
 }

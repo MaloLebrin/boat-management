@@ -29,9 +29,14 @@ const ALL_SETTINGS_CAPABILITIES: Capability[] = [
   'branding.configure',
 ]
 
-function mountShell(capabilities: Capability[], url = '/settings/me', currentPlan = 'enterprise') {
+function mountShell(
+  capabilities: Capability[],
+  url = '/settings/me',
+  currentPlan = 'enterprise',
+  featureFlags: string[] = []
+) {
   vi.mocked(usePage).mockReturnValue({
-    props: { currentPlan, permissions: { role: 'member', capabilities } },
+    props: { currentPlan, featureFlags, permissions: { role: 'member', capabilities } },
     url,
   } as ReturnType<typeof usePage>)
 
@@ -116,4 +121,14 @@ test('a trailing slash does not break the active section', () => {
 
 test('a sub-path keeps its parent section highlighted', () => {
   expect(activeLabels('/settings/billing/checkout')).toEqual(['settings.sections.billing'])
+})
+
+test('Tags (#1157) : visible seulement avec le flag `tags` et la capability `tags.view`', () => {
+  expect(mountShell(['tags.view']).text()).not.toContain('settings.sections.tags')
+  expect(mountShell([], '/settings/me', 'enterprise', ['tags']).text()).not.toContain(
+    'settings.sections.tags'
+  )
+  expect(mountShell(['tags.view'], '/settings/me', 'starter', ['tags']).text()).toContain(
+    'settings.sections.tags'
+  )
 })

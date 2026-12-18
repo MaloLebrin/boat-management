@@ -47,6 +47,7 @@ import type SparePartChatTransformer from '#transformers/spare_part_chat_transfo
 import type SparePartsTransformer from '#transformers/spare_parts_transformer'
 import type SpotTransformer from '#transformers/spot_transformer'
 import type SubscriptionTransformer from '#transformers/subscription_transformer'
+import type TagTransformer from '#transformers/tag_transformer'
 import type UserTransformer from '#transformers/user_transformer'
 import type InertiaMiddleware from '#middleware/inertia_middleware'
 
@@ -214,6 +215,10 @@ export namespace Data {
   export type Subscription = InferData<SubscriptionTransformer>
   export namespace Subscription {
     export type Variants = InferVariants<SubscriptionTransformer>
+  }
+  export type Tag = InferData<TagTransformer>
+  export namespace Tag {
+    export type Variants = InferVariants<TagTransformer>
   }
   export type User = InferData<UserTransformer>
   export namespace User {
