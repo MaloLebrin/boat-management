@@ -18,28 +18,37 @@ export const IMPERSONATION_SESSION_KEY = 'platformImpersonation'
 export const ADMIN_IMPERSONATION_PATH = '/admin/impersonation'
 
 /**
- * Lectures (`GET`) refusées pendant une impersonation : leur simple visite
- * écrit au nom du compte (ligne `audit_logs` d'un export, job d'export, appel
- * Stripe, vérification d'adresse, jeton d'invitation en session) ou fait
- * sortir les données en masse. Comparées au chemin, sans query string. Le
- * refus renvoie au tableau de bord avec un message.
+ * Lectures (`GET`) refusées pendant une impersonation, **par nom de route** :
+ * leur simple visite écrit au nom du compte (ligne `audit_logs` d'un export,
+ * job d'export, appel Stripe, vérification d'adresse, jeton d'invitation en
+ * session) ou fait sortir les données en masse. Le refus renvoie au tableau
+ * de bord avec un message.
+ *
+ * On compare la route **résolue** par le routeur, jamais l'URL : celui-ci
+ * accepte des variantes d'écriture (slash final…) qu'un motif de chemin
+ * laisserait passer.
  *
  * Les écrans qui montrent un secret restent ouverts mais le masquent (secret
  * TOTP en cours d'enrôlement, jeton Signal K, flux iCal, lien de paiement) ;
  * les clés IA BYOK, codes de secours et jetons d'API ne sont jamais servis.
  */
-export const IMPERSONATION_RESTRICTED_PATHS: readonly RegExp[] = [
+export const IMPERSONATION_RESTRICTED_ROUTES: readonly string[] = [
   // Exports : ligne d'audit, job en file, données en masse.
-  /^\/settings\/me\/export$/,
-  /^\/(invoices|reservations|clients|reports)\/export(\.csv|\/fec)$/,
-  /^\/maintenance\/history\.csv$/,
-  /^\/clients\/\d+\/export$/,
-  /^\/exports\/[^/]+\/download$/,
+  'settings.account.export',
+  'invoices.export',
+  'invoices.export.fec',
+  'reservations.export',
+  'clients.exportCsv',
+  'clients.export',
+  'reports.export',
+  'maintenance.history.csv',
+  'exports.download',
   // Paiements en ligne : appels Stripe qui créent ou mettent à jour le compte Connect.
-  /^\/settings\/billing\/online-payments\/(refresh|return)$/,
+  'settings.billing.onlinePayments.refresh',
+  'settings.billing.onlinePayments.return',
   // Liens d'e-mail : vérification d'adresse, invitation.
-  /^\/verify-email\/confirm$/,
-  /^\/invitations\/accept$/,
+  'email_verification.confirm',
+  'invitations.show',
 ]
 
 /**

@@ -185,4 +185,5 @@ export class ImpersonationRestrictedPageError extends DomainError {
   readonly kind = 'forbidden'
   readonly flashKey = 'flash.admin.impersonation.restrictedPage'
   readonly redirectTo = '/dashboard'
+  readonly forwardQueryString = false
 }

@@ -6,7 +6,7 @@ import AdminImpersonationService from '#services/admin_impersonation_service'
 import { ADMIN_USERS_PATH } from '#shared/constants/admin'
 import {
   ADMIN_IMPERSONATION_PATH,
-  IMPERSONATION_RESTRICTED_PATHS,
+  IMPERSONATION_RESTRICTED_ROUTES,
 } from '#shared/constants/impersonation'
 import type { PlatformAdminActor } from '#shared/types/admin'
 import type {
@@ -20,6 +20,9 @@ import type { NextFn } from '@adonisjs/core/types/http'
 
 /** Méthodes sans effet : les seules admises pendant une impersonation. */
 const READ_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
+
+/** Routes refusées même en lecture, comparées au nom de la route résolue. */
+const RESTRICTED_ROUTES = new Set(IMPERSONATION_RESTRICTED_ROUTES)
 
 /**
  * Impersonation en lecture seule (#1141). Placé **après** les contrôles de
@@ -96,7 +99,7 @@ export default class ImpersonationMiddleware {
     }
 
     if (!READ_METHODS.has(method)) throw new ImpersonationReadOnlyError()
-    if (this.#isRestricted(ctx.request.url())) throw new ImpersonationRestrictedPageError()
+    if (this.#isRestricted(ctx)) throw new ImpersonationRestrictedPageError()
 
     return next()
   }
@@ -110,9 +113,13 @@ export default class ImpersonationMiddleware {
     return this.impersonationService.end(state, actor, reason, ctx.session)
   }
 
-  #isRestricted(path: string): boolean {
-    const pathname = path.split('?')[0]
-    return IMPERSONATION_RESTRICTED_PATHS.some((pattern) => pattern.test(pathname))
+  /**
+   * Par la route résolue, pas par l'URL : `/settings/me/export/` mène au même
+   * handler que `/settings/me/export` et échappait à un motif de chemin.
+   */
+  #isRestricted(ctx: HttpContext): boolean {
+    const name = ctx.route?.name
+    return name !== undefined && RESTRICTED_ROUTES.has(name)
   }
 }
 

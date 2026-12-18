@@ -1,18 +1,19 @@
 import { test } from '@japa/runner'
 import router from '@adonisjs/core/services/router'
-import { IMPERSONATION_RESTRICTED_PATHS } from '#shared/constants/impersonation'
+import { IMPERSONATION_RESTRICTED_ROUTES } from '#shared/constants/impersonation'
 
 /**
- * Garde de `IMPERSONATION_RESTRICTED_PATHS` (#1141).
+ * Garde de `IMPERSONATION_RESTRICTED_ROUTES` (#1141).
  *
  * Pendant une impersonation en lecture seule, toute méthode d'écriture est
  * refusée, mais une **lecture** peut écrire au nom du compte (ligne
  * `audit_logs` d'un export, job en file, appel Stripe, lien d'e-mail). Ces
- * `GET` sont refusés par chemin, dans une liste tenue à la main : une route
- * renommée en sortirait sans bruit, une nouvelle route n'y entrerait pas.
+ * `GET` sont refusés par nom de route, dans une liste tenue à la main : une
+ * route renommée en sortirait sans bruit, une nouvelle route n'y entrerait pas.
  *
  * Cette garde lit la table de routage :
- * - chaque route de `RESTRICTED_ROUTES` doit exister et être refusée ;
+ * - `RESTRICTED_ROUTES` et `IMPERSONATION_RESTRICTED_ROUTES` ont les mêmes
+ *   noms, et chacun existe dans la table de routage ;
  * - chaque route de `REVIEWED_READ_ONLY_ROUTES` doit exister et rester ouverte ;
  * - toute autre route `GET` dont le chemin a l'allure d'un export, d'un
  *   téléchargement ou d'un lien d'e-mail doit être rangée dans l'une des deux.
@@ -79,37 +80,28 @@ function getRoutes(): GetRoute[] {
     .map((route) => ({ name: route.name ?? '', pattern: String(route.pattern) }))
 }
 
-/** Un chemin concret pour le motif : chaque paramètre devient `1`. */
-function samplePath(pattern: string): string {
-  return pattern.replace(/:[^/.]+/g, '1')
-}
-
-function isRestricted(pattern: string): boolean {
-  const path = samplePath(pattern)
-  return IMPERSONATION_RESTRICTED_PATHS.some((restricted) => restricted.test(path))
-}
+const RESTRICTED = new Set(IMPERSONATION_RESTRICTED_ROUTES)
 
 test.group('Hygiène — lectures refusées pendant une impersonation (#1141)', () => {
   test('chaque lecture à effet de bord existe et est refusée', ({ assert }) => {
-    const routes = new Map(getRoutes().map((route) => [route.name, route.pattern]))
+    const names = new Set(getRoutes().map((route) => route.name))
 
+    assert.sameMembers(
+      [...RESTRICTED],
+      Object.keys(RESTRICTED_ROUTES),
+      'IMPERSONATION_RESTRICTED_ROUTES et RESTRICTED_ROUTES doivent lister les mêmes routes'
+    )
     for (const [name, reason] of Object.entries(RESTRICTED_ROUTES)) {
-      const pattern = routes.get(name)
-      assert.isDefined(pattern, `route ${name} introuvable (renommée ?) — ${reason}`)
-      assert.isTrue(
-        isRestricted(pattern!),
-        `${name} (${pattern}) n'est plus couverte par IMPERSONATION_RESTRICTED_PATHS — ${reason}`
-      )
+      assert.isTrue(names.has(name), `route ${name} introuvable (renommée ?) — ${reason}`)
     }
   })
 
   test('chaque lecture passée en revue existe et reste ouverte', ({ assert }) => {
-    const routes = new Map(getRoutes().map((route) => [route.name, route.pattern]))
+    const names = new Set(getRoutes().map((route) => route.name))
 
     for (const name of Object.keys(REVIEWED_READ_ONLY_ROUTES)) {
-      const pattern = routes.get(name)
-      assert.isDefined(pattern, `route ${name} introuvable : la retirer de la liste`)
-      assert.isFalse(isRestricted(pattern!), `${name} (${pattern}) est refusée sans raison`)
+      assert.isTrue(names.has(name), `route ${name} introuvable : la retirer de la liste`)
+      assert.isFalse(RESTRICTED.has(name), `${name} est refusée sans raison`)
     }
   })
 
@@ -129,7 +121,7 @@ test.group('Hygiène — lectures refusées pendant une impersonation (#1141)', 
       [],
       'Nouvelle route GET à classer pour l’impersonation en lecture seule : si sa visite écrit ' +
         '(audit, job, appel externe, session) ou exporte en masse, l’ajouter à ' +
-        'IMPERSONATION_RESTRICTED_PATHS et à RESTRICTED_ROUTES ; sinon à REVIEWED_READ_ONLY_ROUTES.'
+        'IMPERSONATION_RESTRICTED_ROUTES et à RESTRICTED_ROUTES ; sinon à REVIEWED_READ_ONLY_ROUTES.'
     )
   })
 })

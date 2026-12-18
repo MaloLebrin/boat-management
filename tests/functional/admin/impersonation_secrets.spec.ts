@@ -179,6 +179,35 @@ test.group('Impersonation (#1141) : lectures refusées', (group) => {
     response.assertHeader('location', '/dashboard')
     assert.equal(await count('audit_logs', 'organization_id', target.organizationId!), 0)
   })
+
+  /**
+   * Le routeur sert `/settings/me/export/` comme `/settings/me/export` : le
+   * refus porte sur la route résolue, pas sur l'écriture de l'URL.
+   */
+  for (const [method, path] of [
+    ['get', '/settings/me/export/'],
+    ['head', '/settings/me/export/'],
+    ['get', '/maintenance/history.csv/'],
+    ['get', '/settings/me/export?download=1'],
+  ] as const) {
+    test(`${method.toUpperCase()} ${path} : variante d’URL refusée comme le chemin exact`, async ({
+      client,
+      assert,
+    }) => {
+      const admin = await createPlatformAdmin()
+      const target = await createTarget()
+
+      const response = await client[method](path)
+        .withSession(stateFor(admin, target))
+        .loginAs(admin)
+        .redirects(0)
+
+      response.assertStatus(302)
+      response.assertHeader('location', '/dashboard')
+      assert.isUndefined(response.header('content-disposition'))
+      assert.equal(await count('audit_logs', 'organization_id', target.organizationId!), 0)
+    })
+  }
 })
 
 test.group('Impersonation (#1141) : fin consignée une seule fois', (group) => {
