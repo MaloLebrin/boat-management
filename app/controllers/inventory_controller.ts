@@ -5,10 +5,14 @@ import {
 } from '#exceptions/inventory_errors'
 import InventoryPolicy from '#policies/inventory_policy'
 import AuditLogService from '#services/audit_log_service'
+import FeatureFlagService from '#services/feature_flag_service'
 import InventoryService from '#services/inventory_service'
 import SupplierService from '#services/supplier_service'
+import TagService from '#services/tag_service'
 import type {
   InventoryFilter,
+  InventoryFilters,
+  InventoryItemPayload,
   InventoryItemShowProps,
   InventoryPageProps,
 } from '#shared/types/inventory'
@@ -31,7 +35,9 @@ export default class InventoryController {
   constructor(
     private inventoryService: InventoryService,
     private supplierService: SupplierService,
-    private auditLogService: AuditLogService
+    private auditLogService: AuditLogService,
+    private featureFlagService: FeatureFlagService,
+    private tagService: TagService
   ) {}
 
   async index({ inertia, auth, bouncer, request }: HttpContext) {
@@ -40,12 +46,18 @@ export default class InventoryController {
     const organizationId = user.organizationId!
 
     const query = await request.validateUsing(inventoryQueryValidator)
-    const filters = { q: query.q ?? '', filter: (query.filter ?? 'all') as InventoryFilter }
+    const withTags = await this.featureFlagService.isEnabled('tags', organizationId)
+    const filters: InventoryFilters = {
+      q: query.q ?? '',
+      filter: (query.filter ?? 'all') as InventoryFilter,
+      tag: withTags ? (query.tag ?? null) : null,
+    }
 
-    const [items, suppliers, lowCount, unlinkedPartsCount, canManage, canDelete] =
+    const [items, suppliers, tagOptions, lowCount, unlinkedPartsCount, canManage, canDelete] =
       await Promise.all([
-        this.inventoryService.list(organizationId, filters),
+        this.inventoryService.list(organizationId, filters, { withTags }),
         this.supplierService.list(organizationId),
+        withTags ? this.tagService.options(organizationId) : [],
         this.inventoryService.lowCount(organizationId),
         this.inventoryService.unlinkedPartsCount(organizationId),
         bouncer.with(InventoryPolicy).allows('manage'),
@@ -56,6 +68,7 @@ export default class InventoryController {
       items,
       suppliers,
       filters,
+      tagOptions,
       lowCount,
       unlinkedPartsCount,
       canManage,
@@ -80,19 +93,24 @@ export default class InventoryController {
       throw error
     }
 
-    const [movements, linkedParts, suppliers, canManage, canDelete] = await Promise.all([
-      this.inventoryService.movements(item),
-      this.inventoryService.linkedParts(item),
-      this.supplierService.list(organizationId),
-      bouncer.with(InventoryPolicy).allows('manage'),
-      bouncer.with(InventoryPolicy).allows('delete'),
-    ])
+    const withTags = await this.featureFlagService.isEnabled('tags', organizationId)
+    const [movements, linkedParts, suppliers, tags, tagOptions, canManage, canDelete] =
+      await Promise.all([
+        this.inventoryService.movements(item),
+        this.inventoryService.linkedParts(item),
+        this.supplierService.list(organizationId),
+        withTags ? this.inventoryService.tagsOf(item) : [],
+        withTags ? this.tagService.options(organizationId) : [],
+        bouncer.with(InventoryPolicy).allows('manage'),
+        bouncer.with(InventoryPolicy).allows('delete'),
+      ])
 
     const props: InventoryItemShowProps = {
-      item: this.inventoryService.toRow(item),
+      item: this.inventoryService.toRow(item, tags),
       movements,
       linkedParts,
       suppliers,
+      tagOptions,
       canManage,
       canDelete,
     }
@@ -102,7 +120,7 @@ export default class InventoryController {
   async store({ auth, bouncer, request, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(InventoryPolicy).authorize('manage')
-    const payload = await request.validateUsing(inventoryItemValidator)
+    const payload = await this.#itemPayload(user.organizationId!, request)
 
     try {
       await this.inventoryService.create(user, payload)
@@ -117,7 +135,7 @@ export default class InventoryController {
   async update({ auth, bouncer, request, params, response, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
     await bouncer.with(InventoryPolicy).authorize('manage')
-    const payload = await request.validateUsing(inventoryItemValidator)
+    const payload = await this.#itemPayload(user.organizationId!, request)
 
     try {
       await this.inventoryService.update(user.organizationId!, Number(params.id), payload)
@@ -204,6 +222,17 @@ export default class InventoryController {
       })
     )
     return response.redirect(INDEX)
+  }
+
+  /** Saisie d'un article ; flag `tags` coupé, les tags envoyés sont ignorés (#1163). */
+  async #itemPayload(
+    organizationId: number,
+    request: HttpContext['request']
+  ): Promise<InventoryItemPayload> {
+    const { tags, ...payload } = await request.validateUsing(inventoryItemValidator)
+    if (tags === undefined) return payload
+    const withTags = await this.featureFlagService.isEnabled('tags', organizationId)
+    return withTags ? { ...payload, tags } : payload
   }
 
   #flashKnown(error: unknown, session: HttpContext['session'], i18n: HttpContext['i18n']): boolean {

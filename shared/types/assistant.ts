@@ -218,6 +218,12 @@ export const ASSISTANT_NAV_TARGETS = {
     i18nKey: 'assistant.navTargets.settingsImport',
     promptLabel: { fr: 'Réglages — import CSV', en: 'Settings — CSV import' },
   },
+  // Catalogue de tags de l'organisation (#1157, #1163).
+  'settings.tags': {
+    path: '/settings/tags',
+    i18nKey: 'assistant.navTargets.settingsTags',
+    promptLabel: { fr: 'Réglages — tags', en: 'Settings — tags' },
+  },
   'diagnostic.index': {
     path: '/diagnostic',
     i18nKey: 'assistant.navTargets.diagnostic',

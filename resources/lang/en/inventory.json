@@ -27,7 +27,9 @@
     "all": "All",
     "low": "Low stock ({count})",
     "search": "Search",
-    "searchPlaceholder": "Name, reference, location…"
+    "searchPlaceholder": "Name, reference, location, tag…",
+    "tag": "Tag",
+    "allTags": "All tags"
   },
   "form": {
     "addTitle": "New item",

@@ -16,6 +16,10 @@ export default class Tagging extends BaseModel {
   @column()
   declare tagId: number
 
+  /** Article d'inventaire tagué (#1163). */
+  @column()
+  declare inventoryItemId: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

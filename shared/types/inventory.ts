@@ -3,10 +3,19 @@
  * central, mouvements, fournisseurs et bons de commande.
  */
 
+import type { TagSummary } from '#shared/types/tag'
+
 export type InventoryUnit = 'unit' | 'liter' | 'meter' | 'kit' | 'box'
 export type InventoryMovementReason = 'purchase' | 'consumption' | 'adjustment' | 'return'
 export type PurchaseOrderStatus = 'draft' | 'sent' | 'received' | 'cancelled'
 export type InventoryFilter = 'all' | 'low'
+
+/** Filtres de la liste, portés par l'URL. `tag` : identifiant d'un tag du catalogue (#1163). */
+export interface InventoryFilters {
+  q: string
+  filter: InventoryFilter
+  tag: number | null
+}
 
 export interface InventoryItemRow {
   id: number
@@ -24,6 +33,8 @@ export interface InventoryItemRow {
   notes: string | null
   /** `quantity <= minQuantity`, seuil renseigné. */
   isLow: boolean
+  /** Tags de l'article (#1163) ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
   /** Pièces moteur reliées à cet article. */
   linkedPartsCount: number
 }
@@ -87,6 +98,8 @@ export interface InventoryItemPayload {
   initialQuantity?: number | null
   /** Création seulement : prix d'achat unitaire du stock initial. */
   initialUnitCost?: number | null
+  /** Noms des tags (#1163). Absent : les tags ne changent pas ; vide : ils sont retirés. */
+  tags?: string[]
 }
 
 export interface InventoryAdjustmentPayload {
@@ -125,7 +138,9 @@ export interface InventoryImportResult {
 export interface InventoryPageProps {
   items: InventoryItemRow[]
   suppliers: SupplierRow[]
-  filters: { q: string; filter: InventoryFilter }
+  filters: InventoryFilters
+  /** Catalogue de tags pour le filtre et le formulaire ; vide quand le flag est coupé. */
+  tagOptions: TagSummary[]
   lowCount: number
   /** Pièces moteur suivies en stock mais pas encore reliées (reprise possible). */
   unlinkedPartsCount: number
@@ -144,6 +159,8 @@ export interface InventoryItemShowProps {
     engineId: number
   }[]
   suppliers: SupplierRow[]
+  /** Catalogue de tags pour le formulaire ; vide quand le flag est coupé. */
+  tagOptions: TagSummary[]
   canManage: boolean
   canDelete: boolean
 }

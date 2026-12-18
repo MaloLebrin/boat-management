@@ -44,7 +44,8 @@ function importEngineParts() {
   )
 }
 
-const isFiltered = () => props.filters.q !== '' || props.filters.filter !== 'all'
+const isFiltered = () =>
+  props.filters.q !== '' || props.filters.filter !== 'all' || props.filters.tag !== null
 </script>
 
 <template>
@@ -86,7 +87,12 @@ const isFiltered = () => props.filters.q !== '' || props.filters.filter !== 'all
       </div>
     </BaseAlert>
 
-    <InventoryToolbar :filters="filters" :low-count="lowCount" class="mb-4" />
+    <InventoryToolbar
+      :filters="filters"
+      :low-count="lowCount"
+      :tag-options="tagOptions"
+      class="mb-4"
+    />
 
     <InventoryItemsTable
       v-if="items.length > 0"
@@ -108,7 +114,12 @@ const isFiltered = () => props.filters.q !== '' || props.filters.filter !== 'all
       @action="openCreate"
     />
 
-    <InventoryItemFormModal v-model:open="formOpen" :item="editing" :suppliers="suppliers" />
+    <InventoryItemFormModal
+      v-model:open="formOpen"
+      :item="editing"
+      :suppliers="suppliers"
+      :tag-options="tagOptions"
+    />
     <InventoryAdjustModal
       :open="adjusting !== null"
       :item="adjusting"

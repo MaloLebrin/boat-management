@@ -2,9 +2,11 @@
 import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { InventoryItemRow } from '#shared/types/inventory'
+import type { TagSummary } from '#shared/types/tag'
 
 /** Liste des articles du stock central (#892) — stock bas signalé en rouge. */
 defineProps<{
@@ -19,6 +21,8 @@ const emit = defineEmits<{
 
 const { t } = useT()
 const { formatNumber, formatCurrency } = useNumberFormat()
+
+const tagHref = (tag: TagSummary) => `/inventory?tag=${tag.id}`
 
 function quantityLabel(item: InventoryItemRow): string {
   return `${formatNumber(item.quantity)} ${t(`inventory.units.${item.unit}`)}`
@@ -66,6 +70,7 @@ function quantityLabel(item: InventoryItemRow): string {
                 {{ t('inventory.list.linkedParts', { count: String(item.linkedPartsCount) }) }}
               </template>
             </p>
+            <TagList :tags="item.tags" :href-for="tagHref" class="mt-1" />
           </td>
           <td class="px-4 py-3">
             <BaseBadge v-if="item.isLow" variant="danger">{{ quantityLabel(item) }}</BaseBadge>

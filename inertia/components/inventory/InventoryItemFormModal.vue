@@ -6,20 +6,33 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import TagInput from '~/components/tags/TagInput.vue'
+import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { useT } from '~/composables/use_t'
 import { INVENTORY_UNITS } from '#shared/constants/inventory'
 import type { InventoryItemRow, InventoryUnit, SupplierRow } from '#shared/types/inventory'
+import type { TagSummary } from '#shared/types/tag'
 
-/** Création ou modification d'un article du stock central (#892). */
-const props = defineProps<{
-  open: boolean
-  item?: InventoryItemRow | null
-  suppliers: SupplierRow[]
-}>()
+/**
+ * Création ou modification d'un article du stock central (#892), avec ses
+ * tags quand le flag `tags` est actif (#1163) : sinon le champ n'est ni
+ * affiché ni envoyé, et les tags de l'article ne changent pas.
+ */
+const props = withDefaults(
+  defineProps<{
+    open: boolean
+    item?: InventoryItemRow | null
+    suppliers: SupplierRow[]
+    tagOptions?: readonly TagSummary[]
+  }>(),
+  { item: null, tagOptions: () => [] }
+)
 
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const { t } = useT()
+const { isEnabled } = useFeatureFlags()
+const withTags = computed(() => isEnabled('tags'))
 
 const form = useForm({
   name: '',
@@ -31,6 +44,7 @@ const form = useForm({
   notes: '',
   initialQuantity: '',
   initialUnitCost: '',
+  tags: [] as string[],
 })
 
 const isEditing = computed(() => Boolean(props.item))
@@ -55,6 +69,7 @@ watch(
     form.location = item.location ?? ''
     form.supplierId = item.supplierId ?? ''
     form.notes = item.notes ?? ''
+    form.tags = item.tags.map((tag) => tag.name)
   }
 )
 
@@ -68,6 +83,7 @@ form.transform((data) => ({
   location: data.location.trim() || null,
   supplierId: data.supplierId === '' ? null : data.supplierId,
   notes: data.notes.trim() || null,
+  ...(withTags.value ? { tags: data.tags } : {}),
   ...(isEditing.value
     ? {}
     : {
@@ -155,6 +171,14 @@ function submit() {
           />
         </div>
       </fieldset>
+
+      <TagInput
+        v-if="withTags"
+        id="inventory-item-tags"
+        v-model="form.tags"
+        :options="tagOptions"
+        :error="form.errors.tags"
+      />
 
       <BaseTextarea v-model="form.notes" :label="t('inventory.fields.notes')" :rows="2" />
 

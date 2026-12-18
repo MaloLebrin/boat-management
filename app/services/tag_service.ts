@@ -1,9 +1,12 @@
 import { TagLimitReachedError, TagNameTakenError, TagNotFoundError } from '#exceptions/tag_errors'
 import Tag from '#models/tag'
-import { TAGS_PER_ORGANIZATION_LIMIT } from '#shared/constants/tags'
+import Tagging from '#models/tagging'
+import { TAGGABLE_COLUMNS, TAGS_PER_ORGANIZATION_LIMIT } from '#shared/constants/tags'
 import { cleanTagName, defaultTagColor, normalizeTagName } from '#shared/helpers/tag'
-import type { TagPayload } from '#shared/types/tag'
+import type { TaggableEntity, TaggableTarget, TagPayload, TagSummary } from '#shared/types/tag'
+import { toTagSummary } from '#transformers/tag_transformer'
 import { inject } from '@adonisjs/core'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 const UNIQUE_VIOLATION = '23505'
@@ -125,6 +128,72 @@ export default class TagService {
     }
 
     return [...wanted.keys()].map((key) => byKey.get(key)!).filter(Boolean)
+  }
+
+  /** Le catalogue réduit aux pastilles, pour l'autocomplétion d'un champ de tags. */
+  async options(organizationId: number): Promise<TagSummary[]> {
+    const tags = await Tag.query()
+      .select('id', 'name', 'color')
+      .where('organizationId', organizationId)
+      .orderBy('normalizedName', 'asc')
+    return tags.map((tag) => toTagSummary(tag))
+  }
+
+  /**
+   * Remplace les tags d'un objet par la saisie (#1163) : les noms inconnus
+   * créent leur tag, les liens retirés sont supprimés, les autres restent.
+   * L'appelant garantit que l'objet appartient à l'organisation.
+   */
+  async syncTags(
+    organizationId: number,
+    target: TaggableTarget,
+    rawNames: readonly string[],
+    trx?: TransactionClientContract
+  ): Promise<TagSummary[]> {
+    const column = TAGGABLE_COLUMNS[target.entity]
+    const tags = await this.findOrCreateByNames(organizationId, rawNames, trx)
+    const wantedIds = tags.map((tag) => tag.id)
+
+    const removal = Tagging.query({ client: trx }).where(column, target.id)
+    if (wantedIds.length > 0) removal.whereNotIn('tagId', wantedIds)
+    await removal.delete()
+
+    if (wantedIds.length > 0) {
+      await (trx ?? db)
+        .table('taggings')
+        .insert(
+          wantedIds.map((tagId) => ({ tag_id: tagId, [column]: target.id, created_at: new Date() }))
+        )
+        .onConflict(['tag_id', column])
+        .ignore()
+    }
+    return tags.map((tag) => toTagSummary(tag))
+  }
+
+  /**
+   * Les tags de toute une liste d'objets en une requête (#1163), triés par
+   * nom ; un objet sans tag n'a pas d'entrée.
+   */
+  async tagsFor(
+    entity: TaggableEntity,
+    ids: readonly number[]
+  ): Promise<Map<number, TagSummary[]>> {
+    const result = new Map<number, TagSummary[]>()
+    if (ids.length === 0) return result
+    const column = TAGGABLE_COLUMNS[entity]
+    const rows = await db
+      .from('taggings')
+      .join('tags', 'tags.id', 'taggings.tag_id')
+      .whereIn(`taggings.${column}`, [...ids])
+      .orderBy('tags.normalized_name', 'asc')
+      .select(`taggings.${column} as target_id`, 'tags.id', 'tags.name', 'tags.color')
+    for (const row of rows) {
+      const targetId = Number(row.target_id)
+      const list = result.get(targetId) ?? []
+      list.push({ id: Number(row.id), name: String(row.name), color: row.color })
+      result.set(targetId, list)
+    }
+    return result
   }
 
   async #assertNameAvailable(organizationId: number, name: string, exceptId?: number) {

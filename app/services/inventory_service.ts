@@ -9,6 +9,7 @@ import InventoryMovement from '#models/inventory_movement'
 import PurchaseOrderLine from '#models/purchase_order_line'
 import Supplier from '#models/supplier'
 import type User from '#models/user'
+import TagService from '#services/tag_service'
 import { INVENTORY_MOVEMENTS_LIMIT } from '#shared/constants/inventory'
 import {
   adjustmentDelta,
@@ -17,9 +18,10 @@ import {
   stockValue,
   weightedAverageCost,
 } from '#shared/helpers/inventory'
+import { normalizeTagName } from '#shared/helpers/tag'
 import type {
   InventoryAdjustmentPayload,
-  InventoryFilter,
+  InventoryFilters,
   InventoryImportResult,
   InventoryItemOption,
   InventoryItemPayload,
@@ -28,6 +30,7 @@ import type {
   InventoryMovementReason,
   InventoryMovementRow,
 } from '#shared/types/inventory'
+import type { TagSummary } from '#shared/types/tag'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -38,6 +41,11 @@ const LOW_SQL =
   'inventory_items.min_quantity is not null and inventory_items.quantity <= inventory_items.min_quantity'
 
 /** Pièce moteur suivie en stock : un compteur ou un seuil a été saisi. */
+/** Échappe `%`, `_` et `\\` pour un motif `ILIKE` « contient ». */
+function containsPattern(raw: string): string {
+  return `%${raw.replace(/[%_\\]/g, '\\$&')}%`
+}
+
 const TRACKED_PART_SQL =
   '(boat_engine_parts.stock is not null or boat_engine_parts.min_stock_alert is not null)'
 
@@ -60,24 +68,62 @@ export interface MovementInput {
  */
 @inject()
 export default class InventoryService {
+  constructor(private tagService: TagService) {}
+
   /* --- Lecture ------------------------------------------------------------ */
 
+  /**
+   * Articles de l'organisation, filtrés. Avec `withTags` (flag `tags` actif,
+   * #1163), chaque ligne porte ses tags, `filters.tag` restreint aux articles
+   * qui portent ce tag et la recherche trouve aussi les noms de tag.
+   */
   async list(
     organizationId: number,
-    filters: { q: string; filter: InventoryFilter }
+    filters: InventoryFilters,
+    { withTags = false }: { withTags?: boolean } = {}
   ): Promise<InventoryItemRow[]> {
     const query = this.#rowsQuery(organizationId).orderBy('inventory_items.name', 'asc')
     if (filters.filter === 'low') query.whereRaw(LOW_SQL)
+    if (withTags && filters.tag !== null) {
+      query.whereExists(
+        db
+          .from('taggings')
+          .whereColumn('taggings.inventory_item_id', 'inventory_items.id')
+          .where('taggings.tag_id', filters.tag)
+      )
+    }
     if (filters.q) {
-      const like = `%${filters.q.replace(/[%_\\]/g, '\\$&')}%`
+      const like = containsPattern(filters.q)
+      const tagLike = containsPattern(normalizeTagName(filters.q))
       query.where((q) => {
         q.whereILike('inventory_items.name', like)
           .orWhereILike('inventory_items.reference', like)
           .orWhereILike('inventory_items.location', like)
+        if (withTags) {
+          q.orWhereExists(
+            db
+              .from('taggings')
+              .join('tags', 'tags.id', 'taggings.tag_id')
+              .whereColumn('taggings.inventory_item_id', 'inventory_items.id')
+              .whereILike('tags.normalized_name', tagLike)
+          )
+        }
       })
     }
     const items = await query
-    return items.map((item) => this.toRow(item))
+    const tags = withTags
+      ? await this.tagService.tagsFor(
+          'inventoryItem',
+          items.map((item) => item.id)
+        )
+      : new Map<number, TagSummary[]>()
+    return items.map((item) => this.toRow(item, tags.get(item.id)))
+  }
+
+  /** Tags d'un article (#1163), pour sa fiche. */
+  async tagsOf(item: InventoryItem): Promise<TagSummary[]> {
+    const tags = await this.tagService.tagsFor('inventoryItem', [item.id])
+    return tags.get(item.id) ?? []
   }
 
   async find(organizationId: number, itemId: number): Promise<InventoryItem> {
@@ -163,7 +209,7 @@ export default class InventoryService {
     }))
   }
 
-  toRow(item: InventoryItem): InventoryItemRow {
+  toRow(item: InventoryItem, tags: TagSummary[] = []): InventoryItemRow {
     return {
       id: item.id,
       name: item.name,
@@ -178,6 +224,7 @@ export default class InventoryService {
       supplierName: item.supplier?.name ?? null,
       notes: item.notes,
       isLow: isInventoryLow(item.quantity, item.minQuantity),
+      tags,
       linkedPartsCount: Number(item.$extras.linked_parts ?? 0),
     }
   }
@@ -209,6 +256,14 @@ export default class InventoryService {
           userId: user.id,
         })
       }
+      if (payload.tags !== undefined) {
+        await this.tagService.syncTags(
+          organizationId,
+          { entity: 'inventoryItem', id: item.id },
+          payload.tags,
+          trx
+        )
+      }
       return item
     })
   }
@@ -220,9 +275,20 @@ export default class InventoryService {
   ): Promise<InventoryItem> {
     const item = await this.find(organizationId, itemId)
     await this.#assertSupplier(organizationId, payload.supplierId ?? null)
-    item.merge({ ...this.#attributes(payload), unit: payload.unit ?? item.unit })
-    await item.save()
-    return item
+    return db.transaction(async (trx) => {
+      item.useTransaction(trx)
+      item.merge({ ...this.#attributes(payload), unit: payload.unit ?? item.unit })
+      await item.save()
+      if (payload.tags !== undefined) {
+        await this.tagService.syncTags(
+          organizationId,
+          { entity: 'inventoryItem', id: item.id },
+          payload.tags,
+          trx
+        )
+      }
+      return item
+    })
   }
 
   /**
