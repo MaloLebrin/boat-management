@@ -20,6 +20,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/organizations/create': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/create.vue'))['default']>
     'admin/organizations/index': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/index.vue'))['default']>
     'admin/organizations/show': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/show.vue'))['default']>
+    'admin/subscriptions/index': ExtractProps<(typeof import('../../inertia/pages/admin/subscriptions/index.vue'))['default']>
     'admin/users/index': ExtractProps<(typeof import('../../inertia/pages/admin/users/index.vue'))['default']>
     'admin/users/show': ExtractProps<(typeof import('../../inertia/pages/admin/users/show.vue'))['default']>
     'auth/forgot_password': ExtractProps<(typeof import('../../inertia/pages/auth/forgot_password.vue'))['default']>

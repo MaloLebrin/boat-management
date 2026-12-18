@@ -850,6 +850,16 @@ La fiche `/admin/organizations/:id` porte deux actions, confirmées à l'écran 
 - **Adresse refusée** : celle du compte démo public (`AdminOwnerEmailNotAllowedError`).
 - **Pas de plan choisi** : l'organisation naît au plan par défaut ; `organizations.plan` reste écrit par Stripe seul.
 
+### Abonnements : MRR estimé et santé du webhook (#1155)
+
+`/admin/subscriptions` (`AdminSubscriptionService`) lit **seulement** les tables tenues à jour par le webhook Stripe (`subscriptions`, `organization_modules`, `processed_stripe_events`) : aucun appel à l'API Stripe au rendu, aucune écriture. L'organisation démo est exclue.
+
+- **MRR estimé** (`estimateMonthlyRevenueCents`, `shared/helpers/subscription_mrr.ts`) : prix du barème (`PLAN_PRICES`, `MODULE_PRICES`, `ADDON_PRICES`) du plan, plus les modules et add-ons de `source = 'subscription'` avec leur quantité — un module `granted` compte zéro. Un annuel compte `annualTotal / 12`. Une remise en cours s'applique au total : pourcentage, ou montant fixe ramené au mois pour un annuel ; une remise dont la fin est passée ne compte plus, une période offerte (100 %) vaut zéro. Seuls `active` et `past_due` comptent. Arrondi au centime par abonnement.
+- **Prix hors barème** : un abonnement facturable dont `stripe_price_id` n'est pas le prix configuré (`STRIPE_<PLAN>_<MONTHLY|ANNUAL>_PRICE_ID`) pour son plan et sa périodicité n'entre **pas** dans l'estimation ; il est compté à part (`offCatalogCount`) et porte une pastille dans la liste.
+- **Période offerte** : même définition que le rappel J-7 (#1144, `freePeriodEnd`) — `active`/`trialing`, coupon ≥ 100 %, durée `repeating`, fin future. « Rappel envoyé » : `free_period_reminded_for` égale `discount_end`.
+- **Webhook muet** : aucun événement traité depuis `ADMIN_STRIPE_WEBHOOK_STALE_HOURS` (48 h), ou jamais. Stripe n'émet que sur changement : avec peu d'abonnés, l'avertissement peut apparaître sans panne ; il dit seulement que les chiffres ne peuvent pas être plus frais que le dernier événement.
+- **Liens Stripe** : dashboard live si `STRIPE_SECRET_KEY` est une clé `sk_live_`/`rk_live_`, `/test` sinon.
+
 ### Impersonation en lecture seule d'un compte — sécurité (#1141)
 
 Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme l'utilisateur** pour reproduire un problème de support. C'est une **lecture seule stricte**, limitée à 30 minutes ; l'impersonation avec droits d'écriture est hors périmètre.

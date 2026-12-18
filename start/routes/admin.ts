@@ -105,6 +105,10 @@ router
       .as('admin.contactMessages.status.update')
     router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router.get('jobs', [controllers.AdminJobs, 'index']).as('admin.jobs.index')
+    // Abonnements, en lecture seule (#1155).
+    router
+      .get('subscriptions', [controllers.AdminSubscriptions, 'index'])
+      .as('admin.subscriptions.index')
     router.get('actions', [controllers.AdminActions, 'index']).as('admin.actions.index')
     router
       .get('feature-flags', [controllers.AdminFeatureFlags, 'index'])

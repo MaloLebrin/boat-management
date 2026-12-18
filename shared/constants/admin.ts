@@ -72,3 +72,20 @@ export const ADMIN_JOBS_STALLED_LIMIT = 20
 
 /** Longueur du message d'erreur affiché, en caractères. */
 export const ADMIN_JOBS_ERROR_EXCERPT_LENGTH = 300
+/** Écran Abonnements (#1155). */
+export const ADMIN_SUBSCRIPTIONS_PATH = '/admin/subscriptions'
+
+/** Lignes par page de la liste des abonnements. */
+export const ADMIN_SUBSCRIPTIONS_PER_PAGE = 25
+
+/** Lignes au plus dans chaque liste de vigilance (périodes offertes, impayés, incomplets). */
+export const ADMIN_SUBSCRIPTIONS_WATCHLIST_LIMIT = 10
+
+/** Une période offerte qui finit dans ce nombre de jours entre dans la liste de vigilance. */
+export const ADMIN_FREE_PERIOD_WATCH_DAYS = 14
+
+/** Sans événement Stripe reçu depuis ce nombre d'heures, l'écran avertit. */
+export const ADMIN_STRIPE_WEBHOOK_STALE_HOURS = 48
+
+/** Fenêtre du décompte des événements Stripe par type, en jours. */
+export const ADMIN_STRIPE_WEBHOOK_WINDOW_DAYS = 7

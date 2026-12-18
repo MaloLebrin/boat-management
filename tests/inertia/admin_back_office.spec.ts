@@ -93,13 +93,14 @@ describe('AdminShell', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, l’IA, les jobs, les feature flags et le journal, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les abonnements, l’IA, les jobs, les feature flags et le journal, et rend le contenu', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
       'admin.organizations.index',
       'admin.users.index',
       'admin.contactMessages.index',
+      'admin.subscriptions.index',
       'admin.aiUsage.index',
       'admin.jobs.index',
       'admin.featureFlags.index',
@@ -118,23 +119,29 @@ describe('AdminShell', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[6].attributes('aria-current')).toBe('page')
+    expect(items[7].attributes('aria-current')).toBe('page')
   })
 
   test('le journal des actions allume l’entrée Journal (#1127)', () => {
     const { items } = links('/admin/actions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[7].attributes('aria-current')).toBe('page')
+    expect(items[8].attributes('aria-current')).toBe('page')
   })
 
   test('l’écran Santé des jobs allume l’entrée Jobs (#1159)', () => {
     const { items } = links('/admin/jobs')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[5].attributes('aria-current')).toBe('page')
+    expect(items[6].attributes('aria-current')).toBe('page')
   })
 
   test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {
     const { items } = links('/admin/ai-usage')
+    expect(items[0].attributes('aria-current')).toBeUndefined()
+    expect(items[5].attributes('aria-current')).toBe('page')
+  })
+
+  test('l’écran Abonnements allume l’entrée Abonnements (#1155)', () => {
+    const { items } = links('/admin/subscriptions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
     expect(items[4].attributes('aria-current')).toBe('page')
   })
@@ -243,7 +250,7 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
-  test('les tuiles Messages à traiter, Tokens IA et Jobs ouvrent leur écran filtré, les autres restent inertes (#1126, #1136, #1159)', () => {
+  test('les tuiles Abonnements, Messages à traiter, Tokens IA et Jobs ouvrent leur écran filtré, les autres restent inertes (#1126, #1136, #1155, #1159)', () => {
     const wrapper = mountPage()
     const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
     expect(link.attributes('href')).toBe('/admin/contact-messages?status=new')
@@ -253,7 +260,18 @@ describe('page admin/dashboard', () => {
     expect(ai.find('[data-testid="admin-stat-aiTokens"]').exists()).toBe(true)
     const jobs = wrapper.get('[data-testid="admin-stat-jobs-link"]')
     expect(jobs.attributes('href')).toBe('/admin/jobs')
-    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(3)
+    // Avec un impayé, la tuile Abonnements ouvre leur liste.
+    expect(wrapper.get('[data-testid="admin-stat-subscriptions-link"]').attributes('href')).toBe(
+      '/admin/subscriptions?status=past_due'
+    )
+    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(4)
+
+    const ok = mountPage({
+      overview: { ...props.overview, subscriptions: { active: 2, pastDue: 0 } },
+    })
+    expect(ok.get('[data-testid="admin-stat-subscriptions-link"]').attributes('href')).toBe(
+      '/admin/subscriptions'
+    )
   })
 
   test('tuile Jobs : neutre sans incident, en alerte sur un échec ou une tâche en retard (#1159)', () => {

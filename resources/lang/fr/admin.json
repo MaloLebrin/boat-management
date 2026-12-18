@@ -9,6 +9,7 @@
     "organizations": "Organisations",
     "users": "Utilisateurs",
     "contactMessages": "Messages",
+    "subscriptions": "Abonnements",
     "aiUsage": "IA",
     "jobs": "Jobs",
     "featureFlags": "Feature flags",
@@ -369,6 +370,92 @@
       "archive": "Archiver",
       "replySubject": "Re : {subject} — FleetAi"
     }
+  },
+  "subscriptions": {
+    "title": "Abonnements",
+    "intro": "Abonnements Stripe en lecture seule, toutes organisations confondues (démo exclue). Les chiffres viennent des données synchronisées par le webhook Stripe.",
+    "overview": {
+      "label": "Indicateurs des abonnements",
+      "mrr": "MRR estimé",
+      "mrrHint": "{count, plural, =0 {Aucun abonnement compté} one {# abonnement compté} other {{formatted} abonnements comptés}}",
+      "mrrDisclaimer": "Estimation d’après le barème : plan, modules et add-ons facturés, remises en cours déduites, abonnements annuels ramenés au mois. Seuls les statuts « Actif » et « Paiement en retard » comptent. Ce n’est pas le chiffre de Stripe.",
+      "offCatalog": "{count, plural, one {# abonnement facturable a un prix hors barème : il n’est pas compté dans le MRR estimé.} other {{formatted} abonnements facturables ont un prix hors barème : ils ne sont pas comptés dans le MRR estimé.}}",
+      "cancelScheduled": "Résiliations programmées",
+      "cancelScheduledMrr": "−{amount} de MRR"
+    },
+    "interval": {
+      "month": "Mensuel",
+      "year": "Annuel"
+    },
+    "webhook": {
+      "title": "Webhook Stripe",
+      "staleTitle": "Aucun événement Stripe depuis plus de {hours} h",
+      "lastEvent": "Dernier événement reçu le {date}.",
+      "never": "Aucun événement Stripe reçu pour l’instant.",
+      "staleHint": "Si des abonnements ont changé entre-temps, les chiffres de cet écran sont périmés. Vérifiez l’endpoint dans le dashboard Stripe.",
+      "byType": "Événements par type sur {days} jours"
+    },
+    "watchlists": {
+      "freePeriods": {
+        "title": "Périodes offertes qui finissent dans {days} jours",
+        "empty": "Aucune période offerte ne finit bientôt.",
+        "endsAt": "Fin le {date}",
+        "reminded": "Rappel J-7 envoyé",
+        "notReminded": "Rappel J-7 pas encore envoyé"
+      },
+      "pastDue": {
+        "title": "Paiements en retard",
+        "empty": "Aucun paiement en retard.",
+        "periodEnd": "Période échue le {date}"
+      },
+      "incomplete": {
+        "title": "Abonnements incomplets",
+        "empty": "Aucun checkout en attente de paiement.",
+        "createdAt": "Commencé le {date}"
+      }
+    },
+    "paymentMethod": {
+      "present": "Moyen de paiement",
+      "missing": "Sans moyen de paiement"
+    },
+    "stripe": {
+      "subscription": "Abonnement Stripe",
+      "customer": "Client Stripe"
+    },
+    "list": {
+      "label": "Liste des abonnements",
+      "title": "Tous les abonnements",
+      "count": "{count, plural, =0 {Aucun abonnement} one {# abonnement} other {{formatted} abonnements}}",
+      "empty": "Aucun abonnement ne correspond à ces filtres."
+    },
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "Nom de l’organisation",
+      "status": "Statut",
+      "plan": "Plan",
+      "interval": "Périodicité",
+      "flag": "Situation",
+      "all": "Tous",
+      "flags": {
+        "free_period": "Période offerte",
+        "no_payment_method": "Sans moyen de paiement",
+        "cancel_scheduled": "Résiliation programmée"
+      }
+    },
+    "columns": {
+      "organization": "Organisation",
+      "plan": "Plan",
+      "status": "Statut",
+      "discount": "Remise",
+      "paymentMethod": "Paiement",
+      "periodEnd": "Fin de période",
+      "createdAt": "Création"
+    },
+    "offCatalogBadge": "Prix hors barème",
+    "freePeriodBadge": "Période offerte",
+    "cancelScheduledBadge": "Résiliation programmée",
+    "discountUnnamed": "Remise",
+    "discountUntil": "Jusqu’au {date}"
   },
   "aiUsage": {
     "title": "Consommation IA",
