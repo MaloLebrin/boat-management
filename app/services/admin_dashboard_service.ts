@@ -1,4 +1,5 @@
 import Organization from '#models/organization'
+import AdminJobService from '#services/admin_job_service'
 import {
   ADMIN_DASHBOARD_RECENT_DAYS,
   ADMIN_DASHBOARD_RECENT_ORGANIZATIONS,
@@ -6,6 +7,7 @@ import {
 import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
 import type { AdminAiTokens, AdminDashboardOverview, AiTokenSumsRow } from '#shared/types/admin'
 import type { PlanTier } from '#shared/types/plan'
+import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
@@ -24,7 +26,10 @@ interface CountRow {
  * supprimés puis recréés chaque nuit (`DemoService.reset`) : comptés, ils
  * passeraient pour une inscription quotidienne et un utilisateur actif.
  */
+@inject()
 export default class AdminDashboardService {
+  constructor(private adminJobService: AdminJobService) {}
+
   async overview(now: DateTime = DateTime.now()): Promise<AdminDashboardOverview> {
     const since = now.minus({ days: ADMIN_DASHBOARD_RECENT_DAYS }).toSQL() ?? ''
     const month = now.toFormat('yyyy-MM')
@@ -37,6 +42,7 @@ export default class AdminDashboardService {
       contactMessages,
       contactMessagesUnhandled,
       aiTokens,
+      jobs,
     ] = await Promise.all([
       this.#organizations(since),
       this.#users(since),
@@ -46,6 +52,8 @@ export default class AdminDashboardService {
       // À traiter : statut `new`, quelle que soit la date de réception (#1136).
       this.#count(db.from('contact_messages').where('status', 'new')),
       this.#aiTokens(month),
+      // Santé des jobs (#1159) : échecs récents et tâches planifiées en retard.
+      this.adminJobService.summary(now),
     ])
 
     return {
@@ -56,6 +64,7 @@ export default class AdminDashboardService {
       contactMessagesRecently: contactMessages,
       contactMessagesUnhandled,
       aiTokens: { month, ...aiTokens },
+      jobs,
     }
   }
 

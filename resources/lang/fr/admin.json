@@ -11,6 +11,7 @@
     "contactMessages": "Messages",
     "subscriptions": "Abonnements",
     "aiUsage": "IA",
+    "jobs": "Jobs",
     "featureFlags": "Feature flags",
     "actions": "Journal"
   },
@@ -31,7 +32,9 @@
       "aiTokensByok": "+{count} sur les clés des organisations",
       "pendingDeletion": "Suppressions programmées",
       "newRecently": "+{count} en {days} jours",
-      "contactMessages": "Messages de contact ({days} j)"
+      "contactMessages": "Messages de contact ({days} j)",
+      "jobs": "Jobs en échec ({hours} h)",
+      "jobsLate": "{count, plural, one {# tâche en retard} other {# tâches en retard}}"
     },
     "plans": {
       "title": "Organisations par plan"
@@ -491,6 +494,75 @@
     },
     "byokTokens": "+{count} sur sa propre clé",
     "quotaOverride": "Surcharge jusqu'au {date}"
+  },
+  "jobs": {
+    "title": "Santé des jobs",
+    "intro": "Tâches planifiées, files d'attente, jobs bloqués et jobs en échec, en lecture seule. Les jobs aboutis ne sont pas conservés.",
+    "schedules": {
+      "title": "Tâches planifiées",
+      "label": "Tâches planifiées",
+      "empty": "Aucune tâche planifiée enregistrée. Le scheduler ne s'est pas encore lancé.",
+      "lateAlert": "{count, plural, one {# tâche planifiée est en retard} other {# tâches planifiées sont en retard}} de plus de {minutes} min : aucun worker ne réclame les tâches dues.",
+      "every": "Toutes les {seconds} s",
+      "never": "Jamais",
+      "runCount": "{count, plural, one {# passage} other {# passages}}",
+      "recentFailures": "{count, plural, one {# échec} other {# échecs}} en {hours} h",
+      "columns": {
+        "task": "Tâche",
+        "cron": "Planification",
+        "lastRun": "Dernier passage",
+        "nextRun": "Prochain passage",
+        "status": "État"
+      },
+      "badges": {
+        "late": "En retard",
+        "paused": "En pause",
+        "ok": "À l'heure"
+      }
+    },
+    "queues": {
+      "title": "Files d'attente",
+      "label": "Files d'attente",
+      "empty": "Aucun job en file.",
+      "oldestPending": "Plus ancien en attente : {date}",
+      "columns": {
+        "queue": "File",
+        "pending": "En attente",
+        "delayed": "Différés",
+        "active": "En cours",
+        "failed": "En échec"
+      },
+      "badges": {
+        "backlogged": "Engorgée"
+      }
+    },
+    "stalled": {
+      "title": "Jobs bloqués",
+      "label": "Jobs bloqués",
+      "intro": "Pris en charge depuis plus de {minutes} min sans finir. Un worker actif remet ces jobs en file au bout de 30 s : s'ils restent là, aucun worker ne tourne.",
+      "empty": "Aucun job bloqué.",
+      "acquiredAt": "Pris en charge le {date}"
+    },
+    "failed": {
+      "title": "Jobs en échec",
+      "label": "Jobs en échec",
+      "intro": "Échecs définitifs, une fois les tentatives épuisées. Conservés {days} jours ; le contenu du job n'est jamais affiché.",
+      "count": "{count, plural, =0 {Aucun job en échec} one {# job en échec} other {{formatted} jobs en échec}}",
+      "empty": "Aucun job en échec pour ces filtres.",
+      "noError": "Aucun message d'erreur",
+      "filters": {
+        "queue": "File",
+        "job": "Job",
+        "all": "Tous"
+      },
+      "columns": {
+        "job": "Job",
+        "queue": "File",
+        "attempts": "Tentatives",
+        "failedAt": "Échec le",
+        "error": "Erreur"
+      }
+    }
   },
   "actions": {
     "title": "Journal des actions admin",

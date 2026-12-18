@@ -17,6 +17,8 @@ import { useT } from '~/composables/use_t'
 import {
   ADMIN_AI_USAGE_PATH,
   ADMIN_CONTACT_MESSAGES_PATH,
+  ADMIN_JOBS_PATH,
+  ADMIN_JOBS_RECENT_FAILURE_HOURS,
   ADMIN_SUBSCRIPTIONS_PATH,
 } from '#shared/constants/admin'
 import type { AdminDashboardProps } from '#shared/types/admin'
@@ -51,6 +53,7 @@ const cards = computed<StatCard[]>(() => {
     contactMessagesRecently,
     contactMessagesUnhandled,
     aiTokens,
+    jobs,
   } = props.overview
   const recent = (count: number) =>
     t('admin.dashboard.stats.newRecently', { count: formatNumber(count), days: days.value })
@@ -111,6 +114,18 @@ const cards = computed<StatCard[]>(() => {
           : undefined,
       // Sans `?month=`, l'écran ouvre le mois courant : celui de la tuile.
       href: ADMIN_AI_USAGE_PATH,
+    },
+    {
+      // Santé des jobs (#1159) : échecs récents ; tâches planifiées en retard en sous-titre.
+      key: 'jobs',
+      label: t('admin.dashboard.stats.jobs', { hours: String(ADMIN_JOBS_RECENT_FAILURE_HOURS) }),
+      value: formatNumber(jobs.recentFailures),
+      delta:
+        jobs.lateSchedules > 0
+          ? t('admin.dashboard.stats.jobsLate', { count: String(jobs.lateSchedules) })
+          : undefined,
+      tone: jobs.recentFailures > 0 || jobs.lateSchedules > 0 ? 'warning' : 'neutral',
+      href: ADMIN_JOBS_PATH,
     },
     {
       key: 'pendingDeletion',

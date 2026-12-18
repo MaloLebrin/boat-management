@@ -97,3 +97,19 @@ export const AIS_SIGHTING_RETENTION_DAYS: Record<PlanTier, number> = {
   pro: 7,
   enterprise: 30,
 }
+
+/**
+ * Jobs de la queue en échec définitif : 14 jours, 1 000 au plus par file
+ * (#1159).
+ *
+ * Sans `removeOnFail`, `@boringnode/queue` supprime la ligne dès l'échec et
+ * l'écran `/admin/jobs` n'aurait rien à montrer. La ligne garde le payload du
+ * job — destinataire et corps d'un e-mail pour `SendEmail` : la durée reste
+ * courte, le temps de diagnostiquer, et le payload n'est jamais affiché.
+ * La queue n'élague qu'au prochain échec de la même file : `PurgeFailedQueueJobs`
+ * (cron quotidien) garantit la durée.
+ */
+export const QUEUE_FAILED_JOB_RETENTION_DAYS = 14
+
+/** Plafond du nombre d'échecs gardés par file, en plus de la durée. */
+export const QUEUE_FAILED_JOB_RETENTION_COUNT = 1000

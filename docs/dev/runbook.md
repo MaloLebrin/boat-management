@@ -248,13 +248,13 @@ Les notes viennent de `scripts/release_notes.mjs` (#1137), pas de
 `--generate-notes` : les PR n'ont pas de labels, on classe donc les commits
 squashés de `main` d'après leur préfixe `type(scope) : titre`.
 
-| Section | Contenu |
-| --- | --- |
-| ✨ Nouveautés | `feat` |
-| 🐛 Correctifs | `fix` |
-| 🔧 Technique | `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test`, et tout commit de scope `ci`, `deploy`, `deps`, `docker`, `e2e`, `test(s)` |
-| Autres | le reste (`perf`, sujet hors convention) |
-| 📚 Détails | une ligne par fiche `docs/changelog/*.md` ajoutée depuis le tag précédent, liée au fichier au nouveau tag |
+| Section       | Contenu                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ✨ Nouveautés | `feat`                                                                                                                                  |
+| 🐛 Correctifs | `fix`                                                                                                                                   |
+| 🔧 Technique  | `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test`, et tout commit de scope `ci`, `deploy`, `deps`, `docker`, `e2e`, `test(s)` |
+| Autres        | le reste (`perf`, sujet hors convention)                                                                                                |
+| 📚 Détails    | une ligne par fiche `docs/changelog/*.md` ajoutée depuis le tag précédent, liée au fichier au nouveau tag                               |
 
 Les commits sont listés dans l'ordre chronologique, suivis d'un lien de
 comparaison entre les deux tags. L'URL des liens est lue par
@@ -474,6 +474,21 @@ sudo IMAGE_TAG="$(cat .image_tag)" docker compose -f docker-compose.prod.yml ps
 | `Image … introuvable après 30 min`     | tag hors `main`, CI rouge ou `build-push` sauté : retagger un bon commit |
 | `le migrator a terminé avec le code 1` | migration en échec : logs affichés au-dessus, ancienne version en ligne  |
 | `/up ne répond pas "status":"ok"`      | nouvelle version démarrée mais malade : retour arrière ci-dessus         |
+
+## 8. Santé des jobs (`/admin/jobs`, #1159)
+
+Le back-office montre l'état de la queue sans accès au serveur :
+
+| Signal                        | Lecture                                                                                                       |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Tâche planifiée « En retard » | prochain passage dépassé de 15 min : aucun worker ne tourne (`node ace queue:work`)                           |
+| File « Engorgée »             | le plus ancien job attend depuis 15 min : aucun worker n'écoute cette file (`--queue=ai`, `ai_batch`…)        |
+| Job bloqué                    | pris en charge il y a plus de 15 min sans finir : aucun worker ne tourne (un worker actif le reprend en 30 s) |
+| Jobs en échec                 | tentatives épuisées ; message d'erreur tronqué, détail complet dans les logs                                  |
+
+Les échecs définitifs sont gardés **14 jours** (1 000 au plus par file) ; les jobs aboutis ne sont pas conservés. La queue n'élague les vieux échecs qu'au prochain échec de la même file : la purge quotidienne `daily-purge-failed-queue-jobs` (01:25, `PurgeFailedQueueJobs`) garantit les 14 jours.
+
+Un job remis en file plus de `maxStalledCount` fois (worker tué à répétition pendant son traitement) est **supprimé** par la queue, sans passer en échec : il n'apparaît pas sur l'écran, seulement dans les logs du worker. La relance d'un échec depuis l'écran viendra dans un second temps.
 
 ## Hors périmètre
 

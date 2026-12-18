@@ -93,7 +93,7 @@ describe('AdminShell', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les abonnements, l’IA, les feature flags et le journal, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les abonnements, l’IA, les jobs, les feature flags et le journal, et rend le contenu', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -102,6 +102,7 @@ describe('AdminShell', () => {
       'admin.contactMessages.index',
       'admin.subscriptions.index',
       'admin.aiUsage.index',
+      'admin.jobs.index',
       'admin.featureFlags.index',
       'admin.actions.index',
     ])
@@ -118,13 +119,19 @@ describe('AdminShell', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[6].attributes('aria-current')).toBe('page')
+    expect(items[7].attributes('aria-current')).toBe('page')
   })
 
   test('le journal des actions allume l’entrée Journal (#1127)', () => {
     const { items } = links('/admin/actions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[7].attributes('aria-current')).toBe('page')
+    expect(items[8].attributes('aria-current')).toBe('page')
+  })
+
+  test('l’écran Santé des jobs allume l’entrée Jobs (#1159)', () => {
+    const { items } = links('/admin/jobs')
+    expect(items[0].attributes('aria-current')).toBeUndefined()
+    expect(items[6].attributes('aria-current')).toBe('page')
   })
 
   test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {
@@ -176,6 +183,7 @@ describe('page admin/dashboard', () => {
       contactMessagesRecently: 7,
       contactMessagesUnhandled: 3,
       aiTokens: { month: '2026-12', used: 1500, byokUsed: 0 },
+      jobs: { recentFailures: 0, lateSchedules: 0 },
     },
     recentOrganizations: [
       { id: 1, name: 'Voiles du Port', plan: 'pro', createdAt: '2026-12-10T09:00:00.000Z' },
@@ -242,7 +250,7 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
-  test('les tuiles Abonnements, Messages à traiter et Tokens IA ouvrent leur écran filtré, les autres restent inertes (#1126, #1136, #1155)', () => {
+  test('les tuiles Abonnements, Messages à traiter, Tokens IA et Jobs ouvrent leur écran filtré, les autres restent inertes (#1126, #1136, #1155, #1159)', () => {
     const wrapper = mountPage()
     const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
     expect(link.attributes('href')).toBe('/admin/contact-messages?status=new')
@@ -250,11 +258,13 @@ describe('page admin/dashboard', () => {
     const ai = wrapper.get('[data-testid="admin-stat-aiTokens-link"]')
     expect(ai.attributes('href')).toBe('/admin/ai-usage')
     expect(ai.find('[data-testid="admin-stat-aiTokens"]').exists()).toBe(true)
+    const jobs = wrapper.get('[data-testid="admin-stat-jobs-link"]')
+    expect(jobs.attributes('href')).toBe('/admin/jobs')
     // Avec un impayé, la tuile Abonnements ouvre leur liste.
     expect(wrapper.get('[data-testid="admin-stat-subscriptions-link"]').attributes('href')).toBe(
       '/admin/subscriptions?status=past_due'
     )
-    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(3)
+    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(4)
 
     const ok = mountPage({
       overview: { ...props.overview, subscriptions: { active: 2, pastDue: 0 } },
@@ -262,6 +272,20 @@ describe('page admin/dashboard', () => {
     expect(ok.get('[data-testid="admin-stat-subscriptions-link"]').attributes('href')).toBe(
       '/admin/subscriptions'
     )
+  })
+
+  test('tuile Jobs : neutre sans incident, en alerte sur un échec ou une tâche en retard (#1159)', () => {
+    const calm = mountPage().get('[data-testid="admin-stat-jobs"]')
+    expect(calm.text()).toContain('admin.dashboard.stats.jobs(24)')
+    expect(calm.text()).not.toContain('admin.dashboard.stats.jobsLate')
+    expect(calm.text()).not.toContain('common.tone.warning')
+
+    const alert = mountPage({
+      overview: { ...props.overview, jobs: { recentFailures: 3, lateSchedules: 2 } },
+    }).get('[data-testid="admin-stat-jobs"]')
+    expect(alert.text()).toContain('3')
+    expect(alert.text()).toContain('admin.dashboard.stats.jobsLate(2)')
+    expect(alert.text()).toContain('common.tone.warning')
   })
 
   test('chaque inscription renvoie vers sa fiche organisation (#1123)', () => {
