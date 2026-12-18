@@ -37,6 +37,10 @@
       "upgraded": {
         "title": "Plan upgraded to {toPlan}",
         "body": "Your organisation's plan changed from {fromPlan} to {toPlan}."
+      },
+      "free_period_ending": {
+        "title": "Your free period ends on {date}",
+        "body": "No payment method is on file for {orgName}. Add a card before then to keep your plan."
       }
     },
     "module": {
@@ -317,7 +321,8 @@
     "owner.document_expiring": "Document to renew",
     "owner.invoice_sent": "Invoice received",
     "instrument.alert_opened": "Instrument alert",
-    "instrument.alert_cleared": "Instrument alert cleared"
+    "instrument.alert_cleared": "Instrument alert cleared",
+    "plan.free_period_ending": "Free period ending"
   },
   "families": {
     "fleet": {
@@ -347,7 +352,14 @@
     "digestSubject": "Your FleetAi digest: {count, plural, one {# notification} other {# notifications}}",
     "digestHeading": "{count, plural, one {# notification} other {# notifications}} since your last digest",
     "manage": "Manage my notifications",
-    "unsubscribe": "Stop these emails"
+    "unsubscribe": "Stop these emails",
+    "freePeriodEnding": {
+      "subject": "Your free period ends on {date} — {orgName}",
+      "greeting": "Hello {name},",
+      "intro": "The free period of {orgName} ends on {date}, and no payment method is on file.",
+      "consequence": "Add a card before then to keep your plan. Without a payment method, the first invoice will fail and the organisation will move back to the free plan once payment retries are exhausted.",
+      "cta": "Add a payment method"
+    }
   },
   "unsubscribe": {
     "title": "Email unsubscribe",

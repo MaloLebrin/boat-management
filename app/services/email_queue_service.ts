@@ -13,6 +13,7 @@ import type {
   ContactMessageAckEmailParams,
   ContactMessageNotificationEmailParams,
   DedicatedEmailJob,
+  FreePeriodEndingEmailParams,
   DeletionScheduledEmailParams,
   EmailVerificationEmailParams,
   InspectionEmailParams,
@@ -181,6 +182,10 @@ export default class EmailQueueService {
 
   sendModuleDeactivatedNotification(params: ModuleDeactivatedEmailParams) {
     return this.#send(billing.renderModuleDeactivated(params))
+  }
+
+  sendFreePeriodEnding(params: FreePeriodEndingEmailParams) {
+    return this.#send(billing.renderFreePeriodEnding(params))
   }
 
   // — Formulaires publics —

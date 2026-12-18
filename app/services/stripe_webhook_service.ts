@@ -119,6 +119,14 @@ export default class StripeWebhookService {
           trx
         )
         break
+      // Carte ajoutée (ou retirée) par le portail client (#1144) : elle devient
+      // le moyen de paiement par défaut du **client**, sans toucher l'abonnement.
+      case 'customer.updated':
+        await this.subscriptionService.syncPaymentMethodFromCustomer(
+          event.data.object as Stripe.Customer,
+          trx
+        )
+        break
     }
   }
 

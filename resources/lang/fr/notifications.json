@@ -37,6 +37,10 @@
       "upgraded": {
         "title": "Plan mis à niveau vers {toPlan}",
         "body": "Le plan de votre organisation est passé de {fromPlan} à {toPlan}."
+      },
+      "free_period_ending": {
+        "title": "Votre période offerte se termine le {date}",
+        "body": "Aucun moyen de paiement n'est enregistré pour {orgName}. Ajoutez une carte avant cette date pour conserver votre plan."
       }
     },
     "module": {
@@ -317,7 +321,8 @@
     "owner.document_expiring": "Document à renouveler",
     "owner.invoice_sent": "Facture reçue",
     "instrument.alert_opened": "Alerte d’instrument",
-    "instrument.alert_cleared": "Alerte d’instrument levée"
+    "instrument.alert_cleared": "Alerte d’instrument levée",
+    "plan.free_period_ending": "Fin de période offerte"
   },
   "families": {
     "fleet": {
@@ -347,7 +352,14 @@
     "digestSubject": "Votre résumé FleetAi : {count, plural, one {# notification} other {# notifications}}",
     "digestHeading": "{count, plural, one {# notification} other {# notifications}} depuis votre dernier résumé",
     "manage": "Gérer mes notifications",
-    "unsubscribe": "Ne plus recevoir ces e-mails"
+    "unsubscribe": "Ne plus recevoir ces e-mails",
+    "freePeriodEnding": {
+      "subject": "Votre période offerte se termine le {date} — {orgName}",
+      "greeting": "Bonjour {name},",
+      "intro": "La période offerte de {orgName} se termine le {date}, et aucun moyen de paiement n'est enregistré.",
+      "consequence": "Ajoutez une carte avant cette date pour conserver votre plan. Sans moyen de paiement, la première facture échouera et l'organisation repassera au plan gratuit à la fin des relances.",
+      "cta": "Ajouter un moyen de paiement"
+    }
   },
   "unsubscribe": {
     "title": "Désinscription des e-mails",

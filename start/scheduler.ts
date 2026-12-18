@@ -9,6 +9,7 @@ import ResetDemoData from '#jobs/reset_demo_data'
 import GenerateMooringContractInvoices from '#jobs/generate_mooring_contract_invoices'
 import MarkOverdueInvoices from '#jobs/mark_overdue_invoices'
 import SendInvoiceReminders from '#jobs/send_invoice_reminders'
+import SendFreePeriodReminders from '#jobs/send_free_period_reminders'
 import ScanFleetNotifications from '#jobs/scan_fleet_notifications'
 import GenerateAiSuggestions from '#jobs/generate_ai_suggestions'
 import ReconcileMedia from '#jobs/reconcile_media'
@@ -114,6 +115,14 @@ await SendInvoiceReminders.schedule({})
   .cron('30 6 * * *')
   .timezone('Europe/Paris')
   .id('daily-send-invoice-reminders')
+  .run()
+
+// À 09:15, en heures de bureau : le rappel de fin de période offerte (#1144)
+// part une seule fois par période, à la personne qui ajoutera la carte.
+await SendFreePeriodReminders.schedule({})
+  .cron('15 9 * * *')
+  .timezone('Europe/Paris')
+  .id('daily-send-free-period-reminders')
   .run()
 
 await ScanFleetNotifications.schedule({})

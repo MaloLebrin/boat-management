@@ -2094,6 +2094,31 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     navTarget: 'settings.billing',
   },
   {
+    id: 'free-period-without-card',
+    title: {
+      en: 'Free period without a payment method',
+      fr: 'Période offerte sans moyen de paiement',
+    },
+    body: {
+      en: 'When a promo code makes the first payment zero (a 100 % discount for a few months), the Stripe payment page does not ask for a card: the subscription starts right away. Any other subscription, or a partial discount, still requires a card. While the free period runs without a card, Settings, Billing shows its end date and an "Add a payment method" button that opens the Stripe customer portal. Seven days before the end, the people who manage billing receive an email and a notification, once per free period. Without a card at the end, the first invoice fails, Stripe retries the payment, then cancels the subscription and the organization moves back to the free plan.',
+      fr: 'Quand un code promo rend le premier paiement nul (remise de 100 % pendant quelques mois), la page de paiement Stripe ne demande pas de carte : l’abonnement démarre tout de suite. Tout autre abonnement, ou une remise partielle, exige toujours une carte. Tant que la période offerte court sans carte, Réglages, Facturation affiche sa date de fin et un bouton « Ajouter un moyen de paiement » qui ouvre le portail client Stripe. Sept jours avant la fin, les personnes qui gèrent la facturation reçoivent un e-mail et une notification, une seule fois par période offerte. Sans carte à la fin, la première facture échoue, Stripe relance le paiement, puis annule l’abonnement et l’organisation repasse au plan gratuit.',
+    },
+    keywords: [
+      'periode offerte',
+      'gratuit',
+      'offert',
+      'sans carte',
+      'carte bancaire',
+      'moyen de paiement',
+      'free period',
+      'free trial',
+      'payment method',
+      'add card',
+      'portail',
+    ],
+    navTarget: 'settings.billing',
+  },
+  {
     id: 'settings-ai-byok',
     title: {
       en: 'AI settings: bring your own API key (BYOK)',

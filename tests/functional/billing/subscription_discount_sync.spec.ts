@@ -20,6 +20,8 @@ import {
  *
  * Un payload `customer.subscription.*` porte `discounts` en identifiants nus :
  * la synchro relit alors l'abonnement avec `expand` (via `swapStripeService`).
+ * Une remise présente fait aussi lire la carte par défaut du client (#1144) :
+ * ces tests passent donc tous par le faux Stripe.
  * Un payload sans remise ne touche jamais Stripe (avant-dernier test), pas plus
  * qu'un abonnement résilié, même s'il porte encore des identifiants de remise
  * (dernier test) : c'est ce qui garde toutes les fixtures existantes hors réseau.
@@ -59,7 +61,11 @@ test.group('Stripe webhook — subscription discount sync (functional)', (group)
   test('an expanded discount on customer.subscription.updated is stored', async ({
     client,
     assert,
+    cleanup,
   }) => {
+    // Remise présente : la synchro lit aussi la carte par défaut du client (#1144).
+    const stripe = swapStripeService()
+    cleanup(() => stripe.restore())
     const org = await createOrgWithStripeCustomer({ customerId: CUSTOMER })
     const discount = stripeDiscount({
       coupon: stripeCoupon({
@@ -95,7 +101,11 @@ test.group('Stripe webhook — subscription discount sync (functional)', (group)
   test('a later event without discounts clears every discount column', async ({
     client,
     assert,
+    cleanup,
   }) => {
+    // Remise présente : la synchro lit aussi la carte par défaut du client (#1144).
+    const stripe = swapStripeService()
+    cleanup(() => stripe.restore())
     const org = await createOrgWithStripeCustomer({ customerId: CUSTOMER })
     await postStripeWebhook(
       client,

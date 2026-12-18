@@ -9,6 +9,22 @@ import { inject } from '@adonisjs/core'
 import env from '#start/env'
 import Stripe from 'stripe'
 
+/**
+ * Moyen de paiement par défaut d'un client Stripe (#1144), lu sur l'objet tel
+ * que le donne l'API ou le payload de `customer.updated` — sans appel réseau.
+ */
+export function customerDefaultPaymentMethod(
+  customer: Stripe.Customer | Stripe.DeletedCustomer
+): boolean {
+  if (customer.deleted) return false
+  return Boolean(customer.invoice_settings?.default_payment_method || customer.default_source)
+}
+
+/** Moyen de paiement par défaut porté par l'abonnement lui-même (#1144). */
+export function subscriptionDefaultPaymentMethod(stripeSub: Stripe.Subscription): boolean {
+  return Boolean(stripeSub.default_payment_method || stripeSub.default_source)
+}
+
 @inject()
 export default class StripeService {
   private get stripe(): Stripe {
@@ -43,6 +59,11 @@ export default class StripeService {
    * pré-appliquée via `discounts` (#955) ; Stripe refuse de le combiner avec
    * `allow_promotion_codes`, qu'on ne pose donc jamais — le code est saisi et
    * vérifié dans l'app, pas sur la page Stripe.
+   *
+   * `payment_method_collection: 'if_required'` (#1144) : Stripe ne demande de
+   * moyen de paiement que si le premier montant dû n'est pas nul. Un abonnement
+   * sans remise, ou à remise partielle, en exige donc toujours un ; seule une
+   * période offerte (coupon à 100 %) s'en dispense.
    */
   async createCheckoutSession(opts: {
     customerId: string
@@ -55,6 +76,7 @@ export default class StripeService {
       customer: opts.customerId,
       line_items: opts.priceIds.map((price) => ({ price, quantity: 1 })),
       mode: 'subscription',
+      payment_method_collection: 'if_required',
       success_url: opts.successUrl,
       cancel_url: opts.cancelUrl,
       ...(opts.promotionCodeId ? { discounts: [{ promotion_code: opts.promotionCodeId }] } : {}),
@@ -76,6 +98,16 @@ export default class StripeService {
       expand: ['data.promotion.coupon'],
     })
     return data[0] ?? null
+  }
+
+  /**
+   * Vrai si le client Stripe a un moyen de paiement par défaut (#1144) : celui
+   * des factures (`invoice_settings.default_payment_method`, posé par le portail
+   * client) ou une ancienne source par défaut. Un client supprimé n'en a pas.
+   */
+  async customerHasDefaultPaymentMethod(customerId: string): Promise<boolean> {
+    const customer = await this.stripe.customers.retrieve(customerId)
+    return customerDefaultPaymentMethod(customer)
   }
 
   async createPortalSession(customerId: string, returnUrl: string): Promise<string> {

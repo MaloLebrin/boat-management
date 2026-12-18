@@ -76,6 +76,8 @@ const subscription: SubscriptionInfo = {
   currentPeriodEnd: '2030-01-01',
   cancelAtPeriodEnd: false,
   discount: null,
+  hasPaymentMethod: true,
+  freePeriodEndsAt: null,
 }
 
 function mountTab(props: { plan: 'starter' | 'pro'; subscription: SubscriptionInfo | null }) {
@@ -202,4 +204,26 @@ test('the scheduled cancellation warning uses the warning token', () => {
   expect(warning.exists()).toBe(true)
   expect(warning.text()).toContain('settings.billing.subscription.cancelAtPeriodEnd')
   expect(warning.classes().some((c) => c.startsWith('text-amber-'))).toBe(false)
+})
+
+// #1144 : période offerte sans moyen de paiement → bandeau avec la date de fin.
+test('a running free period without card shows the free period banner', () => {
+  capabilities.value = ['subscription.manage']
+  const w = mountTab({
+    plan: 'pro',
+    subscription: { ...subscription, hasPaymentMethod: false, freePeriodEndsAt: '2031-04-01' },
+  })
+  expect(w.find('[data-testid="free-period-banner"]').exists()).toBe(true)
+  expect(w.text()).toContain('settings.billing.freePeriod.title')
+})
+
+test('no banner once a card is on file, nor outside a free period', () => {
+  capabilities.value = ['subscription.manage']
+  for (const sub of [
+    { ...subscription, hasPaymentMethod: true, freePeriodEndsAt: '2031-04-01' },
+    { ...subscription, hasPaymentMethod: false, freePeriodEndsAt: null },
+  ]) {
+    const w = mountTab({ plan: 'pro', subscription: sub })
+    expect(w.find('[data-testid="free-period-banner"]').exists()).toBe(false)
+  }
 })

@@ -1298,6 +1298,8 @@ Abonnement Stripe de l'organisation — **un au plus** par organisation (`organi
 - `planTier` (enum `starter`/`pro`/`enterprise`), `status` (statuts Stripe), `billingInterval` (`month`/`year`)
 - `currentPeriodStart`, `currentPeriodEnd` (timestamps, lus sur l'item du tier), `cancelAtPeriodEnd`
 - remise active (#955), toutes nullables et réécrites à chaque synchro (`null` partout sans remise) : `discountCouponId`, `discountPromoCode` (code saisi, `null` pour un coupon posé sans code), `discountName`, `discountPercentOff` (float) **ou** `discountAmountOffCents` + `discountCurrency` (string(3)), `discountDuration` (enum `forever`/`once`/`repeating`), `discountDurationInMonths`, `discountEnd` (timestamp, `repeating` uniquement)
+- `hasPaymentMethod` (boolean, défaut `false`, #1144) — un moyen de paiement par défaut existe chez Stripe, sur l'abonnement ou sur le client. Réécrit par la synchro et par `customer.updated` (carte ajoutée via le portail). Le client n'est interrogé que si l'abonnement porte une remise : sans remise, seul le moyen de l'abonnement est lu
+- `freePeriodRemindedFor` (timestamp, nullable, #1144) — fin de la période offerte pour laquelle le rappel J-7 est parti : garde d'idempotence du job `daily-send-free-period-reminders`, rouverte par une nouvelle date de fin
 - `createdAt`, `updatedAt`
 
 ### processed_stripe_events

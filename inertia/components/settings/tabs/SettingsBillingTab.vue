@@ -11,6 +11,7 @@ import SettingsBillingSubscriptionNotice from '~/components/settings/SettingsBil
 import SettingsBillingIntervalToggle from '~/components/settings/SettingsBillingIntervalToggle.vue'
 import SettingsBillingPromoCodeField from '~/components/settings/SettingsBillingPromoCodeField.vue'
 import SettingsBillingDiscountLine from '~/components/settings/SettingsBillingDiscountLine.vue'
+import SettingsBillingFreePeriodBanner from '~/components/settings/SettingsBillingFreePeriodBanner.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type {
@@ -94,6 +95,15 @@ const storageOverflow = computed(() => {
       >
         {{ t('settings.billing.storageOverflow') }}
       </div>
+      <!-- Période offerte sans moyen de paiement (#1144) : `freePeriodEndsAt`
+           n'est posé que pour un abonnement actif, `past_due` garde son statut. -->
+      <SettingsBillingFreePeriodBanner
+        v-if="subscription?.freePeriodEndsAt && !subscription.hasPaymentMethod"
+        :ends-at="subscription.freePeriodEndsAt"
+        :can-manage-billing="canManageBilling"
+        :loading="portalForm.processing"
+        @open-portal="openPortal"
+      />
       <BaseCard>
         <template #header>
           <div class="flex items-center justify-between">

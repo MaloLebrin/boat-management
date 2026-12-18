@@ -103,6 +103,8 @@ export interface StripeSubscriptionOptions {
    * `expand`. Omis : pas de clé `discounts` du tout, comme avant.
    */
   discounts?: Array<string | Stripe.Discount>
+  /** Moyen de paiement par défaut de l'abonnement (#1144). Omis : pas de clé. */
+  defaultPaymentMethod?: string | null
 }
 
 /**
@@ -123,6 +125,9 @@ export function stripeSubscription(options: StripeSubscriptionOptions): Stripe.S
     billing_cycle_anchor: options.anchor ?? BILLING_CYCLE_ANCHOR,
     items: { data: items },
     ...(options.discounts ? { discounts: options.discounts } : {}),
+    ...(options.defaultPaymentMethod !== undefined
+      ? { default_payment_method: options.defaultPaymentMethod }
+      : {}),
   } as unknown as Stripe.Subscription
 }
 
@@ -208,6 +213,22 @@ export function stripeDiscount(
       options.promotionCode === undefined ? stripePromotionCode() : options.promotionCode,
     end: options.end ?? null,
   } as unknown as Stripe.Discount
+}
+
+/**
+ * Un client Stripe tel que le porte `customer.updated` (#1144) : seul son
+ * moyen de paiement par défaut (`invoice_settings`) est lu.
+ */
+export function stripeCustomer(options: {
+  id: string
+  defaultPaymentMethod?: string | null
+}): Stripe.Customer {
+  return {
+    id: options.id,
+    object: 'customer',
+    default_source: null,
+    invoice_settings: { default_payment_method: options.defaultPaymentMethod ?? null },
+  } as unknown as Stripe.Customer
 }
 
 /** Enveloppe un objet dans la forme d'un événement webhook Stripe. */

@@ -142,6 +142,15 @@ export interface ModuleDeactivatedEmailParams extends NamedRecipient, Branded {
   moduleName: string
 }
 
+/** Rappel J-7 de la fin d'une période offerte sans moyen de paiement (#1144). */
+export interface FreePeriodEndingEmailParams extends NamedRecipient, Branded {
+  locale: string | null
+  orgName: string
+  subscriptionId: number
+  /** Fin de la période offerte (ISO). */
+  endsAt: string
+}
+
 // — Contact public —
 
 export interface ContactMessageNotificationEmailParams {
