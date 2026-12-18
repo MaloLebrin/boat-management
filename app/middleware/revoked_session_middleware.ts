@@ -42,6 +42,16 @@ export default class RevokedSessionMiddleware {
     // ses sessions ne pouvait plus jamais être restauré par son remember-me.
     if (user && ctx.auth.use('web').viaRemember) stampAuthSession(ctx.session)
 
+    // Compte suspendu par un admin plateforme (#1135) : la suspension coupe
+    // déjà tous les accès, ceci est le filet pour une session qui y aurait
+    // échappé.
+    if (user?.suspendedAt) {
+      await ctx.auth.use('web').logout()
+      ctx.session.forget(AUTH_SESSION_STARTED_AT_KEY)
+      ctx.session.flash('error', ctx.i18n.t('flash.auth.accountSuspended'))
+      return ctx.response.redirect().withQs(false).toPath('/login')
+    }
+
     if (user && user.sessionsValidAfter !== null) {
       const startedAtRaw = ctx.session.get(AUTH_SESSION_STARTED_AT_KEY)
       const startedAt = typeof startedAtRaw === 'string' ? DateTime.fromISO(startedAtRaw) : null

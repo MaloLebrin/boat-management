@@ -133,6 +133,7 @@ Le SSR est actif sur toutes les pages et le bundle SSR est chargé **une seule f
 - **Garder une feature** : routes d'écriture par `middleware.requireFeature({ flag })` (404 en lecture, flash `flash.featureFlags.unavailable` + retour en écriture, sans upsell) ; un traitement en file appelle `FeatureFlagService.assertEnabled()` et échoue proprement ; le front lit `useFeatureFlags().isEnabled('clé')`. La prop partagée `featureFlags` ne contient que les clés **actives**.
 - **`featureFlags.json` est backend-only** (hors `appT`) : les libellés d'une feature cachée ne partent pas au navigateur d'un client. Les changements sont tracés par `updated_by`, le logger et le journal `platform_admin_actions` — **pas** par `audit_logs`, visible des clients.
 - **Toute écriture du back-office passe par `PlatformAdminActionService.record()`**, dans la transaction de l'écriture (#1127) : une action ajoutée au back-office déclare sa valeur dans `PLATFORM_ADMIN_ACTIONS` (`shared/types/admin.ts`) — voir `docs/domain/auth-acl.md`.
+- **Compte suspendu** (`users.suspended_at`, #1135) : posé et levé seulement par `AdminUserSupportService` ; toute nouvelle voie de connexion appelle `SessionLoginService.assertCanLogin()` avant d'ouvrir une session.
 
 ### Couleurs et thème clair/sombre
 

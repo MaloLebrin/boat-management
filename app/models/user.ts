@@ -86,6 +86,15 @@ export default class User extends compose(
   @column({ serializeAs: null })
   declare isPlatformAdmin: boolean
 
+  /**
+   * Suspension par un admin plateforme (#1135) : `null` = compte actif. Posée
+   * et levée **uniquement** par `AdminUserSupportService`, jamais sérialisée.
+   * Un compte suspendu ne se connecte plus (`SessionLoginService.assertCanLogin`)
+   * et `RevokedSessionMiddleware` coupe toute session qui aurait survécu.
+   */
+  @column.dateTime({ serializeAs: null })
+  declare suspendedAt: DateTime | null
+
   @beforeSave()
   static normalizeEmail(user: User) {
     if (user.$dirty.email) {

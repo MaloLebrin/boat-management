@@ -3,7 +3,11 @@ import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
-import type { AdminActionRow, PlatformAdminActionValue } from '#shared/types/admin'
+import type {
+  AdminActionRow,
+  PlatformAdminActionType,
+  PlatformAdminActionValue,
+} from '#shared/types/admin'
 
 /** Tableau du journal `/admin/actions` (#1127) : chaque cible renvoie vers son écran. */
 defineProps<{
@@ -13,8 +17,14 @@ defineProps<{
 const { t } = useT()
 const { formatDateTime } = useDateFormat()
 
-function formatValue(value: PlatformAdminActionValue): string {
+/** Actions dont le booléen dit « suspendu », pas « activé » (#1135). */
+const SUSPENSION_ACTIONS = new Set<PlatformAdminActionType>(['userSuspended', 'userUnsuspended'])
+
+function formatValue(action: PlatformAdminActionType, value: PlatformAdminActionValue): string {
   if (value === null) return t('admin.actions.values.none')
+  if (typeof value === 'boolean' && SUSPENSION_ACTIONS.has(action)) {
+    return t(value ? 'admin.actions.values.suspended' : 'admin.actions.values.active')
+  }
   if (typeof value === 'boolean') {
     return t(value ? 'admin.actions.values.enabled' : 'admin.actions.values.disabled')
   }
@@ -69,6 +79,14 @@ function formatValue(value: PlatformAdminActionValue): string {
             >
               {{ action.targetLabel }}
             </Link>
+            <Link
+              v-else-if="action.targetType === 'user'"
+              route="admin.users.show"
+              :params="{ id: action.targetId }"
+              class="font-medium break-all text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
           </td>
           <td class="px-4 py-3 text-fg-muted">
             <template v-if="action.organizationId === null">
@@ -87,7 +105,13 @@ function formatValue(value: PlatformAdminActionValue): string {
             </template>
           </td>
           <td class="px-4 py-3 whitespace-nowrap" data-testid="admin-action-change">
-            {{ formatValue(action.metadata.before) }} → {{ formatValue(action.metadata.after) }}
+            <template v-if="action.metadata.before === null && action.metadata.after === null">
+              {{ t('admin.actions.values.none') }}
+            </template>
+            <template v-else>
+              {{ formatValue(action.action, action.metadata.before) }} →
+              {{ formatValue(action.action, action.metadata.after) }}
+            </template>
           </td>
           <td class="px-4 py-3 font-mono text-xs text-fg-muted">
             {{ action.ipAddress ?? t('admin.actions.values.none') }}

@@ -2928,6 +2928,36 @@ const routes = {
     tokens: [{"old":"/admin/users/:id","type":0,"val":"admin","end":""},{"old":"/admin/users/:id","type":0,"val":"users","end":""},{"old":"/admin/users/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.users.show']['types'],
   },
+  'admin.users.revokeAccess': {
+    methods: ["POST"],
+    pattern: '/admin/users/:id/revoke-access',
+    tokens: [{"old":"/admin/users/:id/revoke-access","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/revoke-access","type":0,"val":"users","end":""},{"old":"/admin/users/:id/revoke-access","type":1,"val":"id","end":""},{"old":"/admin/users/:id/revoke-access","type":0,"val":"revoke-access","end":""}],
+    types: placeholder as Registry['admin.users.revokeAccess']['types'],
+  },
+  'admin.users.verificationEmail': {
+    methods: ["POST"],
+    pattern: '/admin/users/:id/verification-email',
+    tokens: [{"old":"/admin/users/:id/verification-email","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/verification-email","type":0,"val":"users","end":""},{"old":"/admin/users/:id/verification-email","type":1,"val":"id","end":""},{"old":"/admin/users/:id/verification-email","type":0,"val":"verification-email","end":""}],
+    types: placeholder as Registry['admin.users.verificationEmail']['types'],
+  },
+  'admin.users.passwordReset': {
+    methods: ["POST"],
+    pattern: '/admin/users/:id/password-reset',
+    tokens: [{"old":"/admin/users/:id/password-reset","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/password-reset","type":0,"val":"users","end":""},{"old":"/admin/users/:id/password-reset","type":1,"val":"id","end":""},{"old":"/admin/users/:id/password-reset","type":0,"val":"password-reset","end":""}],
+    types: placeholder as Registry['admin.users.passwordReset']['types'],
+  },
+  'admin.users.suspend': {
+    methods: ["POST"],
+    pattern: '/admin/users/:id/suspension',
+    tokens: [{"old":"/admin/users/:id/suspension","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"users","end":""},{"old":"/admin/users/:id/suspension","type":1,"val":"id","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"suspension","end":""}],
+    types: placeholder as Registry['admin.users.suspend']['types'],
+  },
+  'admin.users.unsuspend': {
+    methods: ["DELETE"],
+    pattern: '/admin/users/:id/suspension',
+    tokens: [{"old":"/admin/users/:id/suspension","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"users","end":""},{"old":"/admin/users/:id/suspension","type":1,"val":"id","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"suspension","end":""}],
+    types: placeholder as Registry['admin.users.unsuspend']['types'],
+  },
   'admin.contactMessages.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/contact-messages',

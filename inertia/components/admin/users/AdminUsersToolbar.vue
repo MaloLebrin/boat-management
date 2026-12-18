@@ -11,7 +11,7 @@ import type {
   AdminUserFlagFilter,
 } from '#shared/types/admin'
 
-/** Recherche et filtres de la liste `/admin/users` (#1124). */
+/** Recherche et filtres de la liste `/admin/users` (#1124, suspendus #1135). */
 const props = defineProps<{
   filters: AdminUserFilters
 }>()
@@ -26,12 +26,13 @@ const { qDraft, update, onSearchInput } = useListFilters<AdminUserFilters>({
       twoFactor: next.twoFactor,
       sso: next.sso,
       platformAdmin: next.platformAdmin,
+      suspended: next.suspended,
       anonymized: next.anonymized,
       page: next.page,
     }),
 })
 
-type FlagKey = 'twoFactor' | 'sso' | 'platformAdmin'
+type FlagKey = 'twoFactor' | 'sso' | 'platformAdmin' | 'suspended'
 
 const flagOptions = computed(() => [
   { label: t('admin.users.filters.yes'), value: 'yes' },
@@ -39,7 +40,7 @@ const flagOptions = computed(() => [
 ])
 
 const flagSelects = computed(() =>
-  (['twoFactor', 'sso', 'platformAdmin'] as const).map((key) => ({
+  (['twoFactor', 'sso', 'platformAdmin', 'suspended'] as const).map((key) => ({
     key,
     label: t(`admin.users.filters.${key}`),
   }))

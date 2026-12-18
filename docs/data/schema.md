@@ -69,6 +69,10 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
   d'une organisation. Posé par la seule commande `admin:grant`, remis à `false`
   à l'anonymisation. Doc : `docs/domain/auth-acl.md` « Back-office plateforme ».
 - `lastLoginAt` (nullable, indexé : comptage des utilisateurs actifs du back-office, #1121)
+- `suspendedAt` (nullable, non sérialisé, #1135) — suspension par un admin plateforme
+  depuis le back-office ; `null` = compte actif. Un compte suspendu ne se connecte plus
+  (mot de passe ni SSO) et ses accès sont coupés. Index partiel `users_suspended_at_index`
+  (`where suspended_at is not null`) pour le filtre « suspendus »
 - `sessionsValidAfter` (nullable, non sérialisé, #763) — toute session ouverte
   **avant** cet instant est révoquée par `RevokedSessionMiddleware`. Daté à la
   réinitialisation du mot de passe et au changement depuis les réglages.

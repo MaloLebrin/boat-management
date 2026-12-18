@@ -110,7 +110,8 @@
       "twoFactor": "2FA",
       "sso": "SSO",
       "platformAdmin": "Admin plateforme",
-      "anonymized": "Anonymisé"
+      "anonymized": "Anonymisé",
+      "suspended": "Suspendu"
     },
     "filters": {
       "search": "Rechercher",
@@ -124,7 +125,8 @@
       "anonymized": "Comptes anonymisés",
       "anonymizedExcluded": "Exclus",
       "anonymizedInclude": "Inclus",
-      "anonymizedOnly": "Seulement eux"
+      "anonymizedOnly": "Seulement eux",
+      "suspended": "Suspendus"
     },
     "columns": {
       "name": "Nom",
@@ -164,7 +166,40 @@
       "deletionRequested": "Suppression demandée le {date} : le compte sera anonymisé à l’issue du délai de grâce.",
       "yes": "Oui",
       "no": "Non",
-      "none": "—"
+      "none": "—",
+      "suspended": "Compte suspendu depuis le {date} : il ne peut plus se connecter."
+    },
+    "support": {
+      "title": "Actions de support",
+      "help": "Chaque action est consignée au journal des actions admin.",
+      "selfHint": "Votre propre compte : couper les accès et suspendre ne sont pas proposés.",
+      "platformAdminHint": "Admin plateforme : retirez d'abord son accès (admin:grant --revoke) pour pouvoir le suspendre.",
+      "revokeAccess": {
+        "label": "Couper tous les accès",
+        "title": "Couper tous les accès ?",
+        "message": "Toutes les sessions et les connexions mémorisées de ce compte seront fermées. Il devra se reconnecter."
+      },
+      "verificationEmail": {
+        "label": "Renvoyer l'e-mail de vérification",
+        "title": "Renvoyer l'e-mail de vérification ?",
+        "message": "Un nouveau lien de vérification sera envoyé à l'adresse du compte ; le précédent ne fonctionnera plus."
+      },
+      "passwordReset": {
+        "label": "Envoyer un lien de réinitialisation",
+        "title": "Envoyer un lien de réinitialisation ?",
+        "message": "Un lien de réinitialisation du mot de passe, valable une heure, sera envoyé à l'adresse du compte. Vous ne le verrez pas."
+      },
+      "suspend": {
+        "label": "Suspendre le compte",
+        "title": "Suspendre ce compte ?",
+        "message": "Tous ses accès seront coupés et il ne pourra plus se connecter, par mot de passe ni par SSO, jusqu'à la levée de la suspension."
+      },
+      "unsuspend": {
+        "label": "Lever la suspension",
+        "title": "Lever la suspension ?",
+        "message": "Le compte pourra de nouveau se connecter."
+      },
+      "confirm": "Confirmer"
     }
   },
   "contactMessages": {
@@ -262,12 +297,19 @@
     "types": {
       "featureFlagGlobalSet": "État global d'un flag",
       "featureFlagOverrideSet": "Exception posée",
-      "featureFlagOverrideRemoved": "Exception retirée"
+      "featureFlagOverrideRemoved": "Exception retirée",
+      "userAccessRevoked": "Accès coupés",
+      "userVerificationEmailSent": "E-mail de vérification renvoyé",
+      "userPasswordResetSent": "Lien de réinitialisation envoyé",
+      "userSuspended": "Compte suspendu",
+      "userUnsuspended": "Suspension levée"
     },
     "values": {
       "enabled": "Actif",
       "disabled": "Coupé",
-      "none": "—"
+      "none": "—",
+      "suspended": "Suspendu",
+      "active": "Actif"
     },
     "filters": {
       "admin": "Admin",

@@ -746,17 +746,31 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 
 `/admin/users` et sa fiche (#1124) suivent la même règle : compte démo exclu, comptes anonymisés exclus de la liste par défaut (filtre `anonymized=include|only`) mais leur fiche reste consultable. Ni hash de mot de passe, ni secret TOTP, ni code de secours, ni jeton, ni `subject` SSO ne sortent : le service lit des colonnes explicites et le transformer pose une liste blanche de champs. `is_platform_admin` y est **affiché**, jamais modifiable : il reste posé par `node ace admin:grant` seulement. Les sessions actives sont comptées par `UserSessionService.listActive`, la même règle que l'écran « Sessions » des réglages.
 
+**Actions de support sur un compte (#1135)** — premières écritures du back-office hors feature flags, toutes depuis la fiche `/admin/users/:id`, confirmées côté écran et consignées au journal (cible `user`, sans organisation), par `AdminUserSupportService` :
+
+- **couper tous les accès** (`userAccessRevoked`, `metadata` = sessions actives avant → 0) : `PasswordResetService.revokeAllAccess()` — remember-me supprimés, `sessions_valid_after` daté, lignes du registre closes ;
+- **renvoyer l'e-mail de vérification** (`userVerificationEmailSent`) : refusé (conflit) si l'adresse est déjà vérifiée ; le lien précédent devient caduc ;
+- **envoyer un lien de réinitialisation** (`userPasswordResetSent`) : envoyé au titulaire seulement, jamais affiché à l'admin ;
+- **suspendre / lever la suspension** (`userSuspended`, `userUnsuspended`, `metadata` booléen « suspendu ») : `users.suspended_at`. La suspension coupe tous les accès. Un compte suspendu est refusé **après** des identifiants valides — mot de passe (`SessionController`, avant le second facteur), retour SSO (`SsoController`) et, en dernier filet, `SessionLoginService.complete()` — par `AccountSuspendedError` (flash `flash.auth.accountSuspended`, retour sur `/login`) ; un mauvais mot de passe garde le message générique. `RevokedSessionMiddleware` déconnecte une session de compte suspendu qui aurait survécu. Suspendre deux fois, ou lever la suspension d'un compte actif, ne fait rien et ne consigne rien.
+
+Garde-fous : compte démo introuvable (404, comme la fiche), compte anonymisé refusé (`AdminUserAnonymizedError`), ni coupure ni suspension de **son propre** compte (`AdminCannotTargetSelfError`), pas de suspension d'un **autre admin plateforme** tant qu'il a le droit (`AdminCannotSuspendPlatformAdminError` : `admin:grant --revoke` d'abord). Le journal affiche le compte visé par son adresse actuelle (jointure sur `users`, adresse neutre une fois anonymisé). Suppression / anonymisation depuis le back-office : hors périmètre.
+
 `/admin/contact-messages` et sa fiche (#1125) relisent les messages du formulaire de contact public, en lecture seule. L'adresse IP (`contact_messages.ip_address`), gardée contre l'abus, n'est jamais servie : colonnes explicites dans le service, liste blanche dans le transformer. Un message purgé par la rétention (24 mois) renvoie vers la liste avec un flash.
 
-| Route                                                         | Action                                                       |
-| ------------------------------------------------------------- | ------------------------------------------------------------ |
-| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)   |
-| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags        |
-| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`  |
-| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)             |
-| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)   |
-| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                      |
-| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127) |
+| Route                                                         | Action                                                         |
+| ------------------------------------------------------------- | -------------------------------------------------------------- |
+| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)     |
+| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags          |
+| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`    |
+| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)               |
+| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)     |
+| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                        |
+| `POST /admin/users/:id/revoke-access`                         | `AdminUsersController.revokeAccess` — couper les accès (#1135) |
+| `POST /admin/users/:id/verification-email`                    | `sendVerificationEmail` — renvoyer la vérification (#1135)     |
+| `POST /admin/users/:id/password-reset`                        | `sendPasswordReset` — lien de réinitialisation (#1135)         |
+| `POST /admin/users/:id/suspension`                            | `suspend` — suspendre le compte (#1135)                        |
+| `DELETE /admin/users/:id/suspension`                          | `unsuspend` — lever la suspension (#1135)                      |
+| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)   |
 
 ### Journal des actions admin (#1127)
 
@@ -764,7 +778,8 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 
 - Table `platform_admin_actions` : `admin_user_id`, `action`, `target_type`, `target_id` (chaîne : clé de flag, id ou uuid), `organization_id` (nullable), `metadata` jsonb (`{ before, after }`), `ip_address`, `created_at`. **Sans clé étrangère** : une trace d'audit survit à la suppression de son auteur comme de sa cible.
 - L'auteur est un `PlatformAdminActor` (`{ userId, ipAddress }`), construit par le contrôleur depuis `auth` et `request.ip()`.
-- Écritures tracées aujourd'hui : état global d'un flag (`featureFlagGlobalSet`), pose et retrait d'une exception d'organisation (`featureFlagOverrideSet`, `featureFlagOverrideRemoved`).
+- Écritures tracées aujourd'hui : état global d'un flag (`featureFlagGlobalSet`), pose et retrait d'une exception d'organisation (`featureFlagOverrideSet`, `featureFlagOverrideRemoved`), actions de support sur un compte (`userAccessRevoked`, `userVerificationEmailSent`, `userPasswordResetSent`, `userSuspended`, `userUnsuspended`, #1135).
+- Une action dont l'effet n'a pas de transaction propre (e-mail mis en file, remember-me) s'exécute **dans le rappel de la transaction, après `record()`** : si elle échoue, l'entrée est annulée.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags

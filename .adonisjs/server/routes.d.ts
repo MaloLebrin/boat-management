@@ -491,6 +491,11 @@ export type ScannedRoutes = {
     'admin.organizations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.verificationEmail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.passwordReset': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.contactMessages.index': { paramsTuple?: []; params?: {} }
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
@@ -1042,6 +1047,10 @@ export type ScannedRoutes = {
     'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentPairing.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.verificationEmail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.passwordReset': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
     'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
@@ -1181,6 +1190,7 @@ export type ScannedRoutes = {
     'boats.instrumentSource.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentAlertRules.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
     'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.featureFlags.overrides.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'flag': ParamValue,'organizationId': ParamValue} }
   }
   PATCH: {

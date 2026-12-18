@@ -212,6 +212,20 @@ test.group('SSO — résolution du compte (driver simulé)', (group) => {
     assert.includeMembers(actions, ['auth.sso_linked', 'auth.sso_login', 'login'])
   })
 
+  test('compte suspendu (#1135) : refusé avant toute session', async ({ client, assert }) => {
+    const user = await enterpriseUser('marin@port-exemple.fr')
+    user.suspendedAt = DateTime.now()
+    await user.save()
+    swapDriver()
+
+    const response = await callback(client)
+
+    response.assertHeader('location', '/login')
+    response.assertFlashMessage('error', i18nManager.locale('en').t('flash.auth.accountSuspended'))
+    await user.refresh()
+    assert.isNull(user.lastLoginAt)
+  })
+
   test('une identité déjà liée est retrouvée par son subject', async ({ client, assert }) => {
     const user = await enterpriseUser('marin@port-exemple.fr')
     await UserSsoIdentity.create({

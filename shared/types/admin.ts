@@ -184,6 +184,8 @@ export interface AdminUserFilters {
   twoFactor: AdminUserFlagFilter
   sso: AdminUserFlagFilter
   platformAdmin: AdminUserFlagFilter
+  /** Comptes suspendus par un admin plateforme (#1135). */
+  suspended: AdminUserFlagFilter
   anonymized: AdminUserAnonymizedFilter
   page: number
 }
@@ -209,6 +211,8 @@ export interface AdminUserRow {
   createdAt: string
   /** ISO 8601, ou `null`. */
   anonymizedAt: string | null
+  /** ISO 8601 de la suspension (#1135), ou `null`. */
+  suspendedAt: string | null
 }
 
 export interface AdminUsersPaginated {
@@ -246,7 +250,7 @@ export interface AdminUserSsoIdentity {
   lastLoginAt: string | null
 }
 
-/** Fiche `/admin/users/:id`, en lecture seule. */
+/** Fiche `/admin/users/:id` (#1124), avec ses actions de support (#1135). */
 export interface AdminUserDetail {
   id: number
   fullName: string | null
@@ -264,6 +268,10 @@ export interface AdminUserDetail {
   deletionRequestedAt: string | null
   /** ISO 8601, ou `null`. */
   anonymizedAt: string | null
+  /** ISO 8601 de la suspension (#1135), ou `null`. */
+  suspendedAt: string | null
+  /** Le compte de l'admin qui consulte la fiche : ni coupure d'accès ni suspension. */
+  isSelf: boolean
   memberships: AdminUserMembership[]
   ssoIdentities: AdminUserSsoIdentity[]
   sessions: {
@@ -442,11 +450,16 @@ export const PLATFORM_ADMIN_ACTIONS = [
   'featureFlagGlobalSet',
   'featureFlagOverrideSet',
   'featureFlagOverrideRemoved',
+  'userAccessRevoked',
+  'userVerificationEmailSent',
+  'userPasswordResetSent',
+  'userSuspended',
+  'userUnsuspended',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 
 /** Nature de la cible : dit vers quel écran pointe le lien du journal. */
-export const PLATFORM_ADMIN_TARGET_TYPES = ['featureFlag'] as const
+export const PLATFORM_ADMIN_TARGET_TYPES = ['featureFlag', 'user'] as const
 export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
 
 /** Valeur avant ou après une action ; `null` : absente (pas de ligne, retour au défaut). */
@@ -515,7 +528,10 @@ export interface AdminActionsPaginated {
 }
 
 /** Entrée lue en base, avant que le transformer résolve le libellé de la cible. */
-export type PlatformAdminActionRecord = Omit<AdminActionRow, 'targetLabel'>
+export type PlatformAdminActionRecord = Omit<AdminActionRow, 'targetLabel'> & {
+  /** Adresse actuelle du compte visé (cible `user`, #1135) ; `null` sinon ou s'il a disparu. */
+  targetUserEmail: string | null
+}
 
 export interface PlatformAdminActionPage {
   records: PlatformAdminActionRecord[]

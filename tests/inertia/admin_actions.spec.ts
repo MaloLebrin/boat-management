@@ -123,6 +123,43 @@ describe('admin/actions/index', () => {
     expect(wrapper.text()).toContain('admin.actions.count(2,2)')
   })
 
+  test('une action sur un compte renvoie vers sa fiche (#1135)', () => {
+    const suspended: AdminActionRow = {
+      ...globalRow,
+      id: 3,
+      action: 'userSuspended',
+      targetType: 'user',
+      targetId: '55',
+      targetLabel: 'cible@example.test',
+      metadata: { before: false, after: true },
+    }
+    const reset: AdminActionRow = {
+      ...suspended,
+      id: 4,
+      action: 'userPasswordResetSent',
+      metadata: { before: null, after: null },
+    }
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [suspended, reset],
+          meta: { total: 2, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    const target = linksOf(wrapper, 3)[1]
+
+    expect(target.attributes('data-route')).toBe('admin.users.show')
+    expect(JSON.parse(target.attributes('data-params') ?? '{}')).toEqual({ id: '55' })
+    expect(target.text()).toBe('cible@example.test')
+    expect(
+      wrapper.get('[data-testid="admin-action-row-3"] [data-testid="admin-action-change"]').text()
+    ).toBe('admin.actions.values.active → admin.actions.values.suspended')
+    expect(
+      wrapper.get('[data-testid="admin-action-row-4"] [data-testid="admin-action-change"]').text()
+    ).toBe('admin.actions.values.none')
+  })
+
   test('une exception renvoie vers la fiche de son organisation', () => {
     const wrapper = mount(ActionsIndex, { props: indexProps() })
     const organization = linksOf(wrapper, 2)[2]
@@ -192,6 +229,11 @@ describe('admin/actions/index', () => {
       'featureFlagGlobalSet',
       'featureFlagOverrideSet',
       'featureFlagOverrideRemoved',
+      'userAccessRevoked',
+      'userVerificationEmailSent',
+      'userPasswordResetSent',
+      'userSuspended',
+      'userUnsuspended',
     ])
 
     await admin.setValue('7')

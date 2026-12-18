@@ -46,6 +46,9 @@ const { formatDate, formatDateTime } = useDateFormat()
               <BaseBadge v-if="user.isPlatformAdmin" variant="warning">
                 {{ t('admin.users.badges.platformAdmin') }}
               </BaseBadge>
+              <BaseBadge v-if="user.suspendedAt" variant="danger">
+                {{ t('admin.users.badges.suspended') }}
+              </BaseBadge>
               <BaseBadge v-if="user.anonymizedAt" variant="danger">
                 {{ t('admin.users.badges.anonymized') }}
               </BaseBadge>

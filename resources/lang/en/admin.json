@@ -110,7 +110,8 @@
       "twoFactor": "2FA",
       "sso": "SSO",
       "platformAdmin": "Platform admin",
-      "anonymized": "Anonymized"
+      "anonymized": "Anonymized",
+      "suspended": "Suspended"
     },
     "filters": {
       "search": "Search",
@@ -124,7 +125,8 @@
       "anonymized": "Anonymized accounts",
       "anonymizedExcluded": "Excluded",
       "anonymizedInclude": "Included",
-      "anonymizedOnly": "Only them"
+      "anonymizedOnly": "Only them",
+      "suspended": "Suspended"
     },
     "columns": {
       "name": "Name",
@@ -164,7 +166,40 @@
       "deletionRequested": "Deletion requested on {date}: the account will be anonymized after the grace period.",
       "yes": "Yes",
       "no": "No",
-      "none": "—"
+      "none": "—",
+      "suspended": "Account suspended since {date}: it can no longer sign in."
+    },
+    "support": {
+      "title": "Support actions",
+      "help": "Every action is recorded in the admin actions log.",
+      "selfHint": "Your own account: revoking access and suspending are not offered.",
+      "platformAdminHint": "Platform admin: remove their access first (admin:grant --revoke) to suspend them.",
+      "revokeAccess": {
+        "label": "Revoke all access",
+        "title": "Revoke all access?",
+        "message": "Every session and remembered sign-in of this account will be closed. They will have to sign in again."
+      },
+      "verificationEmail": {
+        "label": "Resend verification email",
+        "title": "Resend the verification email?",
+        "message": "A new verification link will be sent to the account's address; the previous one will stop working."
+      },
+      "passwordReset": {
+        "label": "Send a password reset link",
+        "title": "Send a password reset link?",
+        "message": "A password reset link, valid for one hour, will be sent to the account's address. You will not see it."
+      },
+      "suspend": {
+        "label": "Suspend account",
+        "title": "Suspend this account?",
+        "message": "All its access will be revoked and it will not be able to sign in, by password or SSO, until the suspension is lifted."
+      },
+      "unsuspend": {
+        "label": "Lift suspension",
+        "title": "Lift the suspension?",
+        "message": "The account will be able to sign in again."
+      },
+      "confirm": "Confirm"
     }
   },
   "contactMessages": {
@@ -262,12 +297,19 @@
     "types": {
       "featureFlagGlobalSet": "Flag global state",
       "featureFlagOverrideSet": "Override set",
-      "featureFlagOverrideRemoved": "Override removed"
+      "featureFlagOverrideRemoved": "Override removed",
+      "userAccessRevoked": "Access revoked",
+      "userVerificationEmailSent": "Verification email resent",
+      "userPasswordResetSent": "Password reset link sent",
+      "userSuspended": "Account suspended",
+      "userUnsuspended": "Suspension lifted"
     },
     "values": {
       "enabled": "On",
       "disabled": "Off",
-      "none": "—"
+      "none": "—",
+      "suspended": "Suspended",
+      "active": "Active"
     },
     "filters": {
       "admin": "Admin",

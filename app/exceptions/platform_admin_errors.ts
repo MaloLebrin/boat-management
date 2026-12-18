@@ -66,3 +66,37 @@ export class AdminAiUsageInvalidMonthError extends DomainError {
   // Sans cela, la redirection recopierait le `?month=` refusé : boucle.
   readonly forwardQueryString = false
 }
+
+/**
+ * Action de support sur un compte anonymisé (#1135) : il n'a plus d'adresse,
+ * plus de session, plus rien à couper ni à envoyer.
+ */
+export class AdminUserAnonymizedError extends DomainError {
+  name = 'AdminUserAnonymizedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userAnonymized'
+}
+
+/** Couper ses propres accès ou se suspendre depuis le back-office (#1135). */
+export class AdminCannotTargetSelfError extends DomainError {
+  name = 'AdminCannotTargetSelfError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.cannotTargetSelf'
+}
+
+/**
+ * Suspendre un autre admin plateforme (#1135) : il faut d'abord lui retirer
+ * le droit avec `admin:grant --revoke`.
+ */
+export class AdminCannotSuspendPlatformAdminError extends DomainError {
+  name = 'AdminCannotSuspendPlatformAdminError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.cannotSuspendPlatformAdmin'
+}
+
+/** Renvoyer l'e-mail de vérification d'une adresse déjà vérifiée (#1135). */
+export class AdminUserEmailAlreadyVerifiedError extends DomainError {
+  name = 'AdminUserEmailAlreadyVerifiedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.emailAlreadyVerified'
+}

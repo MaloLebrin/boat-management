@@ -5,7 +5,7 @@ import type { AdminUserDetail } from '#shared/types/admin'
  * Fiche `/admin/users/:id` (#1124). Liste blanche de champs : le secret TOTP
  * lu pour calculer `twoFactorEnabled` ne sort pas, ni le `subject` SSO.
  */
-export function toAdminUserDetail(record: AdminUserRecord): AdminUserDetail {
+export function toAdminUserDetail(record: AdminUserRecord, viewerId: number): AdminUserDetail {
   const { user, memberships, ssoIdentities, sessions } = record
   return {
     id: user.id,
@@ -19,6 +19,8 @@ export function toAdminUserDetail(record: AdminUserRecord): AdminUserDetail {
     lastLoginAt: user.lastLoginAt?.toISO() ?? null,
     deletionRequestedAt: user.deletionRequestedAt?.toISO() ?? null,
     anonymizedAt: user.anonymizedAt?.toISO() ?? null,
+    suspendedAt: user.suspendedAt?.toISO() ?? null,
+    isSelf: user.id === viewerId,
     memberships: memberships.map((membership) => ({
       organizationId: membership.organizationId,
       name: membership.organization.name,

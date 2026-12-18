@@ -25,6 +25,7 @@ const DEFAULT_FILTERS: AdminUserFilters = {
   twoFactor: '',
   sso: '',
   platformAdmin: '',
+  suspended: '',
   anonymized: '',
   page: 1,
 }
@@ -42,6 +43,8 @@ const DETAIL_KEYS = [
   'lastLoginAt',
   'deletionRequestedAt',
   'anonymizedAt',
+  'suspendedAt',
+  'isSelf',
   'memberships',
   'ssoIdentities',
   'sessions',
@@ -178,6 +181,7 @@ test.group('Admin — utilisateurs : liste (#1124)', (group) => {
       'lastLoginAt',
       'createdAt',
       'anonymizedAt',
+      'suspendedAt',
     ])
   })
 

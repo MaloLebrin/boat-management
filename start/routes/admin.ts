@@ -22,6 +22,25 @@ router
       .get('users/:id', [controllers.AdminUsers, 'show'])
       .where('id', /^\d+$/)
       .as('admin.users.show')
+    // Actions de support sur un compte (#1135), consignées au journal.
+    router
+      .group(() => {
+        router
+          .post('revoke-access', [controllers.AdminUsers, 'revokeAccess'])
+          .as('admin.users.revokeAccess')
+        router
+          .post('verification-email', [controllers.AdminUsers, 'sendVerificationEmail'])
+          .as('admin.users.verificationEmail')
+        router
+          .post('password-reset', [controllers.AdminUsers, 'sendPasswordReset'])
+          .as('admin.users.passwordReset')
+        router.post('suspension', [controllers.AdminUsers, 'suspend']).as('admin.users.suspend')
+        router
+          .delete('suspension', [controllers.AdminUsers, 'unsuspend'])
+          .as('admin.users.unsuspend')
+      })
+      .prefix('users/:id')
+      .where('id', /^\d+$/)
     router
       .get('contact-messages', [controllers.AdminContactMessages, 'index'])
       .as('admin.contactMessages.index')

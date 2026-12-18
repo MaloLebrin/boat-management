@@ -3,15 +3,16 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 /**
  * Écran Utilisateurs du back-office plateforme (#1124) : liste filtrable et
- * fiche en lecture seule.
+ * fiche, avec ses actions de support (#1135).
  */
 
 const visits = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, unknown>]> }))
+const mutations = vi.hoisted(() => ({ post: vi.fn(), delete: vi.fn() }))
 
 vi.mock('@inertiajs/vue3', () => ({
   usePage: () => ({ props: { path: '/admin/users', isPlatformAdmin: true } }),
   Head: { template: '<span />' },
-  router: { get: vi.fn() },
+  router: { get: vi.fn(), post: mutations.post, delete: mutations.delete },
 }))
 
 vi.mock('~/composables/use_list_filters', async (importOriginal) => {
@@ -52,6 +53,7 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 
 vi.mock('~/layouts/default.vue', () => ({ default: { template: '<div><slot /></div>' } }))
 
+import BaseConfirmModal from '../../inertia/components/base/BaseConfirmModal.vue'
 import UsersIndex from '../../inertia/pages/admin/users/index.vue'
 import UserShow from '../../inertia/pages/admin/users/show.vue'
 import type {
@@ -66,6 +68,7 @@ const filters: AdminUserFilters = {
   twoFactor: '',
   sso: '',
   platformAdmin: '',
+  suspended: '',
   anonymized: '',
   page: 1,
 }
@@ -81,6 +84,7 @@ const row: AdminUserRow = {
   lastLoginAt: '2026-12-10T09:30:00.000Z',
   createdAt: '2026-11-02T08:00:00.000Z',
   anonymizedAt: null,
+  suspendedAt: null,
 }
 
 function indexProps(over: Partial<AdminUsersIndexProps> = {}): AdminUsersIndexProps {
@@ -93,6 +97,8 @@ function indexProps(over: Partial<AdminUsersIndexProps> = {}): AdminUsersIndexPr
 
 beforeEach(() => {
   visits.calls = []
+  mutations.post.mockReset()
+  mutations.delete.mockReset()
 })
 
 describe('admin/users/index', () => {
@@ -144,6 +150,20 @@ describe('admin/users/index', () => {
     expect(text).not.toContain('admin.users.badges.twoFactor')
   })
 
+  test('badge des comptes suspendus (#1135)', () => {
+    const wrapper = mount(UsersIndex, {
+      props: indexProps({
+        users: {
+          data: [{ ...row, suspendedAt: '2026-12-15T10:00:00.000Z' }],
+          meta: { total: 1, perPage: 25, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    expect(wrapper.get('[data-testid="admin-users-table"]').text()).toContain(
+      'admin.users.badges.suspended'
+    )
+  })
+
   test('état vide sans résultat', () => {
     const wrapper = mount(UsersIndex, {
       props: indexProps({
@@ -170,7 +190,7 @@ describe('admin/users/index', () => {
   test('chaque filtre revient en page 1', async () => {
     const wrapper = mount(UsersIndex, { props: indexProps({ filters: { ...filters, page: 3 } }) })
     const selects = wrapper.get('[data-testid="admin-users-toolbar"]').findAll('select')
-    expect(selects).toHaveLength(4)
+    expect(selects).toHaveLength(5)
 
     await selects[0].setValue('yes')
     expect(visits.calls.at(-1)).toEqual(['/admin/users', { ...filters, twoFactor: 'yes', page: 1 }])
@@ -178,7 +198,9 @@ describe('admin/users/index', () => {
     expect(visits.calls.at(-1)?.[1]).toMatchObject({ sso: 'no', page: 1 })
     await selects[2].setValue('yes')
     expect(visits.calls.at(-1)?.[1]).toMatchObject({ platformAdmin: 'yes', page: 1 })
-    await selects[3].setValue('only')
+    await selects[3].setValue('yes')
+    expect(visits.calls.at(-1)?.[1]).toMatchObject({ suspended: 'yes', page: 1 })
+    await selects[4].setValue('only')
     expect(visits.calls.at(-1)?.[1]).toMatchObject({ anonymized: 'only', page: 1 })
   })
 })
@@ -196,6 +218,8 @@ describe('admin/users/show', () => {
     lastLoginAt: '2026-12-10T09:30:00.000Z',
     deletionRequestedAt: null,
     anonymizedAt: null,
+    suspendedAt: null,
+    isSelf: false,
     memberships: [
       {
         organizationId: 7,
@@ -281,5 +305,75 @@ describe('admin/users/show', () => {
       'date:2026-12-15'
     )
     expect(anonymized.find('[data-testid="admin-user-deletion-alert"]').exists()).toBe(false)
+  })
+
+  describe('actions de support (#1135)', () => {
+    function actionKeys(over: Partial<AdminUserDetail> = {}) {
+      return mountShow(over)
+        .findAll('[data-testid^="admin-user-action-"]')
+        .map((button) => button.attributes('data-testid')!.replace('admin-user-action-', ''))
+    }
+
+    test('un compte vérifié : couper, réinitialiser, suspendre', () => {
+      expect(actionKeys()).toEqual(['revokeAccess', 'passwordReset', 'suspend'])
+    })
+
+    test('adresse non vérifiée : renvoi de la vérification proposé', () => {
+      expect(actionKeys({ emailVerifiedAt: null })).toContain('verificationEmail')
+    })
+
+    test('son propre compte : ni coupure ni suspension', () => {
+      expect(actionKeys({ isSelf: true })).toEqual(['passwordReset'])
+    })
+
+    test('un admin plateforme ne se suspend pas, avec l’explication', () => {
+      const wrapper = mountShow({ isPlatformAdmin: true })
+      expect(wrapper.find('[data-testid="admin-user-action-suspend"]').exists()).toBe(false)
+      expect(wrapper.find('[data-testid="admin-user-platform-admin-hint"]').exists()).toBe(true)
+    })
+
+    test('compte suspendu : alerte et levée de la suspension', () => {
+      const wrapper = mountShow({ suspendedAt: '2026-12-15T10:00:00.000Z' })
+      expect(wrapper.get('[data-testid="admin-user-suspended-alert"]').text()).toBe(
+        'admin.users.show.suspended(date:2026-12-15)'
+      )
+      expect(actionKeys({ suspendedAt: '2026-12-15T10:00:00.000Z' })).toEqual([
+        'revokeAccess',
+        'passwordReset',
+        'unsuspend',
+      ])
+    })
+
+    test('compte anonymisé : aucune action', () => {
+      const wrapper = mountShow({ anonymizedAt: '2026-12-01T00:00:00.000Z' })
+      expect(wrapper.find('[data-testid="admin-user-support"]').exists()).toBe(false)
+    })
+
+    test('rien ne part sans confirmation', async () => {
+      const wrapper = mountShow()
+      await wrapper.get('[data-testid="admin-user-action-suspend"]').trigger('click')
+      expect(mutations.post).not.toHaveBeenCalled()
+      const modal = wrapper.findComponent(BaseConfirmModal)
+      expect(modal.props('open')).toBe(true)
+      expect(modal.props('title')).toBe('admin.users.support.suspend.title')
+    })
+
+    test('la confirmation envoie la bonne requête', async () => {
+      const wrapper = mountShow()
+      await wrapper.get('[data-testid="admin-user-action-revokeAccess"]').trigger('click')
+      wrapper.findComponent(BaseConfirmModal).vm.$emit('confirm')
+      expect(mutations.post).toHaveBeenCalledWith(
+        '/admin/users/12/revoke-access',
+        {},
+        { preserveScroll: true }
+      )
+
+      const suspended = mountShow({ suspendedAt: '2026-12-15T10:00:00.000Z' })
+      await suspended.get('[data-testid="admin-user-action-unsuspend"]').trigger('click')
+      suspended.findComponent(BaseConfirmModal).vm.$emit('confirm')
+      expect(mutations.delete).toHaveBeenCalledWith('/admin/users/12/suspension', {
+        preserveScroll: true,
+      })
+    })
   })
 })

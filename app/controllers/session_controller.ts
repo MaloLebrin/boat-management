@@ -56,6 +56,7 @@ export default class SessionController {
     }
 
     const user = attempt[1]
+    this.sessionLoginService.assertCanLogin(user)
 
     // Double authentification (#884) : le mot de passe ne suffit pas, rien
     // n'est ouvert côté `auth` — seul l'état pré-authentifié est posé, et le

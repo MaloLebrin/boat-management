@@ -24,6 +24,7 @@ interface ActionListRow {
   target_id: string
   admin_user_id: number
   admin_email: string | null
+  target_user_email: string | null
   organization_id: number | null
   organization_name: string | null
   metadata: PlatformAdminActionMetadata | string
@@ -120,6 +121,10 @@ export default class PlatformAdminActionService {
       .from('platform_admin_actions as a')
       .leftJoin('users as u', 'u.id', 'a.admin_user_id')
       .leftJoin('organizations as o', 'o.id', 'a.organization_id')
+      // Cible `user` (#1135) : `target_id` est du texte, l'id du compte un entier.
+      .leftJoin('users as t', (join) => {
+        join.onVal('a.target_type', 'user').andOn('a.target_id', '=', db.knexRawQuery('t.id::text'))
+      })
       .select(
         'a.id',
         'a.action',
@@ -131,7 +136,11 @@ export default class PlatformAdminActionService {
         'a.ip_address',
         'a.created_at'
       )
-      .select('u.email as admin_email', 'o.name as organization_name')
+      .select(
+        'u.email as admin_email',
+        'o.name as organization_name',
+        't.email as target_user_email'
+      )
 
     if (filters.admin !== null) query.where('a.admin_user_id', filters.admin)
     if (filters.action) query.where('a.action', filters.action)
@@ -153,6 +162,7 @@ export default class PlatformAdminActionService {
       targetId: row.target_id,
       adminUserId: row.admin_user_id,
       adminEmail: row.admin_email,
+      targetUserEmail: row.target_user_email,
       organizationId: row.organization_id,
       organizationName: row.organization_name,
       metadata:

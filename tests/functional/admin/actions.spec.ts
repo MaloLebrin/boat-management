@@ -143,6 +143,23 @@ test.group('Admin — journal des actions (#1127)', (group) => {
     })
   })
 
+  test('une action sur un compte affiche son adresse comme cible (#1135)', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin('ops@example.test')
+    const target = await UserFactory.merge({ email: 'cible@example.test' }).create()
+    await client.post(`/admin/users/${target.id}/suspension`).loginAs(admin).redirects(0)
+
+    const response = await client.get('/admin/actions').loginAs(admin).withInertia()
+    const [row] = (response.inertiaProps.actions as { data: AdminActionRow[] }).data
+    assert.equal(row.action, 'userSuspended')
+    assert.equal(row.targetType, 'user')
+    assert.equal(row.targetId, String(target.id))
+    assert.equal(row.targetLabel, 'cible@example.test')
+    assert.notProperty(row, 'targetUserEmail')
+  })
+
   test('le journal ne sort jamais côté client', async ({ client, assert }) => {
     const admin = await createPlatformAdmin('journal-author@example.test')
     await client

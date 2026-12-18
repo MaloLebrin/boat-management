@@ -39,6 +39,7 @@ interface UserListRow {
   last_login_at: Date | null
   created_at: Date
   anonymized_at: Date | null
+  suspended_at: Date | null
 }
 
 /** Ce que la fiche lit, avant mise en forme par le transformer. */
@@ -61,7 +62,8 @@ const HAS_SSO_SQL =
 
 /**
  * Écran Utilisateurs du back-office plateforme (#1124) : retrouver un compte
- * par e-mail et voir ses organisations, en lecture seule. Le compte démo est
+ * par e-mail et voir ses organisations. Les actions de support (#1135) vivent
+ * dans `AdminUserSupportService`. Le compte démo est
  * toujours exclu, les comptes anonymisés le sont par défaut.
  *
  * Colonnes explicites : ni hash de mot de passe, ni secret TOTP, ni code de
@@ -77,6 +79,7 @@ export default class AdminUserService {
       twoFactor: normalizeEnum(qs.twoFactor, FLAG_FILTERS, '' as const),
       sso: normalizeEnum(qs.sso, FLAG_FILTERS, '' as const),
       platformAdmin: normalizeEnum(qs.platformAdmin, FLAG_FILTERS, '' as const),
+      suspended: normalizeEnum(qs.suspended, FLAG_FILTERS, '' as const),
       anonymized: normalizeEnum(qs.anonymized, ANONYMIZED_FILTERS, '' as const),
       page: clampInt(toIntegerOrUndefined(qs.page) ?? 1, 1, 10_000),
     }
@@ -93,7 +96,8 @@ export default class AdminUserService {
         'users.is_platform_admin',
         'users.last_login_at',
         'users.created_at',
-        'users.anonymized_at'
+        'users.anonymized_at',
+        'users.suspended_at'
       )
       .select(db.raw(`${TWO_FACTOR_SQL} as two_factor_enabled`))
       .select(db.raw(`${HAS_SSO_SQL} as has_sso`))
@@ -109,6 +113,8 @@ export default class AdminUserService {
     if (filters.platformAdmin) {
       query.where('users.is_platform_admin', filters.platformAdmin === 'yes')
     }
+    if (filters.suspended === 'yes') query.whereNotNull('users.suspended_at')
+    if (filters.suspended === 'no') query.whereNull('users.suspended_at')
     if (filters.anonymized === '') query.whereNull('users.anonymized_at')
     if (filters.anonymized === 'only') query.whereNotNull('users.anonymized_at')
 
@@ -143,7 +149,8 @@ export default class AdminUserService {
         'createdAt',
         'lastLoginAt',
         'deletionRequestedAt',
-        'anonymizedAt'
+        'anonymizedAt',
+        'suspendedAt'
       )
       .where('id', id)
       .whereNot('email', DEMO_EMAIL)
@@ -214,6 +221,7 @@ export default class AdminUserService {
       lastLoginAt: toIso(row.last_login_at),
       createdAt: toIso(row.created_at) ?? '',
       anonymizedAt: toIso(row.anonymized_at),
+      suspendedAt: toIso(row.suspended_at),
     }
   }
 }

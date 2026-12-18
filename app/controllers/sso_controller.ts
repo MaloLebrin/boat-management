@@ -37,6 +37,7 @@ export default class SsoController {
     )
     const { user, resolution } = await this.ssoService.resolveUser(profile)
     const login: SsoCompletedLogin = { provider, subject: profile.subject, resolution }
+    this.sessionLoginService.assertCanLogin(user)
 
     // Un compte qui a activé la 2FA FleetAi (#884) la garde : l'IdP ne dit pas
     // si un second facteur a été demandé chez lui.
