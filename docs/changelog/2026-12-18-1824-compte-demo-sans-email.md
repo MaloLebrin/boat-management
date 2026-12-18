@@ -1,4 +1,4 @@
-# 2026-12-18 — Compte démo : aucun e-mail envoyé ni reçu
+# 2026-12-18 — Compte démo : aucun e-mail envoyé ni reçu (#1147)
 
 Le compte démo (`/demo`, `DEMO_EMAIL`, organisation `marina-demo`) est ouvert à n'importe quel visiteur anonyme. Jusqu'ici, il recevait les e-mails de l'app (bienvenue, nouvelle connexion, rappels, notifications…) et pouvait en **émettre** au nom de FleetAi vers n'importe quelle adresse saisie : facture, relance, contrat de location, état des lieux, invitation d'un membre, réponse à une demande de réservation.
 
