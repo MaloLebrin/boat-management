@@ -55,6 +55,16 @@ export class AdminContactMessageNotFoundError extends DomainError {
 }
 
 /**
+ * Action de la fiche d'un message de contact qui ne change rien : le message
+ * est déjà dans le statut visé (double clic, deux onglets) (#1136).
+ */
+export class AdminContactMessageStatusUnchangedError extends DomainError {
+  name = 'AdminContactMessageStatusUnchangedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.contactMessageStatusUnchanged'
+}
+
+/**
  * `/admin/ai-usage?month=` : mois mal formé, futur ou au-delà de l'historique
  * conservé (#1126). Redirige vers le mois courant.
  */

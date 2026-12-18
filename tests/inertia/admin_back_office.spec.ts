@@ -167,6 +167,7 @@ describe('page admin/dashboard', () => {
       subscriptions: { active: 2, pastDue: 1 },
       boats: 12,
       contactMessagesRecently: 7,
+      contactMessagesUnhandled: 3,
       aiTokens: { month: '2026-12', used: 1500, byokUsed: 0 },
     },
     recentOrganizations: [
@@ -188,7 +189,10 @@ describe('page admin/dashboard', () => {
     expect(value('users')).toContain('9')
     expect(value('activeUsers')).toContain('5')
     expect(value('boats')).toContain('12')
-    expect(value('contactMessages')).toContain('7')
+    expect(value('contactMessages')).toContain('3')
+    expect(value('contactMessages')).toContain(
+      'admin.dashboard.stats.contactMessagesReceived(7,30)'
+    )
     expect(value('aiTokens')).toContain('1500')
     expect(value('pendingDeletion')).toContain('1')
   })
@@ -231,10 +235,10 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
-  test('les tuiles Messages de contact et Tokens IA ouvrent leur écran sur leur période, les autres restent inertes (#1125, #1126)', () => {
+  test('les tuiles Messages à traiter et Tokens IA ouvrent leur écran filtré, les autres restent inertes (#1126, #1136)', () => {
     const wrapper = mountPage()
     const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
-    expect(link.attributes('href')).toBe('/admin/contact-messages?period=recent')
+    expect(link.attributes('href')).toBe('/admin/contact-messages?status=new')
     expect(link.find('[data-testid="admin-stat-contactMessages"]').exists()).toBe(true)
     const ai = wrapper.get('[data-testid="admin-stat-aiTokens-link"]')
     expect(ai.attributes('href')).toBe('/admin/ai-usage')

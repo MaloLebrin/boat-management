@@ -24,7 +24,8 @@
       "subscriptions": "Abonnements actifs",
       "pastDue": "{count} en retard de paiement",
       "boats": "Bateaux",
-      "contactMessages": "Messages de contact ({days} j)",
+      "contactMessagesUnhandled": "Messages à traiter",
+      "contactMessagesReceived": "+{count} reçus en {days} jours",
       "aiTokens": "Tokens IA ce mois-ci",
       "aiTokensByok": "+{count} sur les clés des organisations",
       "pendingDeletion": "Suppressions programmées",
@@ -180,6 +181,11 @@
       "partnership": "Partenariat",
       "other": "Autre"
     },
+    "statuses": {
+      "new": "À traiter",
+      "handled": "Traité",
+      "archived": "Archivé"
+    },
     "periods": {
       "recent": "{days} derniers jours"
     },
@@ -193,14 +199,18 @@
       "subject": "Sujet",
       "allSubjects": "Tous les sujets",
       "period": "Période",
-      "allPeriods": "Toutes les périodes"
+      "allPeriods": "Toutes les périodes",
+      "status": "Statut",
+      "activeStatuses": "Non archivés",
+      "allStatuses": "Tous, archivés compris"
     },
     "columns": {
       "sender": "Expéditeur",
       "subject": "Sujet",
       "organization": "Organisation",
       "message": "Message",
-      "receivedAt": "Reçu le"
+      "receivedAt": "Reçu le",
+      "status": "Statut"
     },
     "show": {
       "back": "← Tous les messages",
@@ -213,7 +223,16 @@
       "locale": "Langue",
       "receivedAt": "Reçu le",
       "reply": "Répondre par e-mail",
-      "none": "—"
+      "none": "—",
+      "status": "Statut",
+      "handledAt": "Clos le",
+      "handledBy": "Clos par",
+      "deletedAdmin": "Compte supprimé",
+      "actionsLabel": "Traitement du message",
+      "handle": "Marquer comme traité",
+      "reopen": "Rouvrir",
+      "archive": "Archiver",
+      "replySubject": "Re : {subject} — FleetAi"
     }
   },
   "aiUsage": {
@@ -262,7 +281,13 @@
     "types": {
       "featureFlagGlobalSet": "État global d'un flag",
       "featureFlagOverrideSet": "Exception posée",
-      "featureFlagOverrideRemoved": "Exception retirée"
+      "featureFlagOverrideRemoved": "Exception retirée",
+      "contactMessageHandled": "Message de contact traité",
+      "contactMessageReopened": "Message de contact rouvert",
+      "contactMessageArchived": "Message de contact archivé"
+    },
+    "targets": {
+      "contactMessage": "Message {id}"
     },
     "values": {
       "enabled": "Actif",

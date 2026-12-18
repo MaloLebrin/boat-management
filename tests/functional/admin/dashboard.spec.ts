@@ -146,6 +146,8 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     assert.deepEqual(overview.subscriptions, { active: 1, pastDue: 1 })
     assert.equal(overview.boats, 1)
     assert.equal(overview.contactMessagesRecently, 1)
+    // Les deux messages sont à traiter, l'ancien compris (#1136).
+    assert.equal(overview.contactMessagesUnhandled, 2)
     assert.deepEqual(overview.aiTokens, { month, used: 1500, byokUsed: 80 })
   })
 
@@ -229,5 +231,34 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     )
     assert.equal(recent[0].plan, 'starter')
     assert.isString(recent[0].createdAt)
+  })
+})
+
+test.group('Admin — messages à traiter du tableau de bord (#1136)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('compte les messages `new`, quelle que soit leur date', async ({ client, assert }) => {
+    const admin = await createPlatformAdmin()
+    const base = {
+      subject: CONTACT_SUBJECTS[0],
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      email: 'ada@example.test',
+      message: 'Bonjour',
+      locale: 'fr',
+    }
+    await ContactMessage.create(base)
+    const old = await ContactMessage.create(base)
+    await ContactMessage.query()
+      .where('id', old.id)
+      .update({ created_at: DateTime.now().minus({ years: 1 }).toSQL() })
+    await ContactMessage.create({ ...base, status: 'handled' })
+    await ContactMessage.create({ ...base, status: 'archived' })
+
+    const response = await client.get('/admin').loginAs(admin).withInertia()
+    const overview = response.inertiaProps.overview as AdminDashboardOverview
+
+    assert.equal(overview.contactMessagesUnhandled, 2)
+    assert.equal(overview.contactMessagesRecently, 3)
   })
 })

@@ -741,6 +741,12 @@
     "organizationNotFound": "Organization not found.",
     "userNotFound": "User not found.",
     "contactMessageNotFound": "Contact message not found.",
-    "invalidAiUsageMonth": "This month is not available: showing the current month."
+    "invalidAiUsageMonth": "This month is not available: showing the current month.",
+    "contactMessageStatusUnchanged": "This message is already in that state.",
+    "contactMessageActions": {
+      "handle": "Message marked as handled.",
+      "reopen": "Message reopened.",
+      "archive": "Message archived."
+    }
   }
 }

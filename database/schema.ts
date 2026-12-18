@@ -2091,12 +2091,15 @@ export class ContactMessageSchema extends BaseModel {
     'email',
     'firstName',
     'fleetSize',
+    'handledAt',
+    'handledBy',
     'id',
     'ipAddress',
     'lastName',
     'locale',
     'message',
     'organization',
+    'status',
     'subject',
   ] as const
   $columns = ContactMessageSchema.$columns
@@ -2108,6 +2111,10 @@ export class ContactMessageSchema extends BaseModel {
   declare firstName: string
   @column()
   declare fleetSize: string | null
+  @column.dateTime()
+  declare handledAt: DateTime | null
+  @column()
+  declare handledBy: number | null
   @column({ isPrimary: true })
   declare id: string
   @column()
@@ -2120,6 +2127,8 @@ export class ContactMessageSchema extends BaseModel {
   declare message: string
   @column()
   declare organization: string | null
+  @column()
+  declare status: string
   @column()
   declare subject: string
 }

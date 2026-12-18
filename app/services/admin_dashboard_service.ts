@@ -29,15 +29,24 @@ export default class AdminDashboardService {
     const since = now.minus({ days: ADMIN_DASHBOARD_RECENT_DAYS }).toSQL() ?? ''
     const month = now.toFormat('yyyy-MM')
 
-    const [organizations, users, subscriptions, boats, contactMessages, aiTokens] =
-      await Promise.all([
-        this.#organizations(since),
-        this.#users(since),
-        this.#subscriptions(),
-        this.#count(this.#outsideDemo(db.from('boats').whereNull('deleted_at'))),
-        this.#count(db.from('contact_messages').where('created_at', '>=', since)),
-        this.#aiTokens(month),
-      ])
+    const [
+      organizations,
+      users,
+      subscriptions,
+      boats,
+      contactMessages,
+      contactMessagesUnhandled,
+      aiTokens,
+    ] = await Promise.all([
+      this.#organizations(since),
+      this.#users(since),
+      this.#subscriptions(),
+      this.#count(this.#outsideDemo(db.from('boats').whereNull('deleted_at'))),
+      this.#count(db.from('contact_messages').where('created_at', '>=', since)),
+      // À traiter : statut `new`, quelle que soit la date de réception (#1136).
+      this.#count(db.from('contact_messages').where('status', 'new')),
+      this.#aiTokens(month),
+    ])
 
     return {
       organizations,
@@ -45,6 +54,7 @@ export default class AdminDashboardService {
       subscriptions,
       boats,
       contactMessagesRecently: contactMessages,
+      contactMessagesUnhandled,
       aiTokens: { month, ...aiTokens },
     }
   }

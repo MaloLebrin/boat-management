@@ -24,7 +24,8 @@
       "subscriptions": "Active subscriptions",
       "pastDue": "{count} past due",
       "boats": "Boats",
-      "contactMessages": "Contact messages ({days} d)",
+      "contactMessagesUnhandled": "Messages to handle",
+      "contactMessagesReceived": "+{count} received in {days} days",
       "aiTokens": "AI tokens this month",
       "aiTokensByok": "+{count} on organizations’ own keys",
       "pendingDeletion": "Scheduled deletions",
@@ -180,6 +181,11 @@
       "partnership": "Partnership",
       "other": "Other"
     },
+    "statuses": {
+      "new": "To handle",
+      "handled": "Handled",
+      "archived": "Archived"
+    },
     "periods": {
       "recent": "Last {days} days"
     },
@@ -193,14 +199,18 @@
       "subject": "Subject",
       "allSubjects": "All subjects",
       "period": "Period",
-      "allPeriods": "All periods"
+      "allPeriods": "All periods",
+      "status": "Status",
+      "activeStatuses": "Not archived",
+      "allStatuses": "All, archived included"
     },
     "columns": {
       "sender": "Sender",
       "subject": "Subject",
       "organization": "Organization",
       "message": "Message",
-      "receivedAt": "Received"
+      "receivedAt": "Received",
+      "status": "Status"
     },
     "show": {
       "back": "← All messages",
@@ -213,7 +223,16 @@
       "locale": "Language",
       "receivedAt": "Received",
       "reply": "Reply by email",
-      "none": "—"
+      "none": "—",
+      "status": "Status",
+      "handledAt": "Closed on",
+      "handledBy": "Closed by",
+      "deletedAdmin": "Deleted account",
+      "actionsLabel": "Message handling",
+      "handle": "Mark as handled",
+      "reopen": "Reopen",
+      "archive": "Archive",
+      "replySubject": "Re: {subject} — FleetAi"
     }
   },
   "aiUsage": {
@@ -262,7 +281,13 @@
     "types": {
       "featureFlagGlobalSet": "Flag global state",
       "featureFlagOverrideSet": "Override set",
-      "featureFlagOverrideRemoved": "Override removed"
+      "featureFlagOverrideRemoved": "Override removed",
+      "contactMessageHandled": "Contact message handled",
+      "contactMessageReopened": "Contact message reopened",
+      "contactMessageArchived": "Contact message archived"
+    },
+    "targets": {
+      "contactMessage": "Message {id}"
     },
     "values": {
       "enabled": "On",

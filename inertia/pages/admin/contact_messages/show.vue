@@ -7,17 +7,18 @@ export default { layout: DefaultLayout }
 import { Link } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import AdminShell from '~/components/admin/AdminShell.vue'
+import AdminContactMessageActions from '~/components/admin/contact_messages/AdminContactMessageActions.vue'
 import AdminContactMessageDetails from '~/components/admin/contact_messages/AdminContactMessageDetails.vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
-import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import { useT } from '~/composables/use_t'
+import { contactMessageStatusVariant } from '~/utils/status_variants'
 import type { AdminContactMessageShowProps } from '#shared/types/admin'
 
 /**
- * Fiche d'un message de contact, en lecture seule (#1125). La réponse part du
- * client mail : `BaseButton` rend un `mailto:` en ancre brute.
+ * Fiche d'un message de contact (#1125) et son traitement (#1136). La réponse
+ * part du client mail de l'admin, jamais de l'app.
  */
 defineProps<AdminContactMessageShowProps>()
 
@@ -35,17 +36,19 @@ const { t } = useT()
         <BaseHeading level="1" class="mt-2">
           {{ message.firstName }} {{ message.lastName }}
         </BaseHeading>
-        <BaseBadge variant="info" class="mt-2">
-          {{ t(`admin.contactMessages.subjects.${message.subject}`) }}
-        </BaseBadge>
+        <div class="mt-2 flex flex-wrap gap-2">
+          <BaseBadge variant="info">
+            {{ t(`admin.contactMessages.subjects.${message.subject}`) }}
+          </BaseBadge>
+          <BaseBadge
+            :variant="contactMessageStatusVariant(message.status)"
+            data-testid="admin-contact-message-status"
+          >
+            {{ t(`admin.contactMessages.statuses.${message.status}`) }}
+          </BaseBadge>
+        </div>
       </div>
-      <BaseButton
-        :href="`mailto:${message.email}`"
-        variant="secondary"
-        data-testid="admin-contact-message-reply"
-      >
-        {{ t('admin.contactMessages.show.reply') }}
-      </BaseButton>
+      <AdminContactMessageActions :message="message" />
     </header>
 
     <div class="grid gap-6 lg:grid-cols-3">

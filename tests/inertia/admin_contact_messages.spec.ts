@@ -3,15 +3,21 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 /**
  * Écran Messages de contact du back-office plateforme (#1125) : liste
- * filtrable et fiche en lecture seule.
+ * filtrable et fiche, puis leur traitement (#1136).
  */
 
 const visits = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, unknown>]> }))
+const patches = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, unknown>]> }))
 
 vi.mock('@inertiajs/vue3', () => ({
   usePage: () => ({ props: { path: '/admin/contact-messages', isPlatformAdmin: true } }),
   Head: { template: '<span />' },
-  router: { get: vi.fn() },
+  router: {
+    get: vi.fn(),
+    patch: (url: string, data: Record<string, unknown>) => {
+      patches.calls.push([url, data])
+    },
+  },
 }))
 
 vi.mock('~/composables/use_list_filters', async (importOriginal) => {
@@ -63,7 +69,13 @@ import type {
 
 const ID = '4f1c2b7e-9a0d-4c3e-8b21-6d5f0a1e2c3b'
 
-const filters: AdminContactMessageFilters = { q: '', subject: '', period: '', page: 1 }
+const filters: AdminContactMessageFilters = {
+  q: '',
+  subject: '',
+  period: '',
+  status: '',
+  page: 1,
+}
 
 const row: AdminContactMessageRow = {
   id: ID,
@@ -73,6 +85,7 @@ const row: AdminContactMessageRow = {
   email: 'ada@example.test',
   organization: 'Marina Bleue',
   excerpt: 'Bonjour, je voudrais une démo.',
+  status: 'new',
   createdAt: '2026-12-10T09:30:00.000Z',
 }
 
@@ -88,6 +101,7 @@ function indexProps(
 
 beforeEach(() => {
   visits.calls = []
+  patches.calls = []
 })
 
 describe('admin/contact_messages/index', () => {
@@ -150,7 +164,7 @@ describe('admin/contact_messages/index', () => {
     const wrapper = mount(MessagesIndex, {
       props: indexProps({ filters: { ...filters, page: 3 } }),
     })
-    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[0]
+    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[1]
     const values = select.findAll('option').map((option) => option.attributes('value'))
     expect(values).toEqual(
       expect.arrayContaining(['demo', 'pricing', 'migration', 'technical', 'partnership', 'other'])
@@ -167,7 +181,7 @@ describe('admin/contact_messages/index', () => {
     const wrapper = mount(MessagesIndex, {
       props: indexProps({ filters: { ...filters, page: 3 } }),
     })
-    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[1]
+    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[2]
     const recent = select.get('option[value="recent"]')
     expect(recent.text()).toBe('admin.contactMessages.periods.recent(30)')
 
@@ -175,6 +189,40 @@ describe('admin/contact_messages/index', () => {
     expect(visits.calls.at(-1)).toEqual([
       '/admin/contact-messages',
       { ...filters, period: 'recent', page: 1 },
+    ])
+  })
+})
+
+describe('admin/contact_messages/index — statut (#1136)', () => {
+  test('chaque ligne porte le badge de son statut', () => {
+    const wrapper = mount(MessagesIndex, {
+      props: indexProps({
+        messages: {
+          data: [{ ...row, status: 'handled' }],
+          meta: { total: 1, perPage: 25, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    expect(wrapper.get('[data-testid="admin-contact-message-row-status"]').text()).toBe(
+      'admin.contactMessages.statuses.handled'
+    )
+  })
+
+  test('le filtre statut : non archivés par défaut, `all` et chaque statut', async () => {
+    const wrapper = mount(MessagesIndex, {
+      props: indexProps({ filters: { ...filters, page: 3 } }),
+    })
+    const select = wrapper.findAll('[data-testid="admin-contact-messages-toolbar"] select')[0]
+    const options = select.findAll('option')
+    expect(options[0].text()).toBe('admin.contactMessages.filters.activeStatuses')
+    expect(options.map((option) => option.attributes('value'))).toEqual(
+      expect.arrayContaining(['new', 'handled', 'archived', 'all'])
+    )
+
+    await select.setValue('archived')
+    expect(visits.calls.at(-1)).toEqual([
+      '/admin/contact-messages',
+      { ...filters, status: 'archived', page: 1 },
     ])
   })
 })
@@ -190,6 +238,10 @@ describe('admin/contact_messages/show', () => {
     fleetSize: '5-20',
     message: 'Ligne 1\nLigne 2',
     locale: 'en',
+    status: 'new',
+    handledAt: null,
+    handledByEmail: null,
+    replySubject: 'Re: Migration — FleetAi',
     createdAt: '2026-12-10T09:30:00.000Z',
   }
 
@@ -228,11 +280,54 @@ describe('admin/contact_messages/show', () => {
     expect(details).not.toContain('admin.contactMessages.locales')
   })
 
-  test('le bouton Répondre ouvre le client mail, hors routage Inertia', () => {
+  test('le bouton Répondre ouvre le client mail, objet pré-rempli, hors routage Inertia', () => {
     const reply = mountShow().get('[data-testid="admin-contact-message-reply"]')
     expect(reply.element.tagName).toBe('A')
-    expect(reply.attributes('href')).toBe('mailto:ada@example.test')
+    const subject = encodeURIComponent('Re: Migration — FleetAi')
+    expect(reply.attributes('href')).toBe(`mailto:ada@example.test?subject=${subject}`)
     expect(reply.attributes('data-inertia-link')).toBeUndefined()
+  })
+
+  test('statut et actions d’un message à traiter (#1136)', () => {
+    const wrapper = mountShow()
+    expect(wrapper.get('[data-testid="admin-contact-message-status"]').text()).toBe(
+      'admin.contactMessages.statuses.new'
+    )
+    expect(wrapper.find('[data-testid="admin-contact-message-action-handle"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="admin-contact-message-action-archive"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="admin-contact-message-action-reopen"]').exists()).toBe(false)
+    const details = wrapper.get('[data-testid="admin-contact-message-details"]').text()
+    expect(details).not.toContain('admin.contactMessages.show.handledBy')
+  })
+
+  test('une action envoie un PATCH Inertia vers la route de statut (#1136)', async () => {
+    const wrapper = mountShow()
+    await wrapper.get('[data-testid="admin-contact-message-action-handle"]').trigger('click')
+    expect(patches.calls).toEqual([[`/admin/contact-messages/${ID}/status`, { action: 'handle' }]])
+  })
+
+  test('un message traité propose de rouvrir et affiche sa clôture (#1136)', () => {
+    const wrapper = mountShow({
+      status: 'handled',
+      handledAt: '2026-12-11T08:00:00.000Z',
+      handledByEmail: 'ops@fleetai.test',
+    })
+    expect(wrapper.find('[data-testid="admin-contact-message-action-reopen"]').exists()).toBe(true)
+    expect(wrapper.find('[data-testid="admin-contact-message-action-handle"]').exists()).toBe(false)
+    const details = wrapper.get('[data-testid="admin-contact-message-details"]').text()
+    expect(details).toContain('datetime:2026-12-11T08:00')
+    expect(details).toContain('ops@fleetai.test')
+  })
+
+  test('clos par un compte supprimé depuis (#1136)', () => {
+    const details = mountShow({
+      status: 'archived',
+      handledAt: '2026-12-11T08:00:00.000Z',
+      handledByEmail: null,
+    })
+      .get('[data-testid="admin-contact-message-details"]')
+      .text()
+    expect(details).toContain('admin.contactMessages.show.deletedAdmin')
   })
 
   test('le lien retour mène à la liste', () => {
