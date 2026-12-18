@@ -773,6 +773,7 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)                        |
 | `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                                           |
 | `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)                      |
+| `GET /admin/jobs`                                             | `AdminJobsController.index` — santé des jobs, lecture seule (#1159)               |
 | `PATCH /admin/contact-messages/:id/status`                    | `AdminContactMessagesController.updateStatus` — traité, rouvert, archivé (#1136)  |
 | `POST /admin/users/:id/revoke-access`                         | `AdminUsersController.revokeAccess` — couper les accès (#1135)                    |
 | `POST /admin/users/:id/verification-email`                    | `sendVerificationEmail` — renvoyer la vérification (#1135)                        |
@@ -787,6 +788,18 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `GET /admin/organizations/create`                             | `create` — formulaire de création d'une organisation (#1152)                      |
 | `POST /admin/organizations`                                   | `store` — créer l'organisation et inviter son responsable (#1152)                 |
 | `POST /admin/organizations/:id/owner-invitation`              | `inviteOwner` — (ré)inviter le responsable d'une organisation sans membre (#1152) |
+
+### Santé des jobs (#1159)
+
+`/admin/jobs` lit directement les tables de `@boringnode/queue` (`queue_jobs`, `queue_schedules`), en lecture seule : l'API de la librairie ne liste pas les jobs par statut.
+
+- **Payload jamais servi** : le nom du job et ses tentatives sont extraits en SQL du JSON `data` (`data::jsonb ->> 'name'`). Le payload n'en sort pas, alors qu'il peut porter le destinataire et le corps d'un e-mail (`SendEmail`).
+- **Échecs gardés 14 jours**, 1 000 au plus par file (`defaultJobOptions.removeOnFail` dans `config/queue.ts`). La queue n'élague qu'au prochain échec de la même file : la purge quotidienne `PurgeFailedQueueJobs` (01:25) tient les 14 jours. Les jobs aboutis restent supprimés dès la fin.
+- **Seuil d'alerte unique**, `ADMIN_JOBS_LATE_MINUTES` (15 min), pour trois signaux :
+  - une tâche planifiée dont le prochain passage est dépassé. Un worker réclame les tâches dues, donc aucun ne tourne ;
+  - une file dont le plus ancien job attend au-delà du seuil. L'âge se déduit de `score`, qui vaut `priorité × 1e13 + horodatage` ;
+  - un job `active` pris en charge avant ce seuil.
+- Aucune écriture pour l'instant : relancer ou supprimer un échec, mettre une tâche en pause viendront dans un lot à part, via `PlatformAdminActionService.record()`.
 
 ### Actions de support sur un compte (#1135)
 

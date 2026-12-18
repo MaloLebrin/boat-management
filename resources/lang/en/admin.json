@@ -10,6 +10,7 @@
     "users": "Users",
     "contactMessages": "Messages",
     "aiUsage": "AI usage",
+    "jobs": "Jobs",
     "featureFlags": "Feature flags",
     "actions": "Log"
   },
@@ -30,7 +31,9 @@
       "aiTokensByok": "+{count} on organizations’ own keys",
       "pendingDeletion": "Scheduled deletions",
       "newRecently": "+{count} in {days} days",
-      "contactMessages": "Contact messages ({days} d)"
+      "contactMessages": "Contact messages ({days} d)",
+      "jobs": "Failed jobs ({hours} h)",
+      "jobsLate": "{count, plural, one {# late task} other {# late tasks}}"
     },
     "plans": {
       "title": "Organizations by plan"
@@ -404,6 +407,75 @@
     },
     "byokTokens": "+{count} on its own key",
     "quotaOverride": "Override until {date}"
+  },
+  "jobs": {
+    "title": "Jobs health",
+    "intro": "Scheduled tasks, queues, stalled jobs and failed jobs, read-only. Completed jobs are not kept.",
+    "schedules": {
+      "title": "Scheduled tasks",
+      "label": "Scheduled tasks",
+      "empty": "No scheduled task recorded yet. The scheduler has not started.",
+      "lateAlert": "{count, plural, one {# scheduled task is} other {# scheduled tasks are}} more than {minutes} min late: no worker is claiming due tasks.",
+      "every": "Every {seconds} s",
+      "never": "Never",
+      "runCount": "{count, plural, one {# run} other {# runs}}",
+      "recentFailures": "{count, plural, one {# failure} other {# failures}} in {hours} h",
+      "columns": {
+        "task": "Task",
+        "cron": "Schedule",
+        "lastRun": "Last run",
+        "nextRun": "Next run",
+        "status": "State"
+      },
+      "badges": {
+        "late": "Late",
+        "paused": "Paused",
+        "ok": "On time"
+      }
+    },
+    "queues": {
+      "title": "Queues",
+      "label": "Queues",
+      "empty": "No job in any queue.",
+      "oldestPending": "Oldest pending: {date}",
+      "columns": {
+        "queue": "Queue",
+        "pending": "Pending",
+        "delayed": "Delayed",
+        "active": "Active",
+        "failed": "Failed"
+      },
+      "badges": {
+        "backlogged": "Backlogged"
+      }
+    },
+    "stalled": {
+      "title": "Stalled jobs",
+      "label": "Stalled jobs",
+      "intro": "Picked up more than {minutes} min ago and never finished. A running worker puts these jobs back in the queue after 30 s: if they stay here, no worker is running.",
+      "empty": "No stalled job.",
+      "acquiredAt": "Picked up on {date}"
+    },
+    "failed": {
+      "title": "Failed jobs",
+      "label": "Failed jobs",
+      "intro": "Final failures, once retries are exhausted. Kept for {days} days; the job's content is never shown.",
+      "count": "{count, plural, =0 {No failed job} one {# failed job} other {{formatted} failed jobs}}",
+      "empty": "No failed job for these filters.",
+      "noError": "No error message",
+      "filters": {
+        "queue": "Queue",
+        "job": "Job",
+        "all": "All"
+      },
+      "columns": {
+        "job": "Job",
+        "queue": "Queue",
+        "attempts": "Attempts",
+        "failedAt": "Failed on",
+        "error": "Error"
+      }
+    }
   },
   "actions": {
     "title": "Admin action log",

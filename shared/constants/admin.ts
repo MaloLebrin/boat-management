@@ -50,3 +50,25 @@ export const ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS = 90
 
 /** Plafond mensuel le plus haut qu'une surcharge peut poser (50 × le plan `pro`). */
 export const ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS = 50_000_000
+
+/** Écran Santé des jobs (#1159). */
+export const ADMIN_JOBS_PATH = '/admin/jobs'
+
+/** Lignes par page de la liste des jobs en échec. */
+export const ADMIN_JOBS_FAILED_PER_PAGE = 25
+
+/**
+ * Retard toléré, en minutes, avant qu'un signal passe en alerte : tâche
+ * planifiée dont le passage est dépassé, file dont le plus ancien job attend,
+ * job pris en charge sans jamais finir.
+ */
+export const ADMIN_JOBS_LATE_MINUTES = 15
+
+/** Fenêtre des échecs « récents » (tuile du tableau de bord, tâches planifiées). */
+export const ADMIN_JOBS_RECENT_FAILURE_HOURS = 24
+
+/** Jobs bloqués listés, les plus anciens d'abord. */
+export const ADMIN_JOBS_STALLED_LIMIT = 20
+
+/** Longueur du message d'erreur affiché, en caractères. */
+export const ADMIN_JOBS_ERROR_EXCERPT_LENGTH = 300

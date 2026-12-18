@@ -12,6 +12,7 @@ export const controllers = {
   AdminDashboard: () => import('#controllers/admin_dashboard_controller'),
   AdminFeatureFlags: () => import('#controllers/admin_feature_flags_controller'),
   AdminImpersonations: () => import('#controllers/admin_impersonations_controller'),
+  AdminJobs: () => import('#controllers/admin_jobs_controller'),
   AdminOrganizations: () => import('#controllers/admin_organizations_controller'),
   AdminUsers: () => import('#controllers/admin_users_controller'),
   Ai: () => import('#controllers/ai_controller'),

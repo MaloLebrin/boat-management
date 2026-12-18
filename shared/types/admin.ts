@@ -35,6 +35,8 @@ export interface AdminDashboardOverview {
   /** Messages au statut `new`, toutes dates confondues (#1136). */
   contactMessagesUnhandled: number
   aiTokens: AdminAiTokens
+  /** Santé des jobs (#1159). */
+  jobs: AdminJobsSummary
 }
 
 /**
@@ -689,4 +691,101 @@ export interface AdminActionsIndexProps {
   filters: AdminActionFilters
   admins: AdminActionFilterOption[]
   organizations: AdminActionFilterOption[]
+}
+
+/** Santé des jobs (#1159) : filtres de la liste des échecs. `''` = toutes. */
+export interface AdminFailedJobFilters {
+  queue: string
+  job: string
+  page: number
+}
+
+/** Tâche planifiée de `start/scheduler.ts`, lue dans `queue_schedules`. */
+export interface AdminJobSchedule {
+  /** Identifiant posé par `.id(…)` dans le scheduler. */
+  id: string
+  jobName: string
+  cronExpression: string | null
+  everyMs: number | null
+  timezone: string
+  paused: boolean
+  runCount: number
+  /** ISO 8601. */
+  lastRunAt: string | null
+  /** ISO 8601. */
+  nextRunAt: string | null
+  /** Passage dû depuis plus de `ADMIN_JOBS_LATE_MINUTES` : aucun worker ne le réclame. */
+  late: boolean
+  /** Échecs de ce job sur `ADMIN_JOBS_RECENT_FAILURE_HOURS`. */
+  recentFailures: number
+}
+
+/** Une file : jobs par statut et attente du plus ancien. */
+export interface AdminJobQueue {
+  name: string
+  pending: number
+  delayed: number
+  active: number
+  failed: number
+  /** ISO 8601 : mise en file du plus ancien job en attente. */
+  oldestPendingAt: string | null
+  /** Le plus ancien job attend depuis plus de `ADMIN_JOBS_LATE_MINUTES`. */
+  backlogged: boolean
+}
+
+/** Job pris en charge par un worker et jamais terminé. */
+export interface AdminStalledJob {
+  id: string
+  queue: string
+  jobName: string
+  attempts: number
+  /** ISO 8601. */
+  acquiredAt: string
+}
+
+/** Job en échec définitif. Le payload n'en sort jamais : il peut porter un e-mail. */
+export interface AdminFailedJob {
+  id: string
+  queue: string
+  jobName: string
+  attempts: number
+  /** ISO 8601. */
+  failedAt: string | null
+  /** Message d'erreur tronqué à `ADMIN_JOBS_ERROR_EXCERPT_LENGTH`. */
+  error: string | null
+}
+
+export interface AdminFailedJobsPaginated {
+  data: AdminFailedJob[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+/** Valeurs proposées par les filtres de la liste des échecs. */
+export interface AdminFailedJobFacets {
+  queues: string[]
+  jobNames: string[]
+}
+
+/** Props de la page `admin/jobs/index`. */
+export interface AdminJobsIndexProps {
+  schedules: AdminJobSchedule[]
+  queues: AdminJobQueue[]
+  stalled: AdminStalledJob[]
+  failed: AdminFailedJobsPaginated
+  facets: AdminFailedJobFacets
+  filters: AdminFailedJobFilters
+  lateMinutes: number
+  recentFailureHours: number
+  failedRetentionDays: number
+}
+
+/** Tuile « Jobs » du tableau de bord `/admin`. */
+export interface AdminJobsSummary {
+  recentFailures: number
+  lateSchedules: number
 }
