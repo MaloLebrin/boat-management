@@ -8,7 +8,20 @@ import type { I18n } from '@adonisjs/i18n'
  * code depuis l'action garde son identifiant brut.
  */
 export function toAdminActionRow(record: PlatformAdminActionRecord, i18n: I18n): AdminActionRow {
-  return { ...record, targetLabel: targetLabel(record, i18n) }
+  return {
+    id: record.id,
+    action: record.action,
+    targetType: record.targetType,
+    targetId: record.targetId,
+    targetLabel: targetLabel(record, i18n),
+    adminUserId: record.adminUserId,
+    adminEmail: record.adminEmail,
+    organizationId: record.organizationId,
+    organizationName: record.organizationName,
+    metadata: record.metadata,
+    ipAddress: record.ipAddress,
+    createdAt: record.createdAt,
+  }
 }
 
 function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
@@ -18,6 +31,10 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'contactMessage') {
     // Pas de nom d'expéditeur : le message peut avoir été purgé depuis (#1136).
     return i18n.t('admin.actions.targets.contactMessage', { id: record.targetId.slice(0, 8) })
+  }
+  // Compte cible (#1135) : son e-mail actuel, l'id s'il a disparu depuis.
+  if (record.targetType === 'user' && record.targetUserEmail !== null) {
+    return record.targetUserEmail
   }
   return record.targetId
 }

@@ -19,6 +19,7 @@ export function toAdminUserDetail(record: AdminUserRecord): AdminUserDetail {
     lastLoginAt: user.lastLoginAt?.toISO() ?? null,
     deletionRequestedAt: user.deletionRequestedAt?.toISO() ?? null,
     anonymizedAt: user.anonymizedAt?.toISO() ?? null,
+    suspendedAt: user.suspendedAt?.toISO() ?? null,
     memberships: memberships.map((membership) => ({
       organizationId: membership.organizationId,
       name: membership.organization.name,

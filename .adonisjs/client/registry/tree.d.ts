@@ -827,10 +827,18 @@ export interface ApiDefinition {
     users: {
       index: typeof routes['admin.users.index']
       show: typeof routes['admin.users.show']
+      revokeAccess: typeof routes['admin.users.revokeAccess']
+      verificationEmail: typeof routes['admin.users.verificationEmail']
+      passwordReset: typeof routes['admin.users.passwordReset']
+      suspend: typeof routes['admin.users.suspend']
+      unsuspend: typeof routes['admin.users.unsuspend']
     }
     contactMessages: {
       index: typeof routes['admin.contactMessages.index']
       show: typeof routes['admin.contactMessages.show']
+      status: {
+        update: typeof routes['admin.contactMessages.status.update']
+      }
     }
     aiUsage: {
       index: typeof routes['admin.aiUsage.index']

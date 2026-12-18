@@ -81,3 +81,15 @@ export function normalizeEnum<T extends string, F>(
     ? (value as T)
     : fallback
 }
+
+/** Plus grande valeur d'une colonne `integer` / `serial` PostgreSQL. */
+export const PG_INTEGER_MAX = 2_147_483_647
+
+/**
+ * Id positif qui tient dans une colonne `integer` PostgreSQL. Un id de route
+ * validé par `/^\d+$/` peut dépasser cette borne : la base lèverait alors une
+ * erreur de type (500) au lieu de ne rien trouver (#1135).
+ */
+export function isPgIntegerId(value: number): boolean {
+  return Number.isInteger(value) && value > 0 && value <= PG_INTEGER_MAX
+}

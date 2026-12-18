@@ -49,6 +49,9 @@ const { formatDate, formatDateTime } = useDateFormat()
               <BaseBadge v-if="user.anonymizedAt" variant="danger">
                 {{ t('admin.users.badges.anonymized') }}
               </BaseBadge>
+              <BaseBadge v-if="user.suspendedAt" variant="danger">
+                {{ t('admin.users.badges.suspended') }}
+              </BaseBadge>
             </div>
           </td>
           <td class="px-4 py-3 break-all text-fg-muted">{{ user.email }}</td>

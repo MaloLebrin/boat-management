@@ -4457,6 +4457,7 @@ export class UserSchema extends BaseModel {
     'organizationId',
     'password',
     'sessionsValidAfter',
+    'suspendedAt',
     'theme',
     'twoFactorConfirmedAt',
     'twoFactorLastUsedStep',
@@ -4503,6 +4504,8 @@ export class UserSchema extends BaseModel {
   declare password: string
   @column.dateTime()
   declare sessionsValidAfter: DateTime | null
+  @column.dateTime()
+  declare suspendedAt: DateTime | null
   @column()
   declare theme: string | null
   @column.dateTime()

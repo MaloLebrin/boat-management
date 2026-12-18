@@ -84,7 +84,8 @@
     "signupRateLimit": "Trop d'inscriptions depuis ce réseau. Veuillez réessayer dans une heure.",
     "loginRateLimit": "Trop de tentatives de connexion. Veuillez réessayer plus tard.",
     "sessionRevoked": "Votre mot de passe a été changé. Veuillez vous reconnecter.",
-    "sessionEnded": "Cette session a été déconnectée depuis un autre appareil. Veuillez vous reconnecter."
+    "sessionEnded": "Cette session a été déconnectée depuis un autre appareil. Veuillez vous reconnecter.",
+    "accountSuspended": "Ce compte est suspendu. Contactez le support FleetAi pour en savoir plus."
   },
   "settings": {
     "profileUpdated": "Profil mis à jour.",
@@ -747,6 +748,19 @@
       "handle": "Message marqué comme traité.",
       "reopen": "Message rouvert.",
       "archive": "Message archivé."
+    },
+    "userSupport": {
+      "accessRevoked": "Tous les accès du compte ont été coupés : sessions, « se souvenir de moi » et jetons API qu'il a créés.",
+      "verificationEmailSent": "Le lien de vérification a été renvoyé.",
+      "passwordResetSent": "Un lien de réinitialisation du mot de passe a été envoyé à l'utilisateur.",
+      "suspended": "Le compte est suspendu et tous ses accès ont été coupés.",
+      "unsuspended": "Le compte est réactivé : l'utilisateur peut de nouveau se connecter.",
+      "anonymized": "Ce compte est anonymisé : aucune action n'est possible.",
+      "cannotSuspendSelf": "Vous ne pouvez pas suspendre votre propre compte.",
+      "cannotSuspendPlatformAdmin": "Ce compte est admin plateforme : retirez d'abord le droit avec admin:grant --revoke.",
+      "alreadySuspended": "Ce compte est déjà suspendu.",
+      "notSuspended": "Ce compte n'est pas suspendu.",
+      "emailAlreadyVerified": "Cette adresse est déjà vérifiée : aucun lien n'a été envoyé."
     }
   }
 }

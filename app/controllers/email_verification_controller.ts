@@ -1,6 +1,4 @@
 import EmailVerificationService from '#services/email_verification_service'
-import EmailQueueService from '#services/email_queue_service'
-import env from '#start/env'
 import { EMAIL_VERIFICATION_PATH } from '#shared/constants/email_verification'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -19,10 +17,7 @@ import type { HttpContext } from '@adonisjs/core/http'
  */
 @inject()
 export default class EmailVerificationController {
-  constructor(
-    private emailVerificationService: EmailVerificationService,
-    private emailQueueService: EmailQueueService
-  ) {}
+  constructor(private emailVerificationService: EmailVerificationService) {}
 
   async show({ inertia, auth }: HttpContext) {
     const user = auth.getUserOrFail()
@@ -36,13 +31,7 @@ export default class EmailVerificationController {
   async resend({ response, auth, session, i18n }: HttpContext) {
     const user = auth.getUserOrFail()
 
-    const token = await this.emailVerificationService.createToken(user.email)
-    if (token !== null) {
-      await this.emailQueueService.sendEmailVerification({
-        to: user.email,
-        verificationUrl: this.#verificationUrl(token),
-      })
-    }
+    await this.emailVerificationService.sendLink(user.email)
 
     // Message identique qu'un lien soit parti ou non : une adresse déjà
     // vérifiée n'a pas à se distinguer d'une adresse en attente.
@@ -91,9 +80,5 @@ export default class EmailVerificationController {
   ) {
     session.flash(kind, i18n.t(`flash.auth.${key}`))
     return response.redirect().withQs(false).toPath('/login')
-  }
-
-  #verificationUrl(token: string): string {
-    return `${env.get('APP_URL')}/verify-email/confirm?token=${token}`
   }
 }

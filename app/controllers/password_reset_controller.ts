@@ -1,17 +1,12 @@
 import { forgotPasswordValidator, resetPasswordValidator } from '#validators/user'
 import PasswordResetService from '#services/password_reset_service'
 import { PASSWORD_RESET_TOKEN_SESSION_KEY } from '#shared/constants/auth'
-import EmailQueueService from '#services/email_queue_service'
-import env from '#start/env'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 
 @inject()
 export default class PasswordResetController {
-  constructor(
-    private passwordResetService: PasswordResetService,
-    private emailQueueService: EmailQueueService
-  ) {}
+  constructor(private passwordResetService: PasswordResetService) {}
 
   async create({ inertia }: HttpContext) {
     return inertia.render('auth/forgot_password', {})
@@ -20,12 +15,7 @@ export default class PasswordResetController {
   async store({ request, response, session, i18n }: HttpContext) {
     const { email } = await request.validateUsing(forgotPasswordValidator)
 
-    const token = await this.passwordResetService.createToken(email)
-
-    if (token) {
-      const resetUrl = `${env.get('APP_URL')}/reset-password?token=${token}`
-      await this.emailQueueService.sendPasswordReset({ to: email, resetUrl })
-    }
+    await this.passwordResetService.sendResetLink(email)
 
     session.flash('success', i18n.t('flash.auth.passwordResetSent'))
     return response.redirect().toPath('/forgot-password')

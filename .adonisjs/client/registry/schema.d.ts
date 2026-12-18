@@ -5851,6 +5851,66 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['show']>>>
     }
   }
+  'admin.users.revokeAccess': {
+    methods: ["POST"]
+    pattern: '/admin/users/:id/revoke-access'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['revokeAccess']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['revokeAccess']>>>
+    }
+  }
+  'admin.users.verificationEmail': {
+    methods: ["POST"]
+    pattern: '/admin/users/:id/verification-email'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['sendVerificationEmail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['sendVerificationEmail']>>>
+    }
+  }
+  'admin.users.passwordReset': {
+    methods: ["POST"]
+    pattern: '/admin/users/:id/password-reset'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['sendPasswordReset']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['sendPasswordReset']>>>
+    }
+  }
+  'admin.users.suspend': {
+    methods: ["POST"]
+    pattern: '/admin/users/:id/suspension'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['suspend']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['suspend']>>>
+    }
+  }
+  'admin.users.unsuspend': {
+    methods: ["DELETE"]
+    pattern: '/admin/users/:id/suspension'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['unsuspend']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['unsuspend']>>>
+    }
+  }
   'admin.contactMessages.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/contact-messages'
@@ -5873,6 +5933,18 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['show']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['show']>>>
+    }
+  }
+  'admin.contactMessages.status.update': {
+    methods: ["PATCH"]
+    pattern: '/admin/contact-messages/:id/status'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_contact_message').adminContactMessageActionValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_contact_message').adminContactMessageActionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['updateStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['updateStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'admin.aiUsage.index': {

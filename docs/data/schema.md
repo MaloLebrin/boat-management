@@ -75,6 +75,12 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
   `null` = aucune révocation, l'état de tous les comptes avant la migration.
   Avec `SESSION_DRIVER=cookie` les sessions ne sont pas listables côté
   serveur : le discriminant doit être porté par l'utilisateur
+- `suspendedAt` (nullable, non sérialisé, #1135) — compte suspendu par un admin
+  plateforme. Renseignée, elle bloque toute connexion (mot de passe, second
+  facteur, SSO, remember-me) et `RevokedSessionMiddleware` coupe la session en
+  cours. Posée et retirée par le seul back-office (`AdminUserSupportService`),
+  jamais par un validateur ni un `merge()`. Doc : `docs/domain/auth-acl.md`
+  « Actions de support sur un compte »
 - double authentification (#884), toutes non sérialisées :
   - `twoFactorSecret` (texte nullable) — secret TOTP **chiffré** avec
     `ENCRYPTION_KEY` (`DataEncryptionService`, comme les clés BYOK #786). Posé
@@ -983,7 +989,8 @@ d'`audit_logs`, que les clients lisent : celui-ci ne sort que par `/admin/action
 - `action` (texte 64, indexé) — une valeur de `PLATFORM_ADMIN_ACTIONS`
   (`shared/types/admin.ts`)
 - `targetType` (texte 32) — une valeur de `PLATFORM_ADMIN_TARGET_TYPES`
-- `targetId` (texte 64) — clé de flag, id ou uuid de la cible
+- `targetId` (texte 64) — clé de flag, id ou uuid de la cible (id du compte
+  pour une cible `user`, #1135)
 - `organizationId` (nullable, indexé) — organisation concernée, **sans clé
   étrangère** pour la même raison
 - `metadata` (jsonb) — `{ before, after }`, `null` pour une valeur absente

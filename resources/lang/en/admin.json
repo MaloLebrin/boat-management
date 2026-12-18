@@ -29,7 +29,8 @@
       "aiTokens": "AI tokens this month",
       "aiTokensByok": "+{count} on organizations’ own keys",
       "pendingDeletion": "Scheduled deletions",
-      "newRecently": "+{count} in {days} days"
+      "newRecently": "+{count} in {days} days",
+      "contactMessages": "Contact messages ({days} d)"
     },
     "plans": {
       "title": "Organizations by plan"
@@ -111,7 +112,8 @@
       "twoFactor": "2FA",
       "sso": "SSO",
       "platformAdmin": "Platform admin",
-      "anonymized": "Anonymized"
+      "anonymized": "Anonymized",
+      "suspended": "Suspended"
     },
     "filters": {
       "search": "Search",
@@ -125,7 +127,8 @@
       "anonymized": "Anonymized accounts",
       "anonymizedExcluded": "Excluded",
       "anonymizedInclude": "Included",
-      "anonymizedOnly": "Only them"
+      "anonymizedOnly": "Only them",
+      "suspended": "Suspended"
     },
     "columns": {
       "name": "Name",
@@ -165,7 +168,47 @@
       "deletionRequested": "Deletion requested on {date}: the account will be anonymized after the grace period.",
       "yes": "Yes",
       "no": "No",
-      "none": "—"
+      "none": "—",
+      "suspended": "Account suspended on {date}: it can no longer sign in."
+    },
+    "support": {
+      "title": "Support actions",
+      "intro": "Every action is recorded in the admin action log. The user never sees who performed it.",
+      "anonymized": "Anonymized account: no action is possible.",
+      "platformAdminHint": "A platform admin cannot be suspended: first remove the right with admin:grant --revoke.",
+      "emailVerifiedHint": "Address already verified: nothing to resend.",
+      "actions": {
+        "revokeAccess": {
+          "label": "Cut all access",
+          "title": "Cut all access?",
+          "message": "Every open session and “remember me” of the account will be cut, along with the public API tokens it created. The user will have to sign in again.",
+          "confirm": "Cut access"
+        },
+        "verificationEmail": {
+          "label": "Resend the verification email",
+          "title": "Resend the verification email?",
+          "message": "A new verification link is sent to the account address; the previous one stops working.",
+          "confirm": "Resend"
+        },
+        "passwordReset": {
+          "label": "Send a password reset link",
+          "title": "Send a password reset link?",
+          "message": "A password reset link, valid for one hour, is sent to the account address. You will not see it.",
+          "confirm": "Send"
+        },
+        "suspend": {
+          "label": "Suspend the account",
+          "title": "Suspend this account?",
+          "message": "All access will be cut, including the public API tokens the account created, and the user will no longer be able to sign in, by password or SSO, until the account is reactivated.",
+          "confirm": "Suspend"
+        },
+        "unsuspend": {
+          "label": "Reactivate the account",
+          "title": "Reactivate this account?",
+          "message": "The user will be able to sign in again. Sessions that were cut are not reopened.",
+          "confirm": "Reactivate"
+        }
+      }
     }
   },
   "contactMessages": {
@@ -284,7 +327,12 @@
       "featureFlagOverrideRemoved": "Override removed",
       "contactMessageHandled": "Contact message handled",
       "contactMessageReopened": "Contact message reopened",
-      "contactMessageArchived": "Contact message archived"
+      "contactMessageArchived": "Contact message archived",
+      "userAccessRevoked": "Access cut",
+      "userVerificationEmailSent": "Verification email resent",
+      "userPasswordResetSent": "Password reset link sent",
+      "userSuspended": "Account suspended",
+      "userUnsuspended": "Account reactivated"
     },
     "targets": {
       "contactMessage": "Message {id}"

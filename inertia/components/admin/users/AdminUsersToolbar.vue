@@ -27,11 +27,12 @@ const { qDraft, update, onSearchInput } = useListFilters<AdminUserFilters>({
       sso: next.sso,
       platformAdmin: next.platformAdmin,
       anonymized: next.anonymized,
+      suspended: next.suspended,
       page: next.page,
     }),
 })
 
-type FlagKey = 'twoFactor' | 'sso' | 'platformAdmin'
+type FlagKey = 'twoFactor' | 'sso' | 'platformAdmin' | 'suspended'
 
 const flagOptions = computed(() => [
   { label: t('admin.users.filters.yes'), value: 'yes' },
@@ -39,7 +40,7 @@ const flagOptions = computed(() => [
 ])
 
 const flagSelects = computed(() =>
-  (['twoFactor', 'sso', 'platformAdmin'] as const).map((key) => ({
+  (['twoFactor', 'sso', 'platformAdmin', 'suspended'] as const).map((key) => ({
     key,
     label: t(`admin.users.filters.${key}`),
   }))
@@ -61,7 +62,7 @@ function onAnonymizedChange(value: string | number) {
 
 <template>
   <div class="grid gap-3 md:grid-cols-12 md:items-end" data-testid="admin-users-toolbar">
-    <div class="md:col-span-4">
+    <div class="md:col-span-2">
       <BaseInput
         :model-value="qDraft"
         :label="t('admin.users.filters.search')"

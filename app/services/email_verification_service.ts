@@ -1,6 +1,8 @@
 import EmailVerificationToken from '#models/email_verification_token'
 import User from '#models/user'
 import AuditLogService from '#services/audit_log_service'
+import EmailQueueService from '#services/email_queue_service'
+import env from '#start/env'
 import { EMAIL_VERIFICATION_TOKEN_TTL_HOURS } from '#shared/constants/email_verification'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
@@ -19,7 +21,25 @@ function sha256(value: string): string {
  */
 @inject()
 export default class EmailVerificationService {
-  constructor(private auditLogService: AuditLogService) {}
+  constructor(
+    private auditLogService: AuditLogService,
+    private emailQueueService: EmailQueueService
+  ) {}
+
+  /**
+   * Émet un jeton et envoie le lien de vérification. Rend `false` sans rien
+   * envoyer si l'adresse est inconnue ou déjà vérifiée (voir `createToken`).
+   * Servi au renvoi par l'utilisateur et au back-office (#1135).
+   */
+  async sendLink(email: string): Promise<boolean> {
+    const token = await this.createToken(email)
+    if (token === null) return false
+    await this.emailQueueService.sendEmailVerification({
+      to: email,
+      verificationUrl: `${env.get('APP_URL')}/verify-email/confirm?token=${token}`,
+    })
+    return true
+  }
 
   /**
    * Émet un jeton pour cette adresse et rend sa valeur **en clair** — la
