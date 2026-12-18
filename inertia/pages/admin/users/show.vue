@@ -9,6 +9,7 @@ import { Head } from '@inertiajs/vue3'
 import AdminShell from '~/components/admin/AdminShell.vue'
 import AdminUserImpersonation from '~/components/admin/users/AdminUserImpersonation.vue'
 import AdminUserAccount from '~/components/admin/users/AdminUserAccount.vue'
+import AdminUserDeletion from '~/components/admin/users/AdminUserDeletion.vue'
 import AdminUserMemberships from '~/components/admin/users/AdminUserMemberships.vue'
 import AdminUserSecurity from '~/components/admin/users/AdminUserSecurity.vue'
 import AdminUserSupportActions from '~/components/admin/users/AdminUserSupportActions.vue'
@@ -21,7 +22,7 @@ import type { AdminUserShowProps } from '#shared/types/admin'
 
 /**
  * Fiche d'un compte utilisateur (#1124), son impersonation en lecture seule
- * (#1141) et ses actions de support (#1135).
+ * (#1141), ses actions de support (#1135) et sa suppression (#1139).
  */
 defineProps<AdminUserShowProps>()
 
@@ -45,6 +46,13 @@ const { formatDate } = useDateFormat()
         >
           {{ t('admin.users.badges.suspended') }}
         </BaseBadge>
+        <BaseBadge
+          v-if="user.deletionScheduledFor"
+          variant="warning"
+          data-testid="admin-user-deletion-badge"
+        >
+          {{ t('admin.users.badges.deletionRequested') }}
+        </BaseBadge>
       </div>
     </header>
 
@@ -56,11 +64,16 @@ const { formatDate } = useDateFormat()
       {{ t('admin.users.show.anonymized', { date: formatDate(user.anonymizedAt) }) }}
     </BaseAlert>
     <BaseAlert
-      v-else-if="user.deletionRequestedAt"
+      v-else-if="user.deletionRequestedAt && user.deletionScheduledFor"
       variant="warning"
       data-testid="admin-user-deletion-alert"
     >
-      {{ t('admin.users.show.deletionRequested', { date: formatDate(user.deletionRequestedAt) }) }}
+      {{
+        t('admin.users.show.deletionScheduled', {
+          requested: formatDate(user.deletionRequestedAt),
+          date: formatDate(user.deletionScheduledFor),
+        })
+      }}
     </BaseAlert>
 
     <div class="grid gap-6 lg:grid-cols-2">
@@ -70,5 +83,6 @@ const { formatDate } = useDateFormat()
     <AdminUserMemberships :memberships="user.memberships" />
     <AdminUserImpersonation :user="user" />
     <AdminUserSupportActions :user="user" />
+    <AdminUserDeletion v-if="!user.anonymizedAt" :user="user" />
   </AdminShell>
 </template>

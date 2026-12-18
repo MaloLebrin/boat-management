@@ -88,6 +88,7 @@ const row: AdminUserRow = {
   createdAt: '2026-11-02T08:00:00.000Z',
   anonymizedAt: null,
   suspendedAt: null,
+  deletionScheduledFor: null,
 }
 
 function indexProps(over: Partial<AdminUsersIndexProps> = {}): AdminUsersIndexProps {
@@ -208,6 +209,8 @@ describe('admin/users/show', () => {
     createdAt: '2026-10-01T00:00:00.000Z',
     lastLoginAt: '2026-12-10T09:30:00.000Z',
     deletionRequestedAt: null,
+    deletionScheduledFor: null,
+    deletionBlockedBy: [],
     anonymizedAt: null,
     suspendedAt: null,
     memberships: [
@@ -282,9 +285,12 @@ describe('admin/users/show', () => {
   test('alerte d’anonymisation, sinon de suppression programmée', () => {
     expect(mountShow().find('[role="alert"], [data-testid$="-alert"]').exists()).toBe(false)
 
-    const pending = mountShow({ deletionRequestedAt: '2026-12-10T00:00:00.000Z' })
-    expect(pending.get('[data-testid="admin-user-deletion-alert"]').text()).toContain(
-      'date:2026-12-10'
+    const pending = mountShow({
+      deletionRequestedAt: '2026-12-10T00:00:00.000Z',
+      deletionScheduledFor: '2026-12-24T00:00:00.000Z',
+    })
+    expect(pending.get('[data-testid="admin-user-deletion-alert"]').text()).toBe(
+      'admin.users.show.deletionScheduled(date:2026-12-10,date:2026-12-24)'
     )
 
     const anonymized = mountShow({
@@ -322,6 +328,8 @@ describe('admin/users/show — actions de support (#1135)', () => {
     createdAt: '2026-10-01T00:00:00.000Z',
     lastLoginAt: null,
     deletionRequestedAt: null,
+    deletionScheduledFor: null,
+    deletionBlockedBy: [],
     anonymizedAt: null,
     suspendedAt: null,
     memberships: [],

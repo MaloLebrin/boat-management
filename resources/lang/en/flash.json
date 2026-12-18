@@ -773,6 +773,16 @@
       "notActive": "No impersonation is in progress.",
       "readOnly": "Read-only mode: no change can be made while you are viewing this account.",
       "restrictedPage": "This screen exports data or acts on the account's behalf (payments, emails): it is not available during impersonation."
+    },
+    "userDeletion": {
+      "requested": "Account deletion requested: it will be anonymized on {date}. If the user signs in before then, the request is cancelled.",
+      "cancelled": "The deletion request is cancelled. Access that was cut is not restored: the user has to sign in again.",
+      "cannotDeleteSelf": "You cannot request the deletion of your own account from the back office.",
+      "cannotDeletePlatformAdmin": "This account is a platform admin: first remove the right with admin:grant --revoke.",
+      "lastAdmin": "This account is the only admin of: {organizations}. Have the admin role transferred before requesting deletion.",
+      "confirmationMismatch": "The email entered does not match the account: nothing was done.",
+      "alreadyRequested": "A deletion is already requested for this account.",
+      "notRequested": "No deletion is requested for this account."
     }
   }
 }

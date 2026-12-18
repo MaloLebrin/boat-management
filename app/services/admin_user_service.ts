@@ -2,6 +2,7 @@ import { AdminUserNotFoundError } from '#exceptions/platform_admin_errors'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
 import UserSsoIdentity from '#models/user_sso_identity'
+import AccountService from '#services/account_service'
 import UserSessionService from '#services/user_session_service'
 import { ADMIN_USERS_PER_PAGE } from '#shared/constants/admin'
 import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
@@ -41,6 +42,7 @@ interface UserListRow {
   created_at: Date
   anonymized_at: Date | null
   suspended_at: Date | null
+  deletion_requested_at: Date | null
 }
 
 /** Ce que la fiche lit, avant mise en forme par le transformer. */
@@ -49,6 +51,8 @@ export interface AdminUserRecord {
   memberships: OrganizationMembership[]
   ssoIdentities: UserSsoIdentity[]
   sessions: { active: number; lastSeenAt: string | null }
+  /** Organisations actives dont le compte est le seul admin (#1139). */
+  deletionBlockedBy: string[]
 }
 
 function toIso(value: Date | null): string | null {
@@ -72,7 +76,10 @@ const HAS_SSO_SQL =
  */
 @inject()
 export default class AdminUserService {
-  constructor(private userSessionService: UserSessionService) {}
+  constructor(
+    private userSessionService: UserSessionService,
+    private accountService: AccountService
+  ) {}
 
   normalizeFilters(qs: Record<string, unknown>): AdminUserFilters {
     return {
@@ -98,7 +105,8 @@ export default class AdminUserService {
         'users.last_login_at',
         'users.created_at',
         'users.anonymized_at',
-        'users.suspended_at'
+        'users.suspended_at',
+        'users.deletion_requested_at'
       )
       .select(db.raw(`${TWO_FACTOR_SQL} as two_factor_enabled`))
       .select(db.raw(`${HAS_SSO_SQL} as has_sso`))
@@ -159,7 +167,7 @@ export default class AdminUserService {
       .first()
     if (!user) throw new AdminUserNotFoundError()
 
-    const [memberships, ssoIdentities, activeSessions] = await Promise.all([
+    const [memberships, ssoIdentities, activeSessions, deletionBlockedBy] = await Promise.all([
       OrganizationMembership.query()
         .select('id', 'userId', 'organizationId', 'role', 'createdAt')
         .where('userId', user.id)
@@ -172,6 +180,7 @@ export default class AdminUserService {
         .where('userId', user.id)
         .orderBy('createdAt', 'asc'),
       this.userSessionService.listActive(user.id, null),
+      user.anonymizedAt ? Promise.resolve([]) : this.accountService.lastAdminOfActive(user.id),
     ])
 
     return {
@@ -182,6 +191,7 @@ export default class AdminUserService {
         active: activeSessions.length,
         lastSeenAt: activeSessions[0]?.lastSeenAt ?? null,
       },
+      deletionBlockedBy,
     }
   }
 
@@ -224,6 +234,10 @@ export default class AdminUserService {
       createdAt: toIso(row.created_at) ?? '',
       anonymizedAt: toIso(row.anonymized_at),
       suspendedAt: toIso(row.suspended_at),
+      deletionScheduledFor:
+        row.deletion_requested_at && !row.anonymized_at
+          ? this.accountService.purgeDateOf(DateTime.fromJSDate(row.deletion_requested_at)).toISO()
+          : null,
     }
   }
 }

@@ -44,6 +44,8 @@ const DETAIL_KEYS = [
   'deletionRequestedAt',
   'anonymizedAt',
   'suspendedAt',
+  'deletionScheduledFor',
+  'deletionBlockedBy',
   'memberships',
   'ssoIdentities',
   'sessions',
@@ -181,6 +183,7 @@ test.group('Admin — utilisateurs : liste (#1124)', (group) => {
       'createdAt',
       'anonymizedAt',
       'suspendedAt',
+      'deletionScheduledFor',
     ])
   })
 

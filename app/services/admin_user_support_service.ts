@@ -1,13 +1,20 @@
 import {
+  AdminCannotDeletePlatformAdminError,
+  AdminCannotDeleteSelfError,
   AdminCannotSuspendPlatformAdminError,
   AdminCannotSuspendSelfError,
   AdminUserAlreadySuspendedError,
   AdminUserAnonymizedError,
+  AdminUserDeletionAlreadyRequestedError,
+  AdminUserDeletionConfirmationMismatchError,
+  AdminUserDeletionNotRequestedError,
   AdminUserEmailAlreadyVerifiedError,
+  AdminUserLastAdminError,
   AdminUserNotFoundError,
   AdminUserNotSuspendedError,
 } from '#exceptions/platform_admin_errors'
 import User from '#models/user'
+import AccountService from '#services/account_service'
 import ApiTokenService from '#services/api_token_service'
 import EmailVerificationService from '#services/email_verification_service'
 import PasswordResetService from '#services/password_reset_service'
@@ -48,6 +55,10 @@ import { DateTime } from 'luxon'
  * anonymisé refusé. La suspension refuse en plus soi-même et tout autre admin
  * plateforme : on retire d'abord le droit avec `admin:grant --revoke`.
  *
+ * La demande de suppression (#1139) reprend le parcours du libre-service
+ * d'`AccountService` : même rétractation, mêmes coupures, même e-mail, même
+ * anonymisation par `PurgeDeletedAccounts` — pas de second chemin.
+ *
  * Rien de ceci ne passe par `audit_logs`, que les clients lisent.
  */
 @inject()
@@ -56,7 +67,8 @@ export default class AdminUserSupportService {
     private passwordResetService: PasswordResetService,
     private emailVerificationService: EmailVerificationService,
     private apiTokenService: ApiTokenService,
-    private platformAdminActionService: PlatformAdminActionService
+    private platformAdminActionService: PlatformAdminActionService,
+    private accountService: AccountService
   ) {}
 
   /** Coupe sessions, remember-me, `sessions_valid_after` et jetons API créés par le compte. */
@@ -126,6 +138,63 @@ export default class AdminUserSupportService {
       await this.#record(actor, user, 'userUnsuspended', before.toISO(), null, trx)
     })
     this.#log('unsuspended', userId, actor)
+  }
+
+  /**
+   * Demande la suppression du compte (#1139), confirmée par la ressaisie de
+   * son e-mail. Mêmes effets que le libre-service : accès coupés, e-mail de
+   * rétractation, anonymisation au terme d'`ACCOUNT_DELETION_GRACE_DAYS` ;
+   * une reconnexion de l'utilisateur avant ce terme l'annule. Refusée sur
+   * soi-même, un admin plateforme, le seul admin d'une organisation active.
+   * Rend la date d'effet.
+   */
+  async requestDeletion(
+    userId: number,
+    confirmEmail: string,
+    actor: PlatformAdminActor
+  ): Promise<DateTime> {
+    const purgeAt = await db.transaction(async (trx) => {
+      const user = await this.#lockTarget(userId, trx)
+      if (user.id === actor.userId) throw new AdminCannotDeleteSelfError()
+      if (user.isPlatformAdmin) throw new AdminCannotDeletePlatformAdminError()
+      if (user.deletionRequestedAt !== null) throw new AdminUserDeletionAlreadyRequestedError()
+      if (confirmEmail.trim().toLowerCase() !== user.email.toLowerCase()) {
+        throw new AdminUserDeletionConfirmationMismatchError()
+      }
+      const lastAdminOf = await this.accountService.lastAdminOfActive(user.id, trx)
+      if (lastAdminOf.length > 0) throw new AdminUserLastAdminError(lastAdminOf)
+
+      const scheduledFor = await this.accountService.scheduleDeletion(user, trx)
+      await this.#record(actor, user, 'userDeletionRequested', null, scheduledFor.toISO(), trx)
+      // Même e-mail que le libre-service, mis en file sur une autre connexion :
+      // s'il échoue, la demande et son entrée au journal sont annulées.
+      await this.accountService.notifyDeletionScheduled(user, scheduledFor)
+      return scheduledFor
+    })
+    this.#log('deletion requested', userId, actor)
+    return purgeAt
+  }
+
+  /**
+   * Annule une demande de suppression en cours (#1139), quelle qu'en soit
+   * l'origine (libre-service ou back-office). Les accès coupés ne sont pas
+   * rouverts : l'utilisateur se reconnecte.
+   */
+  async cancelDeletion(userId: number, actor: PlatformAdminActor): Promise<void> {
+    await db.transaction(async (trx) => {
+      const user = await this.#lockTarget(userId, trx)
+      if (user.id === actor.userId) throw new AdminCannotDeleteSelfError()
+      if (user.isPlatformAdmin) throw new AdminCannotDeletePlatformAdminError()
+      const requestedAt = user.deletionRequestedAt
+      if (requestedAt === null) throw new AdminUserDeletionNotRequestedError()
+
+      user.deletionRequestedAt = null
+      user.useTransaction(trx)
+      await user.save()
+      const scheduledFor = this.accountService.purgeDateOf(requestedAt).toISO()
+      await this.#record(actor, user, 'userDeletionCancelled', scheduledFor, null, trx)
+    })
+    this.#log('deletion cancelled', userId, actor)
   }
 
   /**

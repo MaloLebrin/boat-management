@@ -124,6 +124,58 @@ export class AdminUserEmailAlreadyVerifiedError extends DomainError {
 }
 
 /**
+ * Demande de suppression d'un compte depuis le back-office (#1139). Mêmes
+ * garde-fous que la suspension (soi-même, autre admin plateforme), plus la
+ * règle du libre-service : pas de suppression du dernier admin d'une
+ * organisation active. Sans `redirectTo`, retour à la fiche.
+ */
+
+/** Un admin ne demande pas la suppression de son propre compte depuis le back-office. */
+export class AdminCannotDeleteSelfError extends DomainError {
+  name = 'AdminCannotDeleteSelfError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.userDeletion.cannotDeleteSelf'
+}
+
+/** Un admin plateforme perd d'abord son droit (`admin:grant --revoke`). */
+export class AdminCannotDeletePlatformAdminError extends DomainError {
+  name = 'AdminCannotDeletePlatformAdminError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.userDeletion.cannotDeletePlatformAdmin'
+}
+
+/** Seul admin d'au moins une organisation active : transférer le rôle d'abord. */
+export class AdminUserLastAdminError extends DomainError {
+  name = 'AdminUserLastAdminError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userDeletion.lastAdmin'
+  readonly flashParams: Record<string, string>
+  constructor(readonly organizationNames: string[]) {
+    super('User is the last admin of an active organization')
+    this.flashParams = { organizations: organizationNames.join(', ') }
+  }
+}
+
+/** L'e-mail ressaisi ne correspond pas à celui du compte : rien n'est fait. */
+export class AdminUserDeletionConfirmationMismatchError extends DomainError {
+  name = 'AdminUserDeletionConfirmationMismatchError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.userDeletion.confirmationMismatch'
+}
+
+export class AdminUserDeletionAlreadyRequestedError extends DomainError {
+  name = 'AdminUserDeletionAlreadyRequestedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userDeletion.alreadyRequested'
+}
+
+export class AdminUserDeletionNotRequestedError extends DomainError {
+  name = 'AdminUserDeletionNotRequestedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userDeletion.notRequested'
+}
+
+/**
  * Impersonation en lecture seule (#1141). Les refus du démarrage reviennent à
  * la fiche `/admin/users/:id` (pas de `redirectTo`). Le compte démo n'y arrive
  * jamais : `AdminUserNotFoundError`, comme la fiche ; un compte anonymisé
