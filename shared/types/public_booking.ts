@@ -94,6 +94,8 @@ export type PublicBookingEmailKind = 'alert' | 'ack' | 'confirmed' | 'declined'
 export interface PublicBookingEmailParams {
   kind: PublicBookingEmailKind
   to: string
+  /** Organisation du loueur : rien ne part depuis l'organisation démo. */
+  organizationId: number
   locale: string
   reservationId: number
   orgName: string

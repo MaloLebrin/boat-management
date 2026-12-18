@@ -1,6 +1,7 @@
 import { inject } from '@adonisjs/core'
 import SendEmail, { type SendEmailPayload } from '#jobs/send_email'
 import QueueDedupService, { type EnqueueUniqueResult } from '#services/queue_dedup_service'
+import DemoMailGuardService from '#services/demo_mail_guard_service'
 import FleetDigestMailService from '#services/fleet_digest_mail_service'
 import * as account from '#services/email/account_email_templates'
 import * as reminders from '#services/email/reminder_email_templates'
@@ -48,12 +49,17 @@ import type {
  * service ne fait que pousser le résultat dans la file `emails`, avec sa clé
  * de déduplication. Les envois qui ont leur propre job (facture, relance,
  * contrat, état des lieux, rapport mensuel) y sont dispatchés directement.
+ *
+ * Tout envoi passe par `DemoMailGuardService` : rien ne part vers le compte
+ * démo, ni depuis l'organisation démo (l'`organizationId` des envois émis au
+ * nom d'une organisation).
  */
 @inject()
 export default class EmailQueueService {
   constructor(
     private dedup: QueueDedupService,
-    private fleetDigestMail: FleetDigestMailService
+    private fleetDigestMail: FleetDigestMailService,
+    private demoGuard: DemoMailGuardService
   ) {}
 
   /**
@@ -63,7 +69,12 @@ export default class EmailQueueService {
    * contrat de location) gardent leur clé horodatée et passent par
    * `#enqueueJob`.
    */
-  async #enqueue(partialPayload: Omit<SendEmailPayload, 'dedupKey'>): Promise<void> {
+  async #enqueue(
+    partialPayload: Omit<SendEmailPayload, 'dedupKey'>,
+    organizationId?: number
+  ): Promise<void> {
+    if (!(await this.demoGuard.allows({ to: partialPayload.to, organizationId }))) return
+
     const key = SendEmail.dedupKey(partialPayload)
     const payload: SendEmailPayload = { ...partialPayload, dedupKey: key }
 
@@ -78,15 +89,20 @@ export default class EmailQueueService {
     })
   }
 
-  async #send(rendering: Promise<RenderedEmail>): Promise<void> {
-    await this.#enqueue(await rendering)
+  async #send(rendering: Promise<RenderedEmail>, organizationId?: number): Promise<void> {
+    const rendered = await rendering
+    await this.#enqueue(rendered, organizationId)
   }
 
   /** Envoi porté par son propre job ; la clé est celle du payload. */
-  #enqueueJob<TPayload extends { dedupKey: string }>(
+  async #enqueueJob<TPayload extends { dedupKey: string; to: string }>(
     job: DedicatedEmailJob<TPayload>,
-    payload: TPayload
+    payload: TPayload,
+    organizationId: number
   ): Promise<EnqueueUniqueResult> {
+    if (!(await this.demoGuard.allows({ to: payload.to, organizationId }))) {
+      return { enqueued: false, key: payload.dedupKey }
+    }
     return this.dedup.enqueueUnique({
       key: payload.dedupKey,
       jobName: job.name,
@@ -125,7 +141,7 @@ export default class EmailQueueService {
   }
 
   sendInvitation(params: InvitationEmailParams) {
-    return this.#send(account.renderInvitation(params))
+    return this.#send(account.renderInvitation(params), params.organizationId)
   }
 
   // — Rappels —
@@ -199,7 +215,7 @@ export default class EmailQueueService {
   }
 
   sendPublicBookingEmail(params: PublicBookingEmailParams) {
-    return this.#send(publicForms.renderPublicBooking(params))
+    return this.#send(publicForms.renderPublicBooking(params), params.organizationId)
   }
 
   // — Notifications —
@@ -227,7 +243,7 @@ export default class EmailQueueService {
     }
 
     const { default: SendInvoiceEmail } = await import('#jobs/send_invoice_email')
-    await this.#enqueueJob(SendInvoiceEmail, payload)
+    await this.#enqueueJob(SendInvoiceEmail, payload, params.organizationId)
   }
 
   /**
@@ -246,7 +262,7 @@ export default class EmailQueueService {
     }
 
     const { default: SendInvoiceReminderEmail } = await import('#jobs/send_invoice_reminder_email')
-    return this.#enqueueJob(SendInvoiceReminderEmail, payload)
+    return this.#enqueueJob(SendInvoiceReminderEmail, payload, params.organizationId)
   }
 
   async sendRentalContract(params: RentalContractEmailParams): Promise<void> {
@@ -262,7 +278,7 @@ export default class EmailQueueService {
     }
 
     const { default: SendRentalContractEmail } = await import('#jobs/send_rental_contract_email')
-    await this.#enqueueJob(SendRentalContractEmail, payload)
+    await this.#enqueueJob(SendRentalContractEmail, payload, params.organizationId)
   }
 
   /** PDF d'état des lieux signé envoyé au client (#889) — renvoi possible. */
@@ -272,7 +288,7 @@ export default class EmailQueueService {
     const payload = { ...params, dedupKey }
 
     const { default: SendInspectionEmail } = await import('#jobs/send_inspection_email')
-    await this.#enqueueJob(SendInspectionEmail, payload)
+    await this.#enqueueJob(SendInspectionEmail, payload, params.organizationId)
   }
 
   // — Rapports de flotte —
@@ -284,13 +300,16 @@ export default class EmailQueueService {
    */
   async sendWeeklyFleetDigest(params: WeeklyFleetDigestEmailParams): Promise<void> {
     const { subject, text, html } = await this.fleetDigestMail.renderWeekly(params.digest, params)
-    await this.#enqueue({
-      to: params.to,
-      subject,
-      text,
-      html,
-      correlationId: `fleet-digest:weekly:${params.digest.organization.id}:${params.digest.week}`,
-    })
+    await this.#enqueue(
+      {
+        to: params.to,
+        subject,
+        text,
+        html,
+        correlationId: `fleet-digest:weekly:${params.digest.organization.id}:${params.digest.week}`,
+      },
+      params.digest.organization.id
+    )
   }
 
   /**
@@ -306,6 +325,6 @@ export default class EmailQueueService {
 
     const { default: SendMonthlyFleetReportEmail } =
       await import('#jobs/send_monthly_fleet_report_email')
-    return this.#enqueueJob(SendMonthlyFleetReportEmail, payload)
+    return this.#enqueueJob(SendMonthlyFleetReportEmail, payload, params.report.organization.id)
   }
 }
