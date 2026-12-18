@@ -273,6 +273,8 @@ export function restoreFakeAiProvider(): void {
 export interface FakeStripe {
   /** `subscriptionId` de chaque `retrieveSubscription`, dans l'ordre. */
   retrievedSubscriptionIds: string[]
+  /** Clients dont le moyen de paiement par défaut a été lu (#1144), dans l'ordre. */
+  customerPaymentMethodLookups: string[]
   restore(): void
 }
 
@@ -290,11 +292,16 @@ export interface FakeStripe {
  * en dépend.
  */
 export function swapStripeService(
-  options: { subscription?: Stripe.Subscription } = {}
+  options: {
+    subscription?: Stripe.Subscription
+    /** Réponse de `customerHasDefaultPaymentMethod` (#1144) — `false` par défaut. */
+    customerHasPaymentMethod?: boolean
+  } = {}
 ): FakeStripe {
   const real = new StripeService()
   const state: FakeStripe = {
     retrievedSubscriptionIds: [],
+    customerPaymentMethodLookups: [],
     restore: restoreStripeService,
   }
 
@@ -312,6 +319,10 @@ export function swapStripeService(
             throw new Error('swapStripeService: aucun abonnement fourni à retrieveSubscription')
           }
           return options.subscription
+        },
+        customerHasDefaultPaymentMethod: async (customerId: string) => {
+          state.customerPaymentMethodLookups.push(customerId)
+          return options.customerHasPaymentMethod ?? false
         },
       }) as unknown as StripeService
   )

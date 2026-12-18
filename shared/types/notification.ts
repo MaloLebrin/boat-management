@@ -14,6 +14,7 @@ export type NotificationType =
   | 'member.role_changed'
   | 'plan.downgraded'
   | 'plan.upgraded'
+  | 'plan.free_period_ending'
   | 'module.deactivated'
   | 'maintenance.overdue'
   | 'maintenance.due_soon'

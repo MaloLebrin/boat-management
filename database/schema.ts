@@ -4263,6 +4263,8 @@ export class SubscriptionSchema extends BaseModel {
     'discountName',
     'discountPercentOff',
     'discountPromoCode',
+    'freePeriodRemindedFor',
+    'hasPaymentMethod',
     'id',
     'organizationId',
     'planTier',
@@ -4300,6 +4302,10 @@ export class SubscriptionSchema extends BaseModel {
   declare discountPercentOff: number | null
   @column()
   declare discountPromoCode: string | null
+  @column.dateTime()
+  declare freePeriodRemindedFor: DateTime | null
+  @column()
+  declare hasPaymentMethod: boolean
   @column({ isPrimary: true })
   declare id: number
   @column()

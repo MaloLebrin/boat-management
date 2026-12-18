@@ -1,7 +1,11 @@
 import edge from 'edge.js'
 import { DateTime } from 'luxon'
+import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
+import { toAppLocale } from '#shared/helpers/locale_path'
+import { formatDateLong } from '#shared/helpers/date_format'
 import type {
+  FreePeriodEndingEmailParams,
   ModuleDeactivatedEmailParams,
   PlanDowngradeEmailParams,
   QuotaWarningEmailParams,
@@ -109,4 +113,39 @@ export async function renderModuleDeactivated(
   const yearMonth = DateTime.now().toFormat('yyyy-MM')
   const correlationId = `module-deactivated:${params.orgId}:${params.module}:${yearMonth}`
   return { to: params.to, subject, text, html, correlationId }
+}
+
+/**
+ * Rappel J-7 de la fin d'une période offerte sans moyen de paiement (#1144),
+ * dans la langue du destinataire. Une clé par abonnement **et** par fin de
+ * période : la file ne déduplique que le même rappel, pas la période suivante.
+ */
+export async function renderFreePeriodEnding(
+  params: FreePeriodEndingEmailParams
+): Promise<RenderedEmail> {
+  const i18n = i18nManager.locale(toAppLocale(params.locale))
+  const displayName = params.name ?? params.to
+  const date = formatDateLong(params.endsAt, i18n.locale)
+  const values = { name: displayName, orgName: params.orgName, date }
+  const copy = {
+    greeting: i18n.t('notifications.email.freePeriodEnding.greeting', values),
+    intro: i18n.t('notifications.email.freePeriodEnding.intro', values),
+    consequence: i18n.t('notifications.email.freePeriodEnding.consequence', values),
+    cta: i18n.t('notifications.email.freePeriodEnding.cta'),
+  }
+  const billingUrl = `${env.get('APP_URL')}/settings/billing`
+
+  const html = await edge.render('emails/free_period_ending', {
+    ...copy,
+    billingUrl,
+    branding: params.branding ?? null,
+  })
+
+  return {
+    to: params.to,
+    subject: i18n.t('notifications.email.freePeriodEnding.subject', values),
+    text: [copy.greeting, copy.intro, copy.consequence, billingUrl].join('\n\n'),
+    html,
+    correlationId: `free-period-ending:${params.subscriptionId}:${params.endsAt}:${params.to}`,
+  }
 }

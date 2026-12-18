@@ -119,7 +119,7 @@ L'utilisateur choisit un plan et un intervalle (mensuel/annuel) dans `SettingsBi
 4. Crée ou récupère le client Stripe via `StripeService.getOrCreateCustomer(org, email)` :
    - Si `org.stripeCustomerId` est déjà renseigné → utilise l'ID existant
    - Sinon → `stripe.customers.create()` + sauvegarde en base
-5. Crée la session Checkout via `StripeService.createCheckoutSession(...)` avec `mode: 'subscription'` et, si un code a été résolu, `discounts: [{ promotion_code }]`. `allow_promotion_codes` n'est **jamais** posé : Stripe interdit de le combiner avec `discounts`, et le code est saisi dans l'app, pas sur la page Stripe. Les restrictions que seul Stripe évalue (première transaction, montant minimum, coupon limité à d'autres produits) remontent ici en `StripeInvalidRequestError`, traduite en erreur de champ `notApplicable` **uniquement si l'erreur vise la remise** (`isPromotionRefusal` : paramètre `discounts`/`promotion_code`/`coupon` ou message qui les nomme) : un prix inconnu ou une clé invalide remonte en 500 même quand un code a été saisi
+5. Crée la session Checkout via `StripeService.createCheckoutSession(...)` avec `mode: 'subscription'`, `payment_method_collection: 'if_required'` (#1144 — Stripe ne demande une carte que si le premier montant dû n'est pas nul : sans remise ou avec une remise partielle, la carte reste exigée ; seule une période offerte à 100 % s'en dispense, voir §3.4) et, si un code a été résolu, `discounts: [{ promotion_code }]`. `allow_promotion_codes` n'est **jamais** posé : Stripe interdit de le combiner avec `discounts`, et le code est saisi dans l'app, pas sur la page Stripe. Les restrictions que seul Stripe évalue (première transaction, montant minimum, coupon limité à d'autres produits) remontent ici en `StripeInvalidRequestError`, traduite en erreur de champ `notApplicable` **uniquement si l'erreur vise la remise** (`isPromotionRefusal` : paramètre `discounts`/`promotion_code`/`coupon` ou message qui les nomme) : un prix inconnu ou une clé invalide remonte en 500 même quand un code a été saisi
 6. Journalise `billing.checkout` (`planTier`, `interval`, `modules`, et `promoCode` seulement si un code a été appliqué)
 7. Retourne `inertia.location(url)` → le navigateur reçoit HTTP 409 + header `X-Inertia-Location` → redirection vers Stripe Checkout
 
@@ -136,6 +136,24 @@ Stripe redirige vers `APP_URL/settings/billing?checkout=success` (succès) ou `A
 ### 3.3 Portail client
 
 `BillingController.portal()` crée une session Customer Portal Stripe (gestion CB, annulation, switch plan) et redirige via `inertia.location(url)`. Nécessite que `org.stripeCustomerId` soit renseigné.
+
+### 3.4 Période offerte sans moyen de paiement (#1144)
+
+Un plan offert se fait **dans Stripe** par un coupon à 100 % sur une durée (`repeating`) — décision de #1140, codes promo de #955. Comme le premier montant dû est nul, Checkout ne demande pas de carte (`if_required`, §3.1).
+
+**Cycle de vie**
+
+1. Checkout sans carte → `checkout.session.completed` → abonnement `active`, remise persistée (`discount_*`), `has_payment_method = false`.
+2. Pendant la période : bandeau dans l'onglet Facturation (`SettingsBillingFreePeriodBanner.vue`) avec la date de fin et le bouton du portail client pour ajouter une carte. Il s'affiche quand `SubscriptionInfo.freePeriodEndsAt` est posé et `hasPaymentMethod` faux. `freePeriodEndsAt` vient de `freePeriodEnd()` (`shared/helpers/free_period.ts`) : remise ≥ 100 %, `repeating`, fin future, statut `active`/`trialing` — un abonnement `past_due` garde son affichage de statut.
+3. **J-7** : le job quotidien `daily-send-free-period-reminders` (09:15, `FreePeriodReminderService`) repère les périodes offertes qui finissent dans les 7 jours, sans moyen de paiement ni fin programmée (`cancel_at_period_end`). La fenêtre couvre toute la semaine : un passage manqué est rattrapé le lendemain.
+   - **Une seule fois par période** : `free_period_reminded_for` reçoit la fin de la période par un `UPDATE … WHERE (free_period_reminded_for IS NULL OR free_period_reminded_for <> discount_end) RETURNING id` — deux passages concurrents ne rappellent qu'une fois, une nouvelle période (autre date de fin) rouvre le rappel. Le rappel est réservé avant l'envoi : un échec d'envoi perd ce rappel plutôt que d'en envoyer deux.
+   - **Destinataires** : les rôles portant la capability `subscription.manage` (`NotificationAudienceService.billingManagersOf`, lu dans `ROLE_PERMISSIONS`), comptes anonymisés exclus.
+   - **Préférences (#888)** : une notification `plan.free_period_ending` (famille `billing`) passe par `NotificationService.create()` — in-app et push suivent les préférences. Pour l'e-mail, une personne qui reçoit déjà les e-mails de la famille `billing` les reçoit par ce canal (immédiat ou résumé quotidien) ; sinon l'e-mail dédié (`free_period_ending.edge`, textes par `i18n.t()` dans sa langue) part quand même — perdre son plan faute de carte ne dépend pas d'une case jamais cochée d'office. Une seule fois par personne dans les deux cas.
+4. Fin de la remise sans carte : Stripe facture, la facture échoue, l'abonnement passe `past_due` (le plan est conservé pendant les relances), puis Stripe l'**annule** à la fin des relances. `customer.subscription.deleted` ramène l'organisation au plan gratuit avec l'e-mail de downgrade existant. **Aucun code d'annulation côté app.**
+
+**État « carte enregistrée »** (`has_payment_method`) : à chaque synchro (§4.4, §4.5), vrai si l'abonnement porte un `default_payment_method`/`default_source`, sinon si le client a un `invoice_settings.default_payment_method`/`default_source` — lu par `StripeService.customerHasDefaultPaymentMethod`, **seulement si l'abonnement a une remise** (l'état ne sert qu'à la période offerte, et un abonnement sans remise ne touche pas Stripe). Quand le client ajoute une carte par le portail, Stripe la pose en moyen par défaut **du client** : aucun `customer.subscription.updated` n'est émis, c'est `customer.updated` qui le signale (§4.3).
+
+> **Réglage Stripe requis** : Dashboard → **Facturation → Recouvrement des revenus** (Billing → Revenue recovery) → « Si toutes les relances échouent » : **annuler l'abonnement**. Avec « laisser impayé » ou « marquer comme impayé », l'abonnement resterait `past_due`/`unpaid` et l'organisation garderait son plan payant. L'endpoint webhook doit aussi écouter `customer.updated` (`docs/dev/stripe.md`).
 
 ---
 
@@ -160,11 +178,12 @@ les événements dès que la clé API manque — et Stripe rejouerait indéfinim
 
 ### 4.3 Événements traités
 
-| Événement Stripe                | Handler                                           |
-| ------------------------------- | ------------------------------------------------- |
-| `checkout.session.completed`    | `SubscriptionService.syncFromCheckoutSession()`   |
-| `customer.subscription.updated` | `SubscriptionService.syncFromSubscriptionEvent()` |
-| `customer.subscription.deleted` | `SubscriptionService.syncFromSubscriptionEvent()` |
+| Événement Stripe                | Handler                                                                                                                                                                                                                                     |
+| ------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `checkout.session.completed`    | `SubscriptionService.syncFromCheckoutSession()`                                                                                                                                                                                             |
+| `customer.subscription.updated` | `SubscriptionService.syncFromSubscriptionEvent()`                                                                                                                                                                                           |
+| `customer.subscription.deleted` | `SubscriptionService.syncFromSubscriptionEvent()`                                                                                                                                                                                           |
+| `customer.updated`              | `SubscriptionService.syncPaymentMethodFromCustomer()` (#1144) — carte par défaut ajoutée/retirée via le portail : met à jour `has_payment_method`. Client sans carte par défaut : l'abonnement n'est relu chez Stripe que s'il a une remise |
 
 ### 4.4 `syncFromCheckoutSession(session)`
 
@@ -332,6 +351,8 @@ La prop `quotaUsage` transmise au frontend :
 | `discount_duration`           | enum, null      | `forever` / `once` / `repeating`                                                                      |
 | `discount_duration_in_months` | integer, null   | nombre de mois — `repeating` uniquement                                                               |
 | `discount_end`                | datetime, null  | fin de la remise (`Discount.end`) — `repeating` uniquement                                            |
+| `has_payment_method`          | boolean         | moyen de paiement par défaut (abonnement ou client Stripe), #1144 — voir §3.4                         |
+| `free_period_reminded_for`    | datetime, null  | fin de la période offerte déjà rappelée (J-7) — garde d'idempotence, #1144                            |
 
 `SubscriptionService.getActive()` interroge les statuts `active`, `trialing` et `past_due` — un abonnement `past_due` est encore considéré actif pour ne pas bloquer l'accès immédiatement.
 

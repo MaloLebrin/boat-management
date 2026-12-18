@@ -269,6 +269,12 @@
       "fecNote": "Le FEC est une aide pour votre comptable, pas un grand livre certifié.",
       "save": "Enregistrer",
       "adminOnly": "Seul un administrateur peut modifier les réglages de l'export comptable."
+    },
+    "freePeriod": {
+      "title": "Période offerte jusqu'au {date}",
+      "body": "Aucun moyen de paiement n'est enregistré. Ajoutez une carte avant cette date pour conserver votre plan : sans elle, l'organisation repassera au plan gratuit après l'échec des relances de paiement.",
+      "cta": "Ajouter un moyen de paiement",
+      "adminOnly": "Seule une personne qui gère la facturation peut ajouter un moyen de paiement."
     }
   },
   "upgrade": {

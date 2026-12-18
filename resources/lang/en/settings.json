@@ -269,6 +269,12 @@
       "fecNote": "The FEC is an aid for your accountant, not a certified ledger.",
       "save": "Save",
       "adminOnly": "Only an administrator can change accounting export settings."
+    },
+    "freePeriod": {
+      "title": "Free period until {date}",
+      "body": "No payment method is on file. Add a card before then to keep your plan: without one, the organisation will move back to the free plan once payment retries fail.",
+      "cta": "Add a payment method",
+      "adminOnly": "Only someone who manages billing can add a payment method."
     }
   },
   "upgrade": {

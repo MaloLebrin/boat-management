@@ -57,6 +57,13 @@ export interface SyncedDiscount extends DiscountDetails {
   end: DateTime | null
 }
 
+/** Ce que la synchro lit chez Stripe hors transaction, puis persiste (#955, #1144). */
+export interface SyncedBillingState {
+  discount: SyncedDiscount | null
+  /** Moyen de paiement par défaut sur l'abonnement ou le client. */
+  hasPaymentMethod: boolean
+}
+
 export interface SubscriptionInfo {
   id: number
   status: SubscriptionStatus
@@ -66,6 +73,26 @@ export interface SubscriptionInfo {
   cancelAtPeriodEnd: boolean
   /** Remise en cours, `null` sans coupon (#955). */
   discount: SubscriptionDiscountInfo | null
+  /** Un moyen de paiement par défaut existe chez Stripe (abonnement ou client, #1144). */
+  hasPaymentMethod: boolean
+  /** Fin (ISO) de la période offerte en cours (coupon à 100 %), `null` sinon (#1144). */
+  freePeriodEndsAt: string | null
+}
+
+/** Abonnement dont la période offerte touche à sa fin, candidat au rappel J-7 (#1144). */
+export interface FreePeriodReminderCandidate {
+  subscriptionId: number
+  organizationId: number
+  /** Fin de la période offerte (ISO) — aussi la clé d'idempotence du rappel. */
+  endsAt: string
+}
+
+/** Bilan d'un passage du job de rappel J-7 (#1144). */
+export interface FreePeriodReminderRunResult {
+  /** Abonnements dans la fenêtre du rappel. */
+  candidates: number
+  /** Rappels effectivement envoyés (réservés par ce passage). */
+  reminded: number
 }
 
 export interface CheckoutPayload {

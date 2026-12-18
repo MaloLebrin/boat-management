@@ -4,13 +4,17 @@ import type {
   BillingInterval,
   SubscriptionInfo,
   SubscriptionStatus,
+  SyncedBillingState,
   SyncedDiscount,
 } from '#shared/types/billing'
 import { toSubscriptionInfo } from '#transformers/subscription_transformer'
 import { discountFromStripe } from '#services/promo_code_service'
 import { isPlanModule } from '#shared/types/plan'
 import type { PlanAddon, PlanModule, PlanTier } from '#shared/types/plan'
-import StripeService from '#services/stripe_service'
+import StripeService, {
+  customerDefaultPaymentMethod,
+  subscriptionDefaultPaymentMethod,
+} from '#services/stripe_service'
 import OrganizationModuleService from '#services/organization_module_service'
 import type { DesiredSubscriptionModule } from '#services/organization_module_service'
 import AuditLogService from '#services/audit_log_service'
@@ -70,10 +74,10 @@ export default class SubscriptionService {
 
     const plan = this.planFromPriceId(tierItem.price.id)
     const desiredModules = this.desiredModulesFrom(stripeSub, plan)
-    const discount = await this.resolveDiscount(stripeSub)
+    const billing = await this.resolveBillingState(stripeSub)
 
     await this.runInTransaction(trx, (tx) =>
-      this.applySync(org, stripeSub, tierItem, plan, desiredModules, discount, tx)
+      this.applySync(org, stripeSub, tierItem, plan, desiredModules, billing, tx)
     )
   }
 
@@ -94,11 +98,72 @@ export default class SubscriptionService {
       stripeSub.status === 'canceled' ? 'starter' : this.planFromPriceId(tierItem.price.id)
     const desiredModules = this.desiredModulesFrom(stripeSub, newPlan)
     // Hors transaction : un éventuel appel Stripe ne doit pas tenir un verrou.
-    const discount = await this.resolveDiscount(stripeSub)
+    const billing = await this.resolveBillingState(stripeSub)
 
     await this.runInTransaction(trx, (tx) =>
-      this.applySync(org, stripeSub, tierItem, newPlan, desiredModules, discount, tx)
+      this.applySync(org, stripeSub, tierItem, newPlan, desiredModules, billing, tx)
     )
+  }
+
+  /**
+   * `customer.updated` (#1144) : le portail client pose la carte ajoutée comme
+   * moyen de paiement **par défaut du client** — ce qui ne touche pas
+   * l'abonnement, donc n'émet aucun `customer.subscription.updated`. Sans cet
+   * événement, `has_payment_method` resterait faux jusqu'au prochain changement
+   * d'abonnement, et le rappel J-7 partirait chez un client qui a déjà sa carte.
+   *
+   * Le client a un moyen par défaut : l'état passe à vrai, sans appel réseau.
+   * Sinon, c'est l'abonnement qui peut encore en porter un : il n'est relu chez
+   * Stripe que s'il a une remise, seul cas où l'état sert (période offerte) —
+   * même règle que la synchro. Rien à faire sans abonnement en base.
+   */
+  async syncPaymentMethodFromCustomer(
+    customer: Stripe.Customer,
+    trx?: TransactionClientContract
+  ): Promise<void> {
+    const org = await Organization.query().where('stripe_customer_id', customer.id).first()
+    if (!org) return
+
+    const sub = await Subscription.query({ client: trx }).where('organizationId', org.id).first()
+    if (!sub) return
+
+    let hasPaymentMethod = customerDefaultPaymentMethod(customer)
+    if (!hasPaymentMethod) {
+      if (!sub.discountCouponId) return
+      const stripeSub = await this.stripeService.retrieveSubscription(sub.stripeSubscriptionId)
+      hasPaymentMethod = subscriptionDefaultPaymentMethod(stripeSub)
+    }
+
+    if (sub.hasPaymentMethod === hasPaymentMethod) return
+    if (trx) sub.useTransaction(trx)
+    sub.hasPaymentMethod = hasPaymentMethod
+    await sub.save()
+  }
+
+  /** Remise et état « carte » de l'abonnement, lus hors transaction (#955, #1144). */
+  private async resolveBillingState(stripeSub: Stripe.Subscription): Promise<SyncedBillingState> {
+    const discount = await this.resolveDiscount(stripeSub)
+    const hasPaymentMethod = await this.resolvePaymentMethod(stripeSub, discount)
+    return { discount, hasPaymentMethod }
+  }
+
+  /**
+   * Un moyen de paiement par défaut existe-t-il (#1144) ? D'abord celui de
+   * l'abonnement (dans le payload), sinon celui du client — qui demande un
+   * appel Stripe. Cet appel n'est fait que si l'abonnement porte une remise :
+   * l'état ne sert qu'à la période offerte (bandeau, rappel J-7), et un
+   * abonnement sans remise ne doit pas toucher Stripe (c'est ce qui garde les
+   * fixtures de test hors réseau, comme pour la remise). Un abonnement résilié
+   * n'a plus rien à payer : `false`.
+   */
+  private async resolvePaymentMethod(
+    stripeSub: Stripe.Subscription,
+    discount: SyncedDiscount | null
+  ): Promise<boolean> {
+    if (stripeSub.status === 'canceled') return false
+    if (subscriptionDefaultPaymentMethod(stripeSub)) return true
+    if (!discount) return false
+    return this.stripeService.customerHasDefaultPaymentMethod(String(stripeSub.customer))
   }
 
   /**
@@ -164,7 +229,7 @@ export default class SubscriptionService {
     tierItem: Stripe.SubscriptionItem,
     plan: PlanTier,
     desiredModules: DesiredSubscriptionModule[],
-    discount: SyncedDiscount | null,
+    billing: SyncedBillingState,
     trx: TransactionClientContract
   ): Promise<void> {
     const heldBy = await this.subscriptionHolderElsewhere(org.id, stripeSub.id, trx)
@@ -173,7 +238,7 @@ export default class SubscriptionService {
       return
     }
 
-    await this.upsertSubscription(org.id, stripeSub, tierItem, discount, trx)
+    await this.upsertSubscription(org.id, stripeSub, tierItem, billing, trx)
     const reconciled = await this.organizationModuleService.reconcileSubscriptionModules(
       org.id,
       desiredModules,
@@ -346,7 +411,7 @@ export default class SubscriptionService {
     organizationId: number,
     stripeSub: Stripe.Subscription,
     tierItem: Stripe.SubscriptionItem,
-    discount: SyncedDiscount | null,
+    { discount, hasPaymentMethod }: SyncedBillingState,
     trx: TransactionClientContract
   ) {
     const priceId = tierItem.price.id
@@ -374,6 +439,7 @@ export default class SubscriptionService {
         discountDuration: discount?.duration ?? null,
         discountDurationInMonths: discount?.durationInMonths ?? null,
         discountEnd: discount?.end ?? null,
+        hasPaymentMethod,
       },
       { client: trx }
     )

@@ -31,6 +31,8 @@ const subscription: SubscriptionInfo = {
   currentPeriodEnd: '2030-01-01',
   cancelAtPeriodEnd: false,
   discount: null,
+  hasPaymentMethod: true,
+  freePeriodEndsAt: null,
 }
 
 function mountModules(props: Partial<InstanceType<typeof SettingsBillingModules>['$props']> = {}) {

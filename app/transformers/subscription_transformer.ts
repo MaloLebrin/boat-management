@@ -1,4 +1,5 @@
 import type Subscription from '#models/subscription'
+import { freePeriodEnd } from '#shared/helpers/free_period'
 import type { SubscriptionDiscountInfo, SubscriptionInfo } from '#shared/types/billing'
 
 /** Remise active de l'abonnement, ou `null` sans coupon (#955). */
@@ -18,6 +19,22 @@ export function toSubscriptionDiscountInfo(sub: Subscription): SubscriptionDisco
   }
 }
 
+/** Fin de la période offerte en cours (#1144), `null` hors période offerte. */
+export function subscriptionFreePeriodEnd(
+  sub: Subscription,
+  now: Date = new Date()
+): string | null {
+  return freePeriodEnd(
+    {
+      status: sub.status,
+      discountPercentOff: sub.discountPercentOff,
+      discountDuration: sub.discountDuration,
+      discountEnd: sub.discountEnd?.toISO() ?? null,
+    },
+    now
+  )
+}
+
 export function toSubscriptionInfo(sub: Subscription): SubscriptionInfo {
   return {
     id: sub.id,
@@ -27,5 +44,7 @@ export function toSubscriptionInfo(sub: Subscription): SubscriptionInfo {
     currentPeriodEnd: sub.currentPeriodEnd.toISO()!,
     cancelAtPeriodEnd: sub.cancelAtPeriodEnd,
     discount: toSubscriptionDiscountInfo(sub),
+    hasPaymentMethod: sub.hasPaymentMethod,
+    freePeriodEndsAt: subscriptionFreePeriodEnd(sub),
   }
 }

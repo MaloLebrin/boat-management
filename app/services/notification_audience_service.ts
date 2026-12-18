@@ -1,6 +1,7 @@
 import { normalizeEmail } from '#shared/helpers/email'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
+import { ROLE_PERMISSIONS } from '#shared/types/permissions'
 import type { OrgRole } from '#shared/types/organization'
 
 /** Rôles de l'équipe : tout le monde sauf le propriétaire, qui a son portail. */
@@ -27,6 +28,25 @@ export default class NotificationAudienceService {
       .preload('user', (query) => query.select('id', 'locale', 'anonymizedAt'))
     return memberships
       .filter((m) => m.userId !== exceptUserId && m.user.anonymizedAt === null)
+      .map((m) => ({ userId: m.userId, locale: m.user.locale }))
+  }
+
+  /**
+   * Personnes qui gèrent la facturation (#1144) : les rôles portant la
+   * capability `subscription.manage` — celle qui ouvre le portail Stripe et le
+   * checkout. Lue dans `ROLE_PERMISSIONS`, pas recopiée : un rôle qui gagnerait
+   * la capability recevrait les avis de facturation sans toucher à ce fichier.
+   */
+  async billingManagersOf(organizationId: number): Promise<NotificationAudienceMember[]> {
+    const roles = (Object.keys(ROLE_PERMISSIONS) as OrgRole[]).filter((role) =>
+      ROLE_PERMISSIONS[role].has('subscription.manage')
+    )
+    const memberships = await OrganizationMembership.query()
+      .where('organizationId', organizationId)
+      .whereIn('role', roles)
+      .preload('user', (query) => query.select('id', 'locale', 'anonymizedAt'))
+    return memberships
+      .filter((m) => m.user.anonymizedAt === null)
       .map((m) => ({ userId: m.userId, locale: m.user.locale }))
   }
 

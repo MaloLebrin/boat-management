@@ -136,10 +136,17 @@ Dans le dashboard → **Developers** → **Webhooks** → **Add endpoint** :
   - `checkout.session.completed`
   - `customer.subscription.updated`
   - `customer.subscription.deleted`
+  - `customer.updated` — carte ajoutée par le portail client pendant une période offerte (#1144)
 
 Après création, cliquer sur l'endpoint → **Signing secret** → **Reveal** → copier le `whsec_...` → variable d'env `STRIPE_WEBHOOK_SECRET`.
 
 ⚠️ Le `whsec_` du CLI (`stripe listen`) est différent de celui du dashboard — ne pas les mélanger.
+
+### 3 bis. Recouvrement des revenus (requis, #1144)
+
+Dans le dashboard → **Settings** → **Billing** → **Revenue recovery** (« Facturation → Recouvrement des revenus ») → **Manage failed payments** : « If all retries for a payment fail » → **Cancel the subscription** (« annuler l'abonnement »).
+
+C'est ce réglage qui fait redescendre au plan gratuit une organisation dont la période offerte se termine sans carte : la facture échoue, Stripe relance, puis annule, et `customer.subscription.deleted` rétrograde l'organisation. L'app n'a aucun code d'annulation propre (voir `docs/billing-and-quotas.md` §3.4).
 
 ### 4. Customer Portal (optionnel)
 
