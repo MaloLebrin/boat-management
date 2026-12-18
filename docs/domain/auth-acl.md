@@ -784,6 +784,9 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `POST /admin/organizations/:id/ownership`                     | `AdminOrganizationsController.transferOwnership` — transfert de propriété (#1140) |
 | `PUT /admin/organizations/:id/ai-quota-override`              | `setAiQuotaOverride` — poser ou remplacer la surcharge du quota IA (#1140)        |
 | `DELETE /admin/organizations/:id/ai-quota-override`           | `removeAiQuotaOverride` — retirer la surcharge avant son terme (#1140)            |
+| `GET /admin/organizations/create`                             | `create` — formulaire de création d'une organisation (#1152)                      |
+| `POST /admin/organizations`                                   | `store` — créer l'organisation et inviter son responsable (#1152)                 |
+| `POST /admin/organizations/:id/owner-invitation`              | `inviteOwner` — (ré)inviter le responsable d'une organisation sans membre (#1152) |
 
 ### Actions de support sur un compte (#1135)
 
@@ -821,6 +824,17 @@ La fiche `/admin/organizations/:id` porte deux actions, confirmées à l'écran 
 - **Surcharge temporaire du quota IA** (`organizationAiQuotaOverrideSet`, `before`/`after` = plafonds, `expiresAt` = fin ; `organizationAiQuotaOverrideRemoved`, `before` = plafond retiré) : table `organization_ai_quota_overrides`, une ligne au plus par organisation. Plafond mensuel de tokens qui **remplace** celui du plan jusqu'à une date **obligatoire** (fin du jour choisi, UTC), au plus `ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS` (90) jours. Il doit dépasser le plafond du plan, sans aller au-delà de `ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS` (50 000 000) : pas d'« illimité ». Un plan sans plafond (Entreprise illimité, Starter sans IA) n'en reçoit pas (`AdminAiQuotaOverrideNotApplicableError`). Le retrait anticipé supprime la ligne ; une surcharge expirée est ignorée par `AiTokenQuotaService.monthlyLimit()` sans job de nettoyage, et la retirer est refusé (`AdminAiQuotaOverrideNotFoundError`).
 - **Garde-fous communs** : démo et organisation absente introuvables (`AdminOrganizationNotFoundError`), suppression programmée refusée (`AdminOrganizationPendingDeletionError`). Un refus ne laisse aucune entrée au journal.
 - **Pas de plan offert** : `organizations.plan` n'est écrit que par `SubscriptionService.applyOrgPlan()`, sur les événements Stripe. Un geste commercial passe par un coupon ou un essai prolongé dans Stripe.
+
+### Création d'une organisation et invitation de son responsable (#1152)
+
+`/admin/organizations/create` crée une organisation cliente sans passer par l'inscription. `AdminOrganizationCreationService` la crée par `OrganizationService.createForSignup()` (même chemin que `/signup` : nom, type, taille de flotte, slug unique), **sans membre**, puis pose une invitation au rôle `admin` par `OrganizationInvitationService.createOwnerInvitation()`, le tout dans une seule transaction.
+
+- **Aucun compte créé par l'admin** : le responsable entre par l'invitation (`/invitations/accept`, #1112). Sans compte, il crée le sien sur place : il choisit son mot de passe, son adresse est vérifiée d'office et il devient `admin`. S'il a déjà un compte, il se connecte puis accepte. L'admin plateforme ne voit donc ni mot de passe ni jeton.
+- **Invitant** : `invited_by_id` reste `null` (le nom de l'admin plateforme n'apparaît nulle part côté client) ; l'e-mail est signé « FleetAi ».
+- **Journal** : `organizationCreated` (`after` = nom) puis `organizationOwnerInvited` (`before` = adresse de l'invitation remplacée ou `null`, `after` = adresse invitée), cible `organization`. L'e-mail est mis en file dans la transaction, après le journal : s'il échoue, organisation, invitation et entrées sont annulées.
+- **Réinvitation** (`POST /admin/organizations/:id/owner-invitation`) : tant que l'organisation n'a **aucun membre**, la fiche affiche l'invitation en attente (expirée ou non) et envoie un nouveau lien, à la même adresse ou à une autre. Toute invitation en attente est annulée : un seul lien vaut à la fois. Refus : organisation avec membres (`AdminOrganizationHasMembersError`, on passe alors par le transfert de propriété), suppression programmée, démo ou organisation absente.
+- **Adresse refusée** : celle du compte démo public (`AdminOwnerEmailNotAllowedError`).
+- **Pas de plan choisi** : l'organisation naît au plan par défaut ; `organizations.plan` reste écrit par Stripe seul.
 
 ### Impersonation en lecture seule d'un compte — sécurité (#1141)
 
@@ -863,6 +877,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Suppression d'un compte (#1139) : `userDeletionRequested` (`after` = date d'effet), `userDeletionCancelled` (`before` = date d'effet prévue), cible `user`.
 - Impersonation en lecture seule (#1141) : `userImpersonationStarted` (`after` = échéance), `userImpersonationEnded` (`before` = début, `after` = raison, libellée par `admin.actions.impersonationEndReasons.*`), cible `user`.
 - Gestion d'une organisation (#1140) : `organizationOwnershipTransferred` (`metadata.userId` = membre promu, lié à sa fiche ; rôles traduits), `organizationAiQuotaOverrideSet` (`metadata.expiresAt` affiché « jusqu'au … »), `organizationAiQuotaOverrideRemoved`, cible `organization` liée à la fiche (libellé : le nom actuel de l'organisation, l'id si elle a disparu).
+- Création d'une organisation (#1152) : `organizationCreated` (`after` = nom), `organizationOwnerInvited` (`before` / `after` = adresse invitée), cible `organization`.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags

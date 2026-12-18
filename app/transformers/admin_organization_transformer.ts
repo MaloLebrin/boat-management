@@ -1,6 +1,7 @@
 import type { AdminOrganizationRecord } from '#services/admin_organization_service'
 import type { AdminOrganizationDetail } from '#shared/types/admin'
 import type { I18n } from '@adonisjs/i18n'
+import { DateTime } from 'luxon'
 
 /**
  * Fiche `/admin/organizations/:id` (#1123). Le libellé des feature flags est
@@ -8,9 +9,11 @@ import type { I18n } from '@adonisjs/i18n'
  */
 export function toAdminOrganizationDetail(
   record: AdminOrganizationRecord,
-  i18n: I18n
+  i18n: I18n,
+  now: DateTime = DateTime.now()
 ): AdminOrganizationDetail {
-  const { organization, members, boatCount, aiTokens, aiQuota, flagOverrides } = record
+  const { organization, members, boatCount, aiTokens, aiQuota, flagOverrides, ownerInvitation } =
+    record
   const subscription = organization.subscription
   return {
     id: organization.id,
@@ -50,5 +53,12 @@ export function toAdminOrganizationDetail(
       label: i18n.t(`featureFlags.flags.${override.flag}.label`),
       enabled: override.enabled,
     })),
+    ownerInvitation: ownerInvitation
+      ? {
+          email: ownerInvitation.email,
+          expiresAt: ownerInvitation.expiresAt.toISO() ?? '',
+          expired: ownerInvitation.expiresAt < now,
+        }
+      : null,
   }
 }

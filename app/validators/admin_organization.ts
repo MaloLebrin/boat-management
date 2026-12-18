@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS } from '#shared/constants/admin'
+import { FLEET_SIZES, ORGANIZATION_TYPES } from '#shared/types/organization'
 
 /**
  * Gestion d'une organisation, fiche `/admin/organizations/:id` (#1140). Le
@@ -23,5 +24,29 @@ export const adminAiQuotaOverrideValidator = vine.create(
       .string()
       .trim()
       .regex(/^\d{4}-\d{2}-\d{2}$/),
+  })
+)
+
+// Adresse normalisée comme à l'inscription (#1114) : l'invitation et le
+// compte créé depuis elle comparent la forme stockée, en minuscules.
+const ownerEmail = () => vine.string().trim().toLowerCase().email().maxLength(254)
+
+/**
+ * Création d'une organisation et invitation de son responsable (#1152) :
+ * mêmes bornes que les champs d'organisation de `signupValidator`.
+ */
+export const adminOrganizationCreateValidator = vine.create(
+  vine.object({
+    organizationName: vine.string().trim().minLength(2).maxLength(255),
+    organizationType: vine.enum(ORGANIZATION_TYPES).nullable().optional(),
+    fleetSize: vine.enum(FLEET_SIZES).nullable().optional(),
+    email: ownerEmail(),
+  })
+)
+
+/** (Ré)invitation du responsable d'une organisation sans membre (#1152). */
+export const adminOwnerInvitationValidator = vine.create(
+  vine.object({
+    email: ownerEmail(),
   })
 )

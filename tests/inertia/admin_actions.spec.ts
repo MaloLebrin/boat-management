@@ -313,6 +313,8 @@ describe('admin/actions/index', () => {
       'organizationOwnershipTransferred',
       'organizationAiQuotaOverrideSet',
       'organizationAiQuotaOverrideRemoved',
+      'organizationCreated',
+      'organizationOwnerInvited',
     ])
 
     await admin.setValue('7')

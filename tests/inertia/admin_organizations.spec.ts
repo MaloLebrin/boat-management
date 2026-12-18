@@ -217,6 +217,7 @@ describe('admin/organizations/show', () => {
     aiTokens: { month: '2026-12', used: 1234, byokUsed: 0 },
     aiQuota: { planLimit: 1_000_000, override: null },
     flagOverrides: [{ flag: 'csvImport', label: 'Import CSV', enabled: false }],
+    ownerInvitation: null,
   }
 
   function mountShow(over: Partial<AdminOrganizationDetail> = {}) {

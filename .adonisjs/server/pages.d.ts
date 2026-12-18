@@ -16,6 +16,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/dashboard': ExtractProps<(typeof import('../../inertia/pages/admin/dashboard.vue'))['default']>
     'admin/feature_flags/index': ExtractProps<(typeof import('../../inertia/pages/admin/feature_flags/index.vue'))['default']>
     'admin/feature_flags/show': ExtractProps<(typeof import('../../inertia/pages/admin/feature_flags/show.vue'))['default']>
+    'admin/organizations/create': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/create.vue'))['default']>
     'admin/organizations/index': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/index.vue'))['default']>
     'admin/organizations/show': ExtractProps<(typeof import('../../inertia/pages/admin/organizations/show.vue'))['default']>
     'admin/users/index': ExtractProps<(typeof import('../../inertia/pages/admin/users/index.vue'))['default']>

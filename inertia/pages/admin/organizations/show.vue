@@ -11,6 +11,7 @@ import AdminOrganizationAiQuota from '~/components/admin/organizations/AdminOrga
 import AdminOrganizationBilling from '~/components/admin/organizations/AdminOrganizationBilling.vue'
 import AdminOrganizationFlags from '~/components/admin/organizations/AdminOrganizationFlags.vue'
 import AdminOrganizationMembers from '~/components/admin/organizations/AdminOrganizationMembers.vue'
+import AdminOrganizationOwnerInvitation from '~/components/admin/organizations/AdminOrganizationOwnerInvitation.vue'
 import AdminOrganizationOverview from '~/components/admin/organizations/AdminOrganizationOverview.vue'
 import AdminOrganizationOwnership from '~/components/admin/organizations/AdminOrganizationOwnership.vue'
 import BaseAlert from '~/components/base/BaseAlert.vue'
@@ -21,7 +22,8 @@ import type { AdminOrganizationShowProps } from '#shared/types/admin'
 
 /**
  * Fiche d'une organisation cliente (#1123) : lecture, plus le transfert de
- * propriété et la surcharge temporaire du quota IA (#1140).
+ * propriété et la surcharge temporaire du quota IA (#1140) ; sans membre,
+ * l'invitation de son responsable (#1152).
  */
 defineProps<AdminOrganizationShowProps>()
 
@@ -58,6 +60,10 @@ const { formatDate } = useDateFormat()
         <AdminOrganizationFlags :overrides="organization.flagOverrides" />
       </div>
     </div>
+    <AdminOrganizationOwnerInvitation
+      v-if="organization.members.length === 0"
+      :organization="organization"
+    />
     <AdminOrganizationMembers :members="organization.members" />
     <div class="grid gap-6 lg:grid-cols-2">
       <AdminOrganizationOwnership :organization="organization" />

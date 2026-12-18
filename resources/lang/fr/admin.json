@@ -132,6 +132,28 @@
       "removeTitle": "Retirer la surcharge ?",
       "removeMessage": "L'organisation revient tout de suite au plafond de son plan. Si sa consommation du mois le dépasse déjà, ses fonctions IA seront bloquées jusqu'au mois prochain.",
       "removeConfirm": "Retirer"
+    },
+    "create": {
+      "cta": "Nouvelle organisation",
+      "title": "Nouvelle organisation",
+      "intro": "L'organisation est créée sans membre. Son responsable reçoit une invitation par e-mail : il crée son compte et choisit son mot de passe depuis le lien, puis devient admin de l'organisation. S'il a déjà un compte, il se connecte et accepte.",
+      "organizationName": "Nom de l'organisation",
+      "organizationType": "Type d'organisation",
+      "fleetSize": "Taille de la flotte",
+      "email": "E-mail du responsable",
+      "emailHint": "L'invitation part à cette adresse et vaut 7 jours.",
+      "errorSummary": "Le formulaire contient des erreurs",
+      "submit": "Créer et envoyer l'invitation"
+    },
+    "ownerInvitation": {
+      "title": "Invitation du responsable",
+      "intro": "Cette organisation n'a encore aucun membre. Envoyez une invitation à son responsable : il deviendra admin en l'acceptant. Un nouvel envoi rend le lien précédent inutilisable.",
+      "none": "Aucune invitation en attente.",
+      "expired": "Lien expiré",
+      "expiresAt": "Lien valable jusqu'au {date}",
+      "email": "E-mail du responsable",
+      "send": "Envoyer l'invitation",
+      "resend": "Renvoyer l'invitation"
     }
   },
   "users": {
@@ -407,7 +429,9 @@
       "userDeletionCancelled": "Suppression de compte annulée",
       "organizationOwnershipTransferred": "Propriété transférée",
       "organizationAiQuotaOverrideSet": "Surcharge du quota IA posée",
-      "organizationAiQuotaOverrideRemoved": "Surcharge du quota IA retirée"
+      "organizationAiQuotaOverrideRemoved": "Surcharge du quota IA retirée",
+      "organizationCreated": "Organisation créée",
+      "organizationOwnerInvited": "Responsable invité"
     },
     "impersonationEndReasons": {
       "exited": "Sortie par l'admin",

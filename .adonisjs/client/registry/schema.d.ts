@@ -5815,6 +5815,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['index']>>>
     }
   }
+  'admin.organizations.create': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/organizations/create'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['create']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['create']>>>
+    }
+  }
+  'admin.organizations.store': {
+    methods: ["POST"]
+    pattern: '/admin/organizations'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminOrganizationCreateValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminOrganizationCreateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.organizations.ownerInvitation.store': {
+    methods: ["POST"]
+    pattern: '/admin/organizations/:id/owner-invitation'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminOwnerInvitationValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminOwnerInvitationValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['inviteOwner']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['inviteOwner']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.organizations.show': {
     methods: ["GET","HEAD"]
     pattern: '/admin/organizations/:id'
