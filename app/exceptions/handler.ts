@@ -140,7 +140,7 @@ export default class HttpExceptionHandler extends ExceptionHandler {
     // `catch` par action de controller. `/api/**` répond en JSON, tout le reste
     // est un écran Inertia : flash + redirection.
     if (error instanceof DomainError) {
-      const message = ctx.i18n.t(error.flashKey)
+      const message = ctx.i18n.t(error.flashKey, error.flashParams)
       if (ctx.request.url().startsWith('/api/')) {
         const body: DomainErrorBody = { error: error.kind, message }
         return ctx.response.status(DOMAIN_ERROR_STATUS[error.kind]).json(body)

@@ -1,6 +1,8 @@
 import AdminUserService from '#services/admin_user_service'
 import AdminUserSupportService from '#services/admin_user_support_service'
 import { toAdminUserDetail } from '#transformers/admin_user_transformer'
+import { formatDateLong } from '#shared/helpers/date_format'
+import { adminUserDeletionValidator } from '#validators/admin_user_deletion'
 import type {
   AdminUserShowProps,
   AdminUsersIndexProps,
@@ -64,6 +66,28 @@ export default class AdminUsersController {
   async unsuspend(ctx: HttpContext) {
     await this.adminUserSupportService.unsuspend(Number(ctx.params.id), this.#actor(ctx))
     return this.#done(ctx, 'flash.admin.userSupport.unsuspended')
+  }
+
+  /** Demande de suppression (#1139), confirmée par la ressaisie de l'e-mail du compte. */
+  async requestDeletion(ctx: HttpContext) {
+    const { confirmEmail } = await ctx.request.validateUsing(adminUserDeletionValidator)
+    const purgeAt = await this.adminUserSupportService.requestDeletion(
+      Number(ctx.params.id),
+      confirmEmail,
+      this.#actor(ctx)
+    )
+    ctx.session.flash(
+      'success',
+      ctx.i18n.t('flash.admin.userDeletion.requested', {
+        date: formatDateLong(purgeAt.toISO()!, ctx.i18n.locale),
+      })
+    )
+    return ctx.response.redirect().back()
+  }
+
+  async cancelDeletion(ctx: HttpContext) {
+    await this.adminUserSupportService.cancelDeletion(Number(ctx.params.id), this.#actor(ctx))
+    return this.#done(ctx, 'flash.admin.userDeletion.cancelled')
   }
 
   #done({ session, i18n, response }: HttpContext, key: `flash.${string}`) {

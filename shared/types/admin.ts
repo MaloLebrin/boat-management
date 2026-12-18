@@ -215,6 +215,11 @@ export interface AdminUserRow {
   anonymizedAt: string | null
   /** ISO 8601, ou `null` pour un compte actif (#1135). */
   suspendedAt: string | null
+  /**
+   * Date d'effet d'une suppression demandée et pas encore exécutée (ISO
+   * 8601), ou `null` (#1139).
+   */
+  deletionScheduledFor: string | null
 }
 
 export interface AdminUsersPaginated {
@@ -268,6 +273,16 @@ export interface AdminUserDetail {
   lastLoginAt: string | null
   /** ISO 8601, ou `null`. */
   deletionRequestedAt: string | null
+  /**
+   * Date d'effet de la suppression demandée (ISO 8601) : demande +
+   * `ACCOUNT_DELETION_GRACE_DAYS`. `null` sans demande en cours (#1139).
+   */
+  deletionScheduledFor: string | null
+  /**
+   * Organisations actives dont le compte est le seul admin : non vide, la
+   * suppression est refusée tant que le rôle n'est pas transféré (#1139).
+   */
+  deletionBlockedBy: string[]
   /** ISO 8601, ou `null`. */
   anonymizedAt: string | null
   /** ISO 8601, ou `null` pour un compte actif (#1135). */
@@ -487,6 +502,10 @@ export const PLATFORM_ADMIN_ACTIONS = [
   // Impersonation en lecture seule d'un compte (#1141) : début et fin.
   'userImpersonationStarted',
   'userImpersonationEnded',
+  // Suppression d'un compte (#1139) : demande (rétractation puis
+  // anonymisation par `PurgeDeletedAccounts`) et annulation.
+  'userDeletionRequested',
+  'userDeletionCancelled',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 

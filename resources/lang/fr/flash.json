@@ -773,6 +773,16 @@
       "notActive": "Aucune impersonation n'est en cours.",
       "readOnly": "Mode lecture seule : aucune modification n'est possible pendant que vous consultez ce compte.",
       "restrictedPage": "Cet écran exporte des données ou agit au nom du compte (paiements, e-mails) : il n'est pas accessible pendant l'impersonation."
+    },
+    "userDeletion": {
+      "requested": "La suppression du compte est demandée : il sera anonymisé le {date}. Une reconnexion de l'utilisateur avant cette date l'annule.",
+      "cancelled": "La demande de suppression est annulée. Les accès coupés ne sont pas rouverts : l'utilisateur doit se reconnecter.",
+      "cannotDeleteSelf": "Vous ne pouvez pas demander la suppression de votre propre compte depuis le back-office.",
+      "cannotDeletePlatformAdmin": "Ce compte est admin plateforme : retirez d'abord le droit avec admin:grant --revoke.",
+      "lastAdmin": "Ce compte est le seul admin de : {organizations}. Faites transférer le rôle d'admin avant de demander la suppression.",
+      "confirmationMismatch": "L'e-mail saisi ne correspond pas à celui du compte : rien n'a été fait.",
+      "alreadyRequested": "Une suppression est déjà demandée pour ce compte.",
+      "notRequested": "Aucune suppression n'est demandée pour ce compte."
     }
   }
 }

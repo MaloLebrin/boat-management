@@ -52,6 +52,17 @@ const { formatDate, formatDateTime } = useDateFormat()
               <BaseBadge v-if="user.suspendedAt" variant="danger">
                 {{ t('admin.users.badges.suspended') }}
               </BaseBadge>
+              <BaseBadge
+                v-if="user.deletionScheduledFor"
+                variant="warning"
+                :data-testid="`admin-user-deletion-badge-${user.id}`"
+              >
+                {{
+                  t('admin.users.badges.deletionScheduled', {
+                    date: formatDate(user.deletionScheduledFor),
+                  })
+                }}
+              </BaseBadge>
             </div>
           </td>
           <td class="px-4 py-3 break-all text-fg-muted">{{ user.email }}</td>

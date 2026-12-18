@@ -113,7 +113,9 @@
       "sso": "SSO",
       "platformAdmin": "Admin plateforme",
       "anonymized": "Anonymisé",
-      "suspended": "Suspendu"
+      "suspended": "Suspendu",
+      "deletionRequested": "Suppression demandée",
+      "deletionScheduled": "Suppression le {date}"
     },
     "filters": {
       "search": "Rechercher",
@@ -165,11 +167,11 @@
       "activeSessions": "Sessions actives",
       "lastSeenAt": "Dernière activité",
       "anonymized": "Compte anonymisé le {date} : les données personnelles ont été effacées.",
-      "deletionRequested": "Suppression demandée le {date} : le compte sera anonymisé à l’issue du délai de grâce.",
       "yes": "Oui",
       "no": "Non",
       "none": "—",
-      "suspended": "Compte suspendu le {date} : il ne peut plus se connecter."
+      "suspended": "Compte suspendu le {date} : il ne peut plus se connecter.",
+      "deletionScheduled": "Suppression demandée le {requested} : le compte sera anonymisé le {date}, sauf si l'utilisateur se reconnecte avant."
     },
     "support": {
       "title": "Actions de support",
@@ -221,6 +223,26 @@
         "anonymized": "Compte anonymisé : il ne peut pas être consulté.",
         "suspended": "Compte suspendu : il ne peut pas être consulté.",
         "platformAdmin": "Compte admin plateforme : il ne peut pas être consulté."
+      }
+    },
+    "deletion": {
+      "title": "Suppression du compte",
+      "intro": "Même parcours que la suppression en libre-service : les accès sont coupés tout de suite, un e-mail prévient l'utilisateur, et le compte est anonymisé après {days} jours de rétractation. Une reconnexion de l'utilisateur avant ce terme annule la demande.",
+      "platformAdminHint": "Un admin plateforme ne se supprime pas : retirez d'abord le droit avec admin:grant --revoke.",
+      "blocked": "Ce compte est le seul admin de : {organizations}. Faites transférer le rôle d'admin avant de demander la suppression.",
+      "pending": "Suppression prévue le {date}.",
+      "request": {
+        "label": "Demander la suppression du compte",
+        "title": "Demander la suppression de ce compte ?",
+        "message": "Tous les accès seront coupés et l'utilisateur recevra un e-mail. Sans reconnexion de sa part, le compte sera anonymisé définitivement après {days} jours. Pour confirmer, saisissez l'e-mail du compte : {email}",
+        "emailLabel": "E-mail du compte",
+        "confirm": "Demander la suppression"
+      },
+      "cancel": {
+        "label": "Annuler la demande de suppression",
+        "title": "Annuler la demande de suppression ?",
+        "message": "Le compte ne sera pas anonymisé. Les accès déjà coupés ne sont pas rouverts : l'utilisateur devra se reconnecter.",
+        "confirm": "Annuler la suppression"
       }
     }
   },
@@ -347,7 +369,9 @@
       "userSuspended": "Compte suspendu",
       "userUnsuspended": "Compte réactivé",
       "userImpersonationStarted": "Impersonation commencée",
-      "userImpersonationEnded": "Impersonation terminée"
+      "userImpersonationEnded": "Impersonation terminée",
+      "userDeletionRequested": "Suppression de compte demandée",
+      "userDeletionCancelled": "Suppression de compte annulée"
     },
     "impersonationEndReasons": {
       "exited": "Sortie par l'admin",

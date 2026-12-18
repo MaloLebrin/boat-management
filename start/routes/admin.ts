@@ -43,6 +43,16 @@ router
       .delete('users/:id/suspension', [controllers.AdminUsers, 'unsuspend'])
       .where('id', /^\d+$/)
       .as('admin.users.unsuspend')
+    // Suppression d'un compte (#1139) : demande (rétractation puis
+    // anonymisation par `PurgeDeletedAccounts`) et annulation.
+    router
+      .post('users/:id/deletion', [controllers.AdminUsers, 'requestDeletion'])
+      .where('id', /^\d+$/)
+      .as('admin.users.deletion.store')
+    router
+      .delete('users/:id/deletion', [controllers.AdminUsers, 'cancelDeletion'])
+      .where('id', /^\d+$/)
+      .as('admin.users.deletion.destroy')
     // Impersonation en lecture seule (#1141). La sortie est la seule écriture
     // admise pendant l'impersonation (`ImpersonationMiddleware`).
     router

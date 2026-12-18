@@ -779,6 +779,8 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `POST /admin/users/:id/password-reset`                        | `sendPasswordReset` — lien de réinitialisation (#1135)                           |
 | `POST /admin/users/:id/suspension`                            | `suspend` — suspendre le compte (#1135)                                          |
 | `DELETE /admin/users/:id/suspension`                          | `unsuspend` — réactiver le compte (#1135)                                        |
+| `POST /admin/users/:id/deletion`                              | `requestDeletion` — demander la suppression du compte (#1139)                    |
+| `DELETE /admin/users/:id/deletion`                            | `cancelDeletion` — annuler la demande de suppression (#1139)                     |
 
 ### Actions de support sur un compte (#1135)
 
@@ -798,6 +800,15 @@ La fiche `/admin/users/:id` porte cinq actions, chacune confirmée à l'écran p
 - **second facteur** : `SessionLoginService.complete()` refait la vérification avant `login()` — un compte suspendu entre le mot de passe et le code s'arrête là, sans session ni remember-me ;
 - **SSO** : `SsoService` refuse le compte retrouvé (identité liée ou liaison par e-mail) **avant toute écriture** ; `complete()` sert de second verrou ;
 - **session déjà ouverte, remember-me** : `RevokedSessionMiddleware` déconnecte un compte suspendu à sa première requête, même si une session avait échappé à la coupure.
+
+### Suppression d'un compte depuis le back-office (#1139)
+
+Une demande de suppression reçue par le support (RGPD, compte abandonné) se pose depuis la fiche `/admin/users/:id`. **Aucun second chemin d'anonymisation** : `AdminUserSupportService.requestDeletion()` reprend le parcours du libre-service (#886) d'`AccountService`.
+
+- **Demander** (`POST /admin/users/:id/deletion`, champ `confirmEmail` validé par `adminUserDeletionValidator`) : l'admin ressaisit l'e-mail du compte, comparé sans casse ni espaces dans le service (`AdminUserDeletionConfirmationMismatchError` sinon). Dans la transaction, compte verrouillé comme pour les actions de support : `AccountService.scheduleDeletion(user, trx)` — la même écriture que le libre-service : `deletion_requested_at`, coupure des sessions et du remember-me (`revokeAllAccess`), abonnements push supprimés —, puis `record()` (`userDeletionRequested`, `after` = date d'effet), puis le **même e-mail** que le libre-service (`AccountService.notifyDeletionScheduled`, mis en file : un échec annule la demande et son entrée). Au terme d'`ACCOUNT_DELETION_GRACE_DAYS`, le job `PurgeDeletedAccounts` anonymise le compte (`AccountService.anonymize`) ; une reconnexion de l'utilisateur avant ce terme annule la demande, comme en libre-service.
+- **Annuler** (`DELETE /admin/users/:id/deletion`) : remet `deletion_requested_at` à `null`, quelle que soit l'origine de la demande ; `record()` (`userDeletionCancelled`, `before` = date d'effet prévue). Les accès coupés ne sont pas rouverts.
+- **Garde-fous** : compte démo introuvable (`AdminUserNotFoundError`), compte anonymisé refusé (`AdminUserAnonymizedError`), soi-même (`AdminCannotDeleteSelfError`), autre admin plateforme (`AdminCannotDeletePlatformAdminError` — retirer d'abord le droit avec `admin:grant --revoke`), demande déjà posée / absente (`AdminUserDeletionAlreadyRequestedError` / `AdminUserDeletionNotRequestedError`). **Seul admin d'une organisation active** : `AccountService.lastAdminOfActive()`, la règle du libre-service, refuse avec `AdminUserLastAdminError`, dont le flash nomme les organisations (`flashParams` de `DomainError`) ; la fiche l'annonce d'avance (`deletionBlockedBy`). Une organisation déjà en cours de suppression ne bloque pas. Un abonnement Stripe actif appartient à l'organisation : tant qu'un autre admin la porte, il continue ; sinon la règle du dernier admin bloque la demande.
+- **Pas de ligne `audit_logs`** `account.delete_requested` pour une demande du back-office (le journal admin la remplace, comme pour le lien de réinitialisation) ; l'anonymisation, elle, écrit `account.purged` comme toujours.
 
 ### Impersonation en lecture seule d'un compte — sécurité (#1141)
 
@@ -837,6 +848,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Écritures tracées aujourd'hui : état global d'un flag (`featureFlagGlobalSet`), pose et retrait d'une exception d'organisation (`featureFlagOverrideSet`, `featureFlagOverrideRemoved`).
 - Messages de contact (#1136) : `contactMessageHandled`, `contactMessageReopened`, `contactMessageArchived` — cible `contactMessage` (uuid du message, libellé « Message <8 premiers caractères> », lien vers la fiche), `metadata` `{ before, after }` = statuts, sans organisation.
 - Actions de support sur un compte (#1135) : `userAccessRevoked`, `userVerificationEmailSent`, `userPasswordResetSent`, `userSuspended`, `userUnsuspended`, cible `user` liée à la fiche du compte (libellé : son e-mail actuel, lu par une seconde requête sur la clé primaire pour les ids de la page ; l'id seul si le compte a disparu).
+- Suppression d'un compte (#1139) : `userDeletionRequested` (`after` = date d'effet), `userDeletionCancelled` (`before` = date d'effet prévue), cible `user`.
 - Impersonation en lecture seule (#1141) : `userImpersonationStarted` (`after` = échéance), `userImpersonationEnded` (`before` = début, `after` = raison, libellée par `admin.actions.impersonationEndReasons.*`), cible `user`.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 

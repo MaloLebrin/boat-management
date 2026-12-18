@@ -30,6 +30,12 @@ export abstract class DomainError extends Error {
   /** Clé i18n du message, dans le namespace `flash`. */
   abstract readonly flashKey: `flash.${string}`
 
+  /**
+   * Valeurs interpolées dans le message (ICU, chaînes seulement). Absentes :
+   * message sans paramètre.
+   */
+  readonly flashParams?: Record<string, string>
+
   /** Destination de la redirection Inertia. Absente : retour en arrière. */
   readonly redirectTo?: string
 

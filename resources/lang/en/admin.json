@@ -113,7 +113,9 @@
       "sso": "SSO",
       "platformAdmin": "Platform admin",
       "anonymized": "Anonymized",
-      "suspended": "Suspended"
+      "suspended": "Suspended",
+      "deletionRequested": "Deletion requested",
+      "deletionScheduled": "Deletion on {date}"
     },
     "filters": {
       "search": "Search",
@@ -165,11 +167,11 @@
       "activeSessions": "Active sessions",
       "lastSeenAt": "Last activity",
       "anonymized": "Account anonymized on {date}: personal data has been erased.",
-      "deletionRequested": "Deletion requested on {date}: the account will be anonymized after the grace period.",
       "yes": "Yes",
       "no": "No",
       "none": "—",
-      "suspended": "Account suspended on {date}: it can no longer sign in."
+      "suspended": "Account suspended on {date}: it can no longer sign in.",
+      "deletionScheduled": "Deletion requested on {requested}: the account will be anonymized on {date}, unless the user signs in before then."
     },
     "support": {
       "title": "Support actions",
@@ -221,6 +223,26 @@
         "anonymized": "Anonymized account: it cannot be viewed.",
         "suspended": "Suspended account: it cannot be viewed.",
         "platformAdmin": "Platform admin account: it cannot be viewed."
+      }
+    },
+    "deletion": {
+      "title": "Account deletion",
+      "intro": "Same flow as self-service deletion: access is cut right away, the user is notified by email, and the account is anonymized after a {days}-day withdrawal period. If the user signs in before then, the request is cancelled.",
+      "platformAdminHint": "A platform admin cannot be deleted: first remove the right with admin:grant --revoke.",
+      "blocked": "This account is the only admin of: {organizations}. Have the admin role transferred before requesting deletion.",
+      "pending": "Deletion scheduled for {date}.",
+      "request": {
+        "label": "Request account deletion",
+        "title": "Request the deletion of this account?",
+        "message": "All access will be cut and the user will receive an email. Unless they sign in again, the account will be permanently anonymized after {days} days. To confirm, type the account email: {email}",
+        "emailLabel": "Account email",
+        "confirm": "Request deletion"
+      },
+      "cancel": {
+        "label": "Cancel the deletion request",
+        "title": "Cancel the deletion request?",
+        "message": "The account will not be anonymized. Access already cut is not restored: the user will have to sign in again.",
+        "confirm": "Cancel deletion"
       }
     }
   },
@@ -347,7 +369,9 @@
       "userSuspended": "Account suspended",
       "userUnsuspended": "Account reactivated",
       "userImpersonationStarted": "Impersonation started",
-      "userImpersonationEnded": "Impersonation ended"
+      "userImpersonationEnded": "Impersonation ended",
+      "userDeletionRequested": "Account deletion requested",
+      "userDeletionCancelled": "Account deletion cancelled"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",

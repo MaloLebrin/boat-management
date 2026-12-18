@@ -262,6 +262,8 @@ describe('admin/actions/index', () => {
       'userUnsuspended',
       'userImpersonationStarted',
       'userImpersonationEnded',
+      'userDeletionRequested',
+      'userDeletionCancelled',
     ])
 
     await admin.setValue('7')

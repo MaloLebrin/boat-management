@@ -40,6 +40,7 @@ import { inject } from '@adonisjs/core'
 import hash from '@adonisjs/core/services/hash'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { randomBytes } from 'node:crypto'
 
@@ -117,7 +118,7 @@ export default class AccountService {
 
     return {
       memberships: rows,
-      lastAdminOf: await this.#lastAdminOfActive(user.id),
+      lastAdminOf: await this.lastAdminOfActive(user.id),
       graceDays: ACCOUNT_DELETION_GRACE_DAYS,
     }
   }
@@ -336,13 +337,10 @@ export default class AccountService {
   async requestDeletion(user: User): Promise<DateTime> {
     this.assertNotDemo(user)
 
-    const lastAdminOf = await this.#lastAdminOfActive(user.id)
+    const lastAdminOf = await this.lastAdminOfActive(user.id)
     if (lastAdminOf.length > 0) throw new LastAdminOfActiveOrganizationError(lastAdminOf)
 
-    user.deletionRequestedAt = DateTime.now()
-    await user.save()
-    await this.passwordResetService.revokeAllAccess(user)
-    await PushSubscription.query().where('userId', user.id).delete()
+    const purgeAt = await db.transaction((trx) => this.scheduleDeletion(user, trx))
 
     if (user.organizationId) {
       await this.auditLogService.log({
@@ -352,7 +350,28 @@ export default class AccountService {
       })
     }
 
-    const purgeAt = this.purgeDateOf(user.deletionRequestedAt)
+    await this.notifyDeletionScheduled(user, purgeAt)
+    return purgeAt
+  }
+
+  /**
+   * Écritures d'une demande de suppression, partagées par le libre-service et
+   * le back-office (#1139) : date de la demande, coupure des sessions et du
+   * remember-me, abonnements push supprimés. Rend la date de purge. Les
+   * garde-fous (démo, dernier admin) restent à l'appelant.
+   */
+  async scheduleDeletion(user: User, trx: TransactionClientContract): Promise<DateTime> {
+    const requestedAt = DateTime.now()
+    user.deletionRequestedAt = requestedAt
+    user.useTransaction(trx)
+    await user.save()
+    await this.passwordResetService.revokeAllAccess(user, null, trx)
+    await trx.from('push_subscriptions').where('user_id', user.id).delete()
+    return this.purgeDateOf(requestedAt)
+  }
+
+  /** E-mail « votre compte sera supprimé le … », qui rappelle qu'une reconnexion l'annule. */
+  async notifyDeletionScheduled(user: User, purgeAt: DateTime): Promise<void> {
     await this.emailQueue.sendDeletionScheduled({
       kind: 'account',
       to: user.email,
@@ -360,7 +379,6 @@ export default class AccountService {
       locale: user.locale,
       purgeAt,
     })
-    return purgeAt
   }
 
   purgeDateOf(requestedAt: DateTime): DateTime {
@@ -397,7 +415,7 @@ export default class AccountService {
     for (const user of users) {
       // Devenu entre-temps dernier admin d'une organisation active (un autre
       // admin est parti) : la purge orphelinerait l'organisation.
-      const lastAdminOf = await this.#lastAdminOfActive(user.id)
+      const lastAdminOf = await this.lastAdminOfActive(user.id)
       if (lastAdminOf.length > 0) {
         logger.warn({ userId: user.id }, 'PurgeDeletedAccounts: last admin, purge postponed')
         continue
@@ -495,10 +513,14 @@ export default class AccountService {
   }
 
   /** Nombre d'admins **autres** que `userId`, par organisation. */
-  async #otherAdminCounts(userId: number, organizationIds: number[]): Promise<Map<number, number>> {
+  async #otherAdminCounts(
+    userId: number,
+    organizationIds: number[],
+    client?: TransactionClientContract
+  ): Promise<Map<number, number>> {
     const counts = new Map<number, number>()
     if (organizationIds.length === 0) return counts
-    const rows: { organization_id: number; total: string | number }[] = await db
+    const rows: { organization_id: number; total: string | number }[] = await (client ?? db)
       .from('organization_memberships')
       .select('organization_id')
       .count('* as total')
@@ -510,16 +532,21 @@ export default class AccountService {
     return counts
   }
 
-  /** Organisations actives (non programmées pour suppression) dont `userId` est le seul admin. */
-  async #lastAdminOfActive(userId: number): Promise<string[]> {
-    const adminships = await OrganizationMembership.query()
+  /**
+   * Organisations actives (non programmées pour suppression) dont `userId` est
+   * le seul admin : leurs noms. Non vide, la suppression du compte est
+   * refusée — en libre-service comme depuis le back-office (#1139).
+   */
+  async lastAdminOfActive(userId: number, client?: TransactionClientContract): Promise<string[]> {
+    const adminships = await OrganizationMembership.query(client ? { client } : {})
       .where('userId', userId)
       .where('role', 'admin')
       .preload('organization', (query) => query.select('id', 'name', 'deletionRequestedAt'))
     const active = adminships.filter((m) => m.organization.deletionRequestedAt === null)
     const counts = await this.#otherAdminCounts(
       userId,
-      active.map((m) => m.organizationId)
+      active.map((m) => m.organizationId),
+      client
     )
     return active
       .filter((m) => (counts.get(m.organizationId) ?? 0) === 0)
