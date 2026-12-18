@@ -2916,6 +2916,24 @@ const routes = {
     tokens: [{"old":"/admin/organizations/:id","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.organizations.show']['types'],
   },
+  'admin.organizations.ownership.transfer': {
+    methods: ["POST"],
+    pattern: '/admin/organizations/:id/ownership',
+    tokens: [{"old":"/admin/organizations/:id/ownership","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/ownership","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/ownership","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/ownership","type":0,"val":"ownership","end":""}],
+    types: placeholder as Registry['admin.organizations.ownership.transfer']['types'],
+  },
+  'admin.organizations.aiQuotaOverride.update': {
+    methods: ["PUT"],
+    pattern: '/admin/organizations/:id/ai-quota-override',
+    tokens: [{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"ai-quota-override","end":""}],
+    types: placeholder as Registry['admin.organizations.aiQuotaOverride.update']['types'],
+  },
+  'admin.organizations.aiQuotaOverride.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/organizations/:id/ai-quota-override',
+    tokens: [{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"ai-quota-override","end":""}],
+    types: placeholder as Registry['admin.organizations.aiQuotaOverride.destroy']['types'],
+  },
   'admin.users.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/users',
@@ -2957,6 +2975,18 @@ const routes = {
     pattern: '/admin/users/:id/suspension',
     tokens: [{"old":"/admin/users/:id/suspension","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"users","end":""},{"old":"/admin/users/:id/suspension","type":1,"val":"id","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"suspension","end":""}],
     types: placeholder as Registry['admin.users.unsuspend']['types'],
+  },
+  'admin.impersonation.store': {
+    methods: ["POST"],
+    pattern: '/admin/users/:id/impersonation',
+    tokens: [{"old":"/admin/users/:id/impersonation","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/impersonation","type":0,"val":"users","end":""},{"old":"/admin/users/:id/impersonation","type":1,"val":"id","end":""},{"old":"/admin/users/:id/impersonation","type":0,"val":"impersonation","end":""}],
+    types: placeholder as Registry['admin.impersonation.store']['types'],
+  },
+  'admin.impersonation.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/impersonation',
+    tokens: [{"old":"/admin/impersonation","type":0,"val":"admin","end":""},{"old":"/admin/impersonation","type":0,"val":"impersonation","end":""}],
+    types: placeholder as Registry['admin.impersonation.destroy']['types'],
   },
   'admin.contactMessages.index': {
     methods: ["GET","HEAD"],

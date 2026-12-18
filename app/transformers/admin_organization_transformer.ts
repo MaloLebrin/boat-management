@@ -10,7 +10,7 @@ export function toAdminOrganizationDetail(
   record: AdminOrganizationRecord,
   i18n: I18n
 ): AdminOrganizationDetail {
-  const { organization, members, boatCount, aiTokens, flagOverrides } = record
+  const { organization, members, boatCount, aiTokens, aiQuota, flagOverrides } = record
   const subscription = organization.subscription
   return {
     id: organization.id,
@@ -44,6 +44,7 @@ export function toAdminOrganizationDetail(
     })),
     boatCount,
     aiTokens,
+    aiQuota,
     flagOverrides: flagOverrides.map((override) => ({
       flag: override.flag,
       label: i18n.t(`featureFlags.flags.${override.flag}.label`),

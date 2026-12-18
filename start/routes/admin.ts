@@ -17,6 +17,25 @@ router
       .get('organizations/:id', [controllers.AdminOrganizations, 'show'])
       .where('id', /^\d+$/)
       .as('admin.organizations.show')
+    // Gestion d'une organisation (#1140).
+    router
+      .post('organizations/:id/ownership', [controllers.AdminOrganizations, 'transferOwnership'])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.ownership.transfer')
+    router
+      .put('organizations/:id/ai-quota-override', [
+        controllers.AdminOrganizations,
+        'setAiQuotaOverride',
+      ])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.aiQuotaOverride.update')
+    router
+      .delete('organizations/:id/ai-quota-override', [
+        controllers.AdminOrganizations,
+        'removeAiQuotaOverride',
+      ])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.aiQuotaOverride.destroy')
     router.get('users', [controllers.AdminUsers, 'index']).as('admin.users.index')
     router
       .get('users/:id', [controllers.AdminUsers, 'show'])

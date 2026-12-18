@@ -67,6 +67,7 @@ const pro: AdminAiUsageOrganizationRow = {
   quota: 1_000_000,
   quotaShare: 0.85,
   byokProvider: null,
+  quotaOverrideExpiresAt: null,
 }
 
 const enterprise: AdminAiUsageOrganizationRow = {
@@ -78,6 +79,7 @@ const enterprise: AdminAiUsageOrganizationRow = {
   quota: null,
   quotaShare: null,
   byokProvider: 'anthropic',
+  quotaOverrideExpiresAt: null,
 }
 
 const zero = { conversations: 0, tokensUsed: 0 }
@@ -187,6 +189,25 @@ describe('admin/ai_usage/index', () => {
     const share = wrapper.get('[data-testid="admin-ai-usage-share"]')
     expect(share.text()).toBe('120%')
     expect(share.get('span').classes()).toContain('bg-coral-100')
+  })
+
+  test('signale une surcharge active du quota et sa date de fin (#1140)', () => {
+    const selector = '[data-testid="admin-ai-usage-quota-override"]'
+    const plain = mount(AiUsageIndex, { props: props() })
+    expect(plain.find(selector).exists()).toBe(false)
+
+    const boosted = { ...pro, quota: 3_000_000, quotaOverrideExpiresAt: '2027-01-31T23:59:59Z' }
+    const wrapper = mount(AiUsageIndex, {
+      props: props({
+        organizations: {
+          data: [boosted],
+          meta: { total: 1, perPage: 25, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    expect(wrapper.get(selector).text()).toBe(
+      'admin.aiUsage.quotaOverride(date:2027-01-31T23:59:59Z)'
+    )
   })
 
   test('part arrondie vers le bas : 99,6 % reste « 99 % » en alerte, BYOK compris', () => {

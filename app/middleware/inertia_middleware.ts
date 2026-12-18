@@ -314,13 +314,13 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
           ? await this.assistantChatService.getActiveConversation(auth.user)
           : null
         // Consommation IA du mois (#642) : même paire que la page de
-        // facturation (`AiTokenQuotaService.getUsage` + `PLAN_LIMITS`),
-        // rendue en pied de panneau.
+        // facturation (`getUsage` + `monthlyLimit`, surcharge du back-office
+        // comprise, #1140), rendue en pied de panneau.
         const organization = auth?.user?.organization
         const aiUsage: AssistantAiUsageProps | null = organization
           ? {
               used: await this.aiTokenQuotaService.getUsage(organization.id),
-              limit: PLAN_LIMITS[organization.plan].aiTokensPerMonth,
+              limit: await this.aiTokenQuotaService.monthlyLimit(organization),
             }
           : null
         // Suggestions de démarrage : uniquement sur fil vide — les partial

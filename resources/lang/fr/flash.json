@@ -783,6 +783,19 @@
       "confirmationMismatch": "L'e-mail saisi ne correspond pas à celui du compte : rien n'a été fait.",
       "alreadyRequested": "Une suppression est déjà demandée pour ce compte.",
       "notRequested": "Aucune suppression n'est demandée pour ce compte."
+    },
+    "organizationManagement": {
+      "ownershipTransferred": "Propriété transférée : le membre est désormais admin de l'organisation.",
+      "quotaOverrideSet": "Surcharge du quota IA appliquée.",
+      "quotaOverrideRemoved": "Surcharge du quota IA retirée : l'organisation revient au plafond de son plan.",
+      "pendingDeletion": "Cette organisation est programmée pour suppression : elle ne peut plus être modifiée.",
+      "memberNotFound": "Ce compte n'est pas membre de l'organisation.",
+      "alreadyAdmin": "Ce membre est déjà admin de l'organisation.",
+      "ineligibleMember": "Ce membre ne peut pas recevoir la propriété : compte suspendu ou anonymisé, ou propriétaire de bateau.",
+      "quotaNotApplicable": "Le plan de cette organisation n'a pas de plafond de tokens : il n'y a rien à surcharger.",
+      "invalidTokens": "Le plafond doit dépasser celui du plan, sans aller au-delà de 50 000 000 tokens par mois.",
+      "invalidExpiry": "La date de fin doit être comprise entre aujourd'hui et 90 jours.",
+      "noActiveOverride": "Aucune surcharge du quota IA n'est en cours."
     }
   }
 }

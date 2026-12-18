@@ -2,6 +2,7 @@ import { QuotaExceededError } from '#exceptions/quota_errors'
 import AiTokenUsage from '#models/ai_token_usage'
 import type Organization from '#models/organization'
 import AiTokenThresholdCrossed from '#events/ai_token_threshold_crossed'
+import type { AdminAiQuotaOverride } from '#shared/types/admin'
 import { PLAN_LIMITS, getUpgradeTier } from '#shared/types/plan'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
@@ -63,7 +64,7 @@ export default class AiTokenQuotaService {
    * `pro` — `clearReservations()` existe pour le rattrapage manuel.
    */
   async reserveTokens(org: Organization): Promise<AiTokenReservation> {
-    const limit = PLAN_LIMITS[org.plan].aiTokensPerMonth
+    const limit = await this.monthlyLimit(org)
     if (limit === null) return NO_RESERVATION
 
     const month = this.currentMonthKey()
@@ -144,6 +145,41 @@ export default class AiTokenQuotaService {
       .update({ reservedTokens: 0 })
   }
 
+  /**
+   * Plafond mensuel de tokens qui s'applique **maintenant**, ou `null` :
+   * illimité.
+   *
+   * La surcharge temporaire posée depuis le back-office (#1140) passe avant le
+   * plafond du plan, tant qu'elle n'a pas expiré : une surcharge expirée est
+   * ignorée ici, sans job de nettoyage. Un plan sans plafond (illimité, ou
+   * sans IA) le reste : une surcharge ne pose jamais de plafond là où le plan
+   * n'en a pas.
+   */
+  async monthlyLimit(org: Pick<Organization, 'id' | 'plan'>): Promise<number | null> {
+    const planLimit = PLAN_LIMITS[org.plan].aiTokensPerMonth
+    if (planLimit === null) return null
+    const override = await this.activeOverride(org.id)
+    return override?.tokensPerMonth ?? planLimit
+  }
+
+  /** Surcharge du quota en vigueur (`expires_at` dans le futur), ou `null` (#1140). */
+  async activeOverride(
+    organizationId: number,
+    now: DateTime = DateTime.now()
+  ): Promise<AdminAiQuotaOverride | null> {
+    const row: { tokens_per_month: string | number; expires_at: Date } | null = await db
+      .from('organization_ai_quota_overrides')
+      .select('tokens_per_month', 'expires_at')
+      .where('organization_id', organizationId)
+      .where('expires_at', '>', now.toJSDate())
+      .first()
+    if (!row) return null
+    return {
+      tokensPerMonth: Number(row.tokens_per_month),
+      expiresAt: DateTime.fromJSDate(row.expires_at).toISO() ?? '',
+    }
+  }
+
   currentMonthKey(): string {
     return DateTime.now().toFormat('yyyy-MM')
   }
@@ -163,7 +199,7 @@ export default class AiTokenQuotaService {
    * contrôle opposable — celui-ci est `reserveTokens`.
    */
   async hasRemainingTokens(org: Organization): Promise<boolean> {
-    const limit = PLAN_LIMITS[org.plan].aiTokensPerMonth
+    const limit = await this.monthlyLimit(org)
     if (limit === null) return true
     return (await this.getUsage(org.id)) < limit
   }
@@ -172,7 +208,7 @@ export default class AiTokenQuotaService {
     if (tokensUsed <= 0) return
 
     const month = this.currentMonthKey()
-    const limit = PLAN_LIMITS[org.plan].aiTokensPerMonth
+    const limit = await this.monthlyLimit(org)
 
     const result = await db.rawQuery<{ rows: [{ tokens_used: string }] }>(
       `INSERT INTO ai_token_usages (organization_id, month, tokens_used, created_at, updated_at)

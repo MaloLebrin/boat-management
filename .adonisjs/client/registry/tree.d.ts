@@ -823,6 +823,13 @@ export interface ApiDefinition {
     organizations: {
       index: typeof routes['admin.organizations.index']
       show: typeof routes['admin.organizations.show']
+      ownership: {
+        transfer: typeof routes['admin.organizations.ownership.transfer']
+      }
+      aiQuotaOverride: {
+        update: typeof routes['admin.organizations.aiQuotaOverride.update']
+        destroy: typeof routes['admin.organizations.aiQuotaOverride.destroy']
+      }
     }
     users: {
       index: typeof routes['admin.users.index']
@@ -832,6 +839,10 @@ export interface ApiDefinition {
       passwordReset: typeof routes['admin.users.passwordReset']
       suspend: typeof routes['admin.users.suspend']
       unsuspend: typeof routes['admin.users.unsuspend']
+    }
+    impersonation: {
+      store: typeof routes['admin.impersonation.store']
+      destroy: typeof routes['admin.impersonation.destroy']
     }
     contactMessages: {
       index: typeof routes['admin.contactMessages.index']

@@ -2,6 +2,7 @@ import { AdminOrganizationNotFoundError } from '#exceptions/platform_admin_error
 import FeatureFlagOverride from '#models/feature_flag_override'
 import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
+import AiTokenQuotaService from '#services/ai_token_quota_service'
 import { ADMIN_ORGANIZATIONS_PER_PAGE } from '#shared/constants/admin'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import {
@@ -13,6 +14,7 @@ import {
 } from '#shared/helpers/query'
 import type {
   AdminAiTokens,
+  AdminOrganizationAiQuota,
   AiTokenSumsRow,
   AdminOrganizationDeletionFilter,
   AdminOrganizationFilters,
@@ -20,7 +22,8 @@ import type {
   AdminOrganizationsPaginated,
 } from '#shared/types/admin'
 import type { SubscriptionStatus } from '#shared/types/billing'
-import type { PlanTier } from '#shared/types/plan'
+import { PLAN_LIMITS, type PlanTier } from '#shared/types/plan'
+import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
@@ -47,6 +50,7 @@ export interface AdminOrganizationRecord {
   members: OrganizationMembership[]
   boatCount: number
   aiTokens: AdminAiTokens
+  aiQuota: AdminOrganizationAiQuota
   flagOverrides: FeatureFlagOverride[]
 }
 
@@ -59,7 +63,10 @@ function toIso(value: Date | null): string | null {
  * lecture seule, toutes organisations confondues, **démo publique exclue**
  * (recréée chaque nuit, elle n'est pas un client).
  */
+@inject()
 export default class AdminOrganizationService {
+  constructor(private aiTokenQuotaService: AiTokenQuotaService) {}
+
   normalizeFilters(qs: Record<string, unknown>): AdminOrganizationFilters {
     return {
       q: (toTrimmedStringOrUndefined(qs.q) ?? '').slice(0, 100),
@@ -160,7 +167,7 @@ export default class AdminOrganizationService {
     if (!organization) throw new AdminOrganizationNotFoundError()
 
     const month = now.toFormat('yyyy-MM')
-    const [members, boatCount, aiTokensUsed, flagOverrides] = await Promise.all([
+    const [members, boatCount, aiTokensUsed, aiQuotaOverride, flagOverrides] = await Promise.all([
       OrganizationMembership.query()
         .select('id', 'userId', 'organizationId', 'role', 'createdAt')
         .where('organizationId', organization.id)
@@ -171,6 +178,7 @@ export default class AdminOrganizationService {
         db.from('boats').where('organization_id', organization.id).whereNull('deleted_at')
       ),
       this.#aiTokens(organization.id, month),
+      this.aiTokenQuotaService.activeOverride(organization.id, now),
       FeatureFlagOverride.query()
         .select('id', 'flag', 'organizationId', 'enabled')
         .where('organizationId', organization.id)
@@ -182,6 +190,11 @@ export default class AdminOrganizationService {
       members,
       boatCount,
       aiTokens: { month, ...aiTokensUsed },
+      aiQuota: {
+        planLimit: PLAN_LIMITS[organization.plan].aiTokensPerMonth,
+        // Sans plafond de plan, une surcharge restante n'a pas d'effet (#1140).
+        override: PLAN_LIMITS[organization.plan].aiTokensPerMonth === null ? null : aiQuotaOverride,
+      },
       flagOverrides,
     }
   }

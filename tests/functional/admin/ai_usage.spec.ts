@@ -168,6 +168,7 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
         quota: null,
         quotaShare: null,
         byokProvider: 'anthropic',
+        quotaOverrideExpiresAt: null,
       },
       {
         id: pro.id,
@@ -179,6 +180,7 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
         quotaShare: 250_000 / PLAN_LIMITS.pro.aiTokensPerMonth!,
         // Clé enregistrée mais pas activée : la plateforme paie.
         byokProvider: null,
+        quotaOverrideExpiresAt: null,
       },
       {
         id: byokOnly.id,
@@ -189,6 +191,7 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
         quota: PLAN_LIMITS.pro.aiTokensPerMonth,
         quotaShare: 0,
         byokProvider: 'openai',
+        quotaOverrideExpiresAt: null,
       },
     ])
     assert.notInclude(JSON.stringify(props), 'chiffrée')

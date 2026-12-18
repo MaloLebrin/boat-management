@@ -14,7 +14,11 @@ Source de vérité : `shared/types/plan.ts` → `PLAN_LIMITS[plan].aiTokensPerMo
 | Pro        | `true`     | `1 000 000`        |
 | Enterprise | `true`     | `null` (illimité)  |
 
-`null` signifie illimité — `AiTokenQuotaService.reserveTokens()` ne réserve rien quand la limite est `null`. Le plan Starter n'a pas accès à l'IA du produit (`canUseAI: false`) ; ses seuls appels passent par les outils publics, en payeur `unmetered` (cf. §5).
+`null` signifie illimité — `AiTokenQuotaService.reserveTokens()` ne réserve rien quand la limite est `null`.
+
+### Surcharge temporaire depuis le back-office (#1140)
+
+Un admin plateforme peut poser, sur la fiche `/admin/organizations/:id`, un plafond mensuel qui **remplace** celui du plan jusqu'à une date obligatoire (table `organization_ai_quota_overrides`, au plus 90 jours, au plus 50 000 000 tokens, toujours au-dessus du plafond du plan). `AiTokenQuotaService.monthlyLimit(org)` est la seule lecture du plafond : surcharge **active** (`expires_at` dans le futur) d'abord, sinon `PLAN_LIMITS`. Une surcharge expirée est ignorée sans job de nettoyage. Un plan sans plafond le reste : une surcharge ne pose jamais de limite à un plan illimité ou sans IA. La réservation, le filtre `hasRemainingTokens`, les seuils de notification (80 % / 100 % du plafond en vigueur), la page de facturation et le pied du copilote lisent tous `monthlyLimit`. Le plan, lui, n'est jamais touché : un plan offert passe par Stripe. Le plan Starter n'a pas accès à l'IA du produit (`canUseAI: false`) ; ses seuls appels passent par les outils publics, en payeur `unmetered` (cf. §5).
 
 ---
 
@@ -133,6 +137,10 @@ Lit `tokens_used` depuis `ai_token_usages` pour le mois donné (mois courant par
 Le contrôle opposable (#776) : un `INSERT … ON CONFLICT DO UPDATE … WHERE` atomique qui réserve `AI_CALL_TOKEN_RESERVATION` tokens le temps de l'appel, ou lève `QuotaExceededError('ai_tokens', { limit, current, upgradeTo })` quand `tokens_used + reserved_tokens + réservation > limit`. Ne réserve rien pour un plan illimité. `release()` est idempotent et ne lève jamais.
 
 **Seule `AiGateway` l'appelle** (#1064) — cf. §5.
+
+### `monthlyLimit(org): Promise<number | null>` et `activeOverride(organizationId, now?)`
+
+Plafond en vigueur (#1140) : la surcharge active du back-office, sinon `PLAN_LIMITS[org.plan].aiTokensPerMonth` ; `null` si le plan n'a pas de plafond. `reserveTokens`, `hasRemainingTokens` et `recordUsage` s'en servent. `activeOverride` rend `{ tokensPerMonth, expiresAt }` ou `null`.
 
 ### `hasRemainingTokens(org): Promise<boolean>`
 
@@ -313,7 +321,7 @@ const [boatCount, memberCount, activeSub, aiTokensUsed] = await Promise.all([
 Prop `quotaUsage.aiTokens` transmise au frontend :
 
 ```ts
-aiTokens: { used: aiTokensUsed, limit: limits.aiTokensPerMonth }
+aiTokens: { used: aiTokensUsed, limit: aiTokensLimit } // aiTokenQuotaService.monthlyLimit(org), surcharge comprise (#1140)
 // Pro  → { used: 450000, limit: 1000000 }
 // Enterprise → { used: 0, limit: null }  (null = illimité → afficher "∞")
 ```

@@ -14,6 +14,7 @@ import {
 } from '#exceptions/organization_errors'
 import type { OrgRole, OrganizationMemberData } from '#shared/types/organization'
 import { ROLE_PERMISSIONS } from '#shared/types/permissions'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export default class OrganizationMemberService {
   /**
@@ -101,14 +102,41 @@ export default class OrganizationMemberService {
     }
 
     // Dispatch après commit : le listener écrit des notifications.
-    const organization = await Organization.findOrFail(orgId)
+    await this.notifyRoleChanged(membership, fromRole)
+  }
+
+  /**
+   * Transfert de propriété (#1140) : le membre passe `admin`, dans la
+   * transaction de l'appelant. Les autres admins gardent leur rôle : la règle
+   * « jamais sans admin » (`ensureNotLastAdmin`) reste tenue sans rien
+   * rétrograder. `membership` doit avoir été lue (et verrouillée) dans `trx`,
+   * `user` préchargé. Rend le rôle d'avant ; l'appelant notifie après commit
+   * avec `notifyRoleChanged`.
+   */
+  async promoteToAdmin(
+    membership: OrganizationMembership,
+    trx: TransactionClientContract
+  ): Promise<OrgRole> {
+    const fromRole = membership.role
+    membership.role = 'admin'
+    membership.useTransaction(trx)
+    await membership.save()
+    return fromRole
+  }
+
+  /**
+   * Notifie le membre et les admins d'un changement de rôle — à appeler
+   * **après commit** : le listener écrit des notifications.
+   */
+  async notifyRoleChanged(membership: OrganizationMembership, fromRole: OrgRole): Promise<void> {
+    const organization = await Organization.findOrFail(membership.organizationId)
     const memberName = membership.user.fullName ?? membership.user.email
     await OrganizationMemberRoleChanged.dispatch(
       organization,
       membership.userId,
       memberName,
       fromRole,
-      role
+      membership.role
     )
   }
 

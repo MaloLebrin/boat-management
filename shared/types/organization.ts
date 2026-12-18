@@ -2,6 +2,18 @@ import type { CurrencyCode } from './currency.js'
 
 export type OrgRole = 'admin' | 'member' | 'mechanic' | 'boat_owner'
 
+const ORG_ROLES: ReadonlySet<string> = new Set<OrgRole>([
+  'admin',
+  'member',
+  'mechanic',
+  'boat_owner',
+])
+
+/** Garde de type : une valeur lue au journal des actions admin (#1140) est-elle un rôle ? */
+export function isOrgRole(value: unknown): value is OrgRole {
+  return typeof value === 'string' && ORG_ROLES.has(value)
+}
+
 export type InvitationStatus = 'pending' | 'accepted' | 'cancelled'
 
 /**

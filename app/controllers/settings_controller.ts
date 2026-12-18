@@ -184,16 +184,26 @@ export default class SettingsController {
     const limits = PLAN_LIMITS[org.plan]
     const storageLimit = this.quotaService.storageLimitBytes(org)
 
-    const [boatCount, memberCount, activeSub, aiTokensUsed, orgModules, orgAddons, effective] =
-      await Promise.all([
-        this.quotaService.countBoats(org),
-        this.quotaService.countMembers(org),
-        this.subscriptionService.getActive(org.id),
-        this.aiTokenQuotaService.getUsage(org.id),
-        this.organizationModuleService.listWithSource(org.id),
-        this.organizationModuleService.getActiveAddons(org.id),
-        this.organizationModuleService.getEffectiveQuotas(org),
-      ])
+    const [
+      boatCount,
+      memberCount,
+      activeSub,
+      aiTokensUsed,
+      aiTokensLimit,
+      orgModules,
+      orgAddons,
+      effective,
+    ] = await Promise.all([
+      this.quotaService.countBoats(org),
+      this.quotaService.countMembers(org),
+      this.subscriptionService.getActive(org.id),
+      this.aiTokenQuotaService.getUsage(org.id),
+      // Plafond en vigueur : la surcharge du back-office passe avant le plan (#1140).
+      this.aiTokenQuotaService.monthlyLimit(org),
+      this.organizationModuleService.listWithSource(org.id),
+      this.organizationModuleService.getActiveAddons(org.id),
+      this.organizationModuleService.getEffectiveQuotas(org),
+    ])
     const canManageBilling = await bouncer.with(OrganizationPolicy).allows('manageBilling')
 
     return inertia.render('settings/billing', {
@@ -203,7 +213,7 @@ export default class SettingsController {
         boats: { used: boatCount, limit: effective.maxBoats },
         members: { used: memberCount, limit: limits.maxMembers },
         storage: { usedBytes: org.storageUsedBytes, limitBytes: storageLimit },
-        aiTokens: { used: aiTokensUsed, limit: limits.aiTokensPerMonth },
+        aiTokens: { used: aiTokensUsed, limit: aiTokensLimit },
         canUseAI: limits.canUseAI,
         canExport: limits.canExport,
       },

@@ -41,3 +41,12 @@ export const ADMIN_ACTIONS_PATH = '/admin/actions'
 
 /** Entrées par page du journal. */
 export const ADMIN_ACTIONS_PER_PAGE = 50
+
+/**
+ * Surcharge temporaire du quota IA (#1140) : durée maximale, en jours à
+ * partir d'aujourd'hui. Au-delà, c'est un changement de plan, donc Stripe.
+ */
+export const ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS = 90
+
+/** Plafond mensuel le plus haut qu'une surcharge peut poser (50 × le plan `pro`). */
+export const ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS = 50_000_000

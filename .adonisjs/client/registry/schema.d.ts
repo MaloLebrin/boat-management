@@ -5827,6 +5827,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['show']>>>
     }
   }
+  'admin.organizations.ownership.transfer': {
+    methods: ["POST"]
+    pattern: '/admin/organizations/:id/ownership'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminOwnershipTransferValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminOwnershipTransferValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['transferOwnership']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['transferOwnership']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.organizations.aiQuotaOverride.update': {
+    methods: ["PUT"]
+    pattern: '/admin/organizations/:id/ai-quota-override'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminAiQuotaOverrideValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminAiQuotaOverrideValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['setAiQuotaOverride']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['setAiQuotaOverride']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.organizations.aiQuotaOverride.destroy': {
+    methods: ["DELETE"]
+    pattern: '/admin/organizations/:id/ai-quota-override'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['removeAiQuotaOverride']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['removeAiQuotaOverride']>>>
+    }
+  }
   'admin.users.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/users'
@@ -5909,6 +5945,30 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['unsuspend']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['unsuspend']>>>
+    }
+  }
+  'admin.impersonation.store': {
+    methods: ["POST"]
+    pattern: '/admin/users/:id/impersonation'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_impersonations_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_impersonations_controller').default['store']>>>
+    }
+  }
+  'admin.impersonation.destroy': {
+    methods: ["DELETE"]
+    pattern: '/admin/impersonation'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_impersonations_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_impersonations_controller').default['destroy']>>>
     }
   }
   'admin.contactMessages.index': {

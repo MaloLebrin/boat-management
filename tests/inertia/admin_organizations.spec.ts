@@ -11,7 +11,17 @@ const visits = vi.hoisted(() => ({ calls: [] as Array<[string, Record<string, un
 vi.mock('@inertiajs/vue3', () => ({
   usePage: () => ({ props: { path: '/admin/organizations', isPlatformAdmin: true } }),
   Head: { template: '<span />' },
-  router: { get: vi.fn() },
+  router: { get: vi.fn(), post: vi.fn(), delete: vi.fn() },
+  useForm: (initial: Record<string, unknown>) => ({
+    ...initial,
+    errors: {},
+    processing: false,
+    transform() {
+      return this
+    },
+    put: vi.fn(),
+    reset: vi.fn(),
+  }),
 }))
 
 vi.mock('~/composables/use_list_filters', async (importOriginal) => {
@@ -205,6 +215,7 @@ describe('admin/organizations/show', () => {
     ],
     boatCount: 5,
     aiTokens: { month: '2026-12', used: 1234, byokUsed: 0 },
+    aiQuota: { planLimit: 1_000_000, override: null },
     flagOverrides: [{ flag: 'csvImport', label: 'Import CSV', enabled: false }],
   }
 

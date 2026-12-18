@@ -100,6 +100,38 @@
       "yes": "Yes",
       "no": "No",
       "none": "—"
+    },
+    "management": {
+      "pendingDeletion": "Deletion scheduled: the organization can no longer be changed from the back office."
+    },
+    "ownership": {
+      "title": "Ownership transfer",
+      "intro": "Gives the admin role to a team member, for instance when the owner has left. Current admins keep their role: the organization removes the former owner itself. The member and the admins are notified.",
+      "member": "New owner",
+      "noCandidates": "No member can receive ownership: only members and mechanics are eligible.",
+      "submit": "Transfer ownership",
+      "confirmTitle": "Transfer ownership?",
+      "confirmMessage": "{member} will become an admin of the organization, with every right (billing, members, settings). The action is recorded in the admin action log.",
+      "confirm": "Transfer"
+    },
+    "aiQuota": {
+      "title": "AI quota",
+      "planLimit": "Plan monthly cap",
+      "noPlanLimit": "No cap",
+      "override": "Temporary override",
+      "overrideValue": "{tokens} tokens / month until {date}",
+      "notApplicable": "This organization's plan has no token cap (unlimited, or no AI): there is nothing to override.",
+      "tokensPerMonth": "Monthly cap (tokens)",
+      "expiresOn": "Until (inclusive)",
+      "expiresOnHint": "Required, {days} days at most. The override stops on its own at the end of that day (UTC).",
+      "submit": "Apply override",
+      "remove": "Remove override",
+      "setTitle": "Apply the AI quota override?",
+      "setMessage": "The monthly cap will be {tokens} tokens until {date} inclusive, instead of the plan's. An existing override is replaced.",
+      "setConfirm": "Apply",
+      "removeTitle": "Remove the override?",
+      "removeMessage": "The organization goes back to its plan's cap right away. If its usage this month already exceeds it, its AI features will be blocked until next month.",
+      "removeConfirm": "Remove"
     }
   },
   "users": {
@@ -348,7 +380,8 @@
       "organizations": "Organizations",
       "public": "Public chats"
     },
-    "byokTokens": "+{count} on its own key"
+    "byokTokens": "+{count} on its own key",
+    "quotaOverride": "Override until {date}"
   },
   "actions": {
     "title": "Admin action log",
@@ -371,7 +404,10 @@
       "userImpersonationStarted": "Impersonation started",
       "userImpersonationEnded": "Impersonation ended",
       "userDeletionRequested": "Account deletion requested",
-      "userDeletionCancelled": "Account deletion cancelled"
+      "userDeletionCancelled": "Account deletion cancelled",
+      "organizationOwnershipTransferred": "Ownership transferred",
+      "organizationAiQuotaOverrideSet": "AI quota override set",
+      "organizationAiQuotaOverrideRemoved": "AI quota override removed"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",
@@ -403,7 +439,9 @@
       "organization": "Organization",
       "change": "Before → after",
       "ip": "IP address"
-    }
+    },
+    "until": "until {date}",
+    "member": "Member #{id}"
   },
   "featureFlags": {
     "title": "Feature flags",
