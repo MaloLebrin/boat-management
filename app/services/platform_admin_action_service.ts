@@ -1,5 +1,5 @@
 import { ADMIN_ACTIONS_PER_PAGE } from '#shared/constants/admin'
-import { clampInt, normalizeEnum, toIntegerOrUndefined } from '#shared/helpers/query'
+import { clampInt, isPgIntegerId, normalizeEnum, toIntegerOrUndefined } from '#shared/helpers/query'
 import {
   PLATFORM_ADMIN_ACTIONS,
   type AdminActionFilterOption,
@@ -26,7 +26,6 @@ interface ActionListRow {
   admin_email: string | null
   organization_id: number | null
   organization_name: string | null
-  target_user_email: string | null
   metadata: PlatformAdminActionMetadata | string
   ip_address: string | null
   created_at: Date
@@ -83,9 +82,10 @@ export default class PlatformAdminActionService {
       paginator = await this.#query(filters).paginate(paginator.lastPage, ADMIN_ACTIONS_PER_PAGE)
     }
     const rows = paginator.all() as ActionListRow[]
+    const targetEmails = await this.#targetUserEmails(rows)
 
     return {
-      records: rows.map((row) => this.#toRecord(row)),
+      records: rows.map((row) => this.#toRecord(row, targetEmails)),
       meta: {
         total: paginator.total,
         perPage: paginator.perPage,
@@ -121,8 +121,6 @@ export default class PlatformAdminActionService {
       .from('platform_admin_actions as a')
       .leftJoin('users as u', 'u.id', 'a.admin_user_id')
       .leftJoin('organizations as o', 'o.id', 'a.organization_id')
-      // Cible `user` (#1135) : `target_id` est un texte, l'id du compte.
-      .joinRaw("left join users as tu on a.target_type = 'user' and tu.id::text = a.target_id")
       .select(
         'a.id',
         'a.action',
@@ -135,7 +133,6 @@ export default class PlatformAdminActionService {
         'a.created_at'
       )
       .select('u.email as admin_email', 'o.name as organization_name')
-      .select('tu.email as target_user_email')
 
     if (filters.admin !== null) query.where('a.admin_user_id', filters.admin)
     if (filters.action) query.where('a.action', filters.action)
@@ -149,7 +146,31 @@ export default class PlatformAdminActionService {
     return id !== undefined && id > 0 ? id : null
   }
 
-  #toRecord(row: ActionListRow): PlatformAdminActionRecord {
+  /**
+   * E-mail actuel des comptes cibles de la page (#1135), en une requête sur la
+   * clé primaire. Une jointure sur `target_id` (texte) devrait caster
+   * `users.id` et parcourrait toute la table à chaque page.
+   */
+  async #targetUserEmails(rows: ActionListRow[]): Promise<Map<string, string>> {
+    const ids = [
+      ...new Set(
+        rows
+          .filter((row) => row.target_type === 'user')
+          .map((row) => Number(row.target_id))
+          .filter(isPgIntegerId)
+      ),
+    ]
+    const emails = new Map<string, string>()
+    if (ids.length === 0) return emails
+    const users: Array<{ id: number; email: string }> = await db
+      .from('users')
+      .whereIn('id', ids)
+      .select('id', 'email')
+    for (const user of users) emails.set(String(user.id), user.email)
+    return emails
+  }
+
+  #toRecord(row: ActionListRow, targetEmails: Map<string, string>): PlatformAdminActionRecord {
     return {
       id: row.id,
       action: row.action,
@@ -159,7 +180,8 @@ export default class PlatformAdminActionService {
       adminEmail: row.admin_email,
       organizationId: row.organization_id,
       organizationName: row.organization_name,
-      targetUserEmail: row.target_user_email,
+      targetUserEmail:
+        row.target_type === 'user' ? (targetEmails.get(row.target_id) ?? null) : null,
       metadata:
         typeof row.metadata === 'string'
           ? (JSON.parse(row.metadata) as PlatformAdminActionMetadata)

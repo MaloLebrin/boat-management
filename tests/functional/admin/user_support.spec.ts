@@ -18,7 +18,8 @@ import type {
   AdminUsersPaginated,
   PlatformAdminActionType,
 } from '#shared/types/admin'
-import { createAdminUser } from '#tests/functional/helpers'
+import { API_TOKEN_TYPE } from '#shared/constants/public_api'
+import { createAdminUser, createMemberUser } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
 
 /**
@@ -86,6 +87,24 @@ async function openSession(user: User) {
     lastSeenAt: DateTime.now(),
     revokedAt: null,
   })
+}
+
+/** Jeton de l'API publique de l'organisation, créé par `userId`. Rend son id. */
+async function insertApiToken(organizationId: number, userId: number): Promise<number> {
+  const [row] = await db
+    .table('auth_access_tokens')
+    .insert({
+      tokenable_id: organizationId,
+      type: API_TOKEN_TYPE,
+      name: 'Intégration',
+      hash: randomUUID(),
+      abilities: '["read"]',
+      created_by_user_id: userId,
+      created_at: new Date(),
+      updated_at: new Date(),
+    })
+    .returning('id')
+  return Number(typeof row === 'object' ? row.id : row)
 }
 
 interface JournalRow {
@@ -248,13 +267,13 @@ test.group('Admin — actions de support : écritures (#1135)', (group) => {
     assert.notInclude(JSON.stringify(rows[0]), token)
   })
 
-  test('lien de réinitialisation d’un membre d’organisation : pas d’interblocage', async ({
+  test('lien de réinitialisation d’un membre d’organisation : rien dans audit_logs', async ({
     client,
     assert,
   }) => {
-    // La demande écrit `audit_logs` (clé étrangère vers `users`) sur sa propre
-    // connexion pendant que la transaction verrouille le compte : avec
-    // `FOR UPDATE`, l'une attendrait l'autre indéfiniment.
+    // Geste du back-office : tracé par le journal admin, pas par `audit_logs`,
+    // que l'organisation lit. La demande faite par l'utilisateur, elle, y
+    // reste (`forgot_password.spec.ts`).
     const admin = await createPlatformAdmin()
     const member = await createAdminUser()
 
@@ -265,7 +284,8 @@ test.group('Admin — actions de support : écritures (#1135)', (group) => {
       .redirects(0)
 
     assert.equal(response.flashMessages().success, flash('passwordResetSent'))
-    assert.isNotNull(
+    assert.lengthOf(sentEmails, 1)
+    assert.isNull(
       await AuditLog.query()
         .where('userId', member.id)
         .where('action', 'auth.reset_requested')
@@ -277,6 +297,29 @@ test.group('Admin — actions de support : écritures (#1135)', (group) => {
       ['userPasswordResetSent']
     )
   }).timeout(10_000)
+
+  for (const action of ['revoke-access', 'suspension'] as const) {
+    test(`${action} : révoque les jetons API créés par le compte, pas les autres`, async ({
+      client,
+      assert,
+    }) => {
+      const admin = await createPlatformAdmin()
+      const target = await createAdminUser()
+      const colleague = await createMemberUser(target.organizationId!)
+      await insertApiToken(target.organizationId!, target.id)
+      const kept = await insertApiToken(target.organizationId!, colleague.id)
+
+      await client.post(`/admin/users/${target.id}/${action}`).loginAs(admin).redirects(0)
+
+      const remaining = await db.from('auth_access_tokens').select('id')
+      assert.deepEqual(
+        remaining.map((row: { id: number }) => row.id),
+        [kept]
+      )
+      // Le geste reste hors de `audit_logs`, que l'organisation lit.
+      assert.isNull(await AuditLog.query().where('action', 'api_token.revoke').first())
+    })
+  }
 
   test('suspendre coupe tous les accès, puis réactiver', async ({ client, assert }) => {
     const admin = await createPlatformAdmin()
@@ -476,6 +519,33 @@ test.group('Admin — actions de support : garde-fous (#1135)', (group) => {
       rows.map((row) => row.action),
       ['userSuspended']
     )
+  })
+
+  test('un id au-delà d’un integer PostgreSQL : introuvable, pas de 500', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+
+    const show = await client.get('/admin/users/99999999999').loginAs(admin).redirects(0)
+    show.assertHeader('location', '/admin/users')
+    const write = await client
+      .post('/admin/users/99999999999/suspension')
+      .loginAs(admin)
+      .redirects(0)
+    write.assertHeader('location', '/admin/users')
+    assert.lengthOf(await journal(), 0)
+  })
+
+  test('le journal garde l’id d’une cible supprimée depuis', async ({ client, assert }) => {
+    const admin = await createPlatformAdmin()
+    const target = await createTarget()
+    await client.post(`/admin/users/${target.id}/revoke-access`).loginAs(admin).redirects(0)
+    await target.delete()
+
+    const response = await client.get('/admin/actions').loginAs(admin).withInertia()
+    const { data } = response.inertiaProps.actions as AdminActionsPaginated
+    assert.equal(data[0].targetLabel, String(target.id))
   })
 
   test('un compte inconnu ne laisse aucune trace', async ({ client, assert }) => {

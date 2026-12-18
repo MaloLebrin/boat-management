@@ -179,7 +179,7 @@
         "revokeAccess": {
           "label": "Cut all access",
           "title": "Cut all access?",
-          "message": "Every open session and “remember me” of the account will be cut. The user will have to sign in again.",
+          "message": "Every open session and “remember me” of the account will be cut, along with the public API tokens it created. The user will have to sign in again.",
           "confirm": "Cut access"
         },
         "verificationEmail": {
@@ -197,7 +197,7 @@
         "suspend": {
           "label": "Suspend the account",
           "title": "Suspend this account?",
-          "message": "All access will be cut and the user will no longer be able to sign in, by password or SSO, until the account is reactivated.",
+          "message": "All access will be cut, including the public API tokens the account created, and the user will no longer be able to sign in, by password or SSO, until the account is reactivated.",
           "confirm": "Suspend"
         },
         "unsuspend": {

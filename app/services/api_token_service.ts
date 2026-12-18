@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import { Secret } from '@adonisjs/core/helpers'
 import db from '@adonisjs/lucid/services/db'
-import type { QueryClientContract } from '@adonisjs/lucid/types/database'
+import type { QueryClientContract, TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { AccessToken } from '@adonisjs/auth/access_tokens'
 import Organization from '#models/organization'
 import type User from '#models/user'
@@ -185,6 +185,22 @@ export default class ApiTokenService {
         client: trx,
       })
     })
+  }
+
+  /**
+   * Révoque tous les jetons créés par ce compte, toutes organisations
+   * confondues : coupure des accès ou suspension depuis le back-office
+   * plateforme (#1135). Pas de ligne `audit_logs` : l'appelant consigne son
+   * geste au journal des actions admin, dans la même transaction. Rend le
+   * nombre de jetons supprimés.
+   */
+  async revokeAllCreatedBy(userId: number, trx: TransactionClientContract): Promise<number> {
+    const deleted: unknown = await trx
+      .from(TABLE)
+      .where('created_by_user_id', userId)
+      .where('type', API_TOKEN_TYPE)
+      .delete()
+    return Number(Array.isArray(deleted) ? deleted[0] : deleted) || 0
   }
 
   /**

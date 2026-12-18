@@ -8,6 +8,7 @@ import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
 import {
   clampInt,
   escapeLike,
+  isPgIntegerId,
   normalizeEnum,
   toIntegerOrUndefined,
   toTrimmedStringOrUndefined,
@@ -136,6 +137,7 @@ export default class AdminUserService {
   }
 
   async find(id: number): Promise<AdminUserRecord> {
+    if (!isPgIntegerId(id)) throw new AdminUserNotFoundError()
     const user = await User.query()
       .select(
         'id',

@@ -744,7 +744,7 @@
     "contactMessageNotFound": "Message de contact introuvable.",
     "invalidAiUsageMonth": "Ce mois n'est pas disponible : affichage du mois en cours.",
     "userSupport": {
-      "accessRevoked": "Tous les accès du compte ont été coupés : sessions et « se souvenir de moi ».",
+      "accessRevoked": "Tous les accès du compte ont été coupés : sessions, « se souvenir de moi » et jetons API qu'il a créés.",
       "verificationEmailSent": "Le lien de vérification a été renvoyé.",
       "passwordResetSent": "Un lien de réinitialisation du mot de passe a été envoyé à l'utilisateur.",
       "suspended": "Le compte est suspendu et tous ses accès ont été coupés.",

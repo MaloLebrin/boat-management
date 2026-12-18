@@ -179,7 +179,7 @@
         "revokeAccess": {
           "label": "Couper tous les accès",
           "title": "Couper tous les accès ?",
-          "message": "Toutes les sessions ouvertes et les « se souvenir de moi » du compte seront coupés. L'utilisateur devra se reconnecter.",
+          "message": "Toutes les sessions ouvertes et les « se souvenir de moi » du compte seront coupés, ainsi que les jetons de l'API publique qu'il a créés. L'utilisateur devra se reconnecter.",
           "confirm": "Couper les accès"
         },
         "verificationEmail": {
@@ -197,7 +197,7 @@
         "suspend": {
           "label": "Suspendre le compte",
           "title": "Suspendre ce compte ?",
-          "message": "Tous les accès seront coupés et l'utilisateur ne pourra plus se connecter, ni par mot de passe ni par SSO, jusqu'à la réactivation.",
+          "message": "Tous les accès seront coupés, jetons de l'API publique créés par le compte compris, et l'utilisateur ne pourra plus se connecter, ni par mot de passe ni par SSO, jusqu'à la réactivation.",
           "confirm": "Suspendre"
         },
         "unsuspend": {

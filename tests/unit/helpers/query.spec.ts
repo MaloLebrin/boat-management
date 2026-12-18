@@ -1,7 +1,9 @@
 import { test } from '@japa/runner'
 import {
+  PG_INTEGER_MAX,
   clampInt,
   escapeLike,
+  isPgIntegerId,
   normalizeEnum,
   toIntegerOrUndefined,
   toTrimmedStringOrUndefined,
@@ -100,5 +102,21 @@ test.group('query.normalizeEnum (issue #281)', () => {
     const STATUSES = ['active', 'inactive'] as const
     assert.equal(normalizeEnum('active', STATUSES, ''), 'active')
     assert.equal(normalizeEnum('bogus', STATUSES, ''), '')
+  })
+})
+
+test.group('query.isPgIntegerId (#1135)', () => {
+  test('accepte un id positif qui tient dans un integer PostgreSQL', ({ assert }) => {
+    assert.isTrue(isPgIntegerId(1))
+    assert.isTrue(isPgIntegerId(PG_INTEGER_MAX))
+  })
+
+  test('refuse zéro, un négatif, un décimal et un id au-delà de la borne', ({ assert }) => {
+    assert.isFalse(isPgIntegerId(0))
+    assert.isFalse(isPgIntegerId(-3))
+    assert.isFalse(isPgIntegerId(1.5))
+    assert.isFalse(isPgIntegerId(PG_INTEGER_MAX + 1))
+    assert.isFalse(isPgIntegerId(Number('999999999999')))
+    assert.isFalse(isPgIntegerId(Number.NaN))
   })
 })

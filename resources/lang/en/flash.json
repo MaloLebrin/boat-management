@@ -744,7 +744,7 @@
     "contactMessageNotFound": "Contact message not found.",
     "invalidAiUsageMonth": "This month is not available: showing the current month.",
     "userSupport": {
-      "accessRevoked": "All access to the account has been cut: sessions and “remember me”.",
+      "accessRevoked": "All access to the account has been cut: sessions, “remember me” and the API tokens it created.",
       "verificationEmailSent": "The verification link has been sent again.",
       "passwordResetSent": "A password reset link has been sent to the user.",
       "suspended": "The account is suspended and all its access has been cut.",

@@ -9,6 +9,7 @@ import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { EXPIRED_TOKEN_GRACE_DAYS } from '#shared/constants/data_retention'
+import type { ResetTokenOptions } from '#shared/types/password_reset'
 
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
@@ -27,17 +28,19 @@ export default class PasswordResetService {
    * `false` si aucun compte ne la porte, sans rien envoyer.
    *
    * Le lien ne sort jamais d'ici : ni la page « mot de passe oublié » ni le
-   * back-office (#1135) ne le voient.
+   * back-office (#1135) ne le voient. `audit: false` : envoi décidé par le
+   * back-office, tracé par son propre journal et pas dans `audit_logs`, que
+   * l'organisation lit.
    */
-  async sendResetLink(email: string): Promise<boolean> {
-    const token = await this.createToken(email)
+  async sendResetLink(email: string, options: ResetTokenOptions = {}): Promise<boolean> {
+    const token = await this.createToken(email, options)
     if (!token) return false
     const resetUrl = `${env.get('APP_URL')}/reset-password?token=${token}`
     await this.emailQueueService.sendPasswordReset({ to: email, resetUrl })
     return true
   }
 
-  async createToken(email: string): Promise<string | null> {
+  async createToken(email: string, options: ResetTokenOptions = {}): Promise<string | null> {
     const user = await User.findBy('email', email)
     if (!user) return null
 
@@ -50,7 +53,7 @@ export default class PasswordResetService {
       expiresAt: DateTime.now().plus({ hours: 1 }),
     })
 
-    if (user.organizationId) {
+    if (user.organizationId && options.audit !== false) {
       await this.auditLogService.log({
         organizationId: user.organizationId,
         userId: user.id,

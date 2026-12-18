@@ -8,10 +8,12 @@ import {
   AdminUserNotSuspendedError,
 } from '#exceptions/platform_admin_errors'
 import User from '#models/user'
+import ApiTokenService from '#services/api_token_service'
 import EmailVerificationService from '#services/email_verification_service'
 import PasswordResetService from '#services/password_reset_service'
 import PlatformAdminActionService from '#services/platform_admin_action_service'
 import { DEMO_EMAIL } from '#shared/constants/demo'
+import { isPgIntegerId } from '#shared/helpers/query'
 import type {
   PlatformAdminActionType,
   PlatformAdminActionValue,
@@ -29,9 +31,18 @@ import { DateTime } from 'luxon'
  * Chaque action relit le compte **dans sa transaction**, verrouillé, applique
  * les garde-fous, écrit, puis se consigne au journal par
  * `PlatformAdminActionService.record()` dans cette même transaction : une
- * action sans trace n'est jamais validée. Pour les e-mails, l'envoi est mis en
- * file dans la transaction, après l'entrée du journal ; s'il échoue, l'entrée
- * disparaît avec elle.
+ * action sans trace n'est jamais validée.
+ *
+ * Les e-mails ne sont **pas** transactionnels : le jeton est écrit et l'envoi
+ * mis en file sur une autre connexion, après l'entrée du journal. Si cet envoi
+ * échoue, la transaction est annulée et l'entrée disparaît (un jeton orphelin
+ * peut rester, sans effet : il ne part nulle part et expire). Si c'est le
+ * commit qui échoue après l'envoi, l'e-mail est parti sans entrée : cas
+ * accepté, la panne de base serait de toute façon visible.
+ *
+ * « Tous les accès » comprend les jetons de l'API publique que le compte a
+ * créés : ils appartiennent à l'organisation, mais un compte compromis ou
+ * suspendu ne doit pas garder par eux un accès à ses données.
  *
  * Garde-fous communs : compte démo introuvable (404, comme la fiche), compte
  * anonymisé refusé. La suspension refuse en plus soi-même et tout autre admin
@@ -44,17 +55,19 @@ export default class AdminUserSupportService {
   constructor(
     private passwordResetService: PasswordResetService,
     private emailVerificationService: EmailVerificationService,
+    private apiTokenService: ApiTokenService,
     private platformAdminActionService: PlatformAdminActionService
   ) {}
 
-  /** Coupe sessions, remember-me et date `sessions_valid_after`. */
+  /** Coupe sessions, remember-me, `sessions_valid_after` et jetons API créés par le compte. */
   async revokeAccess(userId: number, actor: PlatformAdminActor): Promise<void> {
-    await db.transaction(async (trx) => {
+    const apiTokens = await db.transaction(async (trx) => {
       const user = await this.#lockTarget(userId, trx)
-      await this.passwordResetService.revokeAllAccess(user, null, trx)
+      const revoked = await this.#revokeAll(user, trx)
       await this.#record(actor, user, 'userAccessRevoked', null, null, trx)
+      return revoked
     })
-    this.#log('access revoked', userId, actor)
+    this.#log('access revoked', userId, actor, apiTokens)
   }
 
   /** Renvoie le lien de vérification, seulement si l'adresse ne l'est pas encore. */
@@ -74,7 +87,9 @@ export default class AdminUserSupportService {
     await db.transaction(async (trx) => {
       const user = await this.#lockTarget(userId, trx)
       await this.#record(actor, user, 'userPasswordResetSent', null, user.email, trx)
-      const sent = await this.passwordResetService.sendResetLink(user.email)
+      // Geste du back-office : pas de ligne `auth.reset_requested` dans
+      // `audit_logs`, que l'organisation lit — le journal admin la remplace.
+      const sent = await this.passwordResetService.sendResetLink(user.email, { audit: false })
       if (!sent) throw new AdminUserNotFoundError()
     })
     this.#log('password reset sent', userId, actor)
@@ -82,7 +97,7 @@ export default class AdminUserSupportService {
 
   /** Suspend le compte et coupe tous ses accès. */
   async suspend(userId: number, actor: PlatformAdminActor): Promise<void> {
-    await db.transaction(async (trx) => {
+    const apiTokens = await db.transaction(async (trx) => {
       const user = await this.#lockTarget(userId, trx)
       if (user.id === actor.userId) throw new AdminCannotSuspendSelfError()
       if (user.isPlatformAdmin) throw new AdminCannotSuspendPlatformAdminError()
@@ -90,11 +105,12 @@ export default class AdminUserSupportService {
 
       const suspendedAt = DateTime.now()
       user.suspendedAt = suspendedAt
-      // Enregistre aussi `suspended_at`, dans la transaction.
-      await this.passwordResetService.revokeAllAccess(user, null, trx)
+      // `#revokeAll` enregistre aussi `suspended_at`, dans la transaction.
+      const revoked = await this.#revokeAll(user, trx)
       await this.#record(actor, user, 'userSuspended', null, suspendedAt.toISO(), trx)
+      return revoked
     })
-    this.#log('suspended', userId, actor)
+    this.#log('suspended', userId, actor, apiTokens)
   }
 
   /** Réactive le compte : il peut de nouveau se connecter, rien d'autre ne change. */
@@ -116,19 +132,27 @@ export default class AdminUserSupportService {
    * Le compte cible, verrouillé jusqu'à la fin de la transaction : deux clics
    * concurrents ne suspendent pas deux fois.
    *
-   * `FOR NO KEY UPDATE` et non `FOR UPDATE` : les services appelés pendant la
-   * transaction écrivent, sur leur propre connexion, des lignes qui
-   * référencent ce compte (`audit_logs` de la demande de réinitialisation…).
-   * Leur clé étrangère prend un `FOR KEY SHARE` sur la ligne, que `FOR UPDATE`
-   * bloquerait jusqu'à la fin d'une transaction qui les attend.
+   * `FOR NO KEY UPDATE` et non `FOR UPDATE` : c'est le verrou que prend une
+   * mise à jour qui ne touche pas la clé, et il laisse passer le `FOR KEY
+   * SHARE` des insertions qui référencent ce compte (`audit_logs`,
+   * `user_sessions`…), qu'elles viennent d'une autre requête ou d'un service
+   * appelé ici sur sa propre connexion. `FOR UPDATE` les bloquerait jusqu'au
+   * commit — et indéfiniment si cette transaction les attend.
    */
   async #lockTarget(userId: number, trx: TransactionClientContract): Promise<User> {
+    if (!isPgIntegerId(userId)) throw new AdminUserNotFoundError()
     const query = User.query({ client: trx }).where('id', userId).whereNot('email', DEMO_EMAIL)
     query.knexQuery.forNoKeyUpdate()
     const user = await query.first()
     if (!user) throw new AdminUserNotFoundError()
     if (user.anonymizedAt !== null) throw new AdminUserAnonymizedError()
     return user
+  }
+
+  /** Sessions, remember-me, `sessions_valid_after` et jetons API créés par le compte. */
+  async #revokeAll(user: User, trx: TransactionClientContract): Promise<number> {
+    await this.passwordResetService.revokeAllAccess(user, null, trx)
+    return this.apiTokenService.revokeAllCreatedBy(user.id, trx)
   }
 
   #record(
@@ -152,7 +176,10 @@ export default class AdminUserSupportService {
     )
   }
 
-  #log(event: string, userId: number, actor: PlatformAdminActor): void {
-    logger.info({ userId, adminUserId: actor.userId }, `AdminUserSupportService: ${event}`)
+  #log(event: string, userId: number, actor: PlatformAdminActor, apiTokensRevoked?: number): void {
+    logger.info(
+      { userId, adminUserId: actor.userId, apiTokensRevoked },
+      `AdminUserSupportService: ${event}`
+    )
   }
 }
