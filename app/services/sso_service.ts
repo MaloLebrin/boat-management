@@ -21,6 +21,7 @@ import {
   SsoSignupQuotaError,
   SsoStateMismatchError,
 } from '#exceptions/sso_errors'
+import { AccountSuspendedError } from '#exceptions/account_suspension_errors'
 import {
   emailDomain,
   isGoogleEmailAuthoritative,
@@ -168,6 +169,7 @@ export default class SsoService {
       .preload('user')
       .first()
     if (identity) {
+      this.#assertNotSuspended(identity.user)
       await this.#assertOrganizationAllowsSso(identity.user)
       identity.email = email
       await identity.save()
@@ -177,6 +179,7 @@ export default class SsoService {
     const existing = await User.query().where('email', email).whereNull('anonymizedAt').first()
     if (existing) {
       if (existing.emailVerifiedAt === null) throw new SsoLocalAccountNotVerifiedError()
+      this.#assertNotSuspended(existing)
       await this.#assertOrganizationAllowsSso(existing)
       await UserSsoIdentity.create({
         userId: existing.id,
@@ -195,6 +198,15 @@ export default class SsoService {
 
     const user = await this.#createFromDomain(profile, email)
     return { user, resolution: 'created_by_domain' }
+  }
+
+  /**
+   * Compte suspendu par un admin plateforme (#1135) : refusé avant toute
+   * écriture (liaison d'identité, organisation courante). L'IdP a déjà prouvé
+   * l'identité : le message dédié ne révèle rien.
+   */
+  #assertNotSuspended(user: User): void {
+    if (user.isSuspended) throw new AccountSuspendedError()
   }
 
   /**

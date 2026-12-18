@@ -84,7 +84,8 @@
     "signupRateLimit": "Too many sign-ups from this network. Please try again in an hour.",
     "loginRateLimit": "Too many sign-in attempts. Please try again later.",
     "sessionRevoked": "Your password was changed. Please sign in again.",
-    "sessionEnded": "This session was signed out from another device. Please sign in again."
+    "sessionEnded": "This session was signed out from another device. Please sign in again.",
+    "accountSuspended": "This account is suspended. Contact FleetAi support to find out more."
   },
   "settings": {
     "profileUpdated": "Profile updated.",
@@ -741,6 +742,19 @@
     "organizationNotFound": "Organization not found.",
     "userNotFound": "User not found.",
     "contactMessageNotFound": "Contact message not found.",
-    "invalidAiUsageMonth": "This month is not available: showing the current month."
+    "invalidAiUsageMonth": "This month is not available: showing the current month.",
+    "userSupport": {
+      "accessRevoked": "All access to the account has been cut: sessions and “remember me”.",
+      "verificationEmailSent": "The verification link has been sent again.",
+      "passwordResetSent": "A password reset link has been sent to the user.",
+      "suspended": "The account is suspended and all its access has been cut.",
+      "unsuspended": "The account is reactivated: the user can sign in again.",
+      "anonymized": "This account is anonymized: no action is possible.",
+      "cannotSuspendSelf": "You cannot suspend your own account.",
+      "cannotSuspendPlatformAdmin": "This account is a platform admin: first remove the right with admin:grant --revoke.",
+      "alreadySuspended": "This account is already suspended.",
+      "notSuspended": "This account is not suspended.",
+      "emailAlreadyVerified": "This address is already verified: no link was sent."
+    }
   }
 }

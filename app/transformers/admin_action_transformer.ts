@@ -8,12 +8,29 @@ import type { I18n } from '@adonisjs/i18n'
  * code depuis l'action garde son identifiant brut.
  */
 export function toAdminActionRow(record: PlatformAdminActionRecord, i18n: I18n): AdminActionRow {
-  return { ...record, targetLabel: targetLabel(record, i18n) }
+  return {
+    id: record.id,
+    action: record.action,
+    targetType: record.targetType,
+    targetId: record.targetId,
+    targetLabel: targetLabel(record, i18n),
+    adminUserId: record.adminUserId,
+    adminEmail: record.adminEmail,
+    organizationId: record.organizationId,
+    organizationName: record.organizationName,
+    metadata: record.metadata,
+    ipAddress: record.ipAddress,
+    createdAt: record.createdAt,
+  }
 }
 
 function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'featureFlag' && isFeatureFlagKey(record.targetId)) {
     return i18n.t(`featureFlags.flags.${record.targetId}.label`)
+  }
+  // Compte cible (#1135) : son e-mail actuel, l'id s'il a disparu depuis.
+  if (record.targetType === 'user' && record.targetUserEmail !== null) {
+    return record.targetUserEmail
   }
   return record.targetId
 }

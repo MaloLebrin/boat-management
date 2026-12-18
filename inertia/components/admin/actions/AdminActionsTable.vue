@@ -13,11 +13,15 @@ defineProps<{
 const { t } = useT()
 const { formatDateTime } = useDateFormat()
 
+/** Horodatage ISO 8601 (date de suspension, #1135) : affiché comme une date. */
+const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
+
 function formatValue(value: PlatformAdminActionValue): string {
   if (value === null) return t('admin.actions.values.none')
   if (typeof value === 'boolean') {
     return t(value ? 'admin.actions.values.enabled' : 'admin.actions.values.disabled')
   }
+  if (typeof value === 'string' && ISO_DATETIME.test(value)) return formatDateTime(value)
   return String(value)
 }
 </script>
@@ -66,6 +70,14 @@ function formatValue(value: PlatformAdminActionValue): string {
               route="admin.featureFlags.show"
               :params="{ flag: action.targetId }"
               class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
+            <Link
+              v-else-if="action.targetType === 'user'"
+              route="admin.users.show"
+              :params="{ id: action.targetId }"
+              class="font-medium break-all text-brand hover:underline"
             >
               {{ action.targetLabel }}
             </Link>

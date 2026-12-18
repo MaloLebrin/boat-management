@@ -26,6 +26,7 @@ interface ActionListRow {
   admin_email: string | null
   organization_id: number | null
   organization_name: string | null
+  target_user_email: string | null
   metadata: PlatformAdminActionMetadata | string
   ip_address: string | null
   created_at: Date
@@ -120,6 +121,8 @@ export default class PlatformAdminActionService {
       .from('platform_admin_actions as a')
       .leftJoin('users as u', 'u.id', 'a.admin_user_id')
       .leftJoin('organizations as o', 'o.id', 'a.organization_id')
+      // Cible `user` (#1135) : `target_id` est un texte, l'id du compte.
+      .joinRaw("left join users as tu on a.target_type = 'user' and tu.id::text = a.target_id")
       .select(
         'a.id',
         'a.action',
@@ -132,6 +135,7 @@ export default class PlatformAdminActionService {
         'a.created_at'
       )
       .select('u.email as admin_email', 'o.name as organization_name')
+      .select('tu.email as target_user_email')
 
     if (filters.admin !== null) query.where('a.admin_user_id', filters.admin)
     if (filters.action) query.where('a.action', filters.action)
@@ -155,6 +159,7 @@ export default class PlatformAdminActionService {
       adminEmail: row.admin_email,
       organizationId: row.organization_id,
       organizationName: row.organization_name,
+      targetUserEmail: row.target_user_email,
       metadata:
         typeof row.metadata === 'string'
           ? (JSON.parse(row.metadata) as PlatformAdminActionMetadata)

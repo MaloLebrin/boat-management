@@ -22,6 +22,27 @@ router
       .get('users/:id', [controllers.AdminUsers, 'show'])
       .where('id', /^\d+$/)
       .as('admin.users.show')
+    // Actions de support sur un compte (#1135).
+    router
+      .post('users/:id/revoke-access', [controllers.AdminUsers, 'revokeAccess'])
+      .where('id', /^\d+$/)
+      .as('admin.users.revokeAccess')
+    router
+      .post('users/:id/verification-email', [controllers.AdminUsers, 'sendVerificationEmail'])
+      .where('id', /^\d+$/)
+      .as('admin.users.verificationEmail')
+    router
+      .post('users/:id/password-reset', [controllers.AdminUsers, 'sendPasswordReset'])
+      .where('id', /^\d+$/)
+      .as('admin.users.passwordReset')
+    router
+      .post('users/:id/suspension', [controllers.AdminUsers, 'suspend'])
+      .where('id', /^\d+$/)
+      .as('admin.users.suspend')
+    router
+      .delete('users/:id/suspension', [controllers.AdminUsers, 'unsuspend'])
+      .where('id', /^\d+$/)
+      .as('admin.users.unsuspend')
     router
       .get('contact-messages', [controllers.AdminContactMessages, 'index'])
       .as('admin.contactMessages.index')

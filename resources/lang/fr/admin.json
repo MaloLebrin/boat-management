@@ -110,7 +110,8 @@
       "twoFactor": "2FA",
       "sso": "SSO",
       "platformAdmin": "Admin plateforme",
-      "anonymized": "Anonymisé"
+      "anonymized": "Anonymisé",
+      "suspended": "Suspendu"
     },
     "filters": {
       "search": "Rechercher",
@@ -124,7 +125,8 @@
       "anonymized": "Comptes anonymisés",
       "anonymizedExcluded": "Exclus",
       "anonymizedInclude": "Inclus",
-      "anonymizedOnly": "Seulement eux"
+      "anonymizedOnly": "Seulement eux",
+      "suspended": "Suspendus"
     },
     "columns": {
       "name": "Nom",
@@ -164,7 +166,47 @@
       "deletionRequested": "Suppression demandée le {date} : le compte sera anonymisé à l’issue du délai de grâce.",
       "yes": "Oui",
       "no": "Non",
-      "none": "—"
+      "none": "—",
+      "suspended": "Compte suspendu le {date} : il ne peut plus se connecter."
+    },
+    "support": {
+      "title": "Actions de support",
+      "intro": "Chaque action est consignée au journal des actions admin. L'utilisateur ne voit jamais l'auteur.",
+      "anonymized": "Compte anonymisé : aucune action n'est possible.",
+      "platformAdminHint": "Un admin plateforme ne se suspend pas : retirez d'abord le droit avec admin:grant --revoke.",
+      "emailVerifiedHint": "Adresse déjà vérifiée : rien à renvoyer.",
+      "actions": {
+        "revokeAccess": {
+          "label": "Couper tous les accès",
+          "title": "Couper tous les accès ?",
+          "message": "Toutes les sessions ouvertes et les « se souvenir de moi » du compte seront coupés. L'utilisateur devra se reconnecter.",
+          "confirm": "Couper les accès"
+        },
+        "verificationEmail": {
+          "label": "Renvoyer l'e-mail de vérification",
+          "title": "Renvoyer l'e-mail de vérification ?",
+          "message": "Un nouveau lien de vérification part à l'adresse du compte ; le précédent n'est plus valable.",
+          "confirm": "Renvoyer"
+        },
+        "passwordReset": {
+          "label": "Envoyer un lien de réinitialisation",
+          "title": "Envoyer un lien de réinitialisation ?",
+          "message": "Un lien de réinitialisation du mot de passe, valable une heure, part à l'adresse du compte. Vous ne le verrez pas.",
+          "confirm": "Envoyer"
+        },
+        "suspend": {
+          "label": "Suspendre le compte",
+          "title": "Suspendre ce compte ?",
+          "message": "Tous les accès seront coupés et l'utilisateur ne pourra plus se connecter, ni par mot de passe ni par SSO, jusqu'à la réactivation.",
+          "confirm": "Suspendre"
+        },
+        "unsuspend": {
+          "label": "Réactiver le compte",
+          "title": "Réactiver ce compte ?",
+          "message": "L'utilisateur pourra de nouveau se connecter. Ses sessions coupées ne sont pas rouvertes.",
+          "confirm": "Réactiver"
+        }
+      }
     }
   },
   "contactMessages": {
@@ -262,7 +304,12 @@
     "types": {
       "featureFlagGlobalSet": "État global d'un flag",
       "featureFlagOverrideSet": "Exception posée",
-      "featureFlagOverrideRemoved": "Exception retirée"
+      "featureFlagOverrideRemoved": "Exception retirée",
+      "userAccessRevoked": "Accès coupés",
+      "userVerificationEmailSent": "E-mail de vérification renvoyé",
+      "userPasswordResetSent": "Lien de réinitialisation envoyé",
+      "userSuspended": "Compte suspendu",
+      "userUnsuspended": "Compte réactivé"
     },
     "values": {
       "enabled": "Actif",

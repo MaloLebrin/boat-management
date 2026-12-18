@@ -26,6 +26,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { randomUUID } from 'node:crypto'
 
@@ -259,8 +260,12 @@ export default class UserSessionService {
   }
 
   /** Révoque les lignes de l'utilisateur, sauf `keepId`. Rend le nombre coupé. */
-  async revokeAllExcept(userId: number, keepId: string | null): Promise<number> {
-    const query = UserSession.query().where('userId', userId).whereNull('revokedAt')
+  async revokeAllExcept(
+    userId: number,
+    keepId: string | null,
+    client?: TransactionClientContract
+  ): Promise<number> {
+    const query = UserSession.query({ client }).where('userId', userId).whereNull('revokedAt')
     if (keepId !== null) query.whereNot('id', keepId)
     const result: unknown = await query.update({ revokedAt: DateTime.now().toJSDate() })
     // Postgres rend un nombre de lignes, d'autres clients un tableau.

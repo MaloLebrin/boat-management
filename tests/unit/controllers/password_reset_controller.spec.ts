@@ -52,10 +52,7 @@ test.group('PasswordResetController (unit)', () => {
 
   test('create renders the forgot_password page', async ({ assert }) => {
     const rendered: string[] = []
-    const controller = new PasswordResetController(
-      { createToken: async () => null } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({ sendResetLink: async () => false } as any)
 
     await controller.create({ inertia: { render: (c: string) => rendered.push(c) } } as any)
     assert.equal(rendered[0], 'auth/forgot_password')
@@ -67,14 +64,12 @@ test.group('PasswordResetController (unit)', () => {
     const user = await UserFactory.with('organization').create()
 
     const emailsSent: string[] = []
-    const controller = new PasswordResetController(
-      {
-        createToken: async () => 'fake-token',
-      } as any,
-      {
-        sendPasswordReset: async ({ to }: { to: string }) => emailsSent.push(to),
-      } as any
-    )
+    const controller = new PasswordResetController({
+      sendResetLink: async (email: string) => {
+        emailsSent.push(email)
+        return true
+      },
+    } as any)
 
     const session = makeSession()
     const { redirect, calls } = makeRedirect()
@@ -95,14 +90,10 @@ test.group('PasswordResetController (unit)', () => {
     assert,
   }) => {
     const emailsSent: string[] = []
-    const controller = new PasswordResetController(
-      {
-        createToken: async () => null,
-      } as any,
-      {
-        sendPasswordReset: async ({ to }: { to: string }) => emailsSent.push(to),
-      } as any
-    )
+    const controller = new PasswordResetController({
+      // Adresse inconnue : le service n'envoie rien et rend `false`.
+      sendResetLink: async () => false,
+    } as any)
 
     const session = makeSession()
     const { redirect, calls } = makeRedirect()
@@ -126,10 +117,7 @@ test.group('PasswordResetController (unit)', () => {
     // `GET` l'échange contre une valeur de session et redirige sans query
     // string — donc pas de rendu à ce passage.
     const rendered: Array<{ component: string; props: any }> = []
-    const controller = new PasswordResetController(
-      { createToken: async () => null } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({ sendResetLink: async () => false } as any)
 
     const session = makeSession()
     const { redirect, calls } = makeRedirect()
@@ -152,10 +140,7 @@ test.group('PasswordResetController (unit)', () => {
     assert,
   }) => {
     const rendered: Array<{ component: string; props: any }> = []
-    const controller = new PasswordResetController(
-      { createToken: async () => null } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({ sendResetLink: async () => false } as any)
 
     const session = makeSession()
     session.put('passwordResetToken', 'abc123')
@@ -178,10 +163,7 @@ test.group('PasswordResetController (unit)', () => {
     assert,
   }) => {
     const rendered: Array<{ component: string; props: any }> = []
-    const controller = new PasswordResetController(
-      { createToken: async () => null } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({ sendResetLink: async () => false } as any)
 
     await controller.edit({
       request: { qs: () => ({}) },
@@ -200,16 +182,13 @@ test.group('PasswordResetController (unit)', () => {
   test('update resets password and redirects to /login on valid token', async ({ assert }) => {
     const user = await UserFactory.with('organization').create()
 
-    const controller = new PasswordResetController(
-      {
-        verifyToken: async () => ({ email: user.email }),
-        updatePassword: async () => true,
-        invalidateTokensForEmail: async () => {},
-        // #763 — la réinitialisation coupe aussi les accès existants.
-        revokeAllAccessForEmail: async () => null,
-      } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({
+      verifyToken: async () => ({ email: user.email }),
+      updatePassword: async () => true,
+      invalidateTokensForEmail: async () => {},
+      // #763 — la réinitialisation coupe aussi les accès existants.
+      revokeAllAccessForEmail: async () => null,
+    } as any)
 
     const session = makeSession()
     const { redirect, calls } = makeRedirect()
@@ -226,14 +205,11 @@ test.group('PasswordResetController (unit)', () => {
   })
 
   test('update flashes error and redirects back on invalid token', async ({ assert }) => {
-    const controller = new PasswordResetController(
-      {
-        verifyToken: async () => null,
-        updatePassword: async () => false,
-        invalidateTokensForEmail: async () => {},
-      } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({
+      verifyToken: async () => null,
+      updatePassword: async () => false,
+      invalidateTokensForEmail: async () => {},
+    } as any)
 
     const session = makeSession()
     const { redirect, calls } = makeRedirect()
@@ -252,14 +228,11 @@ test.group('PasswordResetController (unit)', () => {
   test('update flashes error when user disappears between verify and update', async ({
     assert,
   }) => {
-    const controller = new PasswordResetController(
-      {
-        verifyToken: async () => ({ email: 'gone@example.com' }),
-        updatePassword: async () => false,
-        invalidateTokensForEmail: async () => {},
-      } as any,
-      { sendPasswordReset: async () => {} } as any
-    )
+    const controller = new PasswordResetController({
+      verifyToken: async () => ({ email: 'gone@example.com' }),
+      updatePassword: async () => false,
+      invalidateTokensForEmail: async () => {},
+    } as any)
 
     const session = makeSession()
     const { redirect, calls } = makeRedirect()

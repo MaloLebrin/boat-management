@@ -66,3 +66,49 @@ export class AdminAiUsageInvalidMonthError extends DomainError {
   // Sans cela, la redirection recopierait le `?month=` refusé : boucle.
   readonly forwardQueryString = false
 }
+
+/**
+ * Actions de support sur un compte, fiche `/admin/users/:id` (#1135). Le
+ * compte démo n'arrive jamais jusque-là : `AdminUserNotFoundError`. Sans
+ * `redirectTo`, retour à la fiche.
+ */
+
+/** Compte anonymisé : plus de données personnelles, plus d'action possible. */
+export class AdminUserAnonymizedError extends DomainError {
+  name = 'AdminUserAnonymizedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userSupport.anonymized'
+}
+
+/** Un admin ne se suspend pas lui-même : il perdrait l'accès au back-office. */
+export class AdminCannotSuspendSelfError extends DomainError {
+  name = 'AdminCannotSuspendSelfError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.userSupport.cannotSuspendSelf'
+}
+
+/** Un admin plateforme se suspend après `admin:grant --revoke`, pas avant. */
+export class AdminCannotSuspendPlatformAdminError extends DomainError {
+  name = 'AdminCannotSuspendPlatformAdminError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.userSupport.cannotSuspendPlatformAdmin'
+}
+
+export class AdminUserAlreadySuspendedError extends DomainError {
+  name = 'AdminUserAlreadySuspendedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userSupport.alreadySuspended'
+}
+
+export class AdminUserNotSuspendedError extends DomainError {
+  name = 'AdminUserNotSuspendedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userSupport.notSuspended'
+}
+
+/** Renvoi du lien de vérification : l'adresse l'est déjà. */
+export class AdminUserEmailAlreadyVerifiedError extends DomainError {
+  name = 'AdminUserEmailAlreadyVerifiedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.userSupport.emailAlreadyVerified'
+}

@@ -6,7 +6,7 @@ import { DateTime } from 'luxon'
 
 /**
  * Coupe les sessions ouvertes avant une réinitialisation de mot de passe
- * (#763).
+ * (#763), et celles d'un compte suspendu (#1135).
  *
  * Changer son mot de passe est le seul geste de remédiation offert à un
  * utilisateur qui pense son compte compromis. Il ne révoquait rien :
@@ -42,6 +42,14 @@ export default class RevokedSessionMiddleware {
     // ses sessions ne pouvait plus jamais être restauré par son remember-me.
     if (user && ctx.auth.use('web').viaRemember) stampAuthSession(ctx.session)
 
+    // Compte suspendu par un admin plateforme (#1135) : la suspension coupe
+    // déjà sessions et remember-me, mais une session qui y aurait échappé
+    // (posée entre la lecture et l'écriture, restaurée d'un remember-me…)
+    // tombe ici, à sa première requête.
+    if (user?.isSuspended) {
+      return this.#signOut(ctx, 'flash.auth.accountSuspended')
+    }
+
     if (user && user.sessionsValidAfter !== null) {
       const startedAtRaw = ctx.session.get(AUTH_SESSION_STARTED_AT_KEY)
       const startedAt = typeof startedAtRaw === 'string' ? DateTime.fromISO(startedAtRaw) : null
@@ -52,14 +60,16 @@ export default class RevokedSessionMiddleware {
       const revoked =
         startedAt === null || !startedAt.isValid || startedAt < user.sessionsValidAfter
 
-      if (revoked) {
-        await ctx.auth.use('web').logout()
-        ctx.session.forget(AUTH_SESSION_STARTED_AT_KEY)
-        ctx.session.flash('error', ctx.i18n.t('flash.auth.sessionRevoked'))
-        return ctx.response.redirect().withQs(false).toPath('/login')
-      }
+      if (revoked) return this.#signOut(ctx, 'flash.auth.sessionRevoked')
     }
 
     return next()
+  }
+
+  async #signOut(ctx: HttpContext, flashKey: `flash.${string}`) {
+    await ctx.auth.use('web').logout()
+    ctx.session.forget(AUTH_SESSION_STARTED_AT_KEY)
+    ctx.session.flash('error', ctx.i18n.t(flashKey))
+    return ctx.response.redirect().withQs(false).toPath('/login')
   }
 }

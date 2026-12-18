@@ -1,3 +1,4 @@
+import { AccountSuspendedError } from '#exceptions/account_suspension_errors'
 import type User from '#models/user'
 import AccountService from '#services/account_service'
 import AuditLogService from '#services/audit_log_service'
@@ -29,6 +30,16 @@ export default class SessionLoginService {
   ) {}
 
   /**
+   * Compte suspendu par un admin plateforme (#1135) : refusé. À appeler
+   * **après** la vérification des identifiants (mot de passe, retour de
+   * l'IdP), jamais avant — le message dédié ne doit pas révéler qu'une
+   * adresse existe à qui ne connaît pas son mot de passe.
+   */
+  assertNotSuspended(user: User): void {
+    if (user.isSuspended) throw new AccountSuspendedError()
+  }
+
+  /**
    * Connecte `user` et rend le chemin où le rediriger : l'activation de la 2FA
    * si la politique de son organisation l'impose déjà, l'invitation qu'il
    * était en train d'accepter (#1112), sinon `null` — le tableau de bord.
@@ -38,6 +49,9 @@ export default class SessionLoginService {
     user: User,
     remember: boolean
   ): Promise<string | null> {
+    // Dernier verrou avant d'ouvrir la session, quel que soit le parcours :
+    // un compte suspendu entre le mot de passe et le second facteur s'arrête ici.
+    this.assertNotSuspended(user)
     await ctx.auth.use('web').login(user, remember)
     stampAuthSession(ctx.session)
     // Registre des appareils (#885), avec l'alerte « nouvel appareil ».

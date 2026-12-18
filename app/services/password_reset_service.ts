@@ -1,8 +1,11 @@
 import PasswordResetToken from '#models/password_reset_token'
 import User from '#models/user'
 import AuditLogService from '#services/audit_log_service'
+import EmailQueueService from '#services/email_queue_service'
 import UserSessionService from '#services/user_session_service'
+import env from '#start/env'
 import { inject } from '@adonisjs/core'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto'
 import { EXPIRED_TOKEN_GRACE_DAYS } from '#shared/constants/data_retention'
@@ -15,8 +18,24 @@ function sha256(value: string): string {
 export default class PasswordResetService {
   constructor(
     private auditLogService: AuditLogService,
-    private userSessionService: UserSessionService
+    private userSessionService: UserSessionService,
+    private emailQueueService: EmailQueueService
   ) {}
+
+  /**
+   * Émet un jeton et envoie le lien de réinitialisation à l'adresse. Rend
+   * `false` si aucun compte ne la porte, sans rien envoyer.
+   *
+   * Le lien ne sort jamais d'ici : ni la page « mot de passe oublié » ni le
+   * back-office (#1135) ne le voient.
+   */
+  async sendResetLink(email: string): Promise<boolean> {
+    const token = await this.createToken(email)
+    if (!token) return false
+    const resetUrl = `${env.get('APP_URL')}/reset-password?token=${token}`
+    await this.emailQueueService.sendPasswordReset({ to: email, resetUrl })
+    return true
+  }
 
   async createToken(email: string): Promise<string | null> {
     const user = await User.findBy('email', email)
@@ -85,8 +104,19 @@ export default class PasswordResetService {
    * `keepSessionId` du registre des appareils (#885) reste ouverte ; toutes
    * les autres sont closes, pour que la liste ne montre plus de sessions
    * mortes.
+   *
+   * `client` : transaction de l'appelant (back-office, #1135) — la date de
+   * révocation et la clôture des sessions sont validées avec son écriture.
+   * Les remember-me passent par l'API du provider, hors transaction, et
+   * **avant** toute écriture de celle-ci : leur suppression met à `null` le
+   * lien que portent les lignes `user_sessions`, que la transaction verrouille
+   * ensuite. Les supprimer en trop si elle échoue ne rouvre aucun accès.
    */
-  async revokeAllAccess(user: User, keepSessionId: string | null = null): Promise<DateTime> {
+  async revokeAllAccess(
+    user: User,
+    keepSessionId: string | null = null,
+    client?: TransactionClientContract
+  ): Promise<DateTime> {
     const tokens = await User.rememberMeTokens.all(user)
     for (const token of tokens) {
       await User.rememberMeTokens.delete(user, token.identifier)
@@ -94,8 +124,9 @@ export default class PasswordResetService {
 
     const validAfter = DateTime.now()
     user.sessionsValidAfter = validAfter
+    if (client) user.useTransaction(client)
     await user.save()
-    await this.userSessionService.revokeAllExcept(user.id, keepSessionId)
+    await this.userSessionService.revokeAllExcept(user.id, keepSessionId, client)
 
     return validAfter
   }

@@ -57,6 +57,10 @@ export default class SessionController {
 
     const user = attempt[1]
 
+    // Compte suspendu (#1135) : refusé après des identifiants valides, avant
+    // même le second facteur. `AccountSuspendedError` ramène sur `/login`.
+    this.sessionLoginService.assertNotSuspended(user)
+
     // Double authentification (#884) : le mot de passe ne suffit pas, rien
     // n'est ouvert côté `auth` — seul l'état pré-authentifié est posé, et le
     // remember-me attend le second facteur.

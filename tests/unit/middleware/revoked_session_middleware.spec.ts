@@ -137,3 +137,50 @@ test.group('RevokedSessionMiddleware (unit)', () => {
     assert.deepEqual(ctx.redirects, [])
   })
 })
+
+/**
+ * Compte suspendu par un admin plateforme (#1135) : la session est coupée à
+ * sa première requête, même ouverte après toute révocation, et même rouverte
+ * à l'instant par un remember-me qui aurait échappé à la suspension.
+ */
+test.group('RevokedSessionMiddleware — compte suspendu (#1135)', () => {
+  const suspended = { id: 1, sessionsValidAfter: null, isSuspended: true }
+
+  for (const viaRemember of [false, true]) {
+    test(`coupe la session d'un compte suspendu (remember-me : ${viaRemember})`, async ({
+      assert,
+    }) => {
+      const ctx = makeCtx({
+        authenticated: true,
+        user: suspended,
+        viaRemember,
+        session: { [AUTH_SESSION_STARTED_AT_KEY]: NOW.plus({ hours: 1 }).toISO() },
+      })
+      let nextCalled = 0
+
+      await new RevokedSessionMiddleware().handle(ctx.ctx, async () => {
+        nextCalled += 1
+      })
+
+      assert.equal(nextCalled, 0, 'la requête ne doit pas atteindre la route')
+      assert.deepEqual(ctx.redirects, ['/login'])
+      assert.lengthOf(ctx.logoutCalls, 1)
+      assert.deepEqual(ctx.flashes, [['error', 't:flash.auth.accountSuspended']])
+    })
+  }
+
+  test('laisse passer un compte actif', async ({ assert }) => {
+    const ctx = makeCtx({
+      authenticated: true,
+      user: { id: 1, sessionsValidAfter: null, isSuspended: false },
+    })
+    let nextCalled = 0
+
+    await new RevokedSessionMiddleware().handle(ctx.ctx, async () => {
+      nextCalled += 1
+    })
+
+    assert.equal(nextCalled, 1)
+    assert.deepEqual(ctx.redirects, [])
+  })
+})
