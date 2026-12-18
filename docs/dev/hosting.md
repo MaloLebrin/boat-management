@@ -255,6 +255,25 @@ imports CSV de plus de 500 lignes passent par la queue `imports` (#934).
 Ajouter un job sur une nouvelle queue ⇒ ajouter cette queue au `--queue=` du
 service `worker`.
 
+### Jobs « bloqués » : seuil de 15 minutes (#1160)
+
+`@boringnode/queue` 0.5 (driver base de données) ne renouvelle pas
+`queue_jobs.acquired_at` pendant qu'un job tourne. Chaque worker remet en
+`pending` tout job `active` acquis depuis plus de `worker.stalledThreshold`,
+**même s'il s'exécute encore**, et supprime la ligne à la seconde fois
+(`maxStalledCount` = 1). Avec le défaut de 30 s, un appel Mistral, un import
+ou un export long s'exécutait deux fois (double e-mail, double consommation
+de tokens) puis disparaissait sans passer en échec.
+
+`config/queue.ts` fixe donc `stalledThreshold: '15m'` (vérification toutes les
+minutes) : il doit rester au-dessus de la durée du plus long job, ce que
+`tests/unit/config/queue_stalled_threshold.spec.ts` contrôle. Contrepartie :
+le job d'un worker tué en pleine exécution (crash, `SIGKILL` au déploiement)
+n'est repris qu'au bout de 15 minutes. Les versions récentes de la
+bibliothèque (`@adonisjs/queue` 0.8 / `@boringnode/queue` 0.10) renouvellent
+le bail des jobs en cours ; la mise à jour, qui touche au schéma de
+`queue_jobs`, est un chantier à part.
+
 ### Une seule instance `web`
 
 **Choix volontaire** : `config/transmit.ts` garde `transport: null` — les
