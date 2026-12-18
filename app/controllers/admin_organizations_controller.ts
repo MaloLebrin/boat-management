@@ -1,8 +1,11 @@
+import AdminOrganizationCreationService from '#services/admin_organization_creation_service'
 import AdminOrganizationManagementService from '#services/admin_organization_management_service'
 import AdminOrganizationService from '#services/admin_organization_service'
 import { toAdminOrganizationDetail } from '#transformers/admin_organization_transformer'
 import {
   adminAiQuotaOverrideValidator,
+  adminOrganizationCreateValidator,
+  adminOwnerInvitationValidator,
   adminOwnershipTransferValidator,
 } from '#validators/admin_organization'
 import type {
@@ -15,7 +18,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 
 /**
  * Back-office plateforme : organisations clientes (#1123) et leur gestion —
- * transfert de propriété, surcharge temporaire du quota IA (#1140). Monté
+ * transfert de propriété, surcharge temporaire du quota IA (#1140) — et leur
+ * création, avec l'invitation de leur responsable (#1152). Monté
  * derrière `middleware.platformAdmin()` — 404 pour tout autre visiteur. Une
  * organisation absente ou un garde-fou refusé est une `DomainError` traduite
  * par le handler. Chaque action est consignée au journal des actions admin ;
@@ -25,7 +29,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class AdminOrganizationsController {
   constructor(
     private adminOrganizationService: AdminOrganizationService,
-    private adminOrganizationManagementService: AdminOrganizationManagementService
+    private adminOrganizationManagementService: AdminOrganizationManagementService,
+    private adminOrganizationCreationService: AdminOrganizationCreationService
   ) {}
 
   async index({ inertia, request }: HttpContext) {
@@ -35,6 +40,37 @@ export default class AdminOrganizationsController {
       filters,
     }
     return inertia.render('admin/organizations/index', props)
+  }
+
+  /** Formulaire de création (#1152) : il ne sert aucune donnée. */
+  async create({ inertia }: HttpContext) {
+    return inertia.render('admin/organizations/create', {})
+  }
+
+  /** Crée l'organisation, invite son responsable, puis ouvre sa fiche. */
+  async store(ctx: HttpContext) {
+    const input = await ctx.request.validateUsing(adminOrganizationCreateValidator)
+    const organization = await this.adminOrganizationCreationService.create(input, this.#actor(ctx))
+    ctx.session.flash(
+      'success',
+      ctx.i18n.t('flash.admin.organizationCreation.created', { email: input.email })
+    )
+    return ctx.response.redirect().toRoute('admin.organizations.show', { id: organization.id })
+  }
+
+  /** (Ré)invite le responsable d'une organisation encore sans membre (#1152). */
+  async inviteOwner(ctx: HttpContext) {
+    const input = await ctx.request.validateUsing(adminOwnerInvitationValidator)
+    await this.adminOrganizationCreationService.inviteOwner(
+      Number(ctx.params.id),
+      input,
+      this.#actor(ctx)
+    )
+    ctx.session.flash(
+      'success',
+      ctx.i18n.t('flash.admin.organizationCreation.invitationSent', { email: input.email })
+    )
+    return ctx.response.redirect().back()
   }
 
   async show({ inertia, i18n, params }: HttpContext) {

@@ -822,6 +822,11 @@ export interface ApiDefinition {
     dashboard: typeof routes['admin.dashboard']
     organizations: {
       index: typeof routes['admin.organizations.index']
+      create: typeof routes['admin.organizations.create']
+      store: typeof routes['admin.organizations.store']
+      ownerInvitation: {
+        store: typeof routes['admin.organizations.ownerInvitation.store']
+      }
       show: typeof routes['admin.organizations.show']
       ownership: {
         transfer: typeof routes['admin.organizations.ownership.transfer']

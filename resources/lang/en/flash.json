@@ -796,6 +796,12 @@
       "invalidTokens": "The cap must exceed the plan's, without going above 50,000,000 tokens a month.",
       "invalidExpiry": "The end date must be between today and 90 days from now.",
       "noActiveOverride": "No AI quota override is in progress."
+    },
+    "organizationCreation": {
+      "created": "Organization created: the invitation was sent to {email}.",
+      "invitationSent": "Invitation sent to {email}.",
+      "hasMembers": "This organization already has members: use the ownership transfer.",
+      "emailNotAllowed": "This address cannot receive an invitation."
     }
   }
 }

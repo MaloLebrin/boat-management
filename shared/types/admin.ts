@@ -167,6 +167,37 @@ export interface AdminOrganizationDetail {
   aiTokens: AdminAiTokens
   aiQuota: AdminOrganizationAiQuota
   flagOverrides: AdminOrganizationFlagOverride[]
+  /**
+   * Invitation du responsable (#1152) : servie seulement tant que
+   * l'organisation n'a aucun membre — c'est alors la seule façon d'y entrer.
+   * `null` : membres présents, ou aucune invitation en attente.
+   */
+  ownerInvitation: AdminOrganizationOwnerInvitation | null
+}
+
+/** Dernière invitation en attente d'une organisation sans membre (#1152). */
+export interface AdminOrganizationOwnerInvitation {
+  email: string
+  /** ISO 8601. */
+  expiresAt: string
+  /** Le lien ne sert plus : il faut renvoyer une invitation. */
+  expired: boolean
+}
+
+/**
+ * Création d'une organisation depuis le back-office (#1152) : les champs de
+ * l'organisation à l'inscription, plus l'adresse de son futur responsable.
+ */
+export interface AdminOrganizationCreateInput {
+  organizationName: string
+  organizationType?: OrganizationType | null
+  fleetSize?: FleetSize | null
+  email: string
+}
+
+/** (Ré)invitation du responsable d'une organisation sans membre (#1152). */
+export interface AdminOwnerInvitationInput {
+  email: string
 }
 
 /**
@@ -548,6 +579,9 @@ export const PLATFORM_ADMIN_ACTIONS = [
   'organizationOwnershipTransferred',
   'organizationAiQuotaOverrideSet',
   'organizationAiQuotaOverrideRemoved',
+  // Création d'une organisation et invitation de son responsable (#1152).
+  'organizationCreated',
+  'organizationOwnerInvited',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 

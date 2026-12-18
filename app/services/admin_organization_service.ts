@@ -1,8 +1,10 @@
 import { AdminOrganizationNotFoundError } from '#exceptions/platform_admin_errors'
 import FeatureFlagOverride from '#models/feature_flag_override'
 import Organization from '#models/organization'
+import type OrganizationInvitation from '#models/organization_invitation'
 import OrganizationMembership from '#models/organization_membership'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
+import OrganizationInvitationService from '#services/organization_invitation_service'
 import { ADMIN_ORGANIZATIONS_PER_PAGE } from '#shared/constants/admin'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import {
@@ -52,6 +54,8 @@ export interface AdminOrganizationRecord {
   aiTokens: AdminAiTokens
   aiQuota: AdminOrganizationAiQuota
   flagOverrides: FeatureFlagOverride[]
+  /** Invitation en attente, lue seulement si l'organisation n'a aucun membre (#1152). */
+  ownerInvitation: OrganizationInvitation | null
 }
 
 function toIso(value: Date | null): string | null {
@@ -65,7 +69,10 @@ function toIso(value: Date | null): string | null {
  */
 @inject()
 export default class AdminOrganizationService {
-  constructor(private aiTokenQuotaService: AiTokenQuotaService) {}
+  constructor(
+    private aiTokenQuotaService: AiTokenQuotaService,
+    private invitationService: OrganizationInvitationService
+  ) {}
 
   normalizeFilters(qs: Record<string, unknown>): AdminOrganizationFilters {
     return {
@@ -196,6 +203,8 @@ export default class AdminOrganizationService {
         override: PLAN_LIMITS[organization.plan].aiTokensPerMonth === null ? null : aiQuotaOverride,
       },
       flagOverrides,
+      ownerInvitation:
+        members.length === 0 ? await this.invitationService.latestPending(organization.id) : null,
     }
   }
 

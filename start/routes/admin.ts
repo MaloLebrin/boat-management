@@ -13,6 +13,17 @@ router
     router
       .get('organizations', [controllers.AdminOrganizations, 'index'])
       .as('admin.organizations.index')
+    // Création d'une organisation et invitation de son responsable (#1152).
+    router
+      .get('organizations/create', [controllers.AdminOrganizations, 'create'])
+      .as('admin.organizations.create')
+    router
+      .post('organizations', [controllers.AdminOrganizations, 'store'])
+      .as('admin.organizations.store')
+    router
+      .post('organizations/:id/owner-invitation', [controllers.AdminOrganizations, 'inviteOwner'])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.ownerInvitation.store')
     router
       .get('organizations/:id', [controllers.AdminOrganizations, 'show'])
       .where('id', /^\d+$/)

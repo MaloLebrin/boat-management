@@ -305,3 +305,20 @@ export class AdminAiQuotaOverrideNotFoundError extends DomainError {
   readonly kind = 'conflict'
   readonly flashKey = 'flash.admin.organizationManagement.noActiveOverride'
 }
+
+/**
+ * Invitation du responsable (#1152) : l'organisation a déjà des membres. On
+ * passe alors par le transfert de propriété, ou l'organisation invite elle-même.
+ */
+export class AdminOrganizationHasMembersError extends DomainError {
+  name = 'AdminOrganizationHasMembersError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationCreation.hasMembers'
+}
+
+/** Invitation du responsable (#1152) : adresse du compte démo public, refusée. */
+export class AdminOwnerEmailNotAllowedError extends DomainError {
+  name = 'AdminOwnerEmailNotAllowedError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.organizationCreation.emailNotAllowed'
+}

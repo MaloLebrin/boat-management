@@ -87,6 +87,7 @@ const detail: AdminOrganizationDetail = {
   aiTokens: { month: '2026-12', used: 0, byokUsed: 0 },
   aiQuota: { planLimit: 1_000_000, override: null },
   flagOverrides: [],
+  ownerInvitation: null,
 }
 
 /** Clique le bouton de la modale ouverte qui porte ce libellé. */

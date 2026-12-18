@@ -132,6 +132,28 @@
       "removeTitle": "Remove the override?",
       "removeMessage": "The organization goes back to its plan's cap right away. If its usage this month already exceeds it, its AI features will be blocked until next month.",
       "removeConfirm": "Remove"
+    },
+    "create": {
+      "cta": "New organization",
+      "title": "New organization",
+      "intro": "The organization is created without any member. Its owner gets an email invitation: they create their account and choose their password from the link, then become admin of the organization. If they already have an account, they sign in and accept.",
+      "organizationName": "Organization name",
+      "organizationType": "Organization type",
+      "fleetSize": "Fleet size",
+      "email": "Owner's email",
+      "emailHint": "The invitation is sent to this address and is valid for 7 days.",
+      "errorSummary": "The form contains errors",
+      "submit": "Create and send the invitation"
+    },
+    "ownerInvitation": {
+      "title": "Owner invitation",
+      "intro": "This organization has no member yet. Send an invitation to its owner: they become admin by accepting it. Sending a new one makes the previous link unusable.",
+      "none": "No pending invitation.",
+      "expired": "Link expired",
+      "expiresAt": "Link valid until {date}",
+      "email": "Owner's email",
+      "send": "Send the invitation",
+      "resend": "Resend the invitation"
     }
   },
   "users": {
@@ -407,7 +429,9 @@
       "userDeletionCancelled": "Account deletion cancelled",
       "organizationOwnershipTransferred": "Ownership transferred",
       "organizationAiQuotaOverrideSet": "AI quota override set",
-      "organizationAiQuotaOverrideRemoved": "AI quota override removed"
+      "organizationAiQuotaOverrideRemoved": "AI quota override removed",
+      "organizationCreated": "Organization created",
+      "organizationOwnerInvited": "Owner invited"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",

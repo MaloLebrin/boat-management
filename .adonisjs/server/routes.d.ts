@@ -488,6 +488,9 @@ export type ScannedRoutes = {
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'admin.dashboard': { paramsTuple?: []; params?: {} }
     'admin.organizations.index': { paramsTuple?: []; params?: {} }
+    'admin.organizations.create': { paramsTuple?: []; params?: {} }
+    'admin.organizations.store': { paramsTuple?: []; params?: {} }
+    'admin.organizations.ownerInvitation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.ownership.transfer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.aiQuotaOverride.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -699,6 +702,7 @@ export type ScannedRoutes = {
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'admin.dashboard': { paramsTuple?: []; params?: {} }
     'admin.organizations.index': { paramsTuple?: []; params?: {} }
+    'admin.organizations.create': { paramsTuple?: []; params?: {} }
     'admin.organizations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -890,6 +894,7 @@ export type ScannedRoutes = {
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'admin.dashboard': { paramsTuple?: []; params?: {} }
     'admin.organizations.index': { paramsTuple?: []; params?: {} }
+    'admin.organizations.create': { paramsTuple?: []; params?: {} }
     'admin.organizations.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -1055,6 +1060,8 @@ export type ScannedRoutes = {
     'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentPairing.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'admin.organizations.store': { paramsTuple?: []; params?: {} }
+    'admin.organizations.ownerInvitation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.ownership.transfer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.verificationEmail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

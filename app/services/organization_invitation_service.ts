@@ -35,6 +35,9 @@ function isUniqueViolation(error: unknown): boolean {
   return (error as { code?: unknown } | null)?.code === '23505'
 }
 
+/** Durée de validité d'un lien d'invitation (rappelée dans l'e-mail). */
+const INVITATION_VALIDITY_DAYS = 7
+
 function sha256(value: string): string {
   return createHash('sha256').update(value).digest('hex')
 }
@@ -120,16 +123,14 @@ export default class OrganizationInvitationService {
       .where('status', 'pending')
       .update({ status: 'cancelled' })
 
-    const plainToken = randomBytes(INVITATION_TOKEN_LENGTH / 2).toString('hex')
-    const tokenHash = sha256(plainToken)
-    const expiresAt = DateTime.now().plus({ days: 7 })
+    const { plainToken, token, expiresAt } = this.issueToken()
 
     const invitation = await OrganizationInvitation.create({
       organizationId: orgId,
       invitedById,
       email,
       role,
-      token: tokenHash,
+      token,
       status: 'pending',
       expiresAt,
       boatIds: role === 'boat_owner' ? boatIds! : null,
@@ -149,6 +150,67 @@ export default class OrganizationInvitationService {
         boatIds: invitation.boatIds,
       },
       plainToken,
+    }
+  }
+
+  /**
+   * Invitation du responsable d'une organisation créée depuis le back-office
+   * (#1152) : rôle `admin`, sans invitant — l'invité ne voit pas le nom de
+   * l'admin plateforme. Toute invitation encore en attente vers cette
+   * organisation est annulée : un seul lien vaut à la fois. Écrit dans la
+   * transaction de l'appelant ; l'e-mail reste à envoyer.
+   */
+  async createOwnerInvitation(
+    orgId: number,
+    email: string,
+    trx: TransactionClientContract
+  ): Promise<{ invitation: OrganizationInvitation; plainToken: string }> {
+    await OrganizationInvitation.query({ client: trx })
+      .where('organizationId', orgId)
+      .where('status', 'pending')
+      .update({ status: 'cancelled' })
+
+    const { plainToken, token, expiresAt } = this.issueToken()
+    const invitation = await OrganizationInvitation.create(
+      {
+        organizationId: orgId,
+        invitedById: null,
+        email,
+        role: 'admin',
+        token,
+        status: 'pending',
+        expiresAt,
+        boatIds: null,
+      },
+      { client: trx }
+    )
+    return { invitation, plainToken }
+  }
+
+  /**
+   * Dernière invitation en attente d'une organisation, expirée ou non
+   * (#1152) : la fiche admin d'une organisation sans membre l'affiche.
+   */
+  async latestPending(
+    orgId: number,
+    trx?: TransactionClientContract
+  ): Promise<OrganizationInvitation | null> {
+    return await OrganizationInvitation.query({ client: trx })
+      .select('id', 'email', 'expiresAt')
+      .where('organizationId', orgId)
+      .where('status', 'pending')
+      .orderBy('createdAt', 'desc')
+      .orderBy('id', 'desc')
+      .first()
+  }
+
+  /** Jeton en clair (pour l'e-mail), son empreinte (stockée) et l'échéance du lien. */
+  private issueToken(): { plainToken: string; token: string; expiresAt: DateTime } {
+    const plainToken = randomBytes(INVITATION_TOKEN_LENGTH / 2).toString('hex')
+    return {
+      plainToken,
+      token: sha256(plainToken),
+      expiresAt: DateTime.now().plus({ days: INVITATION_VALIDITY_DAYS }),
     }
   }
 
@@ -238,7 +300,13 @@ export default class OrganizationInvitationService {
       throw new AlreadyMemberError()
     }
 
-    const membership = await db.transaction((trx) => this.joinOrganization(invitation, user, trx))
+    const membership = await db.transaction(async (trx) => {
+      const locked = await this.lockForJoin(invitation.organizationId, invitation.id, trx)
+      // Relue sous verrou : annulée par un renvoi admin (#1152) ou acceptée
+      // par un double envoi pendant la lecture hors transaction ci-dessus.
+      if (!locked || locked.status !== 'pending') throw new InvitationAlreadyAcceptedError()
+      return this.joinOrganization(locked, user, trx)
+    })
 
     // Dispatch après commit : les listeners écrivent des notifications et
     // envoient des emails, ils ne doivent jamais s'appuyer sur une transaction
@@ -267,8 +335,9 @@ export default class OrganizationInvitationService {
    * L'adresse est celle de l'invitation, et elle est vérifiée d'office : le
    * jeton n'a pu arriver que dans cette boîte.
    *
-   * La ligne d'invitation est verrouillée (`forUpdate`) : un double envoi du
-   * formulaire attend le premier, puis trouve l'invitation acceptée. Le verrou
+   * L'organisation puis la ligne d'invitation sont verrouillées
+   * (`lockForJoin`) : un double envoi du formulaire attend le premier, puis
+   * trouve l'invitation acceptée ; un renvoi admin concurrent aussi (#1152). Le verrou
    * ne couvre pas l'adresse : une inscription concurrente sur le même email
    * (autre invitation, `/signup`) bute sur l'index unique de `users.email`,
    * traduit en `InvitationAccountExistsError` plutôt qu'en 500.
@@ -277,11 +346,14 @@ export default class OrganizationInvitationService {
     plainToken: string,
     input: InvitationSignupInput
   ): Promise<{ user: User; invitation: OrganizationInvitation }> {
+    const target = await OrganizationInvitation.query()
+      .select('id', 'organizationId')
+      .where('token', sha256(plainToken))
+      .first()
+    if (!target) throw new InvitationUnusableError()
+
     const { user, invitation, membership } = await db.transaction(async (trx) => {
-      const pending = await OrganizationInvitation.query({ client: trx })
-        .where('token', sha256(plainToken))
-        .forUpdate()
-        .first()
+      const pending = await this.lockForJoin(target.organizationId, target.id, trx)
 
       if (!pending || pending.status !== 'pending' || pending.expiresAt < DateTime.now()) {
         throw new InvitationUnusableError()
@@ -306,6 +378,31 @@ export default class OrganizationInvitationService {
     await OrganizationInvitationAccepted.dispatch(organization, invitation.invitedById, memberName)
 
     return { user, invitation }
+  }
+
+  /**
+   * Verrous d'une acceptation, dans l'ordre de `AdminOrganizationCreationService
+   * .inviteOwner()` (#1152) : l'organisation (`FOR NO KEY UPDATE`), puis la
+   * ligne d'invitation (`FOR UPDATE`), relue. Sans le premier, un renvoi admin
+   * pouvait voir l'organisation sans membre pendant qu'une acceptation
+   * l'ajoutait, et laisser une seconde invitation `admin` en attente. Même
+   * ordre des deux côtés : pas d'interblocage.
+   */
+  private async lockForJoin(
+    organizationId: number,
+    invitationId: number,
+    trx: TransactionClientContract
+  ): Promise<OrganizationInvitation | null> {
+    const organization = Organization.query({ client: trx })
+      .select('id')
+      .where('id', organizationId)
+    organization.knexQuery.forNoKeyUpdate()
+    await organization.first()
+
+    return await OrganizationInvitation.query({ client: trx })
+      .where('id', invitationId)
+      .forUpdate()
+      .first()
   }
 
   /** Compte de l'invité : adresse de l'invitation, vérifiée d'office. */

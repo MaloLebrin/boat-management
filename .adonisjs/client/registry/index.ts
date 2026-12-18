@@ -2910,6 +2910,24 @@ const routes = {
     tokens: [{"old":"/admin/organizations","type":0,"val":"admin","end":""},{"old":"/admin/organizations","type":0,"val":"organizations","end":""}],
     types: placeholder as Registry['admin.organizations.index']['types'],
   },
+  'admin.organizations.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/organizations/create',
+    tokens: [{"old":"/admin/organizations/create","type":0,"val":"admin","end":""},{"old":"/admin/organizations/create","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/create","type":0,"val":"create","end":""}],
+    types: placeholder as Registry['admin.organizations.create']['types'],
+  },
+  'admin.organizations.store': {
+    methods: ["POST"],
+    pattern: '/admin/organizations',
+    tokens: [{"old":"/admin/organizations","type":0,"val":"admin","end":""},{"old":"/admin/organizations","type":0,"val":"organizations","end":""}],
+    types: placeholder as Registry['admin.organizations.store']['types'],
+  },
+  'admin.organizations.ownerInvitation.store': {
+    methods: ["POST"],
+    pattern: '/admin/organizations/:id/owner-invitation',
+    tokens: [{"old":"/admin/organizations/:id/owner-invitation","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/owner-invitation","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/owner-invitation","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/owner-invitation","type":0,"val":"owner-invitation","end":""}],
+    types: placeholder as Registry['admin.organizations.ownerInvitation.store']['types'],
+  },
   'admin.organizations.show': {
     methods: ["GET","HEAD"],
     pattern: '/admin/organizations/:id',

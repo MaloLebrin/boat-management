@@ -796,6 +796,12 @@
       "invalidTokens": "Le plafond doit dépasser celui du plan, sans aller au-delà de 50 000 000 tokens par mois.",
       "invalidExpiry": "La date de fin doit être comprise entre aujourd'hui et 90 jours.",
       "noActiveOverride": "Aucune surcharge du quota IA n'est en cours."
+    },
+    "organizationCreation": {
+      "created": "Organisation créée : l'invitation est partie à {email}.",
+      "invitationSent": "Invitation envoyée à {email}.",
+      "hasMembers": "Cette organisation a déjà des membres : utilisez le transfert de propriété.",
+      "emailNotAllowed": "Cette adresse ne peut pas recevoir d'invitation."
     }
   }
 }
