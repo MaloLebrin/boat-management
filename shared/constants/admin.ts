@@ -50,3 +50,21 @@ export const ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS = 90
 
 /** Plafond mensuel le plus haut qu'une surcharge peut poser (50 × le plan `pro`). */
 export const ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS = 50_000_000
+
+/** Écran Abonnements (#1155). */
+export const ADMIN_SUBSCRIPTIONS_PATH = '/admin/subscriptions'
+
+/** Lignes par page de la liste des abonnements. */
+export const ADMIN_SUBSCRIPTIONS_PER_PAGE = 25
+
+/** Lignes au plus dans chaque liste de vigilance (périodes offertes, impayés, incomplets). */
+export const ADMIN_SUBSCRIPTIONS_WATCHLIST_LIMIT = 10
+
+/** Une période offerte qui finit dans ce nombre de jours entre dans la liste de vigilance. */
+export const ADMIN_FREE_PERIOD_WATCH_DAYS = 14
+
+/** Sans événement Stripe reçu depuis ce nombre d'heures, l'écran avertit. */
+export const ADMIN_STRIPE_WEBHOOK_STALE_HOURS = 48
+
+/** Fenêtre du décompte des événements Stripe par type, en jours. */
+export const ADMIN_STRIPE_WEBHOOK_WINDOW_DAYS = 7

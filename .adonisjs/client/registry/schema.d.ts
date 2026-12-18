@@ -6079,6 +6079,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_ai_usage_controller').default['index']>>>
     }
   }
+  'admin.subscriptions.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/subscriptions'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_subscriptions_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_subscriptions_controller').default['index']>>>
+    }
+  }
   'admin.actions.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/actions'

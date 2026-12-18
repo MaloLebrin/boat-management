@@ -9,6 +9,7 @@
     "organizations": "Organizations",
     "users": "Users",
     "contactMessages": "Messages",
+    "subscriptions": "Subscriptions",
     "aiUsage": "AI usage",
     "featureFlags": "Feature flags",
     "actions": "Log"
@@ -366,6 +367,92 @@
       "archive": "Archive",
       "replySubject": "Re: {subject} — FleetAi"
     }
+  },
+  "subscriptions": {
+    "title": "Subscriptions",
+    "intro": "Stripe subscriptions, read-only, across all organisations (demo excluded). Figures come from the data synced by the Stripe webhook.",
+    "overview": {
+      "label": "Subscription figures",
+      "mrr": "Estimated MRR",
+      "mrrHint": "{count, plural, =0 {No subscription counted} one {# subscription counted} other {{formatted} subscriptions counted}}",
+      "mrrDisclaimer": "Estimate from the price list: plan, billed modules and add-ons, current discounts deducted, yearly subscriptions spread per month. Only “Active” and “Past due” count. This is not Stripe’s figure.",
+      "offCatalog": "{count, plural, one {# billable subscription has an off-list price: it is not counted in the estimated MRR.} other {{formatted} billable subscriptions have an off-list price: they are not counted in the estimated MRR.}}",
+      "cancelScheduled": "Scheduled cancellations",
+      "cancelScheduledMrr": "−{amount} of MRR"
+    },
+    "interval": {
+      "month": "Monthly",
+      "year": "Yearly"
+    },
+    "webhook": {
+      "title": "Stripe webhook",
+      "staleTitle": "No Stripe event for more than {hours} h",
+      "lastEvent": "Last event received on {date}.",
+      "never": "No Stripe event received yet.",
+      "staleHint": "If subscriptions changed in the meantime, the figures on this screen are out of date. Check the endpoint in the Stripe dashboard.",
+      "byType": "Events by type over {days} days"
+    },
+    "watchlists": {
+      "freePeriods": {
+        "title": "Free periods ending within {days} days",
+        "empty": "No free period ends soon.",
+        "endsAt": "Ends on {date}",
+        "reminded": "7-day reminder sent",
+        "notReminded": "7-day reminder not sent yet"
+      },
+      "pastDue": {
+        "title": "Past-due payments",
+        "empty": "No past-due payment.",
+        "periodEnd": "Period ended on {date}"
+      },
+      "incomplete": {
+        "title": "Incomplete subscriptions",
+        "empty": "No checkout waiting for payment.",
+        "createdAt": "Started on {date}"
+      }
+    },
+    "paymentMethod": {
+      "present": "Payment method",
+      "missing": "No payment method"
+    },
+    "stripe": {
+      "subscription": "Stripe subscription",
+      "customer": "Stripe customer"
+    },
+    "list": {
+      "label": "Subscription list",
+      "title": "All subscriptions",
+      "count": "{count, plural, =0 {No subscription} one {# subscription} other {{formatted} subscriptions}}",
+      "empty": "No subscription matches these filters."
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Organisation name",
+      "status": "Status",
+      "plan": "Plan",
+      "interval": "Billing period",
+      "flag": "Situation",
+      "all": "All",
+      "flags": {
+        "free_period": "Free period",
+        "no_payment_method": "No payment method",
+        "cancel_scheduled": "Cancellation scheduled"
+      }
+    },
+    "columns": {
+      "organization": "Organisation",
+      "plan": "Plan",
+      "status": "Status",
+      "discount": "Discount",
+      "paymentMethod": "Payment",
+      "periodEnd": "Period end",
+      "createdAt": "Created"
+    },
+    "offCatalogBadge": "Off-list price",
+    "freePeriodBadge": "Free period",
+    "cancelScheduledBadge": "Cancellation scheduled",
+    "discountUnnamed": "Discount",
+    "discountUntil": "Until {date}"
   },
   "aiUsage": {
     "title": "AI usage",

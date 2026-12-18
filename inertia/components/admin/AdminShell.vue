@@ -36,6 +36,11 @@ const links = computed<AdminLink[]>(() => [
     route: 'admin.contactMessages.index',
     label: t('admin.nav.contactMessages'),
   },
+  {
+    path: '/admin/subscriptions',
+    route: 'admin.subscriptions.index',
+    label: t('admin.nav.subscriptions'),
+  },
   { path: '/admin/ai-usage', route: 'admin.aiUsage.index', label: t('admin.nav.aiUsage') },
   {
     path: '/admin/feature-flags',
