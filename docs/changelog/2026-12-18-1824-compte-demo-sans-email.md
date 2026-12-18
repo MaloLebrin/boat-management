@@ -1,0 +1,8 @@
+# 2026-12-18 — Compte démo : aucun e-mail envoyé ni reçu (#1147)
+
+Le compte démo (`/demo`, `DEMO_EMAIL`, organisation `marina-demo`) est ouvert à n'importe quel visiteur anonyme. Jusqu'ici, il recevait les e-mails de l'app (bienvenue, nouvelle connexion, rappels, notifications…) et pouvait en **émettre** au nom de FleetAi vers n'importe quelle adresse saisie : facture, relance, contrat de location, état des lieux, invitation d'un membre, réponse à une demande de réservation.
+
+- **Correctif.** Nouveau `DemoMailGuardService` (`app/services/demo_mail_guard_service.ts`), appelé par `EmailQueueService` avant toute mise en file. Un e-mail est écarté s'il est adressé à `DEMO_EMAIL` (comparaison insensible à la casse et aux espaces) ou s'il émane de l'organisation démo, retrouvée par son slug à chaque contrôle (son id change à chaque réinitialisation). L'écart est journalisé (`Email skipped: demo account`), sans erreur côté écran : la démo se comporte comme si l'envoi avait eu lieu.
+- **Types.** `InvitationEmailParams` et `PublicBookingEmailParams` portent désormais `organizationId` ; nouveau `DemoMailScope` dans `shared/types/demo.ts`. Les payloads mis en file sont inchangés (fixtures `email_queue_payloads` identiques).
+- **Envois portés par leur propre job** (facture, relance, contrat, état des lieux, rapport mensuel) : écartés de la même façon ; `sendInvoiceReminder` / `sendMonthlyFleetReport` renvoient alors `{ enqueued: false }`.
+- **Tests.** `tests/integration/services/demo_mail_guard.spec.ts` : rien vers l'adresse démo, rien depuis l'organisation démo, une organisation réelle envoie toujours.

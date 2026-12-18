@@ -23,6 +23,7 @@ export function toPublicBookingEmail(
 ): PublicBookingEmailParams {
   return {
     ...options,
+    organizationId: org.id,
     reservationId: reservation.id,
     orgName: options.branding?.appName ?? org.name,
     boatName: reservation.boat.name,

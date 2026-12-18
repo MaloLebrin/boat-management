@@ -565,6 +565,20 @@ explicitement, sinon la bannière suit la session navigateur sur les comptes ré
 
 Couverture : `tests/functional/auth/demo_session_leak.spec.ts`.
 
+#### Aucun e-mail pour la démo
+
+Le compte démo ne reçoit ni n'envoie d'e-mail. `EmailQueueService` consulte
+`DemoMailGuardService` avant toute mise en file et écarte :
+
+- tout e-mail adressé à `DEMO_EMAIL` (casse et espaces ignorés) ;
+- tout envoi émis au nom de l'organisation `marina-demo` (facture, relance, contrat,
+  état des lieux, invitation, demande de réservation, rapports) — sinon un visiteur
+  anonyme ferait écrire FleetAi à n'importe quelle adresse.
+
+L'organisation est retrouvée par son slug à chaque contrôle (son id change à chaque
+réinitialisation). L'écart est journalisé, sans erreur côté écran. Couverture :
+`tests/integration/services/demo_mail_guard.spec.ts`.
+
 ## Dashboard
 
 Référence: `app/controllers/home_controller.ts`.

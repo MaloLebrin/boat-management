@@ -64,6 +64,7 @@ export default class OrganizationInvitationsController {
       const acceptUrl = `${env.get('APP_URL')}/invitations/accept?token=${plainToken}`
       await this.emailQueueService.sendInvitation({
         to: invitation.email,
+        organizationId: user.organizationId!,
         inviterName: user.fullName,
         orgName: user.organization.name,
         acceptUrl,

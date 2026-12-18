@@ -69,6 +69,8 @@ export interface DeletionScheduledEmailParams extends NamedRecipient {
 
 export interface InvitationEmailParams extends Branded {
   to: string
+  /** Organisation qui invite : rien ne part depuis l'organisation démo. */
+  organizationId: number
   inviterName: string | null
   orgName: string
   acceptUrl: string
