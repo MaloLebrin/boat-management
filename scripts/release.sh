@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Crée et pousse le prochain tag de version, puis sa Release GitHub (#1110).
+# Crée et pousse le prochain tag de version, puis sa Release GitHub (#1110),
+# avec des notes en français tirées de scripts/release_notes.mjs (#1137).
 # Le push du tag `v*` déclenche la mise en production (job `deploy` de
 # `.github/workflows/docker.yml`) — voir docs/dev/runbook.md, § 7.
 #
@@ -44,8 +45,12 @@ done
 
 # `gh` est vérifié avant tout : un tag poussé sans Release serait à rattraper.
 command -v git >/dev/null || die "git introuvable"
+command -v node >/dev/null || die "node introuvable (notes de release)"
 command -v gh >/dev/null || die "gh (GitHub CLI) introuvable : https://cli.github.com"
 gh auth status >/dev/null 2>&1 || die "gh n'est pas connecté : lancez « gh auth login »"
+# URL lue par GitHub, pas déduite d'`origin` : un jeton dans l'URL du remote
+# finirait dans les notes publiques de la Release.
+REPO_URL="$(gh repo view --json url -q .url)" || die "dépôt GitHub introuvable (gh repo view)"
 
 cd "$(git rev-parse --show-toplevel)"
 
@@ -90,10 +95,10 @@ if git rev-parse -q --verify "refs/tags/$NEXT" >/dev/null ||
 fi
 
 if [ -n "$LAST_TAG" ]; then
-  CHANGES="$(git log --oneline "$LAST_TAG..HEAD")"
+  CHANGES="$(git log --oneline --no-merges "$LAST_TAG..HEAD")"
   [ -n "$CHANGES" ] || die "aucun commit depuis $LAST_TAG : rien à publier"
 else
-  CHANGES="$(git log --oneline -n 20 HEAD)"
+  CHANGES="$(git log --oneline --no-merges -n 20 HEAD)"
 fi
 
 echo "Version actuelle : ${LAST_TAG:-aucune}"
@@ -102,6 +107,15 @@ echo "Commit           : $(git log -1 --format='%h %s' HEAD)"
 echo
 echo "Commits inclus :"
 printf '%s\n' "$CHANGES" | sed 's/^/  /'
+echo
+
+# Notes écrites avant le tag : une erreur du générateur n'a encore rien poussé.
+NOTES_FILE="$(mktemp)"
+trap 'rm -f "$NOTES_FILE"' EXIT
+node scripts/release_notes.mjs "$LAST_TAG" "$NEXT" "$HEAD_SHA" "$REPO_URL" >"$NOTES_FILE" ||
+  die "génération des notes de release impossible"
+echo "Notes de la Release :"
+sed 's/^/  │ /' "$NOTES_FILE"
 echo
 echo "⚠ Pousser $NEXT met ce commit en production."
 
@@ -115,12 +129,12 @@ git push origin "refs/tags/$NEXT"
 echo "✔ Tag $NEXT poussé : déploiement lancé."
 
 # Le tag est déjà en ligne : un échec ici ne l'annule pas.
-if ! gh release create "$NEXT" --verify-tag --generate-notes --title "$NEXT"; then
+if ! gh release create "$NEXT" --verify-tag --notes-file "$NOTES_FILE" --title "$NEXT"; then
   echo "✖ Release GitHub non créée. Le déploiement suit son cours ; pour la créer :" >&2
-  echo "    gh release create $NEXT --verify-tag --generate-notes --title $NEXT" >&2
+  echo "    node scripts/release_notes.mjs '$LAST_TAG' $NEXT $HEAD_SHA $REPO_URL > notes.md" >&2
+  echo "    gh release create $NEXT --verify-tag --notes-file notes.md --title $NEXT" >&2
   exit 1
 fi
 echo "✔ Release $NEXT créée."
 
-REPO_URL="$(git remote get-url origin | sed -E 's#^git@github.com:#https://github.com/#; s#\.git$##')"
 echo "Suivi du déploiement : $REPO_URL/actions/workflows/docker.yml"
