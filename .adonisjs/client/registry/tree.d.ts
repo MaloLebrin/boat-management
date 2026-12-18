@@ -839,6 +839,10 @@ export interface ApiDefinition {
       passwordReset: typeof routes['admin.users.passwordReset']
       suspend: typeof routes['admin.users.suspend']
       unsuspend: typeof routes['admin.users.unsuspend']
+      deletion: {
+        store: typeof routes['admin.users.deletion.store']
+        destroy: typeof routes['admin.users.deletion.destroy']
+      }
     }
     impersonation: {
       store: typeof routes['admin.impersonation.store']

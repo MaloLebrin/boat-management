@@ -5947,6 +5947,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['unsuspend']>>>
     }
   }
+  'admin.users.deletion.store': {
+    methods: ["POST"]
+    pattern: '/admin/users/:id/deletion'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_user_deletion').adminUserDeletionValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_user_deletion').adminUserDeletionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['requestDeletion']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['requestDeletion']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.users.deletion.destroy': {
+    methods: ["DELETE"]
+    pattern: '/admin/users/:id/deletion'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['cancelDeletion']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_users_controller').default['cancelDeletion']>>>
+    }
+  }
   'admin.impersonation.store': {
     methods: ["POST"]
     pattern: '/admin/users/:id/impersonation'

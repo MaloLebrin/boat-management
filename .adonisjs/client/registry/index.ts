@@ -2976,6 +2976,18 @@ const routes = {
     tokens: [{"old":"/admin/users/:id/suspension","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"users","end":""},{"old":"/admin/users/:id/suspension","type":1,"val":"id","end":""},{"old":"/admin/users/:id/suspension","type":0,"val":"suspension","end":""}],
     types: placeholder as Registry['admin.users.unsuspend']['types'],
   },
+  'admin.users.deletion.store': {
+    methods: ["POST"],
+    pattern: '/admin/users/:id/deletion',
+    tokens: [{"old":"/admin/users/:id/deletion","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/deletion","type":0,"val":"users","end":""},{"old":"/admin/users/:id/deletion","type":1,"val":"id","end":""},{"old":"/admin/users/:id/deletion","type":0,"val":"deletion","end":""}],
+    types: placeholder as Registry['admin.users.deletion.store']['types'],
+  },
+  'admin.users.deletion.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/users/:id/deletion',
+    tokens: [{"old":"/admin/users/:id/deletion","type":0,"val":"admin","end":""},{"old":"/admin/users/:id/deletion","type":0,"val":"users","end":""},{"old":"/admin/users/:id/deletion","type":1,"val":"id","end":""},{"old":"/admin/users/:id/deletion","type":0,"val":"deletion","end":""}],
+    types: placeholder as Registry['admin.users.deletion.destroy']['types'],
+  },
   'admin.impersonation.store': {
     methods: ["POST"],
     pattern: '/admin/users/:id/impersonation',

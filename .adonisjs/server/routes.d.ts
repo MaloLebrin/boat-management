@@ -499,6 +499,8 @@ export type ScannedRoutes = {
     'admin.users.passwordReset': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.deletion.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.deletion.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.destroy': { paramsTuple?: []; params?: {} }
     'admin.contactMessages.index': { paramsTuple?: []; params?: {} }
@@ -1058,6 +1060,7 @@ export type ScannedRoutes = {
     'admin.users.verificationEmail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.passwordReset': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.deletion.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
@@ -1201,6 +1204,7 @@ export type ScannedRoutes = {
     'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'admin.organizations.aiQuotaOverride.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.users.deletion.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.destroy': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.overrides.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'flag': ParamValue,'organizationId': ParamValue} }
   }
