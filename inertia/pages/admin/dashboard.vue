@@ -14,7 +14,11 @@ import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseStatCard from '~/components/base/BaseStatCard.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
-import { ADMIN_AI_USAGE_PATH, ADMIN_CONTACT_MESSAGES_PATH } from '#shared/constants/admin'
+import {
+  ADMIN_AI_USAGE_PATH,
+  ADMIN_CONTACT_MESSAGES_PATH,
+  ADMIN_SUBSCRIPTIONS_PATH,
+} from '#shared/constants/admin'
 import type { AdminDashboardProps } from '#shared/types/admin'
 
 /**
@@ -77,6 +81,11 @@ const cards = computed<StatCard[]>(() => {
           ? t('admin.dashboard.stats.pastDue', { count: formatNumber(subscriptions.pastDue) })
           : undefined,
       tone: subscriptions.pastDue > 0 ? 'warning' : 'neutral',
+      // Avec des impayés, la tuile ouvre directement leur liste (#1155).
+      href:
+        subscriptions.pastDue > 0
+          ? `${ADMIN_SUBSCRIPTIONS_PATH}?status=past_due`
+          : ADMIN_SUBSCRIPTIONS_PATH,
     },
     { key: 'boats', label: t('admin.dashboard.stats.boats'), value: formatNumber(boats) },
     {

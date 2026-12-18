@@ -3042,6 +3042,12 @@ const routes = {
     tokens: [{"old":"/admin/ai-usage","type":0,"val":"admin","end":""},{"old":"/admin/ai-usage","type":0,"val":"ai-usage","end":""}],
     types: placeholder as Registry['admin.aiUsage.index']['types'],
   },
+  'admin.subscriptions.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/subscriptions',
+    tokens: [{"old":"/admin/subscriptions","type":0,"val":"admin","end":""},{"old":"/admin/subscriptions","type":0,"val":"subscriptions","end":""}],
+    types: placeholder as Registry['admin.subscriptions.index']['types'],
+  },
   'admin.actions.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/actions',

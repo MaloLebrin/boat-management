@@ -690,3 +690,142 @@ export interface AdminActionsIndexProps {
   admins: AdminActionFilterOption[]
   organizations: AdminActionFilterOption[]
 }
+
+// ── Abonnements (#1155) ─────────────────────────────────────────────────────
+
+/** Plans payants : seuls ceux-là portent un abonnement Stripe. */
+export type AdminPaidPlan = Exclude<PlanTier, 'starter'>
+
+/**
+ * Filtres transverses de la liste des abonnements :
+ * - `free_period` : période offerte en cours (coupon à 100 % sur une durée, #1144) ;
+ * - `no_payment_method` : aucun moyen de paiement par défaut chez Stripe ;
+ * - `cancel_scheduled` : résiliation programmée à la fin de la période.
+ */
+export type AdminSubscriptionFlag = '' | 'free_period' | 'no_payment_method' | 'cancel_scheduled'
+
+export interface AdminSubscriptionFilters {
+  /** Nom d'organisation recherché. */
+  q: string
+  status: SubscriptionStatus | ''
+  plan: AdminPaidPlan | ''
+  interval: BillingInterval | ''
+  flag: AdminSubscriptionFlag
+  page: number
+}
+
+/** Remise en cours, telle que l'écran l'affiche. */
+export interface AdminSubscriptionDiscount {
+  name: string | null
+  percentOff: number | null
+  amountOffCents: number | null
+  /** Code ISO de la devise du montant, en minuscules comme chez Stripe. */
+  currency: string | null
+  /** ISO 8601, `null` pour une remise sans fin (`forever`) ou d'une seule facture (`once`). */
+  end: string | null
+}
+
+/** Ligne de la liste `/admin/subscriptions` et des listes de vigilance. */
+export interface AdminSubscriptionRow {
+  id: number
+  organizationId: number
+  organizationName: string
+  planTier: PlanTier
+  billingInterval: BillingInterval
+  status: SubscriptionStatus
+  discount: AdminSubscriptionDiscount | null
+  hasPaymentMethod: boolean
+  /** Fin de la période offerte en cours (ISO 8601), `null` hors période offerte. */
+  freePeriodEndsAt: string | null
+  /** Le rappel J-7 de cette période offerte est parti (#1144). */
+  freePeriodReminded: boolean
+  /** ISO 8601. */
+  currentPeriodEnd: string
+  cancelAtPeriodEnd: boolean
+  /** ISO 8601. */
+  createdAt: string
+  /** Le prix Stripe du plan n'est pas celui du barème pour ce plan et cette périodicité. */
+  offCatalog: boolean
+  stripeSubscriptionUrl: string
+  /** `null` si l'organisation n'a pas de client Stripe. */
+  stripeCustomerUrl: string | null
+}
+
+export interface AdminSubscriptionsPaginated {
+  data: AdminSubscriptionRow[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+/**
+ * Ce qu'il faut pour estimer le revenu mensuel d'un abonnement d'après le
+ * barème (`shared/helpers/subscription_mrr.ts`).
+ */
+export interface MrrSubscriptionInput {
+  status: SubscriptionStatus
+  planTier: PlanTier
+  billingInterval: BillingInterval
+  discountPercentOff: number | null
+  discountAmountOffCents: number | null
+  /** ISO 8601, `null` sans fin connue. */
+  discountEnd: string | null
+  /** Modules et add-ons facturés sur l'abonnement (`source = 'subscription'`). */
+  items: Array<{ key: PlanModule | PlanAddon; quantity: number }>
+}
+
+/** Indicateurs en tête de l'écran Abonnements. */
+export interface AdminSubscriptionsOverview {
+  byStatus: Record<SubscriptionStatus, number>
+  /** Abonnements en cours (hors `canceled`, `incomplete`, `incomplete_expired`). */
+  byPlan: Record<AdminPaidPlan, number>
+  byInterval: Record<BillingInterval, number>
+  mrr: {
+    /** MRR estimé d'après le barème, en centimes d'euro. */
+    estimatedCents: number
+    /** Abonnements comptés (statut `active` ou `past_due`, prix du barème). */
+    countedSubscriptions: number
+    /** Abonnements facturables au prix hors barème : non comptés dans l'estimation. */
+    offCatalogCount: number
+  }
+  cancelScheduled: {
+    count: number
+    /** Part du MRR estimé qui partira avec ces résiliations, en centimes. */
+    estimatedCents: number
+  }
+}
+
+/** Listes de vigilance : ce qui demande un geste. */
+export interface AdminSubscriptionsWatchlists {
+  /** Périodes offertes qui finissent dans les `ADMIN_FREE_PERIOD_WATCH_DAYS` jours. */
+  freePeriodsEnding: AdminSubscriptionRow[]
+  /** Paiements en retard (`past_due`), du plus ancien au plus récent. */
+  pastDue: AdminSubscriptionRow[]
+  /** Checkouts commencés jamais payés (`incomplete`). */
+  incomplete: AdminSubscriptionRow[]
+}
+
+/** Santé du webhook Stripe, lue dans `processed_stripe_events`. */
+export interface AdminStripeWebhookHealth {
+  /** ISO 8601 du dernier événement traité, `null` si aucun. */
+  lastEventAt: string | null
+  /** Aucun événement depuis `ADMIN_STRIPE_WEBHOOK_STALE_HOURS` heures (ou jamais). */
+  stale: boolean
+  /** Événements par type sur `ADMIN_STRIPE_WEBHOOK_WINDOW_DAYS` jours, du plus fréquent au moins fréquent. */
+  eventsByType: Array<{ type: string; count: number }>
+}
+
+/** Props de la page `admin/subscriptions/index`. */
+export interface AdminSubscriptionsIndexProps {
+  overview: AdminSubscriptionsOverview
+  watchlists: AdminSubscriptionsWatchlists
+  webhook: AdminStripeWebhookHealth
+  subscriptions: AdminSubscriptionsPaginated
+  filters: AdminSubscriptionFilters
+  freePeriodWatchDays: number
+  webhookStaleHours: number
+  webhookWindowDays: number
+}
