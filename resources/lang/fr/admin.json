@@ -209,6 +209,19 @@
           "confirm": "Réactiver"
         }
       }
+    },
+    "impersonation": {
+      "title": "Voir l'app comme cet utilisateur",
+      "intro": "Ouvre l'app telle que ce compte la voit, en lecture seule, pendant 30 minutes au plus. Toute modification est refusée et les secrets (double authentification, clés IA, jetons) restent masqués. Le début et la fin sont consignés au journal des actions admin ; l'utilisateur n'est pas prévenu.",
+      "action": "Voir en tant que cet utilisateur",
+      "confirmTitle": "Voir l'app comme cet utilisateur ?",
+      "confirmMessage": "Vous naviguerez en lecture seule avec les droits de ce compte pendant 30 minutes au plus. Un bandeau permet d'en sortir à tout moment.",
+      "confirm": "Commencer",
+      "unavailable": {
+        "anonymized": "Compte anonymisé : il ne peut pas être consulté.",
+        "suspended": "Compte suspendu : il ne peut pas être consulté.",
+        "platformAdmin": "Compte admin plateforme : il ne peut pas être consulté."
+      }
     }
   },
   "contactMessages": {
@@ -332,7 +345,15 @@
       "userVerificationEmailSent": "E-mail de vérification renvoyé",
       "userPasswordResetSent": "Lien de réinitialisation envoyé",
       "userSuspended": "Compte suspendu",
-      "userUnsuspended": "Compte réactivé"
+      "userUnsuspended": "Compte réactivé",
+      "userImpersonationStarted": "Impersonation commencée",
+      "userImpersonationEnded": "Impersonation terminée"
+    },
+    "impersonationEndReasons": {
+      "exited": "Sortie par l'admin",
+      "expired": "Délai écoulé",
+      "logout": "Déconnexion",
+      "invalidated": "Interrompue (compte inéligible)"
     },
     "targets": {
       "contactMessage": "Message {id}"

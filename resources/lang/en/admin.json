@@ -209,6 +209,19 @@
           "confirm": "Reactivate"
         }
       }
+    },
+    "impersonation": {
+      "title": "View the app as this user",
+      "intro": "Opens the app as this account sees it, read-only, for 30 minutes at most. Every change is refused and secrets (two-factor authentication, AI keys, tokens) stay hidden. Start and end are recorded in the admin action log; the user is not notified.",
+      "action": "View as this user",
+      "confirmTitle": "View the app as this user?",
+      "confirmMessage": "You will browse read-only with this account's permissions for 30 minutes at most. A banner lets you leave at any time.",
+      "confirm": "Start",
+      "unavailable": {
+        "anonymized": "Anonymized account: it cannot be viewed.",
+        "suspended": "Suspended account: it cannot be viewed.",
+        "platformAdmin": "Platform admin account: it cannot be viewed."
+      }
     }
   },
   "contactMessages": {
@@ -332,7 +345,15 @@
       "userVerificationEmailSent": "Verification email resent",
       "userPasswordResetSent": "Password reset link sent",
       "userSuspended": "Account suspended",
-      "userUnsuspended": "Account reactivated"
+      "userUnsuspended": "Account reactivated",
+      "userImpersonationStarted": "Impersonation started",
+      "userImpersonationEnded": "Impersonation ended"
+    },
+    "impersonationEndReasons": {
+      "exited": "Left by the admin",
+      "expired": "Time limit reached",
+      "logout": "Signed out",
+      "invalidated": "Interrupted (account no longer eligible)"
     },
     "targets": {
       "contactMessage": "Message {id}"

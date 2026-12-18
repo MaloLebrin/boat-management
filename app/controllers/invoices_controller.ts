@@ -1,3 +1,4 @@
+import { maskUrlToken } from '#utils/impersonation'
 import OrganizationService from '#services/organization_service'
 import InvoiceService from '#services/invoice_service'
 import InvoicePdfService from '#services/invoice_pdf_service'
@@ -105,7 +106,16 @@ export default class InvoicesController {
     })
   }
 
-  async show({ inertia, auth, bouncer, params, session, response, i18n }: HttpContext) {
+  async show({
+    inertia,
+    auth,
+    bouncer,
+    params,
+    session,
+    response,
+    i18n,
+    impersonation,
+  }: HttpContext) {
     await auth.authenticate()
     const loaded = await this.loadOrgForRead({ auth, session, response, i18n })
     if (!loaded) return
@@ -115,7 +125,9 @@ export default class InvoicesController {
     await bouncer.with(InvoicePolicy).authorize('view', invoice)
     const links = await this.invoiceService.getLinks(invoice)
     const canDelete = moduleActive && (await bouncer.with(InvoicePolicy).allows('delete'))
-    const paymentUrl = await this.onlinePaymentService.paymentUrlFor(invoice, org)
+    const rawPaymentUrl = await this.onlinePaymentService.paymentUrlFor(invoice, org)
+    // Impersonation (#1141) : le jeton du lien de paiement ne sort pas.
+    const paymentUrl = rawPaymentUrl && impersonation ? maskUrlToken(rawPaymentUrl) : rawPaymentUrl
     return inertia.render('invoices/show', {
       invoice: toInvoiceDetail(invoice, links, paymentUrl),
       canDelete,

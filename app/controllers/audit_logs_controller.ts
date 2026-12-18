@@ -14,7 +14,7 @@ export default class AuditLogsController {
     private organizationService: OrganizationService
   ) {}
 
-  async index({ inertia, auth, bouncer, request, response }: HttpContext) {
+  async index({ inertia, auth, bouncer, request, response, impersonation }: HttpContext) {
     const user = await auth.authenticate()
     await this.organizationService.loadForUser(user)
 
@@ -28,7 +28,7 @@ export default class AuditLogsController {
 
     const [auditLog, members] = await Promise.all([
       this.auditLogService.list(user.organizationId!, filters),
-      this.memberService.listMembers(user.organizationId!),
+      this.memberService.listMembers(user.organizationId!, { repair: !impersonation }),
     ])
 
     return inertia.render('settings/audit_log', {

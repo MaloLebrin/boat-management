@@ -260,6 +260,8 @@ describe('admin/actions/index', () => {
       'userPasswordResetSent',
       'userSuspended',
       'userUnsuspended',
+      'userImpersonationStarted',
+      'userImpersonationEnded',
     ])
 
     await admin.setValue('7')

@@ -785,6 +785,35 @@ La fiche `/admin/users/:id` porte cinq actions, chacune confirmée à l'écran p
 - **SSO** : `SsoService` refuse le compte retrouvé (identité liée ou liaison par e-mail) **avant toute écriture** ; `complete()` sert de second verrou ;
 - **session déjà ouverte, remember-me** : `RevokedSessionMiddleware` déconnecte un compte suspendu à sa première requête, même si une session avait échappé à la coupure.
 
+### Impersonation en lecture seule d'un compte — sécurité (#1141)
+
+Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme l'utilisateur** pour reproduire un problème de support. C'est une **lecture seule stricte**, limitée à 30 minutes ; l'impersonation avec droits d'écriture est hors périmètre.
+
+**Décision produit** : l'utilisateur n'est **pas** prévenu et l'admin ne saisit **pas** de motif. Seul le journal plateforme garde la trace (`userImpersonationStarted`, `after` = échéance ; `userImpersonationEnded`, `before` = début, `after` = raison : `exited`, `expired`, `logout`, `invalidated`).
+
+**Mécanisme — aucune session n'est ouverte au nom du compte.**
+
+- `POST /admin/users/:id/impersonation` (`AdminImpersonationService.start`) range dans **la session de l'admin** un état `{ adminUserId, targetUserId, startedAt, expiresAt }` (clé `IMPERSONATION_SESSION_KEY`, `shared/constants/impersonation.ts`), après l'entrée du journal écrite dans la transaction. Pas de `auth.login`, pas de remember-me, pas de ligne `user_sessions`, pas de `last_login_at`, rien dans `audit_logs`.
+- `ImpersonationMiddleware` (`start/kernel.ts`, router) tourne **après** `revoked_session` et `session_registry` : ces contrôles portent toujours sur la session de l'admin, qui reste la sienne (registre des appareils, estampille, révocation). Ensuite seulement, il relit le compte visé et le **substitue en mémoire** dans `ctx.auth` (`ctx.auth.use('web').user = target`) pour la requête, et pose `ctx.impersonation`. Les middlewares nommés (`auth`, plans, feature flags), Bouncer et le contrôleur voient donc l'utilisateur, avec ses droits à lui.
+- **Fin** : bandeau → `DELETE /admin/impersonation` (`exited`) ; échéance dépassée → la requête suivante consigne `expired`, retire l'état et renvoie à la fiche (le bandeau recharge la page à 0:00) ; `POST /logout` → fin `logout`, puis déconnexion **au nom de l'admin** ; compte devenu inéligible en cours de route (suspendu, anonymisé, promu admin) ou droit admin retiré à l'auteur → `invalidated`. Un état qui n'appartient pas à l'utilisateur de la session est jeté sans substitution. La session admin d'origine reprend telle quelle : il n'y a rien à restaurer.
+
+**Lecture seule.**
+
+- Toute requête autre que `GET`/`HEAD`/`OPTIONS` est refusée par `ImpersonationReadOnlyError` (`DomainError` `forbidden`) **avant** tout middleware nommé et tout contrôleur : formulaires, `router.*`, uploads, `/api/**` (403 JSON), abonnement Transmit. Seules exceptions : la sortie (`DELETE /admin/impersonation`, où l'admin n'est pas substitué) et la déconnexion.
+- **Lectures qui écrivent** : refusées par `ImpersonationRestrictedPageError` (retour au tableau de bord) quand leur chemin est dans `IMPERSONATION_RESTRICTED_PATHS` — exports (ligne `audit_logs`, job `GenerateExport`, données en masse), retour et rafraîchissement Stripe Connect, `/verify-email/confirm`, `/invitations/accept`. Les autres lectures à effet de bord sont neutralisées à la source : `listMembers(orgId, { repair: false })` (pas d'auto-réparation des adhésions), compteur de lancements PWA non incrémenté.
+- **Côté client** : pas d'abonnement Transmit (`use_notifications`), pas de carte d'opt-in push, pas de rejeu de la file hors-ligne.
+
+**Secrets jamais exposés.**
+
+- Clés IA BYOK, codes de secours 2FA et jetons d'API publique ne sont jamais servis par une lecture (booléens seulement, ou flash unique après une création — impossible ici).
+- Masqués pendant l'impersonation : secret TOTP / QR code d'un enrôlement 2FA en cours (`/settings/me`, `pendingSetup: null`), jeton du serveur Signal K (fiche bateau, `revealToken: false`), URL des flux iCal et du lien de paiement d'une facture (jeton remplacé par `IMPERSONATION_MASKED_TOKEN`, `maskUrlToken()`).
+
+**Cibles refusées** (`DomainError`, sans entrée au journal) : compte démo (`AdminUserNotFoundError`, comme la fiche), anonymisé (`AdminUserAnonymizedError`), suspendu (`AdminImpersonationTargetSuspendedError`), tout admin plateforme, soi-même compris (`AdminCannotImpersonatePlatformAdminError`). Pas d'imbrication : pendant l'impersonation, `/admin/*` répond 404 au compte substitué et le démarrage, une écriture, est refusé ; `AdminImpersonationAlreadyActiveError` en second verrou.
+
+**2FA — choix retenu.** L'admin doit avoir **sa propre 2FA active** pour démarrer (`AdminImpersonationRequiresTwoFactorError`) : sans elle, un mot de passe d'admin volé ouvrirait la lecture de tous les comptes, y compris ceux que leur 2FA protège. La 2FA du compte visé n'est pas rejouée (l'admin n'a pas son second facteur) ; la politique 2FA de son organisation (#884) n'est pas appliquée pendant l'impersonation (`AuthMiddleware`) — elle mènerait à l'écran d'enrôlement, qui génère un secret. Ce contournement est sans danger : rien ne s'écrit et aucun secret ne sort.
+
+**Limites connues** : la locale reste celle de l'admin (détectée avant la substitution) ; le cache hors-ligne du service worker peut garder, dans le navigateur de l'admin, des pages vues pendant l'impersonation, comme pour n'importe quelle session.
+
 ### Journal des actions admin (#1127)
 
 **Toute écriture du back-office passe par `PlatformAdminActionService.record()`**, appelé **dans la transaction de l'écriture** : une écriture refusée ou annulée ne laisse pas d'entrée, une écriture validée en laisse toujours une. Une nouvelle action d'écriture ajoute sa valeur à `PLATFORM_ADMIN_ACTIONS` (`shared/types/admin.ts`) et son libellé `admin.actions.types.<action>` dans les deux locales ; une nouvelle nature de cible ajoute sa valeur à `PLATFORM_ADMIN_TARGET_TYPES` et son lien dans `AdminActionsTable.vue`.
@@ -794,6 +823,7 @@ La fiche `/admin/users/:id` porte cinq actions, chacune confirmée à l'écran p
 - Écritures tracées aujourd'hui : état global d'un flag (`featureFlagGlobalSet`), pose et retrait d'une exception d'organisation (`featureFlagOverrideSet`, `featureFlagOverrideRemoved`).
 - Messages de contact (#1136) : `contactMessageHandled`, `contactMessageReopened`, `contactMessageArchived` — cible `contactMessage` (uuid du message, libellé « Message <8 premiers caractères> », lien vers la fiche), `metadata` `{ before, after }` = statuts, sans organisation.
 - Actions de support sur un compte (#1135) : `userAccessRevoked`, `userVerificationEmailSent`, `userPasswordResetSent`, `userSuspended`, `userUnsuspended`, cible `user` liée à la fiche du compte (libellé : son e-mail actuel, lu par une seconde requête sur la clé primaire pour les ids de la page ; l'id seul si le compte a disparu).
+- Impersonation en lecture seule (#1141) : `userImpersonationStarted` (`after` = échéance), `userImpersonationEnded` (`before` = début, `after` = raison, libellée par `admin.actions.impersonationEndReasons.*`), cible `user`.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags
@@ -810,6 +840,7 @@ La fiche `/admin/users/:id` porte cinq actions, chacune confirmée à l'écran p
 
 - `tests/functional/maintenance/fleet_capability_guard.spec.ts` — matrice des rôles sur les écrans et exports flotte (#845)
 - `tests/functional/maintenance/engine_tools_capability_guard.spec.ts` — matrice des rôles sur les pages moteur flotte et l'analyse IA flotte (#900)
+- `tests/functional/admin/impersonation.spec.ts` — impersonation en lecture seule (#1141) : cibles refusées, écritures refusées (formulaire, `/api`), expiration, sortie, déconnexion, secrets masqués, journal
 - `tests/unit/permissions_taxonomy.spec.ts` — invariant `member ⊂ admin`, couverture de la taxonomie
 - `tests/integration/permissions/user_has_permission.spec.ts` — `User#hasPermission()` avec de vraies lignes DB
 - `tests/integration/permissions/policies_capabilities.spec.ts` — admin autorisé / member refusé / cross-org refusé sur plusieurs policies représentatives

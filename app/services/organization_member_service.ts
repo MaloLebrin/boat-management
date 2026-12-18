@@ -16,8 +16,15 @@ import type { OrgRole, OrganizationMemberData } from '#shared/types/organization
 import { ROLE_PERMISSIONS } from '#shared/types/permissions'
 
 export default class OrganizationMemberService {
-  async listMembers(orgId: number): Promise<OrganizationMemberData[]> {
-    await this.ensureMembershipsForOrgUsers(orgId)
+  /**
+   * `repair: false` : pas d'auto-réparation des adhésions manquantes — lecture
+   * pure, pour une impersonation en lecture seule (#1141).
+   */
+  async listMembers(
+    orgId: number,
+    options: { repair?: boolean } = {}
+  ): Promise<OrganizationMemberData[]> {
+    if (options.repair !== false) await this.ensureMembershipsForOrgUsers(orgId)
 
     const memberships = await OrganizationMembership.query()
       .where('organizationId', orgId)

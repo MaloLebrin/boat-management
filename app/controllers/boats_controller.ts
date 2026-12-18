@@ -175,7 +175,16 @@ export default class BoatsController {
    * Autorise et rend : les props de la fiche sont construites par
    * `BoatShowPageService` (#1063).
    */
-  async show({ inertia, params, request, auth, response, bouncer, i18n }: HttpContext) {
+  async show({
+    inertia,
+    params,
+    request,
+    auth,
+    response,
+    bouncer,
+    i18n,
+    impersonation,
+  }: HttpContext) {
     await auth.authenticate()
     const resolved = await this.boatContext.resolveBoatDetail({ auth, response, params }, 'id')
     if (!resolved) return
@@ -183,7 +192,13 @@ export default class BoatsController {
 
     await bouncer.with(BoatPolicy).authorize('view', boat)
 
-    const page = await this.boatShowPage.build(user, boat, { bouncer, inertia, request, i18n })
+    const page = await this.boatShowPage.build(user, boat, {
+      bouncer,
+      inertia,
+      request,
+      i18n,
+      impersonation,
+    })
 
     // La CSP doit déjà ouvrir `connect-src` vers le serveur Signal K du bateau
     // quand la page arrive (#988, D2).

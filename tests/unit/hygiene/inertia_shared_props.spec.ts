@@ -61,6 +61,10 @@ const REVIEWED_SHARED_KEYS = [
   // sidebar), clé absente pour tout autre compte et pour un visiteur anonyme :
   // elle ne coûte aucune requête (champ déjà chargé) et ne signale pas `/admin`.
   'isPlatformAdmin',
+  // #1141 — bandeau d'impersonation en lecture seule : e-mail, nom et échéance
+  // du compte consulté. Clé absente hors impersonation et pour un anonyme ;
+  // aucune requête de plus (le compte est déjà chargé par le middleware).
+  'impersonation',
   'assistantConversation',
 ]
 

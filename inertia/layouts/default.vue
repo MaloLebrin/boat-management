@@ -10,6 +10,7 @@ import AsideMenu from '~/components/layout/AsideMenu.vue'
 import AssistantPanel from '~/components/assistant/AssistantPanel.vue'
 import DemoSessionBanner from '~/components/layout/DemoSessionBanner.vue'
 import EmailVerificationBanner from '~/components/layout/EmailVerificationBanner.vue'
+import ImpersonationBanner from '~/components/layout/ImpersonationBanner.vue'
 import OrganizationDeletionBanner from '~/components/layout/OrganizationDeletionBanner.vue'
 import MobileBottomNav from '~/components/layout/MobileBottomNav.vue'
 import MobileSidebarDrawer from '~/components/layout/MobileSidebarDrawer.vue'
@@ -50,6 +51,8 @@ usePwaUpdate()
 // `online` brut se déclenche dès que le Wi-Fi de bord est associé, WAN mort ou
 // non. Chaque probe réussie relance une file non vide (y compris au chargement).
 watch(reachableCount, () => {
+  // Impersonation en lecture seule (#1141) : rien n'est rejoué au nom du compte.
+  if (page.props.impersonation) return
   if (pendingCount.value > 0) drainQueue()
   else drainPendingQuestions()
 })
@@ -75,6 +78,7 @@ const connectivityBanner = computed(() => {
 // remontage, `user` est de retour : on reprend sans attendre un événement
 // réseau. L'état de la file est module-level, il survit à la navigation Inertia.
 function resumeQueueIfSuspended() {
+  if (page.props.impersonation) return
   if (page.props.user && suspendedReason.value === 'auth' && pendingCount.value > 0) {
     drainQueue()
   }
@@ -192,6 +196,9 @@ onBeforeUnmount(() => {
         </div>
       </header>
 
+      <!-- Impersonation en lecture seule par un admin plateforme (#1141) -->
+      <ImpersonationBanner />
+
       <!-- Demo session countdown (demo users only) -->
       <DemoSessionBanner />
 
@@ -212,7 +219,7 @@ onBeforeUnmount(() => {
       <!-- Scrollable content area -->
       <main id="main" tabindex="-1" class="flex-1 overflow-y-auto bg-cream outline-none">
         <OfflinePendingQueue />
-        <PushOptInCard />
+        <PushOptInCard v-if="!page.props.impersonation" />
         <Transition name="page" mode="out-in">
           <div :key="page.url">
             <slot />
