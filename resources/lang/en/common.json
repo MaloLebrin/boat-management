@@ -208,5 +208,21 @@
   "impersonation": {
     "text": "You are viewing the app as {name}, read-only. Back to your own session in {time}.",
     "exit": "Leave impersonation"
+  },
+  "tags": {
+    "label": "Tags",
+    "placeholder": "Add a tag…",
+    "create": "Create “{name}”",
+    "remove": "Remove tag {name}",
+    "empty": "No matching tag",
+    "colors": {
+      "coral": "Coral",
+      "mint": "Mint",
+      "amber": "Amber",
+      "violet": "Violet",
+      "sky": "Sky",
+      "lilac": "Lilac",
+      "peach": "Peach"
+    }
   }
 }

@@ -347,6 +347,10 @@ export type ScannedRoutes = {
     'settings.import.preview': { paramsTuple?: []; params?: {} }
     'settings.import.confirm': { paramsTuple?: []; params?: {} }
     'settings.import.cancel': { paramsTuple?: []; params?: {} }
+    'settings.tags': { paramsTuple?: []; params?: {} }
+    'settings.tags.store': { paramsTuple?: []; params?: {} }
+    'settings.tags.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'settings.tags.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import.template': { paramsTuple: [ParamValue]; params: {'type': ParamValue} }
     'maintenance.history': { paramsTuple?: []; params?: {} }
     'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
@@ -644,6 +648,7 @@ export type ScannedRoutes = {
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
     'settings.import.guide': { paramsTuple?: []; params?: {} }
+    'settings.tags': { paramsTuple?: []; params?: {} }
     'settings.import.template': { paramsTuple: [ParamValue]; params: {'type': ParamValue} }
     'maintenance.history': { paramsTuple?: []; params?: {} }
     'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
@@ -836,6 +841,7 @@ export type ScannedRoutes = {
     'exports.download': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.import': { paramsTuple?: []; params?: {} }
     'settings.import.guide': { paramsTuple?: []; params?: {} }
+    'settings.tags': { paramsTuple?: []; params?: {} }
     'settings.import.template': { paramsTuple: [ParamValue]; params: {'type': ParamValue} }
     'maintenance.history': { paramsTuple?: []; params?: {} }
     'maintenance.history.pdf': { paramsTuple?: []; params?: {} }
@@ -1015,6 +1021,7 @@ export type ScannedRoutes = {
     'settings.import.preview': { paramsTuple?: []; params?: {} }
     'settings.import.confirm': { paramsTuple?: []; params?: {} }
     'settings.import.cancel': { paramsTuple?: []; params?: {} }
+    'settings.tags.store': { paramsTuple?: []; params?: {} }
     'spareParts.chat.start': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.chat.message': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'token': ParamValue} }
     'spareParts.cart.add': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
@@ -1111,6 +1118,7 @@ export type ScannedRoutes = {
     'settings.ai.apiKey.update': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'settings.branding.update': { paramsTuple?: []; params?: {} }
     'settings.billing.accounting.update': { paramsTuple?: []; params?: {} }
+    'settings.tags.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'organization.members.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'crew.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'clients.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -1188,6 +1196,7 @@ export type ScannedRoutes = {
     'settings.ai.apiKey.remove': { paramsTuple: [ParamValue]; params: {'provider': ParamValue} }
     'settings.api.tokens.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'settings.branding.logo.delete': { paramsTuple?: []; params?: {} }
+    'settings.tags.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'diagnostic.reset': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue} }
     'spareParts.cart.remove': { paramsTuple: [ParamValue,ParamValue,ParamValue]; params: {'boatId': ParamValue,'engineId': ParamValue,'itemId': ParamValue} }
     'organization.members.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }

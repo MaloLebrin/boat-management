@@ -3,6 +3,10 @@
     "csvImport": {
       "label": "Import CSV / Excel",
       "description": "Import des dépenses du budget et de l'historique d'entretien (aperçu, confirmation, jobs en file). Les exports restent toujours disponibles."
+    },
+    "tags": {
+      "label": "Tags",
+      "description": "Catalogue de tags de l'organisation (Réglages → Tags) et tags posés sur les objets de la flotte : moteurs, pièces, inventaire, équipements."
     }
   }
 }

@@ -1197,6 +1197,28 @@ notification coupée in-app reste écrite pour l'anti-doublon des scans, jamais
 listée) et `email_digest_pending` (booléen, défaut `false`, index partiel par
 `user_id`) — en attente du prochain résumé quotidien.
 
+### tags
+
+Catalogue de tags d'une organisation (épopée #1156, socle #1157) — voir
+`docs/domain/tags.md`.
+
+- `organization_id` (FK `organizations`, `CASCADE`)
+- `name` (string 40) — orthographe affichée, espaces réduits
+- `normalized_name` (string 40) — clé d'unicité : minuscules, sans accents (`normalizeTagName`)
+- `color` (enum) — `coral` | `mint` | `amber` | `violet` | `sky` | `lilac` | `peach`
+- `created_at`, `updated_at`
+- unicité `(organization_id, normalized_name)`
+
+### taggings
+
+Lien entre un tag et un objet de la flotte (#1157). Le socle ne porte que
+`tag_id` : chaque lot d'entité taggable ajoute **sa** colonne de clé étrangère
+nullable (`CASCADE`) et repose la contrainte `num_nonnulls(...) = 1`. Pas de
+couple polymorphe `type`/`id`.
+
+- `tag_id` (FK `tags`, `CASCADE`, indexé)
+- `created_at`
+
 ## Rétention des données personnelles (#775)
 
 Quatre purges tournent chaque nuit. Les deux premières sont antérieures ; les deux dernières
@@ -1272,6 +1294,7 @@ fait un balayage complet de la table qu'elle est censée borner.
 - `Boat 1..n BoatFuelLog`, `BoatEngine 0..n BoatFuelLog` via `boat_fuel_logs.boatEngineId`
 - `Boat 1..n NavigationLog` ; `NavigationLog n..n CrewMember` via `navigation_log_crew` (rôle sur le pivot)
 - `NavigationLog 1..n NavigationLogEntry` via `navigation_log_entries.navigationLogId`
+- `Organization 1..n Tag` via `tags.organizationId` ; `Tag 1..n Tagging` via `taggings.tagId` (cascade, #1157)
 - `User 0..1 PendingImport` via `pending_imports.userId` (cascade, unique) ; `Boat 0..n PendingImport` via `boatId` (cascade, nullable pour un import de flotte)
 
 ## Catalogues bateaux et moteurs (référentiels, pas de la démo)

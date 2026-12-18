@@ -889,6 +889,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - **Garde** : `middleware.requireFeature({ flag })` — 404 en lecture, flash `flash.featureFlags.unavailable` + retour en écriture (`FeatureUnavailableError`). Un traitement en file appelle `assertEnabled()`.
 - **Côté front** : prop partagée `featureFlags` (clés **actives** seulement, `[]` pour un anonyme) lue par `useFeatureFlags().isEnabled()`.
 - **`csvImport`** : coupé, `POST /settings/import/preview|confirm` répondent « indisponible », l'écran annonce l'indisponibilité, le bouton « Importer des dépenses » du budget disparaît et un import en file échoue proprement (demandeur notifié). Exports et `cancel` restent disponibles.
+- **`tags`** (épopée #1156, socle #1157) : désactivé par défaut. Il cache `/settings/tags` (404 en lecture, « indisponible » en écriture) et l'entrée « Tags » de la navigation Réglages. Il s'ouvre quand le premier objet taggable est livré.
 - Libellés dans `featureFlags.json` (backend-only, hors `appT`) ; écrans dans `admin.json`.
 
 ### Tests
