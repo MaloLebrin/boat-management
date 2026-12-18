@@ -1,6 +1,6 @@
 # Tags des objets de la flotte
 
-Épopée #1156. Socle livré par #1157.
+Épopée #1156. Socle livré par #1157, articles d'inventaire par #1163.
 
 Un tag regroupe librement des objets de la flotte, par exemple « hivernage », « à commander » ou « sous garantie ». Les objets taggables sont les objets physiques et dénombrables : articles d'inventaire, moteurs, pièces moteur, équipements génériques, voiles, batteries, équipements de sécurité, réservoirs, gréement et appareils d'instruments. Chaque type est branché par un lot de l'épopée.
 
@@ -20,6 +20,10 @@ Un tag regroupe librement des objets de la flotte, par exemple « hivernage », 
 - `create`, `update` et `delete` lèvent `TagNameTakenError` (`conflict`) si le nom est déjà pris, à la casse et aux accents près, et `TagLimitReachedError` (`validation`) au-delà de la limite. Ces erreurs étendent `DomainError` : le controller ne les rattrape pas.
 - La limite par organisation est une limite souple : le service compte puis insère, sans verrou. Deux créations simultanées peuvent la dépasser d'une unité ; on l'accepte plutôt que de sérialiser les écritures du catalogue.
 - `normalizeTagName` retire les accents (NFD) puis recompose (NFC) : la clé garde la longueur du nom et tient dans `normalized_name` (40), même pour un nom en hangul que NFD éclaterait en jamos.
+- `options(org)` renvoie le catalogue réduit aux pastilles (`TagSummary[]`), pour l'autocomplétion et les filtres.
+- `syncTags(org, { entity, id }, names, trx?)` remplace les tags d'un objet : `findOrCreateByNames`, puis suppression des liens retirés et insertion des nouveaux (`ON CONFLICT DO NOTHING`). Retirer un lien ne supprime jamais le tag du catalogue. L'appelant garantit que l'objet appartient à l'organisation.
+- `tagsFor(entity, ids)` charge les pastilles de toute une liste en une requête (`Map<id, TagSummary[]>`, triées par nom).
+- `entity` est une clé de `TAGGABLE_COLUMNS` (`shared/constants/tags.ts`), qui donne la colonne de `taggings`. Un objet porte au plus `TAGS_PER_OBJECT_LIMIT` tags (20, validé à la saisie) ; `TagInput` se désactive à ce plafond (prop `max`).
 - `findOrCreateByNames(org, names, trx?)` résout la saisie libre d'un champ de tags. Un nom connu reprend le tag existant ; un nom inconnu crée le tag, avec une couleur tirée du nom (`defaultTagColor`). Les doublons de la saisie sont fusionnés et l'ordre est conservé. Si deux saisies concurrentes créent le même nom, la seconde retombe sur le tag de la première (`ON CONFLICT DO NOTHING`).
 
 ## Droits
@@ -44,6 +48,29 @@ L'écran liste les tags avec le nombre d'objets qui les portent, propose la cré
 - `TagColorPicker` : le choix de la palette.
 - `TagInput` : le champ de tags d'une fiche. Sa valeur est une **liste de noms** (`string[]`), liée telle quelle à un `useForm`. Il propose l'autocomplétion sur le catalogue (passé en `options`), sans tenir compte de la casse ni des accents, et la création à la volée (« Créer “xxx” »). Entrée ou la virgule valident la saisie ; Retour arrière dans un champ vide retire le dernier tag. Le serveur résout les noms par `findOrCreateByNames`.
 
+- `TagList` : les pastilles d'un objet ; avec `hrefFor`, chaque pastille est un `<Link>` vers la liste filtrée.
+
+## Entités taggables
+
+| Entité                                   | Colonne de `taggings` | Lot   |
+| ---------------------------------------- | --------------------- | ----- |
+| Article d'inventaire (`inventory_items`) | `inventory_item_id`   | #1163 |
+
+La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste toutes ces colonnes ; l'unicité `(tag_id, <colonne>)` empêche de poser deux fois un tag sur un objet.
+
+### Inventaire (#1163)
+
+- **Saisie** : `tags` facultatif dans `inventoryItemValidator` (création et modification). Absent, les tags de l'article ne changent pas ; une liste vide les retire. `InventoryService.create` / `update` appellent `syncTags` dans leur transaction.
+- **Liste** : `GET /inventory?tag=<id>` ne garde que les articles qui portent ce tag (un tag absent du catalogue de l'organisation, supprimé ou étranger, est ignoré : la liste reste complète et `filters.tag` vaut `null`). La recherche `q` trouve aussi les articles dont un tag contient la saisie, comparée à `normalized_name` (casse et accents ignorés). Chaque ligne porte `tags`, la page `tagOptions`.
+- **Fiche** : `item.tags` et `tagOptions` pour le formulaire.
+- Supprimer un article supprime ses liens (cascade).
+
 ## Feature flag
 
-L'écran et ses routes sont derrière le flag **`tags`**, désactivé par défaut : 404 en lecture, flash `flash.featureFlags.unavailable` en écriture. L'entrée « Tags » de la navigation Réglages n'apparaît que si le flag est actif **et** que l'utilisateur a `tags.view`. On ouvre le flag quand le premier objet taggable est livré (lot B, inventaire). L'entrée de la base de connaissance du copilote (`product_knowledge.ts`) est ajoutée à ce moment-là, pour que l'assistant ne décrive pas une fonction encore cachée.
+Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur d'urgence du back-office. Coupé :
+
+- l'écran et ses routes répondent 404 en lecture et flash `flash.featureFlags.unavailable` en écriture, et l'entrée « Tags » disparaît de la navigation Réglages (elle demande aussi `tags.view`) ;
+- l'inventaire n'envoie ni pastilles ni catalogue, ignore `?tag=` et ne cherche plus dans les noms de tag ;
+- le serveur ignore les `tags` envoyés à l'écriture d'un article, et le formulaire n'affiche ni n'envoie le champ.
+
+L'entrée `tags` de la base de connaissance du copilote (`product_knowledge.ts`) décrit la fonction, avec la cible de navigation `settings.tags`.

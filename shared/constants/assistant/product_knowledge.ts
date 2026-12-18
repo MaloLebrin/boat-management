@@ -1327,6 +1327,30 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     planFlag: 'canManageInventory',
   },
   {
+    id: 'tags',
+    title: {
+      en: 'Tags on inventory items',
+      fr: 'Tags sur les articles d’inventaire',
+    },
+    body: {
+      en: 'Tags group objects freely, beyond their fixed fields: for example "winterizing", "to order", "under warranty" or "training boat". Each organization has one shared catalogue, managed under Settings → Tags: rename, recolor or delete a tag (deleting removes it from every object; only admins can delete). On an inventory item form, type a tag name: a known tag is suggested regardless of case and accents, an unknown name creates the tag. Tags show in the inventory list and on the item page; click one, or use the Tag filter, to list the items that carry it. The inventory search also matches tag names. Engines, parts and equipment will follow.',
+      fr: 'Les tags regroupent librement des objets, au-delà de leurs champs fixes : par exemple « hivernage », « à commander », « sous garantie » ou « bateau école ». Chaque organisation a un seul catalogue partagé, géré dans Réglages → Tags : renommer, recolorer ou supprimer un tag (la suppression le retire de tous les objets ; seul un admin supprime). Sur la fiche d’un article d’inventaire, tapez un nom de tag : un tag connu est proposé sans tenir compte de la casse ni des accents, un nom inconnu crée le tag. Les tags s’affichent dans la liste et sur la fiche ; cliquez-en un, ou utilisez le filtre Tag, pour lister les articles qui le portent. La recherche de l’inventaire trouve aussi les noms de tag. Moteurs, pièces et équipements suivront.',
+    },
+    keywords: [
+      'tag',
+      'tags',
+      'etiquette',
+      'etiquettes',
+      'label',
+      'categorie',
+      'regrouper',
+      'filtrer par tag',
+      'catalogue de tags',
+      'inventaire',
+    ],
+    navTarget: 'settings.tags',
+  },
+  {
     id: 'instruments-inventory',
     title: {
       en: 'Devices found by the FleetAi box',

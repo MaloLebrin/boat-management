@@ -3,7 +3,7 @@ import { computed, ref } from 'vue'
 import BaseField from '~/components/base/BaseField.vue'
 import TagBadge from '~/components/tags/TagBadge.vue'
 import { useT } from '~/composables/use_t'
-import { TAG_NAME_MAX_LENGTH } from '#shared/constants/tags'
+import { TAG_NAME_MAX_LENGTH, TAGS_PER_OBJECT_LIMIT } from '#shared/constants/tags'
 import { cleanTagName, defaultTagColor, normalizeTagName } from '#shared/helpers/tag'
 import type { TagColor, TagSummary } from '#shared/types/tag'
 
@@ -14,7 +14,9 @@ import type { TagColor, TagSummary } from '#shared/types/tag'
  * catalogue de l'organisation et crée ceux qui n'existent pas encore
  * (`TagService.findOrCreateByNames`). Le champ se lie donc tel quel à un
  * `useForm`, sans aller-retour pour créer un tag. Un nom saisi qui existe déjà,
- * à la casse et aux accents près, reprend l'orthographe du catalogue.
+ * à la casse et aux accents près, reprend l'orthographe du catalogue. Au-delà
+ * de `max` tags (par défaut `TAGS_PER_OBJECT_LIMIT`, la limite du serveur), le
+ * champ n'accepte plus de saisie.
  */
 const props = withDefaults(
   defineProps<{
@@ -25,8 +27,15 @@ const props = withDefaults(
     error?: string
     disabled?: boolean
     maxVisible?: number
+    max?: number
   }>(),
-  { label: undefined, error: undefined, disabled: false, maxVisible: 8 }
+  {
+    label: undefined,
+    error: undefined,
+    disabled: false,
+    maxVisible: 8,
+    max: TAGS_PER_OBJECT_LIMIT,
+  }
 )
 const model = defineModel<string[]>({ required: true })
 
@@ -44,6 +53,7 @@ const activeDescendant = computed(() =>
 const catalog = computed(
   () => new Map(props.options.map((tag) => [normalizeTagName(tag.name), tag]))
 )
+const isFull = computed(() => model.value.length >= props.max)
 const selectedKeys = computed(() => new Set(model.value.map((name) => normalizeTagName(name))))
 
 function colorOf(name: string): TagColor {
@@ -74,7 +84,7 @@ const suggestions = computed<Suggestion[]>(() => {
 
 function add(rawName: string) {
   const name = cleanTagName(rawName).slice(0, TAG_NAME_MAX_LENGTH)
-  if (name === '') return
+  if (name === '' || isFull.value) return
   const key = normalizeTagName(name)
   if (!selectedKeys.value.has(key)) {
     model.value = [...model.value, catalog.value.get(key)?.name ?? name]
@@ -136,9 +146,11 @@ function onInput() {
           role="combobox"
           autocomplete="off"
           class="h-7 w-full bg-transparent px-1 text-sm text-fg placeholder:text-fg-subtle focus:outline-none"
-          :placeholder="t('common.tags.placeholder')"
+          :placeholder="
+            isFull ? t('common.tags.full', { max: String(max) }) : t('common.tags.placeholder')
+          "
           :maxlength="TAG_NAME_MAX_LENGTH"
-          :disabled="disabled"
+          :disabled="disabled || isFull"
           :aria-expanded="open && suggestions.length > 0"
           :aria-controls="listboxId"
           :aria-activedescendant="activeDescendant"

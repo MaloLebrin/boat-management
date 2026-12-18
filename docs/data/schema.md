@@ -1217,7 +1217,9 @@ nullable (`CASCADE`) et repose la contrainte `num_nonnulls(...) = 1`. Pas de
 couple polymorphe `type`/`id`.
 
 - `tag_id` (FK `tags`, `CASCADE`, indexé)
+- `inventory_item_id` (FK `inventory_items`, `CASCADE`, nullable, indexé — #1163) ; unicité `(tag_id, inventory_item_id)`
 - `created_at`
+- contrainte `taggings_one_target` : `CHECK (num_nonnulls(inventory_item_id) = 1)`, reposée par chaque lot avec sa colonne
 
 ## Rétention des données personnelles (#775)
 
@@ -1294,7 +1296,7 @@ fait un balayage complet de la table qu'elle est censée borner.
 - `Boat 1..n BoatFuelLog`, `BoatEngine 0..n BoatFuelLog` via `boat_fuel_logs.boatEngineId`
 - `Boat 1..n NavigationLog` ; `NavigationLog n..n CrewMember` via `navigation_log_crew` (rôle sur le pivot)
 - `NavigationLog 1..n NavigationLogEntry` via `navigation_log_entries.navigationLogId`
-- `Organization 1..n Tag` via `tags.organizationId` ; `Tag 1..n Tagging` via `taggings.tagId` (cascade, #1157)
+- `Organization 1..n Tag` via `tags.organizationId` ; `Tag 1..n Tagging` via `taggings.tagId` (cascade, #1157) ; `InventoryItem 1..n Tagging` via `taggings.inventoryItemId` (cascade, #1163)
 - `User 0..1 PendingImport` via `pending_imports.userId` (cascade, unique) ; `Boat 0..n PendingImport` via `boatId` (cascade, nullable pour un import de flotte)
 
 ## Catalogues bateaux et moteurs (référentiels, pas de la démo)
