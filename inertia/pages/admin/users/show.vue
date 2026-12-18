@@ -7,6 +7,7 @@ export default { layout: DefaultLayout }
 import { Link } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import AdminShell from '~/components/admin/AdminShell.vue'
+import AdminUserImpersonation from '~/components/admin/users/AdminUserImpersonation.vue'
 import AdminUserAccount from '~/components/admin/users/AdminUserAccount.vue'
 import AdminUserMemberships from '~/components/admin/users/AdminUserMemberships.vue'
 import AdminUserSecurity from '~/components/admin/users/AdminUserSecurity.vue'
@@ -18,7 +19,10 @@ import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type { AdminUserShowProps } from '#shared/types/admin'
 
-/** Fiche d'un compte utilisateur (#1124) et ses actions de support (#1135). */
+/**
+ * Fiche d'un compte utilisateur (#1124), son impersonation en lecture seule
+ * (#1141) et ses actions de support (#1135).
+ */
 defineProps<AdminUserShowProps>()
 
 const { t } = useT()
@@ -64,6 +68,7 @@ const { formatDate } = useDateFormat()
       <AdminUserSecurity :user="user" />
     </div>
     <AdminUserMemberships :memberships="user.memberships" />
+    <AdminUserImpersonation :user="user" />
     <AdminUserSupportActions :user="user" />
   </AdminShell>
 </template>

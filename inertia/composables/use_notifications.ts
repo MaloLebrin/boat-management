@@ -82,6 +82,10 @@ export function useNotifications() {
     // fait expirer les tests e2e. Le badge reste alimenté par les shared props.
     if (typeof navigator !== 'undefined' && navigator.webdriver) return
 
+    // Impersonation en lecture seule (#1141) : pas d'abonnement temps réel au
+    // nom du compte — le `POST` d'abonnement serait de toute façon refusé.
+    if (shared.value.impersonation) return
+
     const user = shared.value.user
     if (!user?.id || subscribedUserId === user.id || isSubscribing) return
 

@@ -34,6 +34,10 @@ export default class AuthMiddleware {
     // écoulé, un membre sans second facteur n'a plus accès qu'à l'activation.
     // Posé ici, sur toutes les routes authentifiées, plutôt que route par route.
     const user = ctx.auth.user
+    // Impersonation en lecture seule (#1141) : la politique 2FA du compte visé
+    // ne s'applique pas — elle mènerait à l'écran d'activation, qui génère un
+    // secret et reste refusé. L'admin, lui, a dû activer sa propre 2FA.
+    if (ctx.impersonation) return next()
     if (!user || user.hasTwoFactorEnabled || this.#isAllowedWhileBlocked(ctx.request.url())) {
       return next()
     }

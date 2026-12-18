@@ -35,7 +35,7 @@ export default class ReservationsController {
     private organizationService: OrganizationService
   ) {}
 
-  async index({ inertia, auth, request, bouncer, response }: HttpContext) {
+  async index({ inertia, auth, request, bouncer, response, impersonation }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await this.organizationService.loadForUser(user)
@@ -113,7 +113,9 @@ export default class ReservationsController {
         maintenanceByBoat,
         externalBlocks
       ),
-      fleetCalendarFeed: fleetFeed ? this.calendarFeedService.toRow(fleetFeed) : null,
+      fleetCalendarFeed: fleetFeed
+        ? this.calendarFeedService.toRow(fleetFeed, { maskToken: impersonation !== undefined })
+        : null,
       canManageFleetCalendar,
       boats,
       selectedBoatId,

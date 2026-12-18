@@ -122,3 +122,68 @@ export class AdminUserEmailAlreadyVerifiedError extends DomainError {
   readonly kind = 'conflict'
   readonly flashKey = 'flash.admin.userSupport.emailAlreadyVerified'
 }
+
+/**
+ * Impersonation en lecture seule (#1141). Les refus du démarrage reviennent à
+ * la fiche `/admin/users/:id` (pas de `redirectTo`). Le compte démo n'y arrive
+ * jamais : `AdminUserNotFoundError`, comme la fiche ; un compte anonymisé
+ * lève `AdminUserAnonymizedError`.
+ */
+
+/** Compte suspendu : il ne peut plus se connecter, on ne le visite pas non plus. */
+export class AdminImpersonationTargetSuspendedError extends DomainError {
+  name = 'AdminImpersonationTargetSuspendedError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.impersonation.targetSuspended'
+}
+
+/** Un admin plateforme, soi-même compris, ne s'impersonne pas : pas d'escalade entre admins. */
+export class AdminCannotImpersonatePlatformAdminError extends DomainError {
+  name = 'AdminCannotImpersonatePlatformAdminError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.impersonation.targetPlatformAdmin'
+}
+
+/**
+ * L'admin n'a pas de 2FA active : un mot de passe d'admin volé ne doit pas
+ * ouvrir la lecture de tous les comptes, 2FA des clients comprise.
+ */
+export class AdminImpersonationRequiresTwoFactorError extends DomainError {
+  name = 'AdminImpersonationRequiresTwoFactorError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.impersonation.requiresTwoFactor'
+}
+
+/** Une impersonation est déjà en cours dans cette session : pas d'imbrication. */
+export class AdminImpersonationAlreadyActiveError extends DomainError {
+  name = 'AdminImpersonationAlreadyActiveError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.impersonation.alreadyActive'
+}
+
+/** Sortie demandée sans impersonation en cours (double clic, onglet resté ouvert). */
+export class AdminImpersonationNotActiveError extends DomainError {
+  name = 'AdminImpersonationNotActiveError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.impersonation.notActive'
+  readonly redirectTo = ADMIN_USERS_PATH
+}
+
+/**
+ * Écriture refusée pendant une impersonation : lecture seule stricte. Écran
+ * Inertia : flash et retour en arrière ; `/api/**` : 403 JSON.
+ */
+export class ImpersonationReadOnlyError extends DomainError {
+  name = 'ImpersonationReadOnlyError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.impersonation.readOnly'
+}
+
+/** Écran qui montre ou génère un secret : refusé même en lecture pendant une impersonation. */
+export class ImpersonationRestrictedPageError extends DomainError {
+  name = 'ImpersonationRestrictedPageError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.impersonation.restrictedPage'
+  readonly redirectTo = '/dashboard'
+  readonly forwardQueryString = false
+}

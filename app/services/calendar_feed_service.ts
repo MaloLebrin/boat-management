@@ -1,3 +1,4 @@
+import { IMPERSONATION_MASKED_TOKEN } from '#shared/constants/impersonation'
 import { CalendarFeedNotFoundError } from '#exceptions/calendar_sync_errors'
 import Boat from '#models/boat'
 import BoatReservation from '#models/boat_reservation'
@@ -106,8 +107,10 @@ export default class CalendarFeedService {
     })
   }
 
-  toRow(feed: CalendarFeed): CalendarFeedRow {
-    const url = `${env.get('APP_URL').replace(/\/$/, '')}/calendar/${feed.token}.ics`
+  /** `maskToken` : impersonation en lecture seule (#1141), le jeton ne sort pas. */
+  toRow(feed: CalendarFeed, options: { maskToken?: boolean } = {}): CalendarFeedRow {
+    const token = options.maskToken ? IMPERSONATION_MASKED_TOKEN : feed.token
+    const url = `${env.get('APP_URL').replace(/\/$/, '')}/calendar/${token}.ics`
     return {
       id: feed.id,
       boatId: feed.boatId,

@@ -761,6 +761,18 @@
       "alreadySuspended": "This account is already suspended.",
       "notSuspended": "This account is not suspended.",
       "emailAlreadyVerified": "This address is already verified: no link was sent."
+    },
+    "impersonation": {
+      "stopped": "Impersonation ended: you are back on your own session.",
+      "expired": "Impersonation ended: the 30 minutes are up. You are back on your own session.",
+      "targetIneligible": "Impersonation interrupted: this account can no longer be viewed (suspended, anonymized or now a platform admin).",
+      "targetSuspended": "This account is suspended: it cannot be viewed.",
+      "targetPlatformAdmin": "A platform admin account cannot be viewed, including your own.",
+      "requiresTwoFactor": "Enable two-factor authentication on your own account before viewing a user's account.",
+      "alreadyActive": "An impersonation is already in progress: leave it first.",
+      "notActive": "No impersonation is in progress.",
+      "readOnly": "Read-only mode: no change can be made while you are viewing this account.",
+      "restrictedPage": "This screen exports data or acts on the account's behalf (payments, emails): it is not available during impersonation."
     }
   }
 }

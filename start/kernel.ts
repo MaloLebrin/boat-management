@@ -53,6 +53,12 @@ router.use([
   // déjà révoquée globalement ne doit pas être recensée) et pour les mêmes
   // raisons d'ordre (`ctx.auth.user`, `ctx.i18n`).
   () => import('#middleware/session_registry_middleware'),
+  // #1141 — impersonation en lecture seule par un admin plateforme : APRÈS les
+  // trois contrôles de session ci-dessus, qui portent sur la session de
+  // l'admin. Il substitue ensuite le compte visé dans `ctx.auth` pour la
+  // requête et refuse toute écriture — avant les middlewares nommés (`auth`,
+  // garde de plan, de feature) et le contrôleur.
+  () => import('#middleware/impersonation_middleware'),
 ])
 
 export const middleware = router.named({

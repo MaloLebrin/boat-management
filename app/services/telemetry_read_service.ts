@@ -147,7 +147,8 @@ export default class TelemetryReadService {
   async tabProps(
     boat: Pick<Boat, 'id'>,
     source: BoatInstrumentSource | null,
-    can: InstrumentsTabCapabilities
+    can: InstrumentsTabCapabilities,
+    options: { revealToken: boolean } = { revealToken: can.ingest }
   ): Promise<Omit<InstrumentsTabProps, 'rules' | 'openAlerts'>> {
     const [latest, recent, aisTargets] = await Promise.all([
       this.latestForBoat(boat),
@@ -155,7 +156,7 @@ export default class TelemetryReadService {
       this.aisTargetService.recentForBoat(boat),
     ])
     return {
-      source: source ? this.sourceService.toConnection(source, { revealToken: can.ingest }) : null,
+      source: source ? this.sourceService.toConnection(source, options) : null,
       latest,
       recent,
       aisTargets,

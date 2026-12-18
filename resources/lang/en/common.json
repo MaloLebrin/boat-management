@@ -204,5 +204,9 @@
   },
   "offline.queue.type.toggle-diagnostic-step": "Breakdown diagnosis step",
   "offline.queue.type.ingest-telemetry": "Instruments telemetry",
-  "optional": "Optional"
+  "optional": "Optional",
+  "impersonation": {
+    "text": "You are viewing the app as {name}, read-only. Back to your own session in {time}.",
+    "exit": "Leave impersonation"
+  }
 }

@@ -25,6 +25,7 @@ import DemoService from '#services/demo_service'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import FeatureFlagService from '#services/feature_flag_service'
 import type { FeatureFlagsSharedProps } from '#shared/types/feature_flag'
+import type { ImpersonationSharedProps } from '#shared/types/impersonation'
 import AssistantChatService from '#services/assistant_chat_service'
 import AssistantStarterService from '#services/assistant_starter_service'
 import { toAssistantConversationProps } from '#transformers/assistant_transformer'
@@ -228,6 +229,16 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       ? await this.featureFlagService.activeKeys(auth.user.organizationId)
       : []
 
+    // Impersonation en lecture seule (#1141) : de quoi afficher le bandeau
+    // permanent et son compte à rebours. Absente hors impersonation.
+    const impersonation: ImpersonationSharedProps | undefined = ctx.impersonation
+      ? {
+          userEmail: ctx.impersonation.targetEmail,
+          userFullName: ctx.impersonation.targetFullName,
+          expiresAt: ctx.impersonation.expiresAt,
+        }
+      : undefined
+
     return {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       locale: ctx.inertia.always(i18n?.locale ?? 'en'),
@@ -292,6 +303,7 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // un admin plateforme — absente sinon, elle ne signale pas `/admin` aux
       // autres comptes. Le champ du modèle, lui, n'est jamais sérialisé.
       isPlatformAdmin: ctx.inertia.always(auth?.user?.isPlatformAdmin === true ? true : undefined),
+      impersonation: ctx.inertia.always(impersonation),
       // Conversation du copilote FleetAi : prop « optional » — évaluée
       // uniquement quand le panneau la demande via un partial reload
       // (`only: ['assistantConversation']`), zéro coût sur les pages normales.

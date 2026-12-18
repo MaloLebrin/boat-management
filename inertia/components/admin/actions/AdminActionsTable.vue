@@ -9,6 +9,7 @@ import type {
   PlatformAdminTargetType,
 } from '#shared/types/admin'
 import { isContactMessageStatus } from '#shared/types/contact'
+import { isImpersonationEndReason } from '#shared/types/impersonation'
 
 /** Tableau du journal `/admin/actions` (#1127) : chaque cible renvoie vers son écran. */
 defineProps<{
@@ -29,6 +30,9 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   // Statut d'un message de contact (#1136).
   if (targetType === 'contactMessage' && isContactMessageStatus(value))
     return t(`admin.contactMessages.statuses.${value}`)
+  // Raison de la fin d'une impersonation (#1141).
+  if (targetType === 'user' && isImpersonationEndReason(value))
+    return t(`admin.actions.impersonationEndReasons.${value}`)
   if (typeof value === 'string' && ISO_DATETIME.test(value)) return formatDateTime(value)
   return String(value)
 }

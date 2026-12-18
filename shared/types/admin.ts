@@ -484,6 +484,9 @@ export const PLATFORM_ADMIN_ACTIONS = [
   'userPasswordResetSent',
   'userSuspended',
   'userUnsuspended',
+  // Impersonation en lecture seule d'un compte (#1141) : début et fin.
+  'userImpersonationStarted',
+  'userImpersonationEnded',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 

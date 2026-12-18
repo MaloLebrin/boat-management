@@ -22,12 +22,15 @@ export default class OrganizationMembersController {
     private organizationService: OrganizationService
   ) {}
 
-  async index({ inertia, auth, bouncer }: HttpContext) {
+  async index({ inertia, auth, bouncer, impersonation }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await bouncer.with(OrganizationPolicy).authorize('viewMembers')
 
-    const members = await this.memberService.listMembers(user.organizationId!)
+    // Impersonation (#1141) : lecture seule, pas d'auto-réparation des adhésions.
+    const members = await this.memberService.listMembers(user.organizationId!, {
+      repair: !impersonation,
+    })
     const canManageMembers = await bouncer.with(OrganizationPolicy).allows('manageMembers')
 
     return inertia.render('organization/members', { members, canManageMembers })

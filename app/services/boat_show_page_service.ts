@@ -76,7 +76,10 @@ import type { BoatHistoryList } from '#shared/types/boat_history'
  * `HttpContext` n'existe pas pour le tsconfig du front (même cas que
  * `BoatRouteContext` dans `BoatContextService`).
  */
-type BoatShowPageContext = Pick<HttpContext, 'bouncer' | 'inertia' | 'request' | 'i18n'>
+type BoatShowPageContext = Pick<
+  HttpContext,
+  'bouncer' | 'inertia' | 'request' | 'i18n' | 'impersonation'
+>
 
 type BoatShowDeferredScope = BoatShowPageScope<User, Boat, BoatInstrumentSource>
 
@@ -454,7 +457,10 @@ export default class BoatShowPageService {
           const can = { manage: scope.canManageInstruments, ingest: scope.canIngestTelemetry }
           if (!instrumentsEnabled) return emptyInstrumentsTabProps(can)
           const [tab, rules, openAlerts] = await Promise.all([
-            this.telemetryReadService.tabProps(boat, instrumentSource, can),
+            // Impersonation (#1141) : le jeton Signal K n'est jamais révélé.
+            this.telemetryReadService.tabProps(boat, instrumentSource, can, {
+              revealToken: can.ingest && ctx.impersonation === undefined,
+            }),
             this.instrumentAlertRuleService.listForBoat(boat),
             this.instrumentAlertService.openForBoat(boat),
           ])

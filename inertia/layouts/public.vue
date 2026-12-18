@@ -3,6 +3,7 @@ import { usePage } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
 import { computed } from 'vue'
 import AppHeader from '~/components/layout/AppHeader.vue'
+import ImpersonationBanner from '~/components/layout/ImpersonationBanner.vue'
 import { useT } from '~/composables/use_t'
 import { marketingPath } from '#shared/helpers/locale_path'
 
@@ -52,6 +53,8 @@ const contactHref = computed(() => marketingPath('contact', locale.value))
 
 <template>
   <div class="min-h-dvh bg-cream text-fg">
+    <!-- Impersonation en lecture seule (#1141) : le bandeau suit l'admin partout. -->
+    <ImpersonationBanner />
     <AppHeader />
 
     <main class="w-full">

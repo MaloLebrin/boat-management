@@ -43,6 +43,15 @@ router
       .delete('users/:id/suspension', [controllers.AdminUsers, 'unsuspend'])
       .where('id', /^\d+$/)
       .as('admin.users.unsuspend')
+    // Impersonation en lecture seule (#1141). La sortie est la seule écriture
+    // admise pendant l'impersonation (`ImpersonationMiddleware`).
+    router
+      .post('users/:id/impersonation', [controllers.AdminImpersonations, 'store'])
+      .where('id', /^\d+$/)
+      .as('admin.impersonation.store')
+    router
+      .delete('impersonation', [controllers.AdminImpersonations, 'destroy'])
+      .as('admin.impersonation.destroy')
     router
       .get('contact-messages', [controllers.AdminContactMessages, 'index'])
       .as('admin.contactMessages.index')

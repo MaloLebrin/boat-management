@@ -204,5 +204,9 @@
   },
   "offline.queue.type.toggle-diagnostic-step": "Étape de diagnostic de panne",
   "offline.queue.type.ingest-telemetry": "Relevés des instruments",
-  "optional": "Facultatif"
+  "optional": "Facultatif",
+  "impersonation": {
+    "text": "Vous consultez l'app en tant que {name}, en lecture seule. Retour automatique à votre session dans {time}.",
+    "exit": "Quitter l'impersonation"
+  }
 }

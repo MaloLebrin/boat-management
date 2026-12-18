@@ -1,3 +1,4 @@
+import { isImpersonating } from '#utils/impersonation'
 import OrganizationAiKeyService from '#services/organization_ai_key_service'
 import OrganizationMemberService from '#services/organization_member_service'
 import PushSubscriptionService from '#services/push_subscription_service'
@@ -70,8 +71,12 @@ export default class SettingsController {
     private ssoService: SsoService
   ) {}
 
-  async me({ inertia, auth, session }: HttpContext) {
+  async me(ctx: HttpContext) {
+    const { inertia, auth, session } = ctx
     const user = await auth.authenticate()
+    // Impersonation (#1141) : la 2FA en cours d'enrôlement (secret, QR code)
+    // n'est jamais montrée à l'admin.
+    const revealSecrets = !isImpersonating(ctx)
 
     // Double authentification (#884). Les codes de secours en clair ne
     // transitent que par le flash qui suit leur génération : affichés une
@@ -79,7 +84,7 @@ export default class SettingsController {
     const flashedCodes: unknown = session.flashMessages.get(TWO_FACTOR_RECOVERY_CODES_FLASH_KEY)
     const [pendingSetup, recoveryCodesRemaining, enforcement, sessions, account] =
       await Promise.all([
-        this.twoFactorService.pendingSetup(user),
+        revealSecrets ? this.twoFactorService.pendingSetup(user) : null,
         user.hasTwoFactorEnabled ? this.twoFactorService.recoveryCodesRemaining(user.id) : 0,
         this.twoFactorService.enforcementFor(user),
         // Appareils et sessions (#885).
@@ -92,7 +97,9 @@ export default class SettingsController {
       recoveryCodesRemaining,
       pendingSetup,
       recoveryCodes:
-        Array.isArray(flashedCodes) && flashedCodes.every((code) => typeof code === 'string')
+        revealSecrets &&
+        Array.isArray(flashedCodes) &&
+        flashedCodes.every((code) => typeof code === 'string')
           ? flashedCodes
           : null,
       requiredByOrganization: enforcement.required,
@@ -143,7 +150,7 @@ export default class SettingsController {
     })
   }
 
-  async members({ inertia, auth, bouncer }: HttpContext) {
+  async members({ inertia, auth, bouncer, impersonation }: HttpContext) {
     const user = await auth.authenticate()
     const org = await this.organizationService.loadForUser(user)
     // #761 — `allows('manageMembers')` plus bas ne sert qu'au flag d'affichage :
@@ -154,7 +161,7 @@ export default class SettingsController {
 
     const [members, pendingInvitations, canManageMembers, canAddMember, boatOptions] =
       await Promise.all([
-        this.memberService.listMembers(user.organizationId!),
+        this.memberService.listMembers(user.organizationId!, { repair: !impersonation }),
         this.invitationService.listPending(user.organizationId!),
         bouncer.with(OrganizationPolicy).allows('manageMembers'),
         this.quotaService.canAddMember(org),

@@ -119,7 +119,7 @@ export default class BoatReservationsController {
     }
   }
 
-  async index({ inertia, params, auth, bouncer, response }: HttpContext) {
+  async index({ inertia, params, auth, bouncer, response, impersonation }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
     await this.organizationService.loadForUser(user)
@@ -189,7 +189,9 @@ export default class BoatReservationsController {
       // Synchronisation iCal (#880) : flux exporté, calendriers importés et
       // leurs créneaux, affichés sur le calendrier.
       calendarSync: {
-        feed: feed ? this.calendarFeedService.toRow(feed) : null,
+        feed: feed
+          ? this.calendarFeedService.toRow(feed, { maskToken: impersonation !== undefined })
+          : null,
         externalCalendars: externalCalendars.map((c) => this.externalCalendarService.toRow(c)),
         canManage,
       },

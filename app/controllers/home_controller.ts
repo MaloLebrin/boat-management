@@ -49,11 +49,14 @@ export default class HomeController {
     private organizationService: OrganizationService
   ) {}
 
-  async index({ inertia, auth, request, response, session, i18n }: HttpContext) {
+  async index({ inertia, auth, request, response, session, i18n, impersonation }: HttpContext) {
     await auth.check()
 
     const user = auth.getUserOrFail()
-    const launchedFromPwa = await this.recordPwaLaunch(user.organizationId, request, session)
+    // Impersonation (#1141) : un lancement PWA n'est pas compté au nom du compte.
+    const launchedFromPwa = impersonation
+      ? request.qs().source === PWA_SOURCE
+      : await this.recordPwaLaunch(user.organizationId, request, session)
 
     const role = user.organizationId ? await user.getEffectiveRoleInOrg(user.organizationId) : null
 
