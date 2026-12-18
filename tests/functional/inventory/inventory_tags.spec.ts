@@ -7,7 +7,7 @@ import Tagging from '#models/tagging'
 import type User from '#models/user'
 import FeatureFlagService from '#services/feature_flag_service'
 import PlatformAdminActionService from '#services/platform_admin_action_service'
-import { TAGS_PER_OBJECT_LIMIT } from '#shared/constants/tags'
+import { TAGS_PER_OBJECT_LIMIT, TAGS_PER_ORGANIZATION_LIMIT } from '#shared/constants/tags'
 import { normalizeTagName } from '#shared/helpers/tag'
 import type { InventoryFilters, InventoryItemRow } from '#shared/types/inventory'
 import type { TagSummary } from '#shared/types/tag'
@@ -138,6 +138,49 @@ test.group('Inventaire — tags, saisie (#1163)', (group) => {
     assert.lengthOf(await Tag.all(), 0)
   })
 
+  test('catalogue plein : un nom inconnu refuse tout l’enregistrement, article compris', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    await setTagsFlag(admin, true)
+    await Tag.createMany(
+      Array.from({ length: TAGS_PER_ORGANIZATION_LIMIT }, (_, index) => ({
+        organizationId: admin.organizationId!,
+        name: `Tag ${index}`,
+        normalizedName: `tag ${index}`,
+        color: 'sky' as const,
+      }))
+    )
+    const anode = await item(admin, 'Anode')
+
+    const created = await client
+      .post('/inventory')
+      .loginAs(admin)
+      .header('referer', '/inventory')
+      .json({ name: 'Turbine', unit: 'unit', tags: ['Tag 1', 'Inédit'] })
+      .redirects(0)
+    created.assertRedirectsTo('/inventory')
+    created.assertFlashMessage(
+      'error',
+      `Limit of ${TAGS_PER_ORGANIZATION_LIMIT} tags reached: delete a tag before creating another one.`
+    )
+    assert.isNull(await InventoryItem.findBy('name', 'Turbine'))
+
+    const updated = await client
+      .put(`/inventory/${anode.id}`)
+      .loginAs(admin)
+      .header('referer', '/inventory')
+      .json({ name: 'Anode zinc', unit: 'unit', tags: ['Inédit'] })
+      .redirects(0)
+    updated.assertRedirectsTo('/inventory')
+    await anode.refresh()
+    assert.equal(anode.name, 'Anode')
+    assert.deepEqual(await tagNamesOf(anode.id), [])
+    const count = await db.from('tags').count('* as total').first()
+    assert.equal(Number(count?.total), TAGS_PER_ORGANIZATION_LIMIT)
+  })
+
   test('flag coupé : les tags envoyés sont ignorés', async ({ client, assert }) => {
     const admin = await createAdminUser()
     await setTagsFlag(admin, false)
@@ -193,7 +236,7 @@ test.group('Inventaire — tags, liste et fiche (#1163)', (group) => {
     assert.isNull(props.filters.tag)
   })
 
-  test('?tag= filtre la liste ; le tag d’une autre organisation ne renvoie rien', async ({
+  test('?tag= filtre la liste ; un tag hors catalogue (autre organisation, supprimé) est ignoré', async ({
     client,
     assert,
   }) => {
@@ -215,8 +258,18 @@ test.group('Inventaire — tags, liste et fiche (#1163)', (group) => {
     )
     assert.equal(props.filters.tag, urgent.id)
 
+    // Le tag d'une autre organisation ne filtre pas et ne montre rien de chez elle.
     const leak = await client.get(`/inventory?tag=${foreign.id}`).loginAs(admin).withInertia()
-    assert.lengthOf((leak.inertiaProps as unknown as IndexProps).items, 0)
+    const leakProps = leak.inertiaProps as unknown as IndexProps
+    assert.deepEqual(leakProps.items.map((row) => row.name).sort(), ['Anode', 'Turbine'])
+    assert.isNull(leakProps.filters.tag)
+
+    // Un tag supprimé depuis (ancien lien) : la liste reste complète, le filtre retombe.
+    await urgent.delete()
+    const stale = await client.get(`/inventory?tag=${urgent.id}`).loginAs(admin).withInertia()
+    const staleProps = stale.inertiaProps as unknown as IndexProps
+    assert.lengthOf(staleProps.items, 2)
+    assert.isNull(staleProps.filters.tag)
   })
 
   test('la recherche trouve un article par le nom de son tag, casse et accents ignorés', async ({

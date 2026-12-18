@@ -216,6 +216,21 @@ describe('InventoryItemFormModal', () => {
     expect(forms[0].transformed().tags).toEqual(['Urgent', 'Hivernage'])
   })
 
+  test('affiche l’erreur de la liste comme celle d’un tag précis (tags.N)', async () => {
+    const w = mountWithStubs(InventoryItemFormModal, {
+      pageProps: { featureFlags: ['tags'] },
+      props: { open: true, item: null, suppliers: [], tagOptions: [] },
+    })
+    forms[0].errors = { 'tags.2': 'Tag trop long' }
+    await w.vm.$nextTick()
+    expect(w.find('[data-testid="tag-input"]').attributes('data-invalid')).toBe('true')
+    expect(w.text()).toContain('Tag trop long')
+
+    forms[0].errors = { tags: 'Trop de tags' }
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Trop de tags')
+  })
+
   test('flag coupé : ni champ ni tags envoyés, ceux de l’article ne changent pas', async () => {
     const w = mountWithStubs(InventoryItemFormModal, {
       props: { open: false, item: item({ id: 9, tags: [URGENT] }), suppliers: [] },

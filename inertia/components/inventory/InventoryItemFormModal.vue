@@ -73,6 +73,15 @@ watch(
   }
 )
 
+// Une erreur peut viser la liste (`tags`) ou un tag précis (`tags.3`).
+const tagsError = computed(() => {
+  const errors = form.errors as Record<string, string | undefined>
+  return (
+    errors.tags ??
+    Object.entries(errors).find(([key, message]) => key.startsWith('tags.') && message)?.[1]
+  )
+})
+
 const numberOrNull = (value: string) => (value === '' ? null : Number(value))
 
 form.transform((data) => ({
@@ -177,7 +186,7 @@ function submit() {
         id="inventory-item-tags"
         v-model="form.tags"
         :options="tagOptions"
-        :error="form.errors.tags"
+        :error="tagsError"
       />
 
       <BaseTextarea v-model="form.notes" :label="t('inventory.fields.notes')" :rows="2" />

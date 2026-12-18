@@ -47,17 +47,20 @@ export default class InventoryController {
 
     const query = await request.validateUsing(inventoryQueryValidator)
     const withTags = await this.featureFlagService.isEnabled('tags', organizationId)
+    const tagOptions = withTags ? await this.tagService.options(organizationId) : []
+    // Un tag hors du catalogue (supprimé, d'une autre organisation) n'est pas
+    // un filtre : la liste reste complète et le select retombe sur « Tous ».
+    const tag = tagOptions.find((option) => option.id === query.tag)?.id ?? null
     const filters: InventoryFilters = {
       q: query.q ?? '',
       filter: (query.filter ?? 'all') as InventoryFilter,
-      tag: withTags ? (query.tag ?? null) : null,
+      tag,
     }
 
-    const [items, suppliers, tagOptions, lowCount, unlinkedPartsCount, canManage, canDelete] =
+    const [items, suppliers, lowCount, unlinkedPartsCount, canManage, canDelete] =
       await Promise.all([
         this.inventoryService.list(organizationId, filters, { withTags }),
         this.supplierService.list(organizationId),
-        withTags ? this.tagService.options(organizationId) : [],
         this.inventoryService.lowCount(organizationId),
         this.inventoryService.unlinkedPartsCount(organizationId),
         bouncer.with(InventoryPolicy).allows('manage'),

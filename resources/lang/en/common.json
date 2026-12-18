@@ -212,6 +212,7 @@
   "tags": {
     "label": "Tags",
     "placeholder": "Add a tag…",
+    "full": "Limit of {max} tags reached",
     "create": "Create “{name}”",
     "remove": "Remove tag {name}",
     "empty": "No matching tag",

@@ -23,7 +23,7 @@ Un tag regroupe librement des objets de la flotte, par exemple « hivernage », 
 - `options(org)` renvoie le catalogue réduit aux pastilles (`TagSummary[]`), pour l'autocomplétion et les filtres.
 - `syncTags(org, { entity, id }, names, trx?)` remplace les tags d'un objet : `findOrCreateByNames`, puis suppression des liens retirés et insertion des nouveaux (`ON CONFLICT DO NOTHING`). Retirer un lien ne supprime jamais le tag du catalogue. L'appelant garantit que l'objet appartient à l'organisation.
 - `tagsFor(entity, ids)` charge les pastilles de toute une liste en une requête (`Map<id, TagSummary[]>`, triées par nom).
-- `entity` est une clé de `TAGGABLE_COLUMNS` (`shared/constants/tags.ts`), qui donne la colonne de `taggings`. Un objet porte au plus `TAGS_PER_OBJECT_LIMIT` tags (20, validé à la saisie).
+- `entity` est une clé de `TAGGABLE_COLUMNS` (`shared/constants/tags.ts`), qui donne la colonne de `taggings`. Un objet porte au plus `TAGS_PER_OBJECT_LIMIT` tags (20, validé à la saisie) ; `TagInput` se désactive à ce plafond (prop `max`).
 - `findOrCreateByNames(org, names, trx?)` résout la saisie libre d'un champ de tags. Un nom connu reprend le tag existant ; un nom inconnu crée le tag, avec une couleur tirée du nom (`defaultTagColor`). Les doublons de la saisie sont fusionnés et l'ordre est conservé. Si deux saisies concurrentes créent le même nom, la seconde retombe sur le tag de la première (`ON CONFLICT DO NOTHING`).
 
 ## Droits
@@ -61,7 +61,7 @@ La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste tout
 ### Inventaire (#1163)
 
 - **Saisie** : `tags` facultatif dans `inventoryItemValidator` (création et modification). Absent, les tags de l'article ne changent pas ; une liste vide les retire. `InventoryService.create` / `update` appellent `syncTags` dans leur transaction.
-- **Liste** : `GET /inventory?tag=<id>` ne garde que les articles qui portent ce tag (le tag d'une autre organisation ne renvoie rien). La recherche `q` trouve aussi les articles dont un tag contient la saisie, comparée à `normalized_name` (casse et accents ignorés). Chaque ligne porte `tags`, la page `tagOptions`.
+- **Liste** : `GET /inventory?tag=<id>` ne garde que les articles qui portent ce tag (un tag absent du catalogue de l'organisation, supprimé ou étranger, est ignoré : la liste reste complète et `filters.tag` vaut `null`). La recherche `q` trouve aussi les articles dont un tag contient la saisie, comparée à `normalized_name` (casse et accents ignorés). Chaque ligne porte `tags`, la page `tagOptions`.
 - **Fiche** : `item.tags` et `tagOptions` pour le formulaire.
 - Supprimer un article supprime ses liens (cascade).
 

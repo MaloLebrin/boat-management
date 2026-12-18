@@ -41,13 +41,13 @@ const LOW_SQL =
   'inventory_items.min_quantity is not null and inventory_items.quantity <= inventory_items.min_quantity'
 
 /** Pièce moteur suivie en stock : un compteur ou un seuil a été saisi. */
+const TRACKED_PART_SQL =
+  '(boat_engine_parts.stock is not null or boat_engine_parts.min_stock_alert is not null)'
+
 /** Échappe `%`, `_` et `\\` pour un motif `ILIKE` « contient ». */
 function containsPattern(raw: string): string {
   return `%${raw.replace(/[%_\\]/g, '\\$&')}%`
 }
-
-const TRACKED_PART_SQL =
-  '(boat_engine_parts.stock is not null or boat_engine_parts.min_stock_alert is not null)'
 
 export interface MovementInput {
   item: InventoryItem
