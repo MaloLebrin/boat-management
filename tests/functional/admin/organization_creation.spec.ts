@@ -7,7 +7,14 @@ import Organization from '#models/organization'
 import OrganizationInvitation from '#models/organization_invitation'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
+import AdminOrganizationCreationService from '#services/admin_organization_creation_service'
 import EmailQueueService from '#services/email_queue_service'
+import OrganizationInvitationService from '#services/organization_invitation_service'
+import {
+  InvitationAlreadyAcceptedError,
+  InvitationUnusableError,
+} from '#exceptions/organization_errors'
+import { AdminOrganizationHasMembersError } from '#exceptions/platform_admin_errors'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { DEMO_EMAIL, DEMO_ORG_SLUG } from '#shared/constants/demo'
@@ -480,5 +487,126 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
 
     assert.lengthOf(sentInvitations, 0)
     assert.lengthOf(await journal(), 0)
+  })
+})
+
+/**
+ * Course entre un renvoi admin et l'acceptation de l'ancien lien (#1152) :
+ * les deux côtés prennent le verrou de l'organisation, puis celui de
+ * l'invitation. Le verrou d'une transaction tenue à la main fixe l'ordre
+ * d'arrivée ; les attentes laissent à chaque requête le temps de se bloquer.
+ */
+test.group('Admin — invitation du responsable : course avec l’acceptation (#1152)', (group) => {
+  group.each.setup(setup)
+
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 300))
+  const SIGNUP = {
+    firstName: 'Anne',
+    lastName: 'Capitaine',
+    password: 'un-mot-de-passe-solide',
+    acceptTerms: true,
+  }
+
+  async function createOrganizationWithInvitation() {
+    const admin = await createPlatformAdmin()
+    const service = await app.container.make(AdminOrganizationCreationService)
+    const organization = await service.create(
+      { organizationName: 'Voiles du Ponant', email: 'capitaine@ponant.fr' },
+      { userId: admin.id, ipAddress: null }
+    )
+    return { admin, organization, token: tokenOf(sentInvitations[0]) }
+  }
+
+  /** Ce que fait un renvoi avant de valider : verrou de l'org, annulation. */
+  async function holdResend(organizationId: number) {
+    const trx = await db.transaction()
+    const query = Organization.query({ client: trx }).select('id').where('id', organizationId)
+    query.knexQuery.forNoKeyUpdate()
+    await query.first()
+    await OrganizationInvitation.query({ client: trx })
+      .where('organizationId', organizationId)
+      .where('status', 'pending')
+      .update({ status: 'cancelled' })
+    return trx
+  }
+
+  test('un renvoi en cours fait refuser l’acceptation d’un compte existant', async ({ assert }) => {
+    const { organization, token } = await createOrganizationWithInvitation()
+    const owner = await UserFactory.merge({ email: 'capitaine@ponant.fr' }).create()
+    const service = await app.container.make(OrganizationInvitationService)
+
+    const trx = await holdResend(organization.id)
+    const accepting = service.accept(token, owner.id).then(
+      () => null,
+      (error: unknown) => error
+    )
+    await pause()
+    await trx.commit()
+
+    assert.instanceOf(await accepting, InvitationAlreadyAcceptedError)
+    const members = await OrganizationMembership.query().where('organizationId', organization.id)
+    assert.lengthOf(members, 0)
+  })
+
+  test('un renvoi en cours fait refuser la création de compte depuis le lien', async ({
+    assert,
+  }) => {
+    const { organization, token } = await createOrganizationWithInvitation()
+    const service = await app.container.make(OrganizationInvitationService)
+
+    const trx = await holdResend(organization.id)
+    const registering = service.registerFromInvitation(token, SIGNUP).then(
+      () => null,
+      (error: unknown) => error
+    )
+    await pause()
+    await trx.commit()
+
+    assert.instanceOf(await registering, InvitationUnusableError)
+    assert.isNull(await User.findBy('email', 'capitaine@ponant.fr'))
+  })
+
+  test('une acceptation en cours fait refuser le renvoi : pas de seconde invitation', async ({
+    assert,
+  }) => {
+    const { admin, organization, token } = await createOrganizationWithInvitation()
+    const invitationService = await app.container.make(OrganizationInvitationService)
+    const creationService = await app.container.make(AdminOrganizationCreationService)
+
+    // L'acceptation prend le verrou de l'org puis attend celui de
+    // l'invitation ; le renvoi, arrivé après, attend celui de l'org.
+    const blocker = await db.transaction()
+    await OrganizationInvitation.query({ client: blocker })
+      .where('organizationId', organization.id)
+      .forUpdate()
+    const registering = invitationService.registerFromInvitation(token, SIGNUP)
+    await pause()
+    const resending = creationService
+      .inviteOwner(
+        organization.id,
+        { email: 'second@ponant.fr' },
+        {
+          userId: admin.id,
+          ipAddress: null,
+        }
+      )
+      .then(
+        () => null,
+        (error: unknown) => error
+      )
+    await pause()
+    await blocker.commit()
+
+    await registering
+    assert.instanceOf(await resending, AdminOrganizationHasMembersError)
+    const invitations = await OrganizationInvitation.query().where(
+      'organizationId',
+      organization.id
+    )
+    assert.deepEqual(
+      invitations.map((row) => [row.email, row.status]),
+      [['capitaine@ponant.fr', 'accepted']]
+    )
+    assert.lengthOf(sentInvitations, 1)
   })
 })

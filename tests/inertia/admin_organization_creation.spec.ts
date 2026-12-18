@@ -11,12 +11,30 @@ const mutations = vi.hoisted(() => ({
   calls: [] as Array<[string, string, Record<string, unknown>]>,
 }))
 
-vi.mock('@inertiajs/vue3', () => ({
-  Head: { template: '<span />' },
-  router: {
-    post: (url: string, data: Record<string, unknown>) => mutations.calls.push(['post', url, data]),
-  },
-}))
+const forms = vi.hoisted(() => ({ last: null as null | Record<string, unknown> }))
+
+vi.mock('@inertiajs/vue3', async () => {
+  const { reactive } = await import('vue')
+  return {
+    Head: { template: '<span />' },
+    useForm: (initial: Record<string, unknown>) => {
+      const keys = Object.keys(initial)
+      const form: Record<string, unknown> = reactive({
+        ...initial,
+        errors: {} as Record<string, string>,
+        processing: false,
+        post: (url: string) =>
+          mutations.calls.push([
+            'post',
+            url,
+            Object.fromEntries(keys.map((key) => [key, form[key]])),
+          ]),
+      })
+      forms.last = form
+      return form
+    },
+  }
+})
 
 vi.mock('@adonisjs/inertia/vue', () => ({
   Form: {
@@ -141,6 +159,15 @@ describe('AdminOrganizationOwnerInvitation (#1152)', () => {
     expect(mutations.calls).toEqual([
       ['post', '/admin/organizations/7/owner-invitation', { email: 'reprise@orpheline.fr' }],
     ])
+  })
+
+  test('affiche l’erreur de validation du serveur sous le champ', async () => {
+    const wrapper = mountInvitation()
+    ;(forms.last!.errors as Record<string, string>).email = 'validator.email'
+    await wrapper.vm.$nextTick()
+    expect(wrapper.get('[data-testid="admin-organization-owner-invitation"]').text()).toContain(
+      'validator.email'
+    )
   })
 
   test('à la suppression programmée : pas de formulaire', () => {

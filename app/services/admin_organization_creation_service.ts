@@ -89,6 +89,11 @@ export default class AdminOrganizationCreationService {
    * expiré, e-mail perdu, mauvaise adresse. L'invitation précédente est
    * annulée. Refusée dès qu'un membre existe : on passe alors par le
    * transfert de propriété.
+   *
+   * Le contrôle des membres est fiable sous le verrou de l'organisation : une
+   * acceptation prend le même verrou avant d'ajouter le membre
+   * (`OrganizationInvitationService.lockForJoin`), puis relit l'invitation —
+   * annulée ici, elle est refusée.
    */
   async inviteOwner(
     organizationId: number,

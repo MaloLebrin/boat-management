@@ -300,7 +300,13 @@ export default class OrganizationInvitationService {
       throw new AlreadyMemberError()
     }
 
-    const membership = await db.transaction((trx) => this.joinOrganization(invitation, user, trx))
+    const membership = await db.transaction(async (trx) => {
+      const locked = await this.lockForJoin(invitation.organizationId, invitation.id, trx)
+      // Relue sous verrou : annulée par un renvoi admin (#1152) ou acceptée
+      // par un double envoi pendant la lecture hors transaction ci-dessus.
+      if (!locked || locked.status !== 'pending') throw new InvitationAlreadyAcceptedError()
+      return this.joinOrganization(locked, user, trx)
+    })
 
     // Dispatch après commit : les listeners écrivent des notifications et
     // envoient des emails, ils ne doivent jamais s'appuyer sur une transaction
@@ -329,8 +335,9 @@ export default class OrganizationInvitationService {
    * L'adresse est celle de l'invitation, et elle est vérifiée d'office : le
    * jeton n'a pu arriver que dans cette boîte.
    *
-   * La ligne d'invitation est verrouillée (`forUpdate`) : un double envoi du
-   * formulaire attend le premier, puis trouve l'invitation acceptée. Le verrou
+   * L'organisation puis la ligne d'invitation sont verrouillées
+   * (`lockForJoin`) : un double envoi du formulaire attend le premier, puis
+   * trouve l'invitation acceptée ; un renvoi admin concurrent aussi (#1152). Le verrou
    * ne couvre pas l'adresse : une inscription concurrente sur le même email
    * (autre invitation, `/signup`) bute sur l'index unique de `users.email`,
    * traduit en `InvitationAccountExistsError` plutôt qu'en 500.
@@ -339,11 +346,14 @@ export default class OrganizationInvitationService {
     plainToken: string,
     input: InvitationSignupInput
   ): Promise<{ user: User; invitation: OrganizationInvitation }> {
+    const target = await OrganizationInvitation.query()
+      .select('id', 'organizationId')
+      .where('token', sha256(plainToken))
+      .first()
+    if (!target) throw new InvitationUnusableError()
+
     const { user, invitation, membership } = await db.transaction(async (trx) => {
-      const pending = await OrganizationInvitation.query({ client: trx })
-        .where('token', sha256(plainToken))
-        .forUpdate()
-        .first()
+      const pending = await this.lockForJoin(target.organizationId, target.id, trx)
 
       if (!pending || pending.status !== 'pending' || pending.expiresAt < DateTime.now()) {
         throw new InvitationUnusableError()
@@ -368,6 +378,31 @@ export default class OrganizationInvitationService {
     await OrganizationInvitationAccepted.dispatch(organization, invitation.invitedById, memberName)
 
     return { user, invitation }
+  }
+
+  /**
+   * Verrous d'une acceptation, dans l'ordre de `AdminOrganizationCreationService
+   * .inviteOwner()` (#1152) : l'organisation (`FOR NO KEY UPDATE`), puis la
+   * ligne d'invitation (`FOR UPDATE`), relue. Sans le premier, un renvoi admin
+   * pouvait voir l'organisation sans membre pendant qu'une acceptation
+   * l'ajoutait, et laisser une seconde invitation `admin` en attente. Même
+   * ordre des deux côtés : pas d'interblocage.
+   */
+  private async lockForJoin(
+    organizationId: number,
+    invitationId: number,
+    trx: TransactionClientContract
+  ): Promise<OrganizationInvitation | null> {
+    const organization = Organization.query({ client: trx })
+      .select('id')
+      .where('id', organizationId)
+    organization.knexQuery.forNoKeyUpdate()
+    await organization.first()
+
+    return await OrganizationInvitation.query({ client: trx })
+      .where('id', invitationId)
+      .forUpdate()
+      .first()
   }
 
   /** Compte de l'invité : adresse de l'invitation, vérifiée d'office. */

@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { router } from '@inertiajs/vue3'
-import { computed, ref } from 'vue'
+import { useForm } from '@inertiajs/vue3'
+import { computed } from 'vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
@@ -25,20 +25,15 @@ const { formatDateTime } = useDateFormat()
 
 const invitation = computed(() => props.organization.ownerInvitation)
 const locked = computed(() => props.organization.deletionRequestedAt !== null)
-const email = ref(props.organization.ownerInvitation?.email ?? '')
-const processing = ref(false)
+// `useForm` : l'erreur VineJS (`errors.email`) revient sur le champ — une
+// adresse refusée par le serveur ne doit pas recharger la carte en silence.
+const form = useForm({ email: props.organization.ownerInvitation?.email ?? '' })
 
 function onSubmit() {
-  if (email.value.trim() === '') return
-  router.post(
-    `${ADMIN_ORGANIZATIONS_PATH}/${props.organization.id}/owner-invitation`,
-    { email: email.value },
-    {
-      preserveScroll: true,
-      onStart: () => (processing.value = true),
-      onFinish: () => (processing.value = false),
-    }
-  )
+  if (form.email.trim() === '') return
+  form.post(`${ADMIN_ORGANIZATIONS_PATH}/${props.organization.id}/owner-invitation`, {
+    preserveScroll: true,
+  })
 }
 </script>
 
@@ -75,20 +70,21 @@ function onSubmit() {
     </p>
     <form v-else class="mt-4 flex flex-wrap items-end gap-3" @submit.prevent="onSubmit">
       <BaseInput
-        v-model="email"
+        v-model="form.email"
         name="email"
         type="email"
         autocomplete="off"
         class="min-w-56 flex-1"
         :label="t('admin.organizations.ownerInvitation.email')"
         required
+        :error="form.errors.email"
         data-testid="admin-owner-invitation-email"
       />
       <BaseButton
         type="submit"
         variant="primary"
         size="sm"
-        :disabled="processing || email.trim() === ''"
+        :disabled="form.processing || form.email.trim() === ''"
         data-testid="admin-owner-invitation-submit"
       >
         {{
