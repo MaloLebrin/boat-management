@@ -24,6 +24,8 @@ export default class extends BaseSchema {
         .onDelete('SET NULL')
 
       table.index(['status'], 'contact_messages_status_index')
+      // Toute clé étrangère est indexée (`tests/integration/db/fk_indexes.spec.ts`).
+      table.index(['handled_by'], 'contact_messages_handled_by_index')
     })
     this.schema.raw(
       `ALTER TABLE contact_messages ADD CONSTRAINT contact_messages_status_check
@@ -34,6 +36,7 @@ export default class extends BaseSchema {
   async down() {
     this.schema.raw('ALTER TABLE contact_messages DROP CONSTRAINT contact_messages_status_check')
     this.schema.alterTable(this.tableName, (table) => {
+      table.dropIndex(['handled_by'], 'contact_messages_handled_by_index')
       table.dropIndex(['status'], 'contact_messages_status_index')
       table.dropForeign(['handled_by'])
       table.dropColumn('handled_by')

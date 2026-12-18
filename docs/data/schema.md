@@ -685,7 +685,7 @@ Messages du formulaire de contact public (`POST /contact`, #450). L'expéditeur 
 - `handledAt` (timestamptz, nullable) — première clôture (traité ou archivé) ; remis à `null` quand on rouvre
 - `handledBy` (FK `users`, nullable, `ON DELETE SET NULL`) — admin plateforme qui a clos le message
 - `createdAt`
-- index sur `email`, `created_at` et `status`
+- index sur `email`, `created_at`, `status` et `handled_by`
 - **rétention 24 mois** (#775) — voir « Rétention des données personnelles » plus bas
 
 ### ai_analyses
