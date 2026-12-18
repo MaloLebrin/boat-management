@@ -6,7 +6,7 @@ import { useT } from '~/composables/use_t'
 import { isAppLocale } from '#shared/helpers/locale_path'
 import type { AdminContactMessageDetail } from '#shared/types/admin'
 
-/** Expéditeur et contexte d'un message, fiche `/admin/contact-messages/:id` (#1125). */
+/** Expéditeur, contexte et traitement d'un message, fiche `/admin/contact-messages/:id` (#1125, #1136). */
 const props = defineProps<{
   message: AdminContactMessageDetail
 }>()
@@ -47,6 +47,26 @@ const rows = computed(() => {
       label: t('admin.contactMessages.show.receivedAt'),
       value: formatDateTime(message.createdAt),
     },
+    {
+      key: 'status',
+      label: t('admin.contactMessages.show.status'),
+      value: t(`admin.contactMessages.statuses.${message.status}`),
+    },
+    // Clôture (#1136) : seulement pour un message traité ou archivé.
+    ...(message.handledAt === null
+      ? []
+      : [
+          {
+            key: 'handledAt',
+            label: t('admin.contactMessages.show.handledAt'),
+            value: formatDateTime(message.handledAt),
+          },
+          {
+            key: 'handledBy',
+            label: t('admin.contactMessages.show.handledBy'),
+            value: message.handledByEmail ?? t('admin.contactMessages.show.deletedAdmin'),
+          },
+        ]),
   ]
 })
 </script>

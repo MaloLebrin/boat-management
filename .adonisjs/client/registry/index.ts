@@ -2970,6 +2970,12 @@ const routes = {
     tokens: [{"old":"/admin/contact-messages/:id","type":0,"val":"admin","end":""},{"old":"/admin/contact-messages/:id","type":0,"val":"contact-messages","end":""},{"old":"/admin/contact-messages/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.contactMessages.show']['types'],
   },
+  'admin.contactMessages.status.update': {
+    methods: ["PATCH"],
+    pattern: '/admin/contact-messages/:id/status',
+    tokens: [{"old":"/admin/contact-messages/:id/status","type":0,"val":"admin","end":""},{"old":"/admin/contact-messages/:id/status","type":0,"val":"contact-messages","end":""},{"old":"/admin/contact-messages/:id/status","type":1,"val":"id","end":""},{"old":"/admin/contact-messages/:id/status","type":0,"val":"status","end":""}],
+    types: placeholder as Registry['admin.contactMessages.status.update']['types'],
+  },
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/ai-usage',

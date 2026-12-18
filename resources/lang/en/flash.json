@@ -743,6 +743,12 @@
     "userNotFound": "User not found.",
     "contactMessageNotFound": "Contact message not found.",
     "invalidAiUsageMonth": "This month is not available: showing the current month.",
+    "contactMessageStatusUnchanged": "This message is already in that state.",
+    "contactMessageActions": {
+      "handle": "Message marked as handled.",
+      "reopen": "Message reopened.",
+      "archive": "Message archived."
+    },
     "userSupport": {
       "accessRevoked": "All access to the account has been cut: sessions, “remember me” and the API tokens it created.",
       "verificationEmailSent": "The verification link has been sent again.",

@@ -676,7 +676,7 @@ Alerte ouverte (`clearedAt` null) ou levée (historique). Index unique partiel `
 
 ### contact_messages
 
-Messages du formulaire de contact public (`POST /contact`, #450). Table autonome : aucun lien vers `users`/`organizations`, l'expéditeur n'est pas authentifié.
+Messages du formulaire de contact public (`POST /contact`, #450). L'expéditeur n'est pas authentifié : aucun lien vers `organizations`, ni vers `users` hors l'admin qui traite le message.
 
 - `id` (uuid)
 - `subject` : `demo | pricing | migration | technical | partnership | other`
@@ -687,8 +687,11 @@ Messages du formulaire de contact public (`POST /contact`, #450). Table autonome
 - `message` (text)
 - `locale` (`fr` par défaut)
 - `ipAddress` (nullable — renseigné pour tracer le throttle)
+- `status` (#1136) : `new | handled | archived` (défaut `new`, contrainte `contact_messages_status_check`, index) — traitement au back-office plateforme
+- `handledAt` (timestamptz, nullable) — première clôture (traité ou archivé) ; remis à `null` quand on rouvre
+- `handledBy` (FK `users`, nullable, `ON DELETE SET NULL`) — admin plateforme qui a clos le message
 - `createdAt`
-- index sur `email` et `created_at`
+- index sur `email`, `created_at`, `status` et `handled_by`
 - **rétention 24 mois** (#775) — voir « Rétention des données personnelles » plus bas
 
 ### ai_analyses

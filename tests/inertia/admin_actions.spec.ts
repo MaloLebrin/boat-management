@@ -183,6 +183,36 @@ describe('admin/actions/index', () => {
     )
   })
 
+  test('un message de contact renvoie vers sa fiche, statuts traduits (#1136)', () => {
+    const id = '4f1c2b7e-9a0d-4c3e-8b21-6d5f0a1e2c3b'
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [
+            {
+              ...globalRow,
+              id: 3,
+              action: 'contactMessageHandled',
+              targetType: 'contactMessage',
+              targetId: id,
+              targetLabel: 'Message 4f1c2b7e',
+              metadata: { before: 'new', after: 'handled' },
+            },
+          ],
+          meta: { total: 1, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    const target = linksOf(wrapper, 3)[1]
+
+    expect(target.attributes('data-route')).toBe('admin.contactMessages.show')
+    expect(JSON.parse(target.attributes('data-params') ?? '{}')).toEqual({ id })
+    expect(target.text()).toBe('Message 4f1c2b7e')
+    expect(
+      wrapper.get('[data-testid="admin-action-row-3"] [data-testid="admin-action-change"]').text()
+    ).toBe('admin.contactMessages.statuses.new → admin.contactMessages.statuses.handled')
+  })
+
   test('état vide sans résultat', () => {
     const wrapper = mount(ActionsIndex, {
       props: indexProps({
@@ -222,6 +252,9 @@ describe('admin/actions/index', () => {
       'featureFlagGlobalSet',
       'featureFlagOverrideSet',
       'featureFlagOverrideRemoved',
+      'contactMessageHandled',
+      'contactMessageReopened',
+      'contactMessageArchived',
       'userAccessRevoked',
       'userVerificationEmailSent',
       'userPasswordResetSent',

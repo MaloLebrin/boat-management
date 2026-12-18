@@ -1,7 +1,7 @@
 import type { PublicAiSurface } from '../constants/public_ai_budget.js'
 import type { AiProvider } from './ai.js'
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
-import type { ContactFleetSize, ContactSubject } from './contact.js'
+import type { ContactFleetSize, ContactMessageStatus, ContactSubject } from './contact.js'
 import type { CurrencyCode } from './currency.js'
 import type { FeatureFlagKey } from './feature_flag.js'
 import type { FleetSize, OrganizationType, OrgRole } from './organization.js'
@@ -32,6 +32,8 @@ export interface AdminDashboardOverview {
   }
   boats: number
   contactMessagesRecently: number
+  /** Messages au statut `new`, toutes dates confondues (#1136). */
+  contactMessagesUnhandled: number
   aiTokens: AdminAiTokens
 }
 
@@ -293,12 +295,21 @@ export interface AdminUserShowProps {
 export const ADMIN_CONTACT_MESSAGE_PERIODS = ['recent'] as const
 export type AdminContactMessagePeriod = (typeof ADMIN_CONTACT_MESSAGE_PERIODS)[number]
 
+/**
+ * Filtre de statut (#1136) : un statut, ou `all` (archivés compris). `''`, le
+ * défaut, montre les messages **non archivés**.
+ */
+export const ADMIN_CONTACT_MESSAGE_STATUS_FILTERS = ['new', 'handled', 'archived', 'all'] as const
+export type AdminContactMessageStatusFilter = (typeof ADMIN_CONTACT_MESSAGE_STATUS_FILTERS)[number]
+
 export interface AdminContactMessageFilters {
   q: string
   /** `''` : tous les sujets. */
   subject: ContactSubject | ''
   /** `''` : toute la période conservée. */
   period: AdminContactMessagePeriod | ''
+  /** `''` : les messages non archivés. */
+  status: AdminContactMessageStatusFilter | ''
   page: number
 }
 
@@ -312,6 +323,7 @@ export interface AdminContactMessageRow {
   organization: string | null
   /** Début du message, coupé à `ADMIN_CONTACT_MESSAGE_EXCERPT_LENGTH` caractères. */
   excerpt: string
+  status: ContactMessageStatus
   /** ISO 8601. */
   createdAt: string
 }
@@ -343,9 +355,23 @@ export interface AdminContactMessageDetail {
   fleetSize: ContactFleetSize | null
   message: string
   locale: string
+  status: ContactMessageStatus
+  /** ISO 8601 de la clôture (traité ou archivé), ou `null` : à traiter. */
+  handledAt: string | null
+  /** E-mail de l'admin qui l'a clos ; `null` : à traiter, ou compte supprimé depuis. */
+  handledByEmail: string | null
+  /** Objet de la réponse `mailto:`, dans la langue de l'expéditeur (#1136). */
+  replySubject: string
   /** ISO 8601. */
   createdAt: string
 }
+
+/**
+ * Actions de la fiche (#1136) : chacune mène à un statut. `handle` →
+ * `handled`, `reopen` → `new`, `archive` → `archived`.
+ */
+export const ADMIN_CONTACT_MESSAGE_ACTIONS = ['handle', 'reopen', 'archive'] as const
+export type AdminContactMessageAction = (typeof ADMIN_CONTACT_MESSAGE_ACTIONS)[number]
 
 /** Props de la page `admin/contact_messages/show`. */
 export interface AdminContactMessageShowProps {
@@ -448,6 +474,10 @@ export const PLATFORM_ADMIN_ACTIONS = [
   'featureFlagGlobalSet',
   'featureFlagOverrideSet',
   'featureFlagOverrideRemoved',
+  // Messages de contact (#1136).
+  'contactMessageHandled',
+  'contactMessageReopened',
+  'contactMessageArchived',
   // Actions de support sur un compte, fiche `/admin/users/:id` (#1135).
   'userAccessRevoked',
   'userVerificationEmailSent',
@@ -458,7 +488,7 @@ export const PLATFORM_ADMIN_ACTIONS = [
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 
 /** Nature de la cible : dit vers quel écran pointe le lien du journal. */
-export const PLATFORM_ADMIN_TARGET_TYPES = ['featureFlag', 'user'] as const
+export const PLATFORM_ADMIN_TARGET_TYPES = ['featureFlag', 'contactMessage', 'user'] as const
 export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
 
 /** Valeur avant ou après une action ; `null` : absente (pas de ligne, retour au défaut). */

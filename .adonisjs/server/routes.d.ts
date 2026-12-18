@@ -498,6 +498,7 @@ export type ScannedRoutes = {
     'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.contactMessages.index': { paramsTuple?: []; params?: {} }
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.contactMessages.status.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -1227,6 +1228,7 @@ export type ScannedRoutes = {
     'reservations.calendarFeed.update': { paramsTuple?: []; params?: {} }
     'invoices.reminders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.payment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.contactMessages.status.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }
 declare module '@adonisjs/core/types/http' {

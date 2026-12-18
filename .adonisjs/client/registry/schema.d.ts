@@ -5935,6 +5935,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['show']>>>
     }
   }
+  'admin.contactMessages.status.update': {
+    methods: ["PATCH"]
+    pattern: '/admin/contact-messages/:id/status'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_contact_message').adminContactMessageActionValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_contact_message').adminContactMessageActionValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['updateStatus']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['updateStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/ai-usage'

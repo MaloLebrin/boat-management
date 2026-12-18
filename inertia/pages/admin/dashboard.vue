@@ -39,8 +39,15 @@ interface StatCard {
 }
 
 const cards = computed<StatCard[]>(() => {
-  const { organizations, users, subscriptions, boats, contactMessagesRecently, aiTokens } =
-    props.overview
+  const {
+    organizations,
+    users,
+    subscriptions,
+    boats,
+    contactMessagesRecently,
+    contactMessagesUnhandled,
+    aiTokens,
+  } = props.overview
   const recent = (count: number) =>
     t('admin.dashboard.stats.newRecently', { count: formatNumber(count), days: days.value })
   return [
@@ -73,10 +80,16 @@ const cards = computed<StatCard[]>(() => {
     },
     { key: 'boats', label: t('admin.dashboard.stats.boats'), value: formatNumber(boats) },
     {
+      // Messages à traiter, toutes dates confondues ; reçus récemment en sous-titre (#1136).
       key: 'contactMessages',
-      label: t('admin.dashboard.stats.contactMessages', { days: days.value }),
-      value: formatNumber(contactMessagesRecently),
-      href: `${ADMIN_CONTACT_MESSAGES_PATH}?period=recent`,
+      label: t('admin.dashboard.stats.contactMessagesUnhandled'),
+      value: formatNumber(contactMessagesUnhandled),
+      delta: t('admin.dashboard.stats.contactMessagesReceived', {
+        count: formatNumber(contactMessagesRecently),
+        days: days.value,
+      }),
+      tone: contactMessagesUnhandled > 0 ? 'warning' : 'neutral',
+      href: `${ADMIN_CONTACT_MESSAGES_PATH}?status=new`,
     },
     {
       key: 'aiTokens',

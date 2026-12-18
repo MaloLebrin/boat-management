@@ -19,6 +19,17 @@ export type ContactSubject = (typeof CONTACT_SUBJECTS)[number]
 export const CONTACT_FLEET_SIZES = ['1-4', '5-20', '20+'] as const
 export type ContactFleetSize = (typeof CONTACT_FLEET_SIZES)[number]
 
+/**
+ * Traitement d'un message au back-office plateforme (#1136) : `new` à traiter,
+ * `handled` traité, `archived` rangé hors de la liste par défaut.
+ */
+export const CONTACT_MESSAGE_STATUSES = ['new', 'handled', 'archived'] as const
+export type ContactMessageStatus = (typeof CONTACT_MESSAGE_STATUSES)[number]
+
+export function isContactMessageStatus(value: unknown): value is ContactMessageStatus {
+  return (CONTACT_MESSAGE_STATUSES as readonly unknown[]).includes(value)
+}
+
 export interface ContactMessagePayload {
   subject: ContactSubject
   firstName: string
