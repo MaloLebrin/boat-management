@@ -1,16 +1,25 @@
 import { test } from '@japa/runner'
 import {
   availableContactMessageActions,
-  contactMessageActionTarget,
+  contactMessageActionEffect,
   contactReplyMailto,
 } from '#shared/helpers/contact_message'
 
 /** Traitement d'un message de contact au back-office (#1136). */
 test.group('contact_message helpers (#1136)', () => {
-  test('chaque action mène à son statut', ({ assert }) => {
-    assert.equal(contactMessageActionTarget('handle'), 'handled')
-    assert.equal(contactMessageActionTarget('reopen'), 'new')
-    assert.equal(contactMessageActionTarget('archive'), 'archived')
+  test('chaque action mène à son statut et à son entrée du journal', ({ assert }) => {
+    assert.deepEqual(contactMessageActionEffect('handle'), {
+      status: 'handled',
+      journal: 'contactMessageHandled',
+    })
+    assert.deepEqual(contactMessageActionEffect('reopen'), {
+      status: 'new',
+      journal: 'contactMessageReopened',
+    })
+    assert.deepEqual(contactMessageActionEffect('archive'), {
+      status: 'archived',
+      journal: 'contactMessageArchived',
+    })
   })
 
   test('la fiche ne propose que les actions qui changent le statut', ({ assert }) => {

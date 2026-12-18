@@ -241,6 +241,7 @@ describe('admin/contact_messages/show', () => {
     status: 'new',
     handledAt: null,
     handledByEmail: null,
+    replySubject: 'Re: Migration — FleetAi',
     createdAt: '2026-12-10T09:30:00.000Z',
   }
 
@@ -282,9 +283,7 @@ describe('admin/contact_messages/show', () => {
   test('le bouton Répondre ouvre le client mail, objet pré-rempli, hors routage Inertia', () => {
     const reply = mountShow().get('[data-testid="admin-contact-message-reply"]')
     expect(reply.element.tagName).toBe('A')
-    const subject = encodeURIComponent(
-      'admin.contactMessages.show.replySubject(admin.contactMessages.subjects.migration)'
-    )
+    const subject = encodeURIComponent('Re: Migration — FleetAi')
     expect(reply.attributes('href')).toBe(`mailto:ada@example.test?subject=${subject}`)
     expect(reply.attributes('data-inertia-link')).toBeUndefined()
   })

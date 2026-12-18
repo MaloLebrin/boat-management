@@ -9,7 +9,7 @@ import {
   ADMIN_CONTACT_MESSAGES_PER_PAGE,
   ADMIN_DASHBOARD_RECENT_DAYS,
 } from '#shared/constants/admin'
-import { contactMessageActionTarget } from '#shared/helpers/contact_message'
+import { contactMessageActionEffect } from '#shared/helpers/contact_message'
 import {
   clampInt,
   escapeLike,
@@ -24,7 +24,6 @@ import {
   type AdminContactMessageFilters,
   type AdminContactMessageRow,
   type AdminContactMessagesPaginated,
-  type PlatformAdminActionType,
   type PlatformAdminActor,
 } from '#shared/types/admin'
 import {
@@ -48,13 +47,6 @@ interface ContactMessageListRow {
   excerpt: string
   status: ContactMessageStatus
   created_at: Date
-}
-
-/** Entrée du journal de chaque action de la fiche (#1136). */
-const ACTION_JOURNAL: Record<AdminContactMessageAction, PlatformAdminActionType> = {
-  handle: 'contactMessageHandled',
-  reopen: 'contactMessageReopened',
-  archive: 'contactMessageArchived',
 }
 
 const UUID_PATTERN = /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/i
@@ -190,7 +182,7 @@ export default class AdminContactMessageService {
     actor: PlatformAdminActor
   ): Promise<void> {
     if (!UUID_PATTERN.test(id)) throw new AdminContactMessageNotFoundError()
-    const target = contactMessageActionTarget(action)
+    const { status: target, journal } = contactMessageActionEffect(action)
 
     const before = await db.transaction(async (trx) => {
       const message = await ContactMessage.query({ client: trx })
@@ -215,7 +207,7 @@ export default class AdminContactMessageService {
       await this.platformAdminActionService.record(
         actor,
         {
-          action: ACTION_JOURNAL[action],
+          action: journal,
           targetType: 'contactMessage',
           targetId: id,
           organizationId: null,

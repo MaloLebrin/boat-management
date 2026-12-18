@@ -354,6 +354,8 @@ export interface AdminContactMessageDetail {
   handledAt: string | null
   /** E-mail de l'admin qui l'a clos ; `null` : à traiter, ou compte supprimé depuis. */
   handledByEmail: string | null
+  /** Objet de la réponse `mailto:`, dans la langue de l'expéditeur (#1136). */
+  replySubject: string
   /** ISO 8601. */
   createdAt: string
 }

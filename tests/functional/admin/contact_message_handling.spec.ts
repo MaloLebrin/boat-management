@@ -87,6 +87,27 @@ async function listIds(
 test.group('Admin — messages de contact : statut et filtre (#1136)', (group) => {
   group.each.setup(() => truncateDb())
 
+  test('l’objet de réponse suit la langue de l’expéditeur, pas celle de l’admin', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const replySubject = async (locale: string) => {
+      const message = await createMessage()
+      await ContactMessage.query().where('id', message.id).update({ locale, subject: 'pricing' })
+      const response = await client
+        .get(`/admin/contact-messages/${message.id}`)
+        .loginAs(admin)
+        .withInertia()
+      return (response.inertiaProps.message as AdminContactMessageDetail).replySubject
+    }
+
+    assert.equal(await replySubject('en'), 'Re: Pricing — FleetAi')
+    assert.equal(await replySubject('fr'), 'Re : Tarifs — FleetAi')
+    // Locale hors de l'app : repli sur la locale par défaut.
+    assert.equal(await replySubject('de'), 'Re : Tarifs — FleetAi')
+  })
+
   test('un nouveau message part en `new`, sans clôture', async ({ client, assert }) => {
     const admin = await createPlatformAdmin()
     const message = await createMessage()

@@ -9,7 +9,8 @@ import type { AdminContactMessageAction, AdminContactMessageDetail } from '#shar
 
 /**
  * Traitement d'un message, fiche `/admin/contact-messages/:id` (#1136) :
- * répondre depuis le client mail (adresse et objet pré-remplis), puis marquer
+ * répondre depuis le client mail (adresse et objet pré-remplis, objet dans la
+ * langue de l'expéditeur), puis marquer
  * traité, rouvrir ou archiver. Seules les actions qui changent le statut sont
  * proposées ; le serveur redirige en arrière avec un flash.
  */
@@ -23,13 +24,9 @@ const processing = ref(false)
 
 const actions = computed(() => availableContactMessageActions(props.message.status))
 
+// Objet déjà traduit par le serveur, dans la langue de l'expéditeur.
 const replyHref = computed(() =>
-  contactReplyMailto(
-    props.message.email,
-    t('admin.contactMessages.show.replySubject', {
-      subject: t(`admin.contactMessages.subjects.${props.message.subject}`),
-    })
-  )
+  contactReplyMailto(props.message.email, props.message.replySubject)
 )
 
 function apply(action: AdminContactMessageAction) {

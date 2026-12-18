@@ -57,6 +57,7 @@ const DETAIL_KEYS = [
   'status',
   'handledAt',
   'handledByEmail',
+  'replySubject',
   'createdAt',
 ]
 
