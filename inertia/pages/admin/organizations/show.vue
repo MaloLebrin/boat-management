@@ -7,17 +7,22 @@ export default { layout: DefaultLayout }
 import { Link } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import AdminShell from '~/components/admin/AdminShell.vue'
+import AdminOrganizationAiQuota from '~/components/admin/organizations/AdminOrganizationAiQuota.vue'
 import AdminOrganizationBilling from '~/components/admin/organizations/AdminOrganizationBilling.vue'
 import AdminOrganizationFlags from '~/components/admin/organizations/AdminOrganizationFlags.vue'
 import AdminOrganizationMembers from '~/components/admin/organizations/AdminOrganizationMembers.vue'
 import AdminOrganizationOverview from '~/components/admin/organizations/AdminOrganizationOverview.vue'
+import AdminOrganizationOwnership from '~/components/admin/organizations/AdminOrganizationOwnership.vue'
 import BaseAlert from '~/components/base/BaseAlert.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type { AdminOrganizationShowProps } from '#shared/types/admin'
 
-/** Fiche d'une organisation cliente, en lecture seule (#1123). */
+/**
+ * Fiche d'une organisation cliente (#1123) : lecture, plus le transfert de
+ * propriété et la surcharge temporaire du quota IA (#1140).
+ */
 defineProps<AdminOrganizationShowProps>()
 
 const { t } = useT()
@@ -54,5 +59,9 @@ const { formatDate } = useDateFormat()
       </div>
     </div>
     <AdminOrganizationMembers :members="organization.members" />
+    <div class="grid gap-6 lg:grid-cols-2">
+      <AdminOrganizationOwnership :organization="organization" />
+      <AdminOrganizationAiQuota :organization="organization" />
+    </div>
   </AdminShell>
 </template>

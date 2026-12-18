@@ -100,6 +100,38 @@
       "yes": "Oui",
       "no": "Non",
       "none": "—"
+    },
+    "management": {
+      "pendingDeletion": "Suppression programmée : l'organisation ne peut plus être modifiée depuis le back-office."
+    },
+    "ownership": {
+      "title": "Transfert de propriété",
+      "intro": "Donne le rôle admin à un membre de l'équipe, par exemple quand le propriétaire est parti. Les admins en place gardent leur rôle : l'organisation retire elle-même l'ancien propriétaire. Le membre et les admins sont notifiés.",
+      "member": "Nouveau propriétaire",
+      "noCandidates": "Aucun membre ne peut recevoir la propriété : seuls les membres et mécaniciens sont éligibles.",
+      "submit": "Transférer la propriété",
+      "confirmTitle": "Transférer la propriété ?",
+      "confirmMessage": "{member} deviendra admin de l'organisation, avec tous les droits (facturation, membres, réglages). L'action est consignée au journal des actions admin.",
+      "confirm": "Transférer"
+    },
+    "aiQuota": {
+      "title": "Quota IA",
+      "planLimit": "Plafond mensuel du plan",
+      "noPlanLimit": "Sans plafond",
+      "override": "Surcharge temporaire",
+      "overrideValue": "{tokens} tokens / mois jusqu'au {date}",
+      "notApplicable": "Le plan de cette organisation n'a pas de plafond de tokens (illimité, ou sans IA) : il n'y a rien à surcharger.",
+      "tokensPerMonth": "Plafond mensuel (tokens)",
+      "expiresOn": "Jusqu'au (inclus)",
+      "expiresOnHint": "Obligatoire, {days} jours au plus. La surcharge s'arrête seule à la fin de ce jour (UTC).",
+      "submit": "Appliquer la surcharge",
+      "remove": "Retirer la surcharge",
+      "setTitle": "Appliquer la surcharge du quota IA ?",
+      "setMessage": "Le plafond mensuel passera à {tokens} tokens jusqu'au {date} inclus, à la place de celui du plan. Une surcharge déjà en place est remplacée.",
+      "setConfirm": "Appliquer",
+      "removeTitle": "Retirer la surcharge ?",
+      "removeMessage": "L'organisation revient tout de suite au plafond de son plan. Si sa consommation du mois le dépasse déjà, ses fonctions IA seront bloquées jusqu'au mois prochain.",
+      "removeConfirm": "Retirer"
     }
   },
   "users": {
@@ -348,7 +380,8 @@
       "organizations": "Organisations",
       "public": "Chats publics"
     },
-    "byokTokens": "+{count} sur sa propre clé"
+    "byokTokens": "+{count} sur sa propre clé",
+    "quotaOverride": "Surcharge jusqu'au {date}"
   },
   "actions": {
     "title": "Journal des actions admin",
@@ -371,7 +404,10 @@
       "userImpersonationStarted": "Impersonation commencée",
       "userImpersonationEnded": "Impersonation terminée",
       "userDeletionRequested": "Suppression de compte demandée",
-      "userDeletionCancelled": "Suppression de compte annulée"
+      "userDeletionCancelled": "Suppression de compte annulée",
+      "organizationOwnershipTransferred": "Propriété transférée",
+      "organizationAiQuotaOverrideSet": "Surcharge du quota IA posée",
+      "organizationAiQuotaOverrideRemoved": "Surcharge du quota IA retirée"
     },
     "impersonationEndReasons": {
       "exited": "Sortie par l'admin",
@@ -403,7 +439,9 @@
       "organization": "Organisation",
       "change": "Avant → après",
       "ip": "Adresse IP"
-    }
+    },
+    "until": "jusqu'au {date}",
+    "member": "Membre #{id}"
   },
   "featureFlags": {
     "title": "Feature flags",

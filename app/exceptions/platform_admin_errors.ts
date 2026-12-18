@@ -239,3 +239,69 @@ export class ImpersonationRestrictedPageError extends DomainError {
   readonly redirectTo = '/dashboard'
   readonly forwardQueryString = false
 }
+
+/**
+ * Gestion d'une organisation, fiche `/admin/organizations/:id` (#1140). Sans
+ * `redirectTo`, retour à la fiche. La démo n'arrive jamais jusque-là :
+ * `AdminOrganizationNotFoundError`, comme la fiche.
+ */
+
+/** Suppression programmée : l'organisation est en sursis, on ne la gère plus. */
+export class AdminOrganizationPendingDeletionError extends DomainError {
+  name = 'AdminOrganizationPendingDeletionError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationManagement.pendingDeletion'
+}
+
+/** Transfert de propriété : le compte n'est pas membre de cette organisation. */
+export class AdminOrganizationMemberNotFoundError extends DomainError {
+  name = 'AdminOrganizationMemberNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.admin.organizationManagement.memberNotFound'
+}
+
+/** Le membre choisi est déjà admin de l'organisation : rien à transférer. */
+export class AdminOwnershipAlreadyAdminError extends DomainError {
+  name = 'AdminOwnershipAlreadyAdminError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationManagement.alreadyAdmin'
+}
+
+/**
+ * Membre qui ne peut pas recevoir la propriété : compte anonymisé ou suspendu
+ * (il ne peut pas se connecter), ou propriétaire de bateau (client externe de
+ * l'organisation, pas un membre de son équipe).
+ */
+export class AdminOwnershipIneligibleMemberError extends DomainError {
+  name = 'AdminOwnershipIneligibleMemberError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.admin.organizationManagement.ineligibleMember'
+}
+
+/** Le plan n'a pas de plafond de tokens (illimité, ou sans IA) : rien à surcharger. */
+export class AdminAiQuotaOverrideNotApplicableError extends DomainError {
+  name = 'AdminAiQuotaOverrideNotApplicableError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationManagement.quotaNotApplicable'
+}
+
+/** La surcharge doit dépasser le plafond du plan et rester sous le maximum admis. */
+export class AdminAiQuotaOverrideInvalidTokensError extends DomainError {
+  name = 'AdminAiQuotaOverrideInvalidTokensError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.organizationManagement.invalidTokens'
+}
+
+/** Date d'expiration passée, ou au-delà de la durée maximale. */
+export class AdminAiQuotaOverrideInvalidExpiryError extends DomainError {
+  name = 'AdminAiQuotaOverrideInvalidExpiryError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.organizationManagement.invalidExpiry'
+}
+
+/** Retrait demandé sans surcharge active (double clic, surcharge expirée entre-temps). */
+export class AdminAiQuotaOverrideNotFoundError extends DomainError {
+  name = 'AdminAiQuotaOverrideNotFoundError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationManagement.noActiveOverride'
+}

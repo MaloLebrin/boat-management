@@ -165,7 +165,39 @@ export interface AdminOrganizationDetail {
   members: AdminOrganizationMember[]
   boatCount: number
   aiTokens: AdminAiTokens
+  aiQuota: AdminOrganizationAiQuota
   flagOverrides: AdminOrganizationFlagOverride[]
+}
+
+/**
+ * Surcharge temporaire du quota IA d'une organisation (#1140) : remplace le
+ * plafond mensuel du plan jusqu'à `expiresAt`. Seule la surcharge **active**
+ * est servie ; une surcharge expirée n'existe plus pour l'écran.
+ */
+export interface AdminAiQuotaOverride {
+  tokensPerMonth: number
+  /** ISO 8601. */
+  expiresAt: string
+}
+
+/** Quota IA de la fiche organisation (#1140). */
+export interface AdminOrganizationAiQuota {
+  /** Plafond mensuel du plan, ou `null` : illimité ou sans IA (pas de surcharge possible). */
+  planLimit: number | null
+  override: AdminAiQuotaOverride | null
+}
+
+/** Transfert de propriété, fiche `/admin/organizations/:id` (#1140). */
+export interface AdminOwnershipTransferInput {
+  /** Membre de l'organisation qui reçoit le rôle `admin`. */
+  userId: number
+}
+
+/** Surcharge du quota IA telle que le formulaire l'envoie (#1140). */
+export interface AdminAiQuotaOverrideInput {
+  tokensPerMonth: number
+  /** `YYYY-MM-DD` : la surcharge vaut jusqu'à la fin de ce jour (UTC). */
+  expiresOn: string
 }
 
 /** Props de la page `admin/organizations/show`. */
@@ -422,6 +454,12 @@ export interface AdminAiUsageOrganizationRow {
    * Les tokens BYOK n'entrent pas dans le quota (#1132).
    */
   byokProvider: AiProvider | null
+  /**
+   * Fin de la surcharge **active** du quota (#1140), ISO 8601, ou `null`.
+   * Quand elle est posée, `quota` est celui de la surcharge. Comme le plan,
+   * c'est l'état actuel, même sur un mois passé.
+   */
+  quotaOverrideExpiresAt: string | null
 }
 
 export interface AdminAiUsageOrganizationsPaginated {
@@ -506,11 +544,20 @@ export const PLATFORM_ADMIN_ACTIONS = [
   // anonymisation par `PurgeDeletedAccounts`) et annulation.
   'userDeletionRequested',
   'userDeletionCancelled',
+  // Gestion d'une organisation, fiche `/admin/organizations/:id` (#1140).
+  'organizationOwnershipTransferred',
+  'organizationAiQuotaOverrideSet',
+  'organizationAiQuotaOverrideRemoved',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 
 /** Nature de la cible : dit vers quel écran pointe le lien du journal. */
-export const PLATFORM_ADMIN_TARGET_TYPES = ['featureFlag', 'contactMessage', 'user'] as const
+export const PLATFORM_ADMIN_TARGET_TYPES = [
+  'featureFlag',
+  'contactMessage',
+  'user',
+  'organization',
+] as const
 export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
 
 /** Valeur avant ou après une action ; `null` : absente (pas de ligne, retour au défaut). */
@@ -519,6 +566,10 @@ export type PlatformAdminActionValue = string | number | boolean | null
 export interface PlatformAdminActionMetadata {
   before: PlatformAdminActionValue
   after: PlatformAdminActionValue
+  /** Membre concerné par une action sur une organisation (transfert de propriété, #1140). */
+  userId?: number
+  /** Fin de la surcharge du quota IA posée (#1140), ISO 8601. */
+  expiresAt?: string
 }
 
 /** Auteur d'une écriture du back-office : l'admin connecté et l'IP de sa requête. */

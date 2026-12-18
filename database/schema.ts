@@ -3358,6 +3358,33 @@ export class OrganizationAiKeySchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class OrganizationAiQuotaOverrideSchema extends BaseModel {
+  static $columns = [
+    'createdAt',
+    'createdBy',
+    'expiresAt',
+    'id',
+    'organizationId',
+    'tokensPerMonth',
+    'updatedAt',
+  ] as const
+  $columns = OrganizationAiQuotaOverrideSchema.$columns
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdBy: number | null
+  @column.dateTime()
+  declare expiresAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare organizationId: number
+  @column()
+  declare tokensPerMonth: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class OrganizationInvitationSchema extends BaseModel {
   static $columns = [
     'acceptedAt',

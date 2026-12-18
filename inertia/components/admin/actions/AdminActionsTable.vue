@@ -10,6 +10,8 @@ import type {
 } from '#shared/types/admin'
 import { isContactMessageStatus } from '#shared/types/contact'
 import { isImpersonationEndReason } from '#shared/types/impersonation'
+import { isOrgRole } from '#shared/types/organization'
+import { useNumberFormat } from '~/composables/use_number_format'
 
 /** Tableau du journal `/admin/actions` (#1127) : chaque cible renvoie vers son écran. */
 defineProps<{
@@ -17,7 +19,8 @@ defineProps<{
 }>()
 
 const { t } = useT()
-const { formatDateTime } = useDateFormat()
+const { formatDateTime, formatDate } = useDateFormat()
+const { formatNumber } = useNumberFormat()
 
 /** Horodatage ISO 8601 (date de suspension, #1135) : affiché comme une date. */
 const ISO_DATETIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/
@@ -33,6 +36,9 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   // Raison de la fin d'une impersonation (#1141).
   if (targetType === 'user' && isImpersonationEndReason(value))
     return t(`admin.actions.impersonationEndReasons.${value}`)
+  // Rôle avant / après un transfert de propriété, plafond de tokens (#1140).
+  if (targetType === 'organization' && isOrgRole(value)) return t(`settings.members.roles.${value}`)
+  if (typeof value === 'number') return formatNumber(value)
   if (typeof value === 'string' && ISO_DATETIME.test(value)) return formatDateTime(value)
   return String(value)
 }
@@ -94,6 +100,14 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
               {{ action.targetLabel }}
             </Link>
             <Link
+              v-else-if="action.targetType === 'organization'"
+              route="admin.organizations.show"
+              :params="{ id: action.targetId }"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
+            <Link
               v-else-if="action.targetType === 'user'"
               route="admin.users.show"
               :params="{ id: action.targetId }"
@@ -121,6 +135,17 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
           <td class="px-4 py-3 whitespace-nowrap" data-testid="admin-action-change">
             {{ formatValue(action.metadata.before, action.targetType) }} →
             {{ formatValue(action.metadata.after, action.targetType) }}
+            <span v-if="action.metadata.expiresAt" class="block text-xs text-fg-muted">
+              {{ t('admin.actions.until', { date: formatDate(action.metadata.expiresAt) }) }}
+            </span>
+            <Link
+              v-if="action.metadata.userId !== undefined"
+              route="admin.users.show"
+              :params="{ id: action.metadata.userId }"
+              class="block text-xs text-brand hover:underline"
+            >
+              {{ t('admin.actions.member', { id: String(action.metadata.userId) }) }}
+            </Link>
           </td>
           <td class="px-4 py-3 font-mono text-xs text-fg-muted">
             {{ action.ipAddress ?? t('admin.actions.values.none') }}

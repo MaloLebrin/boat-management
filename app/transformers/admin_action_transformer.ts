@@ -36,5 +36,9 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'user' && record.targetUserEmail !== null) {
     return record.targetUserEmail
   }
+  // Organisation (#1140) : son nom actuel, l'id si elle a disparu depuis.
+  if (record.targetType === 'organization' && record.organizationName !== null) {
+    return record.organizationName
+  }
   return record.targetId
 }

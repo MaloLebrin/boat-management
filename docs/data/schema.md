@@ -976,6 +976,20 @@ Elle peut ouvrir (« forcé actif », qui survit à une coupure globale) ou ferm
 - `updatedBy` (FK `users`, `SET NULL`, indexé)
 - `createdAt`, `updatedAt`
 
+### organization_ai_quota_overrides
+
+Surcharge temporaire du quota IA d'une organisation (#1140), posée depuis la
+fiche `/admin/organizations/:id` — doc de domaine : `docs/domain/ai-token-quota.md`.
+Remplace le plafond mensuel du plan jusqu'à `expiresAt`. Une ligne expirée est
+ignorée à la lecture (pas de job de nettoyage).
+
+- `id`
+- `organizationId` (FK `organizations`, `CASCADE`, **unique**) — une surcharge au plus
+- `tokensPerMonth` (bigint, `CHECK > 0`) — plafond mensuel qui remplace celui du plan
+- `expiresAt` (timestamptz, obligatoire) — fin de la surcharge
+- `createdBy` (FK `users`, `SET NULL`, indexé) — admin plateforme qui l'a posée
+- `createdAt`, `updatedAt`
+
 ### platform_admin_actions
 
 Journal des actions des admins plateforme (#1127) — doc de domaine :
@@ -993,7 +1007,9 @@ d'`audit_logs`, que les clients lisent : celui-ci ne sort que par `/admin/action
   pour une cible `user`, #1135)
 - `organizationId` (nullable, indexé) — organisation concernée, **sans clé
   étrangère** pour la même raison
-- `metadata` (jsonb) — `{ before, after }`, `null` pour une valeur absente
+- `metadata` (jsonb) — `{ before, after }`, `null` pour une valeur absente ;
+  `userId` (membre promu) et `expiresAt` (fin de surcharge) pour les actions
+  sur une organisation (#1140)
 - `ipAddress` (nullable) — IP de la requête de l'admin
 - `createdAt` (indexé)
 

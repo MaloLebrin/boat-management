@@ -35,6 +35,9 @@ interface OrganizationUsageRow {
   ai_provider: AiProvider | null
   tokens_used: string | number
   byok_tokens_used: string | number
+  /** Surcharge active du quota (#1140), ou `null`. */
+  override_tokens: string | number | null
+  override_expires_at: Date | null
 }
 
 interface PublicUsageRow {
@@ -103,13 +106,16 @@ export default class AdminAiUsageService {
    * Organisations classées par tokens consommés sur le mois. Une page au-delà
    * de la dernière rend la dernière page.
    */
-  async organizations(filters: AdminAiUsageFilters): Promise<AdminAiUsageOrganizationsPaginated> {
-    let paginator = await this.#ranking(filters.month).paginate(
+  async organizations(
+    filters: AdminAiUsageFilters,
+    now: DateTime = DateTime.now()
+  ): Promise<AdminAiUsageOrganizationsPaginated> {
+    let paginator = await this.#ranking(filters.month, now).paginate(
       filters.page,
       ADMIN_AI_USAGE_PER_PAGE
     )
     if (paginator.total > 0 && filters.page > paginator.lastPage) {
-      paginator = await this.#ranking(filters.month).paginate(
+      paginator = await this.#ranking(filters.month, now).paginate(
         paginator.lastPage,
         ADMIN_AI_USAGE_PER_PAGE
       )
@@ -204,10 +210,15 @@ export default class AdminAiUsageService {
       .whereNot('o.slug', DEMO_ORG_SLUG)
   }
 
-  #ranking(month: string) {
+  #ranking(month: string, now: DateTime) {
     return (
       this.#usages()
+        // Surcharge du quota **active** (#1140) : une ligne expirée est ignorée.
+        .leftJoin('organization_ai_quota_overrides as q', (join) => {
+          join.on('q.organization_id', '=', 'o.id').andOnVal('q.expires_at', '>', now.toJSDate())
+        })
         .select('o.id', 'o.name', 'o.plan', 'o.ai_provider', 'u.tokens_used', 'u.byok_tokens_used')
+        .select('q.tokens_per_month as override_tokens', 'q.expires_at as override_expires_at')
         .where('u.month', month)
         // Une ligne à zéro ne porte qu'une réservation relâchée : rien consommé.
         // Une org qui n'a consommé que sur sa clé BYOK reste classée (#1132).
@@ -223,7 +234,14 @@ export default class AdminAiUsageService {
 
   #toRow(row: OrganizationUsageRow): AdminAiUsageOrganizationRow {
     const tokensUsed = Number(row.tokens_used)
-    const quota = PLAN_LIMITS[row.plan]?.aiTokensPerMonth ?? null
+    const planQuota = PLAN_LIMITS[row.plan]?.aiTokensPerMonth ?? null
+    // Même règle que `AiTokenQuotaService.monthlyLimit` : la surcharge active
+    // remplace un plafond de plan, jamais un plan sans plafond (#1140).
+    const override =
+      planQuota !== null && row.override_tokens !== null && row.override_expires_at !== null
+        ? { tokens: Number(row.override_tokens), expiresAt: row.override_expires_at }
+        : null
+    const quota = override?.tokens ?? planQuota
     return {
       id: row.id,
       name: row.name,
@@ -236,6 +254,9 @@ export default class AdminAiUsageService {
       // clé enregistrée sans être activée laisse l'org sur la clé de l'app.
       // Jamais la clé chiffrée.
       byokProvider: row.ai_provider,
+      quotaOverrideExpiresAt: override
+        ? (DateTime.fromJSDate(override.expiresAt).toISO() ?? null)
+        : null,
     }
   }
 

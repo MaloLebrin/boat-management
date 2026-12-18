@@ -35,6 +35,7 @@ vi.mock('~/composables/use_number_format', () => ({
 vi.mock('~/composables/use_date_format', () => ({
   useDateFormat: () => ({
     formatDateTime: (v: string) => `datetime:${v.slice(0, 16)}`,
+    formatDate: (v: string) => `date:${v.slice(0, 10)}`,
   }),
 }))
 
@@ -153,6 +154,51 @@ describe('admin/actions/index', () => {
     )
   })
 
+  test('une action sur une organisation : fiche liée, rôles traduits, membre et échéance (#1140)', () => {
+    const transferRow: AdminActionRow = {
+      ...overrideRow,
+      id: 4,
+      action: 'organizationOwnershipTransferred',
+      targetType: 'organization',
+      targetId: '42',
+      targetLabel: 'Marina Bleue',
+      metadata: { before: 'member', after: 'admin', userId: 55 },
+    }
+    const quotaRow: AdminActionRow = {
+      ...transferRow,
+      id: 5,
+      action: 'organizationAiQuotaOverrideSet',
+      metadata: { before: null, after: 3_000_000, expiresAt: '2027-01-31T23:59:59.999Z' },
+    }
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [transferRow, quotaRow],
+          meta: { total: 2, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+
+    const target = linksOf(wrapper, 4)[1]
+    expect(target.attributes('data-route')).toBe('admin.organizations.show')
+    expect(JSON.parse(target.attributes('data-params') ?? '{}')).toEqual({ id: '42' })
+    const transferChange = wrapper
+      .get('[data-testid="admin-action-row-4"]')
+      .get('[data-testid="admin-action-change"]')
+    expect(transferChange.text()).toContain(
+      'settings.members.roles.member → settings.members.roles.admin'
+    )
+    const member = transferChange.get('a')
+    expect(member.attributes('data-route')).toBe('admin.users.show')
+    expect(JSON.parse(member.attributes('data-params') ?? '{}')).toEqual({ id: 55 })
+
+    const quotaChange = wrapper
+      .get('[data-testid="admin-action-row-5"]')
+      .get('[data-testid="admin-action-change"]')
+    expect(quotaChange.text()).toContain('admin.actions.values.none → 3000000')
+    expect(quotaChange.text()).toContain('admin.actions.until(date:2027-01-31)')
+  })
+
   test('une exception renvoie vers la fiche de son organisation', () => {
     const wrapper = mount(ActionsIndex, { props: indexProps() })
     const organization = linksOf(wrapper, 2)[2]
@@ -264,6 +310,9 @@ describe('admin/actions/index', () => {
       'userImpersonationEnded',
       'userDeletionRequested',
       'userDeletionCancelled',
+      'organizationOwnershipTransferred',
+      'organizationAiQuotaOverrideSet',
+      'organizationAiQuotaOverrideRemoved',
     ])
 
     await admin.setValue('7')

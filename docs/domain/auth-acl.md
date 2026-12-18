@@ -764,23 +764,26 @@ Entrée dans l'app (#1121) : la prop partagée `isPlatformAdmin` n'existe que po
 
 Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/contact-messages/:id/status` (`action` = `handle` | `reopen` | `archive`) passe le message en `handled`, `new` ou `archived`, avec `handled_at` / `handled_by` (première clôture ; « rouvrir » les efface). Chaque action passe par `PlatformAdminActionService.record()` dans sa transaction, cible `contactMessage`. Une action qui ne change rien (statut déjà visé) est refusée par `AdminContactMessageStatusUnchangedError` (`DomainError` `conflict`), sans trace au journal. Pas d'envoi de réponse depuis l'app : la fiche ouvre le client mail (`mailto:` pré-rempli) ; pas de suppression, laissée à la rétention.
 
-| Route                                                         | Action                                                                           |
-| ------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)                       |
-| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags                            |
-| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`                      |
-| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)                                 |
-| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)                       |
-| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                                          |
-| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)                     |
-| `PATCH /admin/contact-messages/:id/status`                    | `AdminContactMessagesController.updateStatus` — traité, rouvert, archivé (#1136) |
-| `POST /admin/users/:id/revoke-access`                         | `AdminUsersController.revokeAccess` — couper les accès (#1135)                   |
-| `POST /admin/users/:id/verification-email`                    | `sendVerificationEmail` — renvoyer la vérification (#1135)                       |
-| `POST /admin/users/:id/password-reset`                        | `sendPasswordReset` — lien de réinitialisation (#1135)                           |
-| `POST /admin/users/:id/suspension`                            | `suspend` — suspendre le compte (#1135)                                          |
-| `DELETE /admin/users/:id/suspension`                          | `unsuspend` — réactiver le compte (#1135)                                        |
-| `POST /admin/users/:id/deletion`                              | `requestDeletion` — demander la suppression du compte (#1139)                    |
-| `DELETE /admin/users/:id/deletion`                            | `cancelDeletion` — annuler la demande de suppression (#1139)                     |
+| Route                                                         | Action                                                                            |
+| ------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `GET /admin`                                                  | `AdminDashboardController.index` — tableau de bord (#1121)                        |
+| `GET /admin/feature-flags`                                    | `AdminFeatureFlagsController.index` — liste des flags                             |
+| `GET /admin/feature-flags/:flag`                              | `show` — détail, exceptions, recherche d'organisation `?q=`                       |
+| `PUT /admin/feature-flags/:flag`                              | `update` — état global (confirmation côté écran)                                  |
+| `PUT /admin/feature-flags/:flag/overrides`                    | `storeOverride` — poser une exception (organisation, état)                        |
+| `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                                           |
+| `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)                      |
+| `PATCH /admin/contact-messages/:id/status`                    | `AdminContactMessagesController.updateStatus` — traité, rouvert, archivé (#1136)  |
+| `POST /admin/users/:id/revoke-access`                         | `AdminUsersController.revokeAccess` — couper les accès (#1135)                    |
+| `POST /admin/users/:id/verification-email`                    | `sendVerificationEmail` — renvoyer la vérification (#1135)                        |
+| `POST /admin/users/:id/password-reset`                        | `sendPasswordReset` — lien de réinitialisation (#1135)                            |
+| `POST /admin/users/:id/suspension`                            | `suspend` — suspendre le compte (#1135)                                           |
+| `DELETE /admin/users/:id/suspension`                          | `unsuspend` — réactiver le compte (#1135)                                         |
+| `POST /admin/users/:id/deletion`                              | `requestDeletion` — demander la suppression du compte (#1139)                     |
+| `DELETE /admin/users/:id/deletion`                            | `cancelDeletion` — annuler la demande de suppression (#1139)                      |
+| `POST /admin/organizations/:id/ownership`                     | `AdminOrganizationsController.transferOwnership` — transfert de propriété (#1140) |
+| `PUT /admin/organizations/:id/ai-quota-override`              | `setAiQuotaOverride` — poser ou remplacer la surcharge du quota IA (#1140)        |
+| `DELETE /admin/organizations/:id/ai-quota-override`           | `removeAiQuotaOverride` — retirer la surcharge avant son terme (#1140)            |
 
 ### Actions de support sur un compte (#1135)
 
@@ -809,6 +812,15 @@ Une demande de suppression reçue par le support (RGPD, compte abandonné) se po
 - **Annuler** (`DELETE /admin/users/:id/deletion`) : remet `deletion_requested_at` à `null`, quelle que soit l'origine de la demande ; `record()` (`userDeletionCancelled`, `before` = date d'effet prévue). Les accès coupés ne sont pas rouverts.
 - **Garde-fous** : compte démo introuvable (`AdminUserNotFoundError`), compte anonymisé refusé (`AdminUserAnonymizedError`), soi-même (`AdminCannotDeleteSelfError`), autre admin plateforme (`AdminCannotDeletePlatformAdminError` — retirer d'abord le droit avec `admin:grant --revoke`), demande déjà posée / absente (`AdminUserDeletionAlreadyRequestedError` / `AdminUserDeletionNotRequestedError`). **Seul admin d'une organisation active** : `AccountService.lastAdminOfActive()`, la règle du libre-service, refuse avec `AdminUserLastAdminError`, dont le flash nomme les organisations (`flashParams` de `DomainError`) ; la fiche l'annonce d'avance (`deletionBlockedBy`). Une organisation déjà en cours de suppression ne bloque pas. Un abonnement Stripe actif appartient à l'organisation : tant qu'un autre admin la porte, il continue ; sinon la règle du dernier admin bloque la demande.
 - **Pas de ligne `audit_logs`** `account.delete_requested` pour une demande du back-office (le journal admin la remplace, comme pour le lien de réinitialisation) ; l'anonymisation, elle, écrit `account.purged` comme toujours.
+
+### Gestion d'une organisation : propriété et quota IA (#1140)
+
+La fiche `/admin/organizations/:id` porte deux actions, confirmées à l'écran puis rendues par une redirection et un flash. Elles vivent dans `AdminOrganizationManagementService`, qui relit l'organisation **dans la transaction de l'écriture**, verrouillée (`FOR NO KEY UPDATE`), applique les garde-fous, écrit, puis consigne l'action par `PlatformAdminActionService.record()` — cible `organization`, `target_id` = id de l'organisation, `organization_id` renseigné.
+
+- **Transférer la propriété** (`organizationOwnershipTransferred`, `before` = ancien rôle, `after` = `admin`, `userId` = membre promu) : le modèle n'a pas d'autre notion de propriétaire que le rôle `admin`. Un membre existant (`member` ou `mechanic`) passe `admin` par `OrganizationMemberService.promoteToAdmin()`, puis `notifyRoleChanged()` après commit — la même règle et les mêmes notifications que le changement de rôle des réglages. **Personne n'est rétrogradé** : l'ancien propriétaire garde son rôle, l'organisation le retire elle-même. Refus : compte non membre (`AdminOrganizationMemberNotFoundError`), déjà admin (`AdminOwnershipAlreadyAdminError`), propriétaire de bateau, compte suspendu ou anonymisé (`AdminOwnershipIneligibleMemberError`).
+- **Surcharge temporaire du quota IA** (`organizationAiQuotaOverrideSet`, `before`/`after` = plafonds, `expiresAt` = fin ; `organizationAiQuotaOverrideRemoved`, `before` = plafond retiré) : table `organization_ai_quota_overrides`, une ligne au plus par organisation. Plafond mensuel de tokens qui **remplace** celui du plan jusqu'à une date **obligatoire** (fin du jour choisi, UTC), au plus `ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS` (90) jours. Il doit dépasser le plafond du plan, sans aller au-delà de `ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS` (50 000 000) : pas d'« illimité ». Un plan sans plafond (Entreprise illimité, Starter sans IA) n'en reçoit pas (`AdminAiQuotaOverrideNotApplicableError`). Le retrait anticipé supprime la ligne ; une surcharge expirée est ignorée par `AiTokenQuotaService.monthlyLimit()` sans job de nettoyage, et la retirer est refusé (`AdminAiQuotaOverrideNotFoundError`).
+- **Garde-fous communs** : démo et organisation absente introuvables (`AdminOrganizationNotFoundError`), suppression programmée refusée (`AdminOrganizationPendingDeletionError`). Un refus ne laisse aucune entrée au journal.
+- **Pas de plan offert** : `organizations.plan` n'est écrit que par `SubscriptionService.applyOrgPlan()`, sur les événements Stripe. Un geste commercial passe par un coupon ou un essai prolongé dans Stripe.
 
 ### Impersonation en lecture seule d'un compte — sécurité (#1141)
 
@@ -850,6 +862,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Actions de support sur un compte (#1135) : `userAccessRevoked`, `userVerificationEmailSent`, `userPasswordResetSent`, `userSuspended`, `userUnsuspended`, cible `user` liée à la fiche du compte (libellé : son e-mail actuel, lu par une seconde requête sur la clé primaire pour les ids de la page ; l'id seul si le compte a disparu).
 - Suppression d'un compte (#1139) : `userDeletionRequested` (`after` = date d'effet), `userDeletionCancelled` (`before` = date d'effet prévue), cible `user`.
 - Impersonation en lecture seule (#1141) : `userImpersonationStarted` (`after` = échéance), `userImpersonationEnded` (`before` = début, `after` = raison, libellée par `admin.actions.impersonationEndReasons.*`), cible `user`.
+- Gestion d'une organisation (#1140) : `organizationOwnershipTransferred` (`metadata.userId` = membre promu, lié à sa fiche ; rôles traduits), `organizationAiQuotaOverrideSet` (`metadata.expiresAt` affiché « jusqu'au … »), `organizationAiQuotaOverrideRemoved`, cible `organization` liée à la fiche (libellé : le nom actuel de l'organisation, l'id si elle a disparu).
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags

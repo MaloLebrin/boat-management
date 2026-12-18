@@ -783,6 +783,19 @@
       "confirmationMismatch": "The email entered does not match the account: nothing was done.",
       "alreadyRequested": "A deletion is already requested for this account.",
       "notRequested": "No deletion is requested for this account."
+    },
+    "organizationManagement": {
+      "ownershipTransferred": "Ownership transferred: the member is now an admin of the organization.",
+      "quotaOverrideSet": "AI quota override applied.",
+      "quotaOverrideRemoved": "AI quota override removed: the organization is back on its plan's cap.",
+      "pendingDeletion": "This organization is scheduled for deletion: it can no longer be changed.",
+      "memberNotFound": "This account is not a member of the organization.",
+      "alreadyAdmin": "This member is already an admin of the organization.",
+      "ineligibleMember": "This member cannot receive ownership: suspended or anonymized account, or boat owner.",
+      "quotaNotApplicable": "This organization's plan has no token cap: there is nothing to override.",
+      "invalidTokens": "The cap must exceed the plan's, without going above 50,000,000 tokens a month.",
+      "invalidExpiry": "The end date must be between today and 90 days from now.",
+      "noActiveOverride": "No AI quota override is in progress."
     }
   }
 }

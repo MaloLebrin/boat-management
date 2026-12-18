@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
+import { useDateFormat } from '~/composables/use_date_format'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { AI_PROVIDER_LABELS } from '#shared/types/ai'
@@ -13,6 +14,7 @@ defineProps<{
 
 const { t } = useT()
 const { formatNumber } = useNumberFormat()
+const { formatDate } = useDateFormat()
 
 /**
  * 80 % : seuil de la notification au client ; 100 % : quota atteint. Seuls
@@ -85,6 +87,17 @@ function shareLabel(share: number): string {
                 ? t('admin.aiUsage.unlimited')
                 : formatNumber(organization.quota)
             }}
+            <span
+              v-if="organization.quotaOverrideExpiresAt"
+              class="block text-xs text-warning"
+              data-testid="admin-ai-usage-quota-override"
+            >
+              {{
+                t('admin.aiUsage.quotaOverride', {
+                  date: formatDate(organization.quotaOverrideExpiresAt),
+                })
+              }}
+            </span>
           </td>
           <td class="px-4 py-3 text-right" data-testid="admin-ai-usage-share">
             <BaseBadge
