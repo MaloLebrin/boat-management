@@ -1,5 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
-import { QueueSchemaService } from '@adonisjs/queue'
+import { KnexQueueSchemaService as QueueSchemaService } from '@adonisjs/queue/drivers/knex_adapter'
 
 export default class extends BaseSchema {
   async up() {

@@ -34,3 +34,15 @@ export interface OrganizationFanOutOptions {
   organizationIds: number[]
   dispatch: (payload: OrganizationJobPayload) => Promise<unknown>
 }
+
+/** Tables de `@boringnode/queue` mises à niveau par `QueueStorageService` (#1165). */
+export interface QueueStorageTables {
+  jobsTable: string
+  schedulesTable: string
+}
+
+/** Ce que la mise à niveau du stockage a dû convertir. */
+export interface QueueStorageUpgradeResult {
+  /** Dates de `queue_schedules` passées de `timestamptz` à l'epoch ms. */
+  scheduleDatesConverted: boolean
+}

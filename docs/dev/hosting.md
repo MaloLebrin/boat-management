@@ -255,24 +255,24 @@ imports CSV de plus de 500 lignes passent par la queue `imports` (#934).
 Ajouter un job sur une nouvelle queue ⇒ ajouter cette queue au `--queue=` du
 service `worker`.
 
-### Jobs « bloqués » : seuil de 15 minutes (#1160)
+### Jobs longs, bail et arrêt des workers (#1160, #1165)
 
-`@boringnode/queue` 0.5 (driver base de données) ne renouvelle pas
-`queue_jobs.acquired_at` pendant qu'un job tourne. Chaque worker remet en
-`pending` tout job `active` acquis depuis plus de `worker.stalledThreshold`,
-**même s'il s'exécute encore**, et supprime la ligne à la seconde fois
-(`maxStalledCount` = 1). Avec le défaut de 30 s, un appel Mistral, un import
-ou un export long s'exécutait deux fois (double e-mail, double consommation
-de tokens) puis disparaissait sans passer en échec.
+Depuis `@adonisjs/queue` 0.8 (`@boringnode/queue` 0.10), un worker renouvelle
+toutes les 30 s le bail (`queue_jobs.acquired_at`) des jobs qu'il exécute. Un
+job `active` dont le bail n'est plus renouvelé depuis `worker.stalledThreshold`
+(1 min, `config/queue.ts`) appartient à un worker tombé : il est remis en file,
+puis passe en échec à la deuxième fois (`maxStalledCount` = 1). Un appel
+Mistral, un import ou un export long n'est donc plus rejoué pendant qu'il
+tourne. Seule l'exécution qui détient le bail peut finaliser le job.
 
-`config/queue.ts` fixe donc `stalledThreshold: '15m'` (vérification toutes les
-minutes) : il doit rester au-dessus de la durée du plus long job, ce que
-`tests/unit/config/queue_stalled_threshold.spec.ts` contrôle. Contrepartie :
-le job d'un worker tué en pleine exécution (crash, `SIGKILL` au déploiement)
-n'est repris qu'au bout de 15 minutes. Les versions récentes de la
-bibliothèque (`@adonisjs/queue` 0.8 / `@boringnode/queue` 0.10) renouvellent
-le bail des jobs en cours ; la mise à jour, qui touche au schéma de
-`queue_jobs`, est un chantier à part.
+Sur `SIGTERM`, `queue:work` cesse de prendre des jobs, attend la fin de ceux en
+cours, puis sort. Les trois workers de `docker-compose.prod.yml` ont un
+`stop_grace_period` de 2 min pour lui en laisser le temps ; au-delà, Docker
+envoie `SIGKILL` et le job est repris une minute plus tard par un autre worker.
+
+Un fichier de job qui ne se charge pas fait sortir `queue:work` avec le code 1
+avant tout traitement : le conteneur redémarre en boucle, visible dans
+`docker compose ps`, au lieu de tourner sans une partie de ses jobs.
 
 ### Une seule instance `web`
 

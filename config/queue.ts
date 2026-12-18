@@ -29,18 +29,16 @@ export default defineConfig({
     concurrency: 5,
     idleDelay: '2s',
     /**
-     * `@boringnode/queue` 0.5 ne renouvelle jamais `acquired_at` pendant
-     * qu'un job tourne : tout job `active` acquis depuis plus de ce délai est
-     * tenu pour abandonné et remis en file, même s'il s'exécute encore. Avec
-     * le défaut (30 s), un appel Mistral, un import ou un export un peu long
-     * s'exécutait deux fois, puis sa ligne était supprimée (#1160).
-     *
-     * Le seuil doit donc dépasser la durée du plus long job. Contrepartie :
-     * le job d'un worker réellement tombé (crash, kill) n'est repris
-     * qu'après ce délai.
+     * Fenêtre de détection d'un worker tombé (crash, `SIGKILL`) : un job
+     * `active` dont le bail n'a pas été renouvelé depuis ce délai est remis en
+     * file. Depuis `@boringnode/queue` 0.6, le worker renouvelle le bail de ses
+     * jobs en cours toutes les `stalledThreshold / 2` (heartbeat) : un job long
+     * qui tourne n'est plus pris pour un job abandonné (#1160, #1165). Une
+     * minute laisse passer un heartbeat manqué (base lente) sans rejouer un
+     * job vivant.
      */
-    stalledThreshold: '15m',
-    stalledInterval: '1m',
+    stalledThreshold: '1m',
+    stalledInterval: '30s',
   },
 
   locations: ['./app/jobs/**/*.{ts,js}'],

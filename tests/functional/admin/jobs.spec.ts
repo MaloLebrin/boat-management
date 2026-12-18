@@ -85,8 +85,11 @@ async function insertSchedule(
     cron_expression: '0 3 * * *',
     timezone: 'Europe/Paris',
     run_count: 4,
-    next_run_at: over.nextRunAt === undefined ? new Date(Date.now() + 3600_000) : over.nextRunAt,
-    last_run_at: over.lastRunAt ?? null,
+    // Dates en epoch ms depuis `@boringnode/queue` 0.8 (#1165).
+    next_run_at:
+      over.nextRunAt === undefined ? Date.now() + 3600_000 : (over.nextRunAt?.getTime() ?? null),
+    last_run_at: over.lastRunAt?.getTime() ?? null,
+    created_at: Date.now(),
   })
 }
 

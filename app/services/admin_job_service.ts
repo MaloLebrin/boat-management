@@ -53,8 +53,8 @@ interface ScheduleDbRow {
   every_ms: PgBigint | null
   timezone: string
   run_count: number
-  last_run_at: Date | null
-  next_run_at: Date | null
+  last_run_at: PgBigint | null
+  next_run_at: PgBigint | null
 }
 
 interface QueueCountRow {
@@ -92,15 +92,11 @@ function msToIso(value: PgBigint | null): string | null {
   return ms === null ? null : (DateTime.fromMillis(ms).toISO() ?? null)
 }
 
-function dateToIso(value: Date | null): string | null {
-  return value ? (DateTime.fromJSDate(value).toISO() ?? null) : null
-}
-
 /**
  * Écran Santé des jobs du back-office plateforme (#1159), en lecture seule.
  *
  * Lit directement les tables de `@boringnode/queue` (`queue_jobs`,
- * `queue_schedules`) : l'API de la librairie ne sait ni lister les jobs par
+ * `queue_schedules`, dates en epoch ms depuis la 0.8, #1165) : l'API de la librairie ne sait ni lister les jobs par
  * statut, ni compter une file autrement qu'en attente. Les jobs aboutis sont
  * supprimés dès la fin ; les échecs définitifs sont gardés
  * `QUEUE_FAILED_JOB_RETENTION_DAYS` (`config/queue.ts`).
@@ -145,10 +141,10 @@ export default class AdminJobService {
         timezone: row.timezone,
         paused,
         runCount: Number(row.run_count),
-        lastRunAt: dateToIso(row.last_run_at),
-        nextRunAt: dateToIso(row.next_run_at),
+        lastRunAt: msToIso(row.last_run_at),
+        nextRunAt: msToIso(row.next_run_at),
         late: isScheduleLate(
-          { paused, nextRunAt: row.next_run_at?.getTime() ?? null },
+          { paused, nextRunAt: toNumber(row.next_run_at) },
           now.toMillis(),
           ADMIN_JOBS_LATE_MINUTES
         ),

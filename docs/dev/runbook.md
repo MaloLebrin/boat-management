@@ -453,6 +453,11 @@ Le déploiement reprend aussi le compose de ce SHA. Deux limites :
   pris juste avant le déploiement (`/backups/last/`, § 2), procédure au § 4.
 - Un SHA antérieur à #1110 est refusé : son compose monte le volume Postgres
   sur l'ancien chemin, que Postgres 18 refuse.
+- **Queue : pas de retour avant #1165.** La migration `upgrade_queue_storage`
+  convertit les dates de `queue_schedules` en epoch ms (`bigint`), format que
+  seul `@adonisjs/queue` 0.8 lit. Une version antérieure démarre, mais ses
+  workers ne réclament plus aucune tâche planifiée. Revenir aussi loin, c'est
+  restaurer le dump pris avant le déploiement de #1165 (§ 4).
 
 ### Commandes manuelles
 
@@ -479,16 +484,16 @@ sudo IMAGE_TAG="$(cat .image_tag)" docker compose -f docker-compose.prod.yml ps
 
 Le back-office montre l'état de la queue sans accès au serveur :
 
-| Signal                        | Lecture                                                                                                       |
-| ----------------------------- | ------------------------------------------------------------------------------------------------------------- |
-| Tâche planifiée « En retard » | prochain passage dépassé de 15 min : aucun worker ne tourne (`node ace queue:work`)                           |
-| File « Engorgée »             | le plus ancien job attend depuis 15 min : aucun worker n'écoute cette file (`--queue=ai`, `ai_batch`…)        |
-| Job bloqué                    | pris en charge il y a plus de 15 min sans finir : aucun worker ne tourne (un worker actif le reprend en 30 s) |
-| Jobs en échec                 | tentatives épuisées ; message d'erreur tronqué, détail complet dans les logs                                  |
+| Signal                        | Lecture                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Tâche planifiée « En retard » | prochain passage dépassé de 15 min : aucun worker ne tourne (`node ace queue:work`)                                    |
+| File « Engorgée »             | le plus ancien job attend depuis 15 min : aucun worker n'écoute cette file (`--queue=ai`, `ai_batch`…)                 |
+| Job bloqué                    | bail non renouvelé depuis 15 min : son worker est tombé et aucun autre ne tourne (un worker actif le reprend en 1 min) |
+| Jobs en échec                 | tentatives épuisées ; message d'erreur tronqué, détail complet dans les logs                                           |
 
 Les échecs définitifs sont gardés **14 jours** (1 000 au plus par file) ; les jobs aboutis ne sont pas conservés. La queue n'élague les vieux échecs qu'au prochain échec de la même file : la purge quotidienne `daily-purge-failed-queue-jobs` (01:25, `PurgeFailedQueueJobs`) garantit les 14 jours.
 
-Un job remis en file plus de `maxStalledCount` fois (worker tué à répétition pendant son traitement) est **supprimé** par la queue, sans passer en échec : il n'apparaît pas sur l'écran, seulement dans les logs du worker. La relance d'un échec depuis l'écran viendra dans un second temps.
+Un worker renouvelle le bail (`acquired_at`) de ses jobs en cours toutes les 30 s (heartbeat, `@adonisjs/queue` 0.8, #1165) : un job long qui tourne n'est jamais pris pour bloqué. Un job dont le worker tombe (crash, `SIGKILL`) est remis en file au bout d'une minute (`stalledThreshold`) ; la deuxième fois (`maxStalledCount` = 1), il **passe en échec** par `failed()` et apparaît dans « Jobs en échec ». La relance d'un échec depuis l'écran viendra dans un second temps.
 
 ## Hors périmètre
 
