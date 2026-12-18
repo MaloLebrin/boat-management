@@ -125,7 +125,13 @@ export default class AdminImpersonationService {
     return state.targetUserId
   }
 
-  /** Ferme l'impersonation : la clé de session disparaît, la fin est consignée. */
+  /**
+   * Ferme l'impersonation : la clé de session disparaît, la fin est consignée
+   * **une seule fois**. Deux requêtes parties en même temps après l'échéance
+   * (deux onglets) portent le même état : un verrou consultatif de
+   * transaction, propre à cette impersonation (auteur, compte, début), les
+   * sérialise, et la seconde trouve l'entrée de la première.
+   */
   async end(
     state: ImpersonationSessionState,
     actor: PlatformAdminActor,
@@ -133,8 +139,20 @@ export default class AdminImpersonationService {
     session: SessionStore
   ): Promise<void> {
     this.forget(session)
-    await db.transaction((trx) =>
-      this.#record(
+    const recorded = await db.transaction(async (trx) => {
+      await trx.rawQuery('SELECT pg_advisory_xact_lock(hashtext(?))', [
+        `impersonation:${state.adminUserId}:${state.targetUserId}:${state.startedAt}`,
+      ])
+      const already = await trx
+        .from('platform_admin_actions')
+        .where('action', 'userImpersonationEnded')
+        .where('admin_user_id', state.adminUserId)
+        .where('target_id', String(state.targetUserId))
+        .whereRaw("metadata->>'before' = ?", [state.startedAt])
+        .select('id')
+        .first()
+      if (already) return false
+      await this.#record(
         actor,
         state.targetUserId,
         'userImpersonationEnded',
@@ -142,7 +160,9 @@ export default class AdminImpersonationService {
         reason,
         trx
       )
-    )
+      return true
+    })
+    if (!recorded) return
     logger.info(
       { adminUserId: actor.userId, userId: state.targetUserId, reason },
       'AdminImpersonationService: ended'

@@ -1,80 +1,28 @@
 import { test } from '@japa/runner'
-import db from '@adonisjs/lucid/services/db'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { DateTime } from 'luxon'
 import User from '#models/user'
 import { UserFactory } from '#database/factories/user_factory'
 import { DEMO_EMAIL } from '#shared/constants/demo'
 import { IMPERSONATION_SESSION_KEY } from '#shared/constants/impersonation'
-import type { PlatformAdminActionType } from '#shared/types/admin'
 import type { ImpersonationSessionState } from '#shared/types/impersonation'
 import { createAdminUser } from '#tests/functional/helpers'
+import {
+  count,
+  createPlatformAdmin,
+  createTarget,
+  flash,
+  journal,
+  stateFor,
+} from '#tests/functional/admin/impersonation_helpers'
 import { truncateDb } from '#tests/utils/db'
 
 /**
  * Impersonation en lecture seule d'un compte par un admin plateforme (#1141) :
  * garde-fous du démarrage, lecture au nom du compte, refus de toute écriture,
- * expiration, sortie, secrets masqués et journal plateforme.
+ * expiration, sortie et journal plateforme. Secrets masqués et lectures
+ * refusées : `impersonation_secrets.spec.ts`.
  */
-
-const flash = (key: string) => i18nManager.locale('en').t(`flash.admin.impersonation.${key}`)
-
-/** Admin plateforme, 2FA active par défaut. */
-async function createPlatformAdmin(options: { twoFactor?: boolean } = {}): Promise<User> {
-  const admin = await UserFactory.merge({ fullName: 'Zoé Admin' }).create()
-  admin.isPlatformAdmin = true
-  await admin.save()
-  if (options.twoFactor !== false) {
-    await User.query()
-      .where('id', admin.id)
-      .update({ twoFactorSecret: 'data.secret', twoFactorConfirmedAt: DateTime.now().toSQL() })
-    await admin.refresh()
-  }
-  return admin
-}
-
-/** Admin d'organisation : le compte visé, avec son organisation. */
-async function createTarget(): Promise<User> {
-  const target = await createAdminUser('pro')
-  target.email = 'cible@example.com'
-  await target.save()
-  return target
-}
-
-function stateFor(
-  admin: User,
-  target: User,
-  expiresAt: DateTime = DateTime.now().plus({ minutes: 20 })
-): Record<string, ImpersonationSessionState> {
-  return {
-    [IMPERSONATION_SESSION_KEY]: {
-      adminUserId: admin.id,
-      targetUserId: target.id,
-      startedAt: DateTime.now().minus({ minutes: 10 }).toISO()!,
-      expiresAt: expiresAt.toISO()!,
-    },
-  }
-}
-
-interface JournalRow {
-  action: PlatformAdminActionType
-  target_type: string
-  target_id: string
-  admin_user_id: number
-  metadata: { before: unknown; after: unknown }
-}
-
-function journal(): Promise<JournalRow[]> {
-  return db
-    .from('platform_admin_actions')
-    .select('action', 'target_type', 'target_id', 'admin_user_id', 'metadata')
-    .orderBy('id', 'asc')
-}
-
-async function count(table: string, column: string, value: number): Promise<number> {
-  const [row] = await db.from(table).where(column, value).count('* as total')
-  return Number(row.total)
-}
 
 test.group('Impersonation (#1141) : démarrage', (group) => {
   group.each.setup(() => truncateDb())

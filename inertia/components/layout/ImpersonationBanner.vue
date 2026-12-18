@@ -11,6 +11,11 @@ import { ADMIN_IMPERSONATION_PATH } from '#shared/constants/impersonation'
  * consulté, temps restant et sortie. À l'échéance, la page est rechargée : le
  * serveur constate l'expiration, consigne la fin et rend la session admin.
  *
+ * Le compte à rebours suit l'horloge du navigateur, qui peut avancer sur celle
+ * du serveur : un rechargement parti trop tôt rend la même page. Tant que
+ * l'échéance est passée et la prop toujours là, il est donc relancé toutes les
+ * `RELOAD_RETRY_MS`, jamais plus souvent.
+ *
  * Le temps restant n'est calculé qu'au montage : le premier rendu client doit
  * égaler le HTML du serveur.
  */
@@ -18,9 +23,11 @@ const shared = useSharedProps()
 const { t } = useT()
 
 const impersonation = computed(() => shared.value.impersonation)
+const RELOAD_RETRY_MS = 15_000
+
 const remaining = ref<number | null>(null)
 let intervalId: ReturnType<typeof setInterval> | null = null
-let reloading = false
+let lastReloadAt: number | null = null
 
 function tick() {
   const expiresAt = impersonation.value?.expiresAt
@@ -28,9 +35,11 @@ function tick() {
     remaining.value = null
     return
   }
-  remaining.value = Math.max(0, new Date(expiresAt).getTime() - Date.now())
-  if (remaining.value === 0 && !reloading) {
-    reloading = true
+  const now = Date.now()
+  remaining.value = Math.max(0, new Date(expiresAt).getTime() - now)
+  if (remaining.value > 0) return
+  if (lastReloadAt === null || now - lastReloadAt >= RELOAD_RETRY_MS) {
+    lastReloadAt = now
     router.reload()
   }
 }

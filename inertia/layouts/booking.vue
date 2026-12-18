@@ -3,6 +3,7 @@ import { computed } from 'vue'
 import { usePage } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
 import { Toaster } from 'vue-sonner'
+import ImpersonationBanner from '~/components/layout/ImpersonationBanner.vue'
 import { useFlashToasts } from '~/composables/use_flash_toasts'
 import { useT } from '~/composables/use_t'
 import type { PublicBookingOrganization } from '#shared/types/public_booking'
@@ -21,6 +22,8 @@ useFlashToasts()
 
 <template>
   <div class="flex min-h-dvh flex-col bg-surface text-fg">
+    <!-- Impersonation en lecture seule (#1141) : le bandeau suit l'admin partout. -->
+    <ImpersonationBanner />
     <header class="border-b border-border bg-surface-elevated">
       <div class="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
         <Link

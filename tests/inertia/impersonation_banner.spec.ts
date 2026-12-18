@@ -83,7 +83,7 @@ describe('ImpersonationBanner', () => {
     expect(router.delete).toHaveBeenCalledWith('/admin/impersonation')
   })
 
-  test('à l’échéance, recharge une seule fois pour rendre la session admin', async () => {
+  test('à l’échéance, recharge pour rendre la session admin, sans s’emballer', async () => {
     page.props = {
       impersonation: {
         userEmail: 'cible@example.com',
@@ -96,5 +96,12 @@ describe('ImpersonationBanner', () => {
 
     vi.advanceTimersByTime(5000)
     expect(router.reload).toHaveBeenCalledTimes(1)
+
+    // Horloge du navigateur en avance : le serveur a rendu la même page. Pas de
+    // rafale de rechargements, mais un nouvel essai après le délai.
+    vi.advanceTimersByTime(10_000)
+    expect(router.reload).toHaveBeenCalledTimes(1)
+    vi.advanceTimersByTime(5000)
+    expect(router.reload).toHaveBeenCalledTimes(2)
   })
 })
