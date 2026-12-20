@@ -3,7 +3,8 @@
  * `/admin/jobs`, sans accès à la base, pour être testées seules.
  *
  * Toutes les dates sont des millisecondes depuis l'epoch : c'est ce que
- * `@boringnode/queue` stocke dans `queue_jobs` (`acquired_at`, `finished_at`).
+ * `@boringnode/queue` stocke dans `queue_jobs` (`acquired_at`, `finished_at`) et,
+ * depuis la 0.8 (#1165), dans `queue_schedules` (`next_run_at`, `last_run_at`).
  */
 
 /**

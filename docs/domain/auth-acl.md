@@ -791,14 +791,14 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 
 ### Santé des jobs (#1159)
 
-`/admin/jobs` lit directement les tables de `@boringnode/queue` (`queue_jobs`, `queue_schedules`), en lecture seule : l'API de la librairie ne liste pas les jobs par statut.
+`/admin/jobs` lit directement les tables de `@boringnode/queue` (`queue_jobs`, `queue_schedules`, dates en epoch ms dans les deux depuis #1165), en lecture seule : l'API de la librairie ne liste pas les jobs par statut.
 
 - **Payload jamais servi** : le nom du job et ses tentatives sont extraits en SQL du JSON `data` (`data::jsonb ->> 'name'`). Le payload n'en sort pas, alors qu'il peut porter le destinataire et le corps d'un e-mail (`SendEmail`).
 - **Échecs gardés 14 jours**, 1 000 au plus par file (`defaultJobOptions.removeOnFail` dans `config/queue.ts`). La queue n'élague qu'au prochain échec de la même file : la purge quotidienne `PurgeFailedQueueJobs` (01:25) tient les 14 jours. Les jobs aboutis restent supprimés dès la fin.
 - **Seuil d'alerte unique**, `ADMIN_JOBS_LATE_MINUTES` (15 min), pour trois signaux :
   - une tâche planifiée dont le prochain passage est dépassé. Un worker réclame les tâches dues, donc aucun ne tourne ;
   - une file dont le plus ancien job attend au-delà du seuil. L'âge se déduit de `score`, qui vaut `priorité × 1e13 + horodatage` ;
-  - un job `active` pris en charge avant ce seuil.
+  - un job `active` dont le bail (`acquired_at`) n'a pas été renouvelé depuis ce seuil. Depuis `@adonisjs/queue` 0.8 (#1165), le worker renouvelle ce bail toutes les minutes tant que le job tourne : un job long n'y figure jamais, seul celui d'un worker tombé.
 - Aucune écriture pour l'instant : relancer ou supprimer un échec, mettre une tâche en pause viendront dans un lot à part, via `PlatformAdminActionService.record()`.
 
 ### Actions de support sur un compte (#1135)

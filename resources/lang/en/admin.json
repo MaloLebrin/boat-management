@@ -539,7 +539,7 @@
     "stalled": {
       "title": "Stalled jobs",
       "label": "Stalled jobs",
-      "intro": "Picked up more than {minutes} min ago and never finished. A running worker puts these jobs back in the queue after 30 s: if they stay here, no worker is running.",
+      "intro": "Lease not renewed for more than {minutes} min: the worker running them went down. A running worker puts them back in the queue after two minutes: if they stay here, no worker is running.",
       "empty": "No stalled job.",
       "acquiredAt": "Picked up on {date}"
     },
