@@ -258,9 +258,9 @@ service `worker`.
 ### Jobs longs, bail et arrêt des workers (#1160, #1165)
 
 Depuis `@adonisjs/queue` 0.8 (`@boringnode/queue` 0.10), un worker renouvelle
-toutes les 30 s le bail (`queue_jobs.acquired_at`) des jobs qu'il exécute. Un
+toutes les minutes le bail (`queue_jobs.acquired_at`) des jobs qu'il exécute. Un
 job `active` dont le bail n'est plus renouvelé depuis `worker.stalledThreshold`
-(1 min, `config/queue.ts`) appartient à un worker tombé : il est remis en file,
+(2 min, `config/queue.ts`) appartient à un worker tombé : il est remis en file,
 puis passe en échec à la deuxième fois (`maxStalledCount` = 1). Un appel
 Mistral, un import ou un export long n'est donc plus rejoué pendant qu'il
 tourne. Seule l'exécution qui détient le bail peut finaliser le job.
@@ -268,7 +268,7 @@ tourne. Seule l'exécution qui détient le bail peut finaliser le job.
 Sur `SIGTERM`, `queue:work` cesse de prendre des jobs, attend la fin de ceux en
 cours, puis sort. Les trois workers de `docker-compose.prod.yml` ont un
 `stop_grace_period` de 2 min pour lui en laisser le temps ; au-delà, Docker
-envoie `SIGKILL` et le job est repris une minute plus tard par un autre worker.
+envoie `SIGKILL` et le job est repris deux minutes plus tard par un autre worker.
 
 Un fichier de job qui ne se charge pas fait sortir `queue:work` avec le code 1
 avant tout traitement : le conteneur redémarre en boucle, visible dans

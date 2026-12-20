@@ -21,8 +21,10 @@ const threshold = toMs(queueConfig.worker?.stalledThreshold)
 const interval = toMs(queueConfig.worker?.stalledInterval)
 
 test.group('config/queue — workers tombés (#1165)', () => {
-  test('le seuil tolère un heartbeat manqué sans dépasser cinq minutes', ({ assert }) => {
-    assert.isAtLeast(threshold, 60_000)
+  test('le seuil tolère une minute de boucle bloquée sans dépasser cinq minutes', ({ assert }) => {
+    // Heartbeat toutes les `threshold / 2` : sous deux minutes, un traitement
+    // synchrone d'une trentaine de secondes suffirait à rejouer un job vivant.
+    assert.isAtLeast(threshold, 2 * 60_000)
     assert.isAtMost(threshold, 5 * 60_000)
   })
 

@@ -1,4 +1,5 @@
 import { BaseSchema } from '@adonisjs/lucid/schema'
+import logger from '@adonisjs/core/services/logger'
 import QueueStorageService from '#services/queue_storage_service'
 
 /**
@@ -17,9 +18,13 @@ export default class extends BaseSchema {
   }
 
   /**
-   * Volontairement vide : la conversion n'a pas d'inverse dans la librairie,
+   * Sans effet (un avertissement seulement) : la conversion n'a pas d'inverse dans la librairie,
    * et `@adonisjs/queue` 0.8 ne lit que ce format. Revenir en 0.6 après cette
    * migration passe par la restauration d'un dump (`docs/dev/runbook.md`, § 7).
    */
-  async down() {}
+  async down() {
+    logger.warn(
+      'upgrade_queue_storage : rollback sans effet, le stockage de la queue reste au format 0.10 (restaurer un dump pour revenir en 0.6)'
+    )
+  }
 }

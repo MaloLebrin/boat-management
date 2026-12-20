@@ -798,7 +798,7 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 - **Seuil d'alerte unique**, `ADMIN_JOBS_LATE_MINUTES` (15 min), pour trois signaux :
   - une tâche planifiée dont le prochain passage est dépassé. Un worker réclame les tâches dues, donc aucun ne tourne ;
   - une file dont le plus ancien job attend au-delà du seuil. L'âge se déduit de `score`, qui vaut `priorité × 1e13 + horodatage` ;
-  - un job `active` dont le bail (`acquired_at`) n'a pas été renouvelé depuis ce seuil. Depuis `@adonisjs/queue` 0.8 (#1165), le worker renouvelle ce bail toutes les 30 s tant que le job tourne : un job long n'y figure jamais, seul celui d'un worker tombé.
+  - un job `active` dont le bail (`acquired_at`) n'a pas été renouvelé depuis ce seuil. Depuis `@adonisjs/queue` 0.8 (#1165), le worker renouvelle ce bail toutes les minutes tant que le job tourne : un job long n'y figure jamais, seul celui d'un worker tombé.
 - Aucune écriture pour l'instant : relancer ou supprimer un échec, mettre une tâche en pause viendront dans un lot à part, via `PlatformAdminActionService.record()`.
 
 ### Actions de support sur un compte (#1135)

@@ -132,13 +132,42 @@ if [ -n "$(compose ps -q --status running backup 2>/dev/null || true)" ]; then
   fi
 fi
 
-# 4. Relance. `web` et les workers dépendent du `migrator`
+# 4. Arrêt des workers avant les migrations (#1165) : une migration du
+# stockage de la queue ne doit pas tourner sous les workers de la version
+# précédente, qui liraient ou écriraient l'ancien format pendant et après la
+# conversion. `stop` laisse aux jobs en cours leur `stop_grace_period`. Si le
+# déploiement échoue ensuite, les workers arrêtés repartent avec l'ancienne
+# version.
+QUEUE_WORKERS=(worker worker-ai worker-ai-batch)
+stopped_workers=()
+for service in "${QUEUE_WORKERS[@]}"; do
+  if [ -n "$(compose ps -q --status running "$service" 2>/dev/null || true)" ]; then
+    stopped_workers+=("$service")
+  fi
+done
+restart_workers() {
+  if [ "${#stopped_workers[@]}" -gt 0 ]; then
+    log "Relance des workers de la version précédente : ${stopped_workers[*]}"
+    compose start "${stopped_workers[@]}" || true
+  fi
+}
+if [ "${#stopped_workers[@]}" -gt 0 ]; then
+  log "Arrêt des workers : ${stopped_workers[*]}"
+  if ! compose stop "${stopped_workers[@]}"; then
+    restore_files
+    restart_workers
+    fail "arrêt des workers en échec — déploiement annulé"
+  fi
+fi
+
+# 5. Relance. `web` et les workers dépendent du `migrator`
 # (`service_completed_successfully`) : une migration en échec fait échouer
-# `up`, et l'ancienne version reste en service.
+# `up`, et l'ancienne version reste en service, workers relancés.
 log "Démarrage de la stack"
 if ! compose up -d --remove-orphans; then
   compose logs --no-color --tail 100 migrator >&2 || true
   restore_files
+  restart_workers
   fail "docker compose up en échec"
 fi
 
@@ -147,10 +176,11 @@ migrator_exit="$(docker inspect -f '{{.State.ExitCode}}' "$migrator_id")"
 if [ "$migrator_exit" != "0" ]; then
   compose logs --no-color --tail 100 migrator >&2 || true
   restore_files
+  restart_workers
   fail "le migrator a terminé avec le code $migrator_exit"
 fi
 
-# 5. Healthcheck : `/up` répond 200 et `"status":"ok"` quand la base répond.
+# 6. Healthcheck : `/up` répond 200 et `"status":"ok"` quand la base répond.
 log "Attente de /up (${HEALTH_TIMEOUT_S} s max)"
 deadline=$((SECONDS + HEALTH_TIMEOUT_S))
 body=""

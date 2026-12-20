@@ -33,11 +33,13 @@ export default defineConfig({
      * `active` dont le bail n'a pas été renouvelé depuis ce délai est remis en
      * file. Depuis `@boringnode/queue` 0.6, le worker renouvelle le bail de ses
      * jobs en cours toutes les `stalledThreshold / 2` (heartbeat) : un job long
-     * qui tourne n'est plus pris pour un job abandonné (#1160, #1165). Une
-     * minute laisse passer un heartbeat manqué (base lente) sans rejouer un
-     * job vivant.
+     * qui tourne n'est plus pris pour un job abandonné (#1160, #1165). Deux
+     * minutes (heartbeat toutes les minutes) laissent passer une base lente ou
+     * une boucle d'événements bloquée par un traitement synchrone (gros CSV,
+     * export) sans rejouer un job vivant, et gardent une reprise rapide après
+     * un crash.
      */
-    stalledThreshold: '1m',
+    stalledThreshold: '2m',
     stalledInterval: '30s',
   },
 

@@ -539,7 +539,7 @@
     "stalled": {
       "title": "Jobs bloqués",
       "label": "Jobs bloqués",
-      "intro": "Bail non renouvelé depuis plus de {minutes} min : le worker qui les traitait est tombé. Un worker actif les remet en file au bout d'une minute : s'ils restent là, aucun worker ne tourne.",
+      "intro": "Bail non renouvelé depuis plus de {minutes} min : le worker qui les traitait est tombé. Un worker actif les remet en file au bout de deux minutes : s'ils restent là, aucun worker ne tourne.",
       "empty": "Aucun job bloqué.",
       "acquiredAt": "Pris en charge le {date}"
     },
