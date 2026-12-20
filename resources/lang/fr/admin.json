@@ -9,7 +9,9 @@
     "organizations": "Organisations",
     "users": "Utilisateurs",
     "contactMessages": "Messages",
+    "subscriptions": "Abonnements",
     "aiUsage": "IA",
+    "jobs": "Jobs",
     "featureFlags": "Feature flags",
     "actions": "Journal"
   },
@@ -30,7 +32,9 @@
       "aiTokensByok": "+{count} sur les clés des organisations",
       "pendingDeletion": "Suppressions programmées",
       "newRecently": "+{count} en {days} jours",
-      "contactMessages": "Messages de contact ({days} j)"
+      "contactMessages": "Messages de contact ({days} j)",
+      "jobs": "Jobs en échec ({hours} h)",
+      "jobsLate": "{count, plural, one {# tâche en retard} other {# tâches en retard}}"
     },
     "plans": {
       "title": "Organisations par plan"
@@ -367,6 +371,92 @@
       "replySubject": "Re : {subject} — FleetAi"
     }
   },
+  "subscriptions": {
+    "title": "Abonnements",
+    "intro": "Abonnements Stripe en lecture seule, toutes organisations confondues (démo exclue). Les chiffres viennent des données synchronisées par le webhook Stripe.",
+    "overview": {
+      "label": "Indicateurs des abonnements",
+      "mrr": "MRR estimé",
+      "mrrHint": "{count, plural, =0 {Aucun abonnement compté} one {# abonnement compté} other {{formatted} abonnements comptés}}",
+      "mrrDisclaimer": "Estimation d’après le barème : plan, modules et add-ons facturés, remises en cours déduites, abonnements annuels ramenés au mois. Seuls les statuts « Actif » et « Paiement en retard » comptent. Ce n’est pas le chiffre de Stripe.",
+      "offCatalog": "{count, plural, one {# abonnement facturable a un prix hors barème : il n’est pas compté dans le MRR estimé.} other {{formatted} abonnements facturables ont un prix hors barème : ils ne sont pas comptés dans le MRR estimé.}}",
+      "cancelScheduled": "Résiliations programmées",
+      "cancelScheduledMrr": "−{amount} de MRR"
+    },
+    "interval": {
+      "month": "Mensuel",
+      "year": "Annuel"
+    },
+    "webhook": {
+      "title": "Webhook Stripe",
+      "staleTitle": "Aucun événement Stripe depuis plus de {hours} h",
+      "lastEvent": "Dernier événement reçu le {date}.",
+      "never": "Aucun événement Stripe reçu pour l’instant.",
+      "staleHint": "Si des abonnements ont changé entre-temps, les chiffres de cet écran sont périmés. Vérifiez l’endpoint dans le dashboard Stripe.",
+      "byType": "Événements par type sur {days} jours"
+    },
+    "watchlists": {
+      "freePeriods": {
+        "title": "Périodes offertes qui finissent dans {days} jours",
+        "empty": "Aucune période offerte ne finit bientôt.",
+        "endsAt": "Fin le {date}",
+        "reminded": "Rappel J-7 envoyé",
+        "notReminded": "Rappel J-7 pas encore envoyé"
+      },
+      "pastDue": {
+        "title": "Paiements en retard",
+        "empty": "Aucun paiement en retard.",
+        "periodEnd": "Période échue le {date}"
+      },
+      "incomplete": {
+        "title": "Abonnements incomplets",
+        "empty": "Aucun checkout en attente de paiement.",
+        "createdAt": "Commencé le {date}"
+      }
+    },
+    "paymentMethod": {
+      "present": "Moyen de paiement",
+      "missing": "Sans moyen de paiement"
+    },
+    "stripe": {
+      "subscription": "Abonnement Stripe",
+      "customer": "Client Stripe"
+    },
+    "list": {
+      "label": "Liste des abonnements",
+      "title": "Tous les abonnements",
+      "count": "{count, plural, =0 {Aucun abonnement} one {# abonnement} other {{formatted} abonnements}}",
+      "empty": "Aucun abonnement ne correspond à ces filtres."
+    },
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "Nom de l’organisation",
+      "status": "Statut",
+      "plan": "Plan",
+      "interval": "Périodicité",
+      "flag": "Situation",
+      "all": "Tous",
+      "flags": {
+        "free_period": "Période offerte",
+        "no_payment_method": "Sans moyen de paiement",
+        "cancel_scheduled": "Résiliation programmée"
+      }
+    },
+    "columns": {
+      "organization": "Organisation",
+      "plan": "Plan",
+      "status": "Statut",
+      "discount": "Remise",
+      "paymentMethod": "Paiement",
+      "periodEnd": "Fin de période",
+      "createdAt": "Création"
+    },
+    "offCatalogBadge": "Prix hors barème",
+    "freePeriodBadge": "Période offerte",
+    "cancelScheduledBadge": "Résiliation programmée",
+    "discountUnnamed": "Remise",
+    "discountUntil": "Jusqu’au {date}"
+  },
   "aiUsage": {
     "title": "Consommation IA",
     "month": "Mois",
@@ -404,6 +494,75 @@
     },
     "byokTokens": "+{count} sur sa propre clé",
     "quotaOverride": "Surcharge jusqu'au {date}"
+  },
+  "jobs": {
+    "title": "Santé des jobs",
+    "intro": "Tâches planifiées, files d'attente, jobs bloqués et jobs en échec, en lecture seule. Les jobs aboutis ne sont pas conservés.",
+    "schedules": {
+      "title": "Tâches planifiées",
+      "label": "Tâches planifiées",
+      "empty": "Aucune tâche planifiée enregistrée. Le scheduler ne s'est pas encore lancé.",
+      "lateAlert": "{count, plural, one {# tâche planifiée est en retard} other {# tâches planifiées sont en retard}} de plus de {minutes} min : aucun worker ne réclame les tâches dues.",
+      "every": "Toutes les {seconds} s",
+      "never": "Jamais",
+      "runCount": "{count, plural, one {# passage} other {# passages}}",
+      "recentFailures": "{count, plural, one {# échec} other {# échecs}} en {hours} h",
+      "columns": {
+        "task": "Tâche",
+        "cron": "Planification",
+        "lastRun": "Dernier passage",
+        "nextRun": "Prochain passage",
+        "status": "État"
+      },
+      "badges": {
+        "late": "En retard",
+        "paused": "En pause",
+        "ok": "À l'heure"
+      }
+    },
+    "queues": {
+      "title": "Files d'attente",
+      "label": "Files d'attente",
+      "empty": "Aucun job en file.",
+      "oldestPending": "Plus ancien en attente : {date}",
+      "columns": {
+        "queue": "File",
+        "pending": "En attente",
+        "delayed": "Différés",
+        "active": "En cours",
+        "failed": "En échec"
+      },
+      "badges": {
+        "backlogged": "Engorgée"
+      }
+    },
+    "stalled": {
+      "title": "Jobs bloqués",
+      "label": "Jobs bloqués",
+      "intro": "Bail non renouvelé depuis plus de {minutes} min : le worker qui les traitait est tombé. Un worker actif les remet en file au bout de deux minutes : s'ils restent là, aucun worker ne tourne.",
+      "empty": "Aucun job bloqué.",
+      "acquiredAt": "Pris en charge le {date}"
+    },
+    "failed": {
+      "title": "Jobs en échec",
+      "label": "Jobs en échec",
+      "intro": "Échecs définitifs, une fois les tentatives épuisées. Conservés {days} jours ; le contenu du job n'est jamais affiché.",
+      "count": "{count, plural, =0 {Aucun job en échec} one {# job en échec} other {{formatted} jobs en échec}}",
+      "empty": "Aucun job en échec pour ces filtres.",
+      "noError": "Aucun message d'erreur",
+      "filters": {
+        "queue": "File",
+        "job": "Job",
+        "all": "Tous"
+      },
+      "columns": {
+        "job": "Job",
+        "queue": "File",
+        "attempts": "Tentatives",
+        "failedAt": "Échec le",
+        "error": "Erreur"
+      }
+    }
   },
   "actions": {
     "title": "Journal des actions admin",

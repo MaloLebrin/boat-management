@@ -248,13 +248,13 @@ Les notes viennent de `scripts/release_notes.mjs` (#1137), pas de
 `--generate-notes` : les PR n'ont pas de labels, on classe donc les commits
 squashés de `main` d'après leur préfixe `type(scope) : titre`.
 
-| Section | Contenu |
-| --- | --- |
-| ✨ Nouveautés | `feat` |
-| 🐛 Correctifs | `fix` |
-| 🔧 Technique | `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test`, et tout commit de scope `ci`, `deploy`, `deps`, `docker`, `e2e`, `test(s)` |
-| Autres | le reste (`perf`, sujet hors convention) |
-| 📚 Détails | une ligne par fiche `docs/changelog/*.md` ajoutée depuis le tag précédent, liée au fichier au nouveau tag |
+| Section       | Contenu                                                                                                                                 |
+| ------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| ✨ Nouveautés | `feat`                                                                                                                                  |
+| 🐛 Correctifs | `fix`                                                                                                                                   |
+| 🔧 Technique  | `build`, `chore`, `ci`, `docs`, `refactor`, `style`, `test`, et tout commit de scope `ci`, `deploy`, `deps`, `docker`, `e2e`, `test(s)` |
+| Autres        | le reste (`perf`, sujet hors convention)                                                                                                |
+| 📚 Détails    | une ligne par fiche `docs/changelog/*.md` ajoutée depuis le tag précédent, liée au fichier au nouveau tag                               |
 
 Les commits sont listés dans l'ordre chronologique, suivis d'un lien de
 comparaison entre les deux tags. L'URL des liens est lue par
@@ -294,19 +294,30 @@ Source : [`scripts/deploy.sh`](../../scripts/deploy.sh). Dans l'ordre, chaque
    jamais dans le compose.
 5. **Fait un dump** de la base (`backup` → `/backup.sh`) si le service tourne.
    Un dump en échec annule le déploiement et remet les anciens fichiers.
-6. **Relance la stack** (`docker compose up -d --remove-orphans`) : le
+6. **Arrête les workers** en service (`worker`, `worker-ai`,
+   `worker-ai-batch`) avant les migrations (#1165) : une migration du stockage
+   de la queue ne tourne jamais sous les workers de la version précédente.
+   `docker compose stop` laisse aux jobs en cours leur `stop_grace_period`
+   (2 min).
+7. **Relance la stack** (`docker compose up -d --remove-orphans`) : le
    `migrator` passe en premier ; s'il échoue, `web` et les workers ne sont pas
    recréés, l'ancienne version reste en service avec ses anciens fichiers
-   remis en place, et les logs du `migrator` s'affichent dans le job.
-7. **Attend `/up`** jusqu'à `"status":"ok"` (180 s, `HEALTH_TIMEOUT_S`), sinon
+   remis en place et ses workers relancés, et les logs du `migrator`
+   s'affichent dans le job.
+8. **Attend `/up`** jusqu'à `"status":"ok"` (180 s, `HEALTH_TIMEOUT_S`), sinon
    affiche les logs de `web` et échoue.
-8. Écrit le SHA en service dans `.image_tag`, et le précédent dans
+9. Écrit le SHA en service dans `.image_tag`, et le précédent dans
    `.image_tag.previous` seulement s'il diffère : relancer le déploiement du
    même SHA ne perd pas la cible du retour arrière.
 
 Le script lui-même n'est **pas** mis à jour par le déploiement : il tourne en
 root et ne se réécrit pas depuis Internet. Après une modification de
 `scripts/deploy.sh`, le recopier à la main (étape 2 ci-dessous).
+
+> **Avant de déployer #1165** (`@adonisjs/queue` 0.8) : recopier
+> `scripts/deploy.sh` sur le serveur. Sans l'étape 6, le `migrator` convertit
+> `queue_schedules` pendant que les workers 0.6 tournent encore, ce que la
+> librairie interdit.
 
 ### Mise en place (une fois)
 
@@ -453,6 +464,11 @@ Le déploiement reprend aussi le compose de ce SHA. Deux limites :
   pris juste avant le déploiement (`/backups/last/`, § 2), procédure au § 4.
 - Un SHA antérieur à #1110 est refusé : son compose monte le volume Postgres
   sur l'ancien chemin, que Postgres 18 refuse.
+- **Queue : pas de retour avant #1165.** La migration `upgrade_queue_storage`
+  convertit les dates de `queue_schedules` en epoch ms (`bigint`), format que
+  seul `@adonisjs/queue` 0.8 lit. Une version antérieure démarre, mais ses
+  workers ne réclament plus aucune tâche planifiée. Revenir aussi loin, c'est
+  restaurer le dump pris avant le déploiement de #1165 (§ 4).
 
 ### Commandes manuelles
 
@@ -474,6 +490,21 @@ sudo IMAGE_TAG="$(cat .image_tag)" docker compose -f docker-compose.prod.yml ps
 | `Image … introuvable après 30 min`     | tag hors `main`, CI rouge ou `build-push` sauté : retagger un bon commit |
 | `le migrator a terminé avec le code 1` | migration en échec : logs affichés au-dessus, ancienne version en ligne  |
 | `/up ne répond pas "status":"ok"`      | nouvelle version démarrée mais malade : retour arrière ci-dessus         |
+
+## 8. Santé des jobs (`/admin/jobs`, #1159)
+
+Le back-office montre l'état de la queue sans accès au serveur :
+
+| Signal                        | Lecture                                                                                                                |
+| ----------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Tâche planifiée « En retard » | prochain passage dépassé de 15 min : aucun worker ne tourne (`node ace queue:work`)                                    |
+| File « Engorgée »             | le plus ancien job attend depuis 15 min : aucun worker n'écoute cette file (`--queue=ai`, `ai_batch`…)                 |
+| Job bloqué                    | bail non renouvelé depuis 15 min : son worker est tombé et aucun autre ne tourne (un worker actif le reprend en 2 min) |
+| Jobs en échec                 | tentatives épuisées ; message d'erreur tronqué, détail complet dans les logs                                           |
+
+Les échecs définitifs sont gardés **14 jours** (1 000 au plus par file) ; les jobs aboutis ne sont pas conservés. La queue n'élague les vieux échecs qu'au prochain échec de la même file : la purge quotidienne `daily-purge-failed-queue-jobs` (01:25, `PurgeFailedQueueJobs`) garantit les 14 jours.
+
+Un worker renouvelle le bail (`acquired_at`) de ses jobs en cours toutes les minutes (heartbeat, `@adonisjs/queue` 0.8, #1165) : un job long qui tourne n'est jamais pris pour bloqué. Un job dont le worker tombe (crash, `SIGKILL`) est remis en file au bout de deux minutes (`stalledThreshold`) ; la deuxième fois (`maxStalledCount` = 1), il **passe en échec** par `failed()` et apparaît dans « Jobs en échec ». La relance d'un échec depuis l'écran viendra dans un second temps.
 
 ## Hors périmètre
 

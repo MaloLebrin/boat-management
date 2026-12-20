@@ -156,11 +156,17 @@ test.group('Settings — jetons de l’API publique (#873)', (group) => {
 
   test('plafond de jetons actifs par organisation', async ({ client, assert }) => {
     const admin = await createEnterpriseAdminUser()
+    const organization = await Organization.findOrFail(admin.organizationId)
+    const service = await app.container.make(ApiTokenService)
+    // Plafond rempli par le service, pas par 20 requêtes HTTP : sur un runner
+    // lent, la boucle HTTP dépassait le timeout de 30 s et le TRUNCATE du test
+    // suivant entrait en deadlock avec la dernière requête encore en vol.
     for (let i = 0; i < API_MAX_TOKENS_PER_ORGANIZATION; i++) {
-      await client
-        .post(STORE)
-        .loginAs(admin)
-        .json(createPayload({ name: `jeton ${i}` }))
+      await service.create(organization, admin, {
+        name: `jeton ${i}`,
+        scopes: ['read:boats'],
+        expiresInDays: 90,
+      })
     }
 
     const response = await client.post(STORE).loginAs(admin).json(createPayload()).redirects(0)

@@ -868,6 +868,12 @@ export interface ApiDefinition {
     aiUsage: {
       index: typeof routes['admin.aiUsage.index']
     }
+    jobs: {
+      index: typeof routes['admin.jobs.index']
+    }
+    subscriptions: {
+      index: typeof routes['admin.subscriptions.index']
+    }
     actions: {
       index: typeof routes['admin.actions.index']
     }

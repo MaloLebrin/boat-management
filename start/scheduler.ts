@@ -15,6 +15,7 @@ import GenerateAiSuggestions from '#jobs/generate_ai_suggestions'
 import ReconcileMedia from '#jobs/reconcile_media'
 import SyncExternalCalendars from '#jobs/sync_external_calendars'
 import PurgeInstrumentPairings from '#jobs/purge_instrument_pairings'
+import PurgeFailedQueueJobs from '#jobs/purge_failed_queue_jobs'
 import PurgeTelemetrySamples from '#jobs/purge_telemetry_samples'
 import PurgeTrashedBoats from '#jobs/purge_trashed_boats'
 import PurgeDeletedAccounts from '#jobs/purge_deleted_accounts'
@@ -81,6 +82,15 @@ await PurgeInstrumentPairings.schedule({})
   .cron('20 1 * * *')
   .timezone('Europe/Paris')
   .id('daily-purge-instrument-pairings')
+  .run()
+
+// À 01:25, entre les appairages (01:20) et les exports (01:30) : les jobs en
+// échec ne survivent pas à leur rétention (#1159), même dans une file où plus
+// rien n'échoue — la queue ne les élague qu'au prochain échec.
+await PurgeFailedQueueJobs.schedule({})
+  .cron('25 1 * * *')
+  .timezone('Europe/Paris')
+  .id('daily-purge-failed-queue-jobs')
   .run()
 
 await ResetAiTokenUsage.schedule({})
