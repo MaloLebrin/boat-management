@@ -6,12 +6,15 @@ import { createEnterpriseAdminUser } from '#tests/functional/helpers'
 import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 import AiAssistantConversation from '#models/ai_assistant_conversation'
 import AiPartSearchConversation from '#models/ai_part_search_conversation'
+import FeatureFlagService from '#services/feature_flag_service'
+import PlatformAdminActionService from '#services/platform_admin_action_service'
 import {
   SENTINEL,
   markMarina,
   seedVictimGraph,
   victimBoatUntouched,
   victimClientUntouched,
+  victimTagUntouched,
   type CrossOrgIds,
 } from '#tests/functional/security/cross_org_fixture'
 
@@ -74,6 +77,9 @@ const BODIES: Record<string, Record<string, unknown>> = {
   'POST /boats/:boatId/engines/:engineId/spare-parts/chat/conversations/:token/messages': {
     message: 'sonde cross-org',
   },
+  // Catalogue de tags (#1157) : un corps valide, pour que le refus vienne du
+  // cloisonnement et non de la validation.
+  'PUT /settings/tags/:id': { name: 'sonde cross-org', color: 'mint' },
 }
 
 const SAFE_STATUSES = new Set([403, 404, 422])
@@ -185,6 +191,7 @@ function contextualId(pattern: string, ids: CrossOrgIds): string | null {
   if (pattern.startsWith('/organization/invitations/')) return String(ids.invitationId)
   if (pattern.startsWith('/push/')) return String(ids.pushId)
   if (pattern.startsWith('/settings/api/tokens/')) return String(ids.apiTokenId)
+  if (pattern.startsWith('/settings/tags/')) return String(ids.tagId)
   // Inventaire (#892) : les sous-ressources d'abord, l'article ensuite.
   if (pattern.startsWith('/inventory/orders/')) return String(ids.purchaseOrderId)
   if (pattern.startsWith('/inventory/suppliers/')) return String(ids.supplierId)
@@ -251,6 +258,12 @@ test.group('Cloisonnement — routes authentifiées cross-org (#855)', (group) =
     const victim = await createEnterpriseAdminUser()
     await markMarina(intruder)
     await markMarina(victim)
+    // Routes gardées par un flag coupé par défaut : sans lui, la sonde
+    // s'arrêterait au garde de feature et ne prouverait rien du cloisonnement.
+    await new FeatureFlagService(new PlatformAdminActionService()).setGlobal('tags', true, {
+      userId: intruder.id,
+      ipAddress: null,
+    })
 
     const ids = await seedVictimGraph(victim)
     const ownBoat = await BoatFactory.merge({
@@ -329,6 +342,11 @@ test.group('Cloisonnement — routes authentifiées cross-org (#855)', (group) =
     const victimClient = await victimClientUntouched(ids.clientId)
     assert.isNotNull(victimClient)
     assert.equal(victimClient!.lastName, SENTINEL)
+
+    const victimTag = await victimTagUntouched(ids.tagId)
+    assert.isNotNull(victimTag)
+    assert.equal(victimTag!.name, SENTINEL)
+    assert.equal(victimTag!.color, 'coral')
 
     for (const key of Object.keys(BODIES)) {
       assert.isTrue(

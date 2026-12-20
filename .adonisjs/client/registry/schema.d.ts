@@ -4123,6 +4123,54 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/csv_import_controller').default['cancel']>>>
     }
   }
+  'settings.tags': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings/tags'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['index']>>>
+    }
+  }
+  'settings.tags.store': {
+    methods: ["POST"]
+    pattern: '/settings/tags'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/tag').tagValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/tag').tagValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.tags.update': {
+    methods: ["PUT"]
+    pattern: '/settings/tags/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/tag').tagValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/tag').tagValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.tags.destroy': {
+    methods: ["DELETE"]
+    pattern: '/settings/tags/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/tags_controller').default['destroy']>>>
+    }
+  }
   'settings.import.template': {
     methods: ["GET","HEAD"]
     pattern: '/settings/import/template/:type'

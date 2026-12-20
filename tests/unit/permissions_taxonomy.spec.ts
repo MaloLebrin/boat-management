@@ -36,6 +36,7 @@ const ADMIN_ONLY: Capability[] = [
   'simulator.manage_leads',
   'spots.delete',
   'subscription.manage',
+  'tags.delete',
 ]
 
 const SHARED: Capability[] = [
@@ -82,6 +83,8 @@ const SHARED: Capability[] = [
   'spots.create',
   'spots.edit',
   'subscription.view',
+  'tags.view',
+  'tags.manage',
 ]
 
 test.group('Permissions taxonomy (unit)', () => {

@@ -504,6 +504,14 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - Gestion du Web Push : activer/désactiver **cet appareil** (`use_push_notifications.ts` — `subscribe()` uniquement sur geste utilisateur), liste des appareils abonnés (`user_agent`, dates) et retrait par appareil (`DELETE /push/subscriptions/:id`). Sur iOS hors PWA installée, `IosInstallHint.vue` remplace le bouton. Détail : `docs/frontend/pwa.md` § Web Push.
 - L'app installée s'ouvre sur `/dashboard?source=pwa` (#865). Le manifeste (`GET /site.webmanifest`) expose aussi quatre raccourcis d'écran d'accueil : journal, carburant, incidents, flotte. La page reçoit `launchedFromPwa`.
 
+### Settings — tags (`/settings/tags`, #1157)
+
+- Page : `inertia/pages/settings/tags.vue` → `components/settings/tags/SettingsTagsTab.vue`, qui reçoit `SettingsTagsProps` (`tags: TagRow[]`, `limit`) de `TagsController.index`.
+- Le formulaire de création (`SettingsTagForm`) apparaît sous `can('tags.manage')`. Chaque ligne (`SettingsTagRow`) s'édite en place (nom et couleur, `useForm().put`). La suppression, sous `can('tags.delete')`, passe par `BaseConfirmModal` puis `router.delete`.
+- La section est visible dans `SettingsShell` si le flag `tags` est actif **et** que l'utilisateur a `tags.view`.
+- Composants réutilisables dans `inertia/components/tags/` : `TagBadge`, `TagColorPicker` et `TagInput`. La valeur de `TagInput` est un `string[]` de noms ; il gère l'autocomplétion et la création à la volée. Voir `docs/domain/tags.md`.
+- Clés : `settings.tags.*`, `common.tags.*`. Tests : `tests/inertia/settings_tags_tab.spec.ts`, `tag_input.spec.ts`, `tag_badge.spec.ts`.
+
 ### Settings — organisation (`/settings/org`, #761)
 
 - Page : `inertia/pages/settings/org.vue` → `components/settings/tabs/SettingsOrgTab.vue` (prop `organization` : `OrganizationSettingsData` — `id`, `name`, `currency`, servie par `SettingsController.org`).

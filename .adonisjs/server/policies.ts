@@ -20,5 +20,6 @@ export const policies = {
   SimulatorPolicy: () => import('#policies/simulator_policy'),
   SpotPolicy: () => import('#policies/spot_policy'),
   SubscriptionPolicy: () => import('#policies/subscription_policy'),
+  TagPolicy: () => import('#policies/tag_policy'),
 }
 

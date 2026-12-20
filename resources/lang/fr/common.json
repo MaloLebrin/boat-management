@@ -208,5 +208,21 @@
   "impersonation": {
     "text": "Vous consultez l'app en tant que {name}, en lecture seule. Retour automatique à votre session dans {time}.",
     "exit": "Quitter l'impersonation"
+  },
+  "tags": {
+    "label": "Tags",
+    "placeholder": "Ajouter un tag…",
+    "create": "Créer « {name} »",
+    "remove": "Retirer le tag {name}",
+    "empty": "Aucun tag ne correspond",
+    "colors": {
+      "coral": "Corail",
+      "mint": "Menthe",
+      "amber": "Ambre",
+      "violet": "Violet",
+      "sky": "Ciel",
+      "lilac": "Lilas",
+      "peach": "Pêche"
+    }
   }
 }

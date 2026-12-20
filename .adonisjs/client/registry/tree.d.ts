@@ -595,6 +595,11 @@ export interface ApiDefinition {
       cancel: typeof routes['settings.import.cancel']
       template: typeof routes['settings.import.template']
     }
+    tags: typeof routes['settings.tags'] & {
+      store: typeof routes['settings.tags.store']
+      update: typeof routes['settings.tags.update']
+      destroy: typeof routes['settings.tags.destroy']
+    }
   }
   exports: {
     download: typeof routes['exports.download']

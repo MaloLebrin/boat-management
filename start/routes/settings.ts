@@ -22,6 +22,7 @@ const UserSessionsController = () => import('#controllers/user_sessions_controll
 const AccountController = () => import('#controllers/account_controller')
 const OrganizationDeletionController = () => import('#controllers/organization_deletion_controller')
 const ApiTokensController = () => import('#controllers/api_tokens_controller')
+const TagsController = () => import('#controllers/tags_controller')
 const NotificationPreferencesController = () =>
   import('#controllers/notification_preferences_controller')
 
@@ -216,6 +217,22 @@ router
     router
       .post('settings/import/cancel', [CsvImportController, 'cancel'])
       .as('settings.import.cancel')
+    // Catalogue de tags (#1157), derrière le flag `tags` : 404 en lecture,
+    // flash + retour en écriture tant que le flag est coupé.
+    router
+      .group(() => {
+        router.get('settings/tags', [TagsController, 'index']).as('settings.tags')
+        router.post('settings/tags', [TagsController, 'store']).as('settings.tags.store')
+        router
+          .put('settings/tags/:id', [TagsController, 'update'])
+          .where('id', router.matchers.number())
+          .as('settings.tags.update')
+        router
+          .delete('settings/tags/:id', [TagsController, 'destroy'])
+          .where('id', router.matchers.number())
+          .as('settings.tags.destroy')
+      })
+      .use(middleware.requireFeature({ flag: 'tags' }))
     // Modèle `.xlsx` d'un type d'import (#872).
     router
       .get('settings/import/template/:type', [CsvImportTemplatesController, 'show'])

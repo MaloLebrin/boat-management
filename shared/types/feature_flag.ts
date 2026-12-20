@@ -6,7 +6,7 @@
  * un flag = ajouter sa clé ici, puis sa déclaration (le typage l'impose) et son
  * libellé dans `featureFlags.json`.
  */
-export const FEATURE_FLAG_KEYS = ['csvImport'] as const
+export const FEATURE_FLAG_KEYS = ['csvImport', 'tags'] as const
 
 export type FeatureFlagKey = (typeof FEATURE_FLAG_KEYS)[number]
 

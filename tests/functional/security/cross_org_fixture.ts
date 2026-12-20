@@ -4,6 +4,7 @@ import type User from '#models/user'
 import Organization from '#models/organization'
 import Boat from '#models/boat'
 import Client from '#models/client'
+import Tag from '#models/tag'
 import MarinaStay from '#models/marina_stay'
 import MooringContract from '#models/mooring_contract'
 import BoatReservationCrewMember from '#models/boat_reservation_crew_member'
@@ -113,6 +114,8 @@ export interface CrossOrgIds {
   purchaseOrderId: number
   /** Jeton de l'API publique de la victime (#873) : sonde la révocation. */
   apiTokenId: number
+  /** Tag du catalogue de la victime (#1157), nommé du marqueur. */
+  tagId: number
   /** Conversation du copilote de la victime (#1070) : sonde les routes IA. */
   assistantToken: string
   /** Conversation du chat pièces de la victime, sur son moteur (#1070). */
@@ -370,6 +373,13 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     name: SENTINEL,
   })
 
+  const tag = await Tag.create({
+    organizationId: orgId,
+    name: SENTINEL,
+    normalizedName: SENTINEL.toLowerCase(),
+    color: 'coral',
+  })
+
   return {
     boatId: boat.id,
     engineId: engine.id,
@@ -421,6 +431,7 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     assistantToken: assistantConversation.token,
     partChatToken: partChat.token,
     apiTokenId: Number(apiToken.identifier),
+    tagId: tag.id,
   }
 }
 
@@ -432,4 +443,9 @@ export async function victimBoatUntouched(boatId: number): Promise<Boat | null> 
 /** Le client victime n'a pas été anonymisé ni renommé. */
 export async function victimClientUntouched(clientId: number): Promise<Client | null> {
   return Client.find(clientId)
+}
+
+/** Le tag victime n'a été ni renommé, ni recoloré, ni supprimé (#1157). */
+export async function victimTagUntouched(tagId: number): Promise<Tag | null> {
+  return Tag.find(tagId)
 }

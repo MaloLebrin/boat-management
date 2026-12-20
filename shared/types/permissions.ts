@@ -77,6 +77,9 @@ export type Capability =
   | 'spots.delete'
   | 'subscription.view'
   | 'subscription.manage'
+  | 'tags.view'
+  | 'tags.manage'
+  | 'tags.delete'
 
 const ADMIN_ONLY_CAPABILITIES: Capability[] = [
   'members.manage',
@@ -131,6 +134,8 @@ const ADMIN_ONLY_CAPABILITIES: Capability[] = [
   'simulator.manage_leads',
   'spots.delete',
   'subscription.manage',
+  // Tags (#1157) : supprimer un tag le retire de tous les objets qui le portent.
+  'tags.delete',
 ]
 
 const MEMBER_CAPABILITIES: Capability[] = [
@@ -177,6 +182,8 @@ const MEMBER_CAPABILITIES: Capability[] = [
   'spots.create',
   'spots.edit',
   'subscription.view',
+  'tags.view',
+  'tags.manage',
 ]
 
 // Staff restreint au module maintenance, organisation entière (pas d'assignation par tâche).

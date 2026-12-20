@@ -5,6 +5,7 @@ import { Link } from '@adonisjs/inertia/vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import { useT } from '~/composables/use_t'
 import { usePermissions } from '~/composables/use_permissions'
+import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { PLAN_LIMITS } from '../../../shared/types/plan'
 import type { PlanTier } from '../../../shared/types/plan'
 import type { InferRoutes, UserRegistry } from '@tuyau/core/types'
@@ -12,6 +13,7 @@ import type { InferRoutes, UserRegistry } from '@tuyau/core/types'
 const { t } = useT()
 const page = usePage()
 const { can } = usePermissions()
+const { isEnabled } = useFeatureFlags()
 
 type SettingsSection =
   | 'me'
@@ -25,6 +27,7 @@ type SettingsSection =
   | 'import'
   | 'exports'
   | 'api'
+  | 'tags'
 
 /**
  * `route` porte un nom de route généré (`.adonisjs/server/routes.d.ts`) et non
@@ -57,6 +60,10 @@ const baseSections = computed(() => {
       route: 'settings.members',
       label: () => t('settings.sections.members'),
     })
+  }
+  // Catalogue de tags (#1157) : derrière le flag `tags`, ouvert à qui voit les tags.
+  if (isEnabled('tags') && can('tags.view')) {
+    result.push({ key: 'tags', route: 'settings.tags', label: () => t('settings.sections.tags') })
   }
   if (can('subscription.view')) {
     result.push({

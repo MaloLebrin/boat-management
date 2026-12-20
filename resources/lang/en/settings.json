@@ -11,7 +11,8 @@
     "import": "Import / Export",
     "notifications": "Notifications",
     "exports": "Exports",
-    "api": "API"
+    "api": "API",
+    "tags": "Tags"
   },
   "org": {
     "title": "Organisation profile",
@@ -1044,5 +1045,32 @@
     "revokeTitle": "Revoke this token?",
     "revokeMessage": "The token “{name}” will stop working immediately. Software using it will lose access to the API.",
     "unknownCreator": "a deleted user"
+  },
+  "tags": {
+    "title": "Tags",
+    "description": "Tags group your fleet objects freely: engines, parts, inventory items, equipment. You can also create a tag straight from an object’s page.",
+    "count": "{count} / {limit} tags",
+    "form": {
+      "title": "New tag",
+      "name": "Name",
+      "namePlaceholder": "Winterising, to order…",
+      "color": "Colour",
+      "submit": "Create tag"
+    },
+    "columns": {
+      "tag": "Tag",
+      "usage": "Tagged objects"
+    },
+    "usage": "{count, plural, =0 {No objects} one {# object} other {# objects}}",
+    "edit": "Edit",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleteTitle": "Delete the “{name}” tag?",
+    "deleteMessage": "{count, plural, =0 {No object carries this tag.} one {The tag will be removed from # object.} other {The tag will be removed from # objects.}} This cannot be undone.",
+    "empty": {
+      "title": "No tags yet",
+      "description": "Create your first tag above, or add one from an object’s page."
+    }
   }
 }

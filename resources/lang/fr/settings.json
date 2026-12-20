@@ -11,7 +11,8 @@
     "import": "Import / Export",
     "notifications": "Notifications",
     "exports": "Exports",
-    "api": "API"
+    "api": "API",
+    "tags": "Tags"
   },
   "org": {
     "title": "Profil organisation",
@@ -1044,5 +1045,32 @@
     "revokeTitle": "Révoquer ce jeton ?",
     "revokeMessage": "Le jeton « {name} » cessera immédiatement de fonctionner. Les logiciels qui l'utilisent n'auront plus accès à l'API.",
     "unknownCreator": "un utilisateur supprimé"
+  },
+  "tags": {
+    "title": "Tags",
+    "description": "Les tags regroupent librement les objets de votre flotte : moteurs, pièces, articles d'inventaire, équipements. Un tag se crée aussi directement depuis une fiche.",
+    "count": "{count} / {limit} tags",
+    "form": {
+      "title": "Nouveau tag",
+      "name": "Nom",
+      "namePlaceholder": "Hivernage, à commander…",
+      "color": "Couleur",
+      "submit": "Créer le tag"
+    },
+    "columns": {
+      "tag": "Tag",
+      "usage": "Objets tagués"
+    },
+    "usage": "{count, plural, =0 {Aucun objet} one {# objet} other {# objets}}",
+    "edit": "Modifier",
+    "save": "Enregistrer",
+    "cancel": "Annuler",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer le tag « {name} » ?",
+    "deleteMessage": "{count, plural, =0 {Aucun objet ne porte ce tag.} one {Le tag sera retiré de # objet.} other {Le tag sera retiré de # objets.}} Cette action est définitive.",
+    "empty": {
+      "title": "Aucun tag pour l'instant",
+      "description": "Créez votre premier tag ci-dessus, ou ajoutez-en un depuis la fiche d'un objet."
+    }
   }
 }
