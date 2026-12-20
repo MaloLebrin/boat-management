@@ -160,7 +160,8 @@ test.group('Inventaire — tags, saisie (#1163)', (group) => {
       .header('referer', '/inventory')
       .json({ name: 'Turbine', unit: 'unit', tags: ['Tag 1', 'Inédit'] })
       .redirects(0)
-    created.assertRedirectsTo('/inventory')
+    created.assertStatus(302)
+    created.assertHeader('location', '/inventory')
     created.assertFlashMessage(
       'error',
       `Limit of ${TAGS_PER_ORGANIZATION_LIMIT} tags reached: delete a tag before creating another one.`
@@ -173,7 +174,8 @@ test.group('Inventaire — tags, saisie (#1163)', (group) => {
       .header('referer', '/inventory')
       .json({ name: 'Anode zinc', unit: 'unit', tags: ['Inédit'] })
       .redirects(0)
-    updated.assertRedirectsTo('/inventory')
+    updated.assertStatus(302)
+    updated.assertHeader('location', '/inventory')
     await anode.refresh()
     assert.equal(anode.name, 'Anode')
     assert.deepEqual(await tagNamesOf(anode.id), [])
