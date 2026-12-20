@@ -41,7 +41,7 @@ export default class PurchaseOrdersController {
     const [orders, suppliers, items, boats, canManage, canDelete] = await Promise.all([
       this.orderService.list(organizationId),
       this.supplierService.list(organizationId),
-      this.inventoryService.list(organizationId, { q: '', filter: 'all' }),
+      this.inventoryService.list(organizationId, { q: '', filter: 'all', tag: null }),
       this.boatListService.listNamesForOrg(user),
       bouncer.with(InventoryPolicy).allows('manage'),
       bouncer.with(InventoryPolicy).allows('delete'),

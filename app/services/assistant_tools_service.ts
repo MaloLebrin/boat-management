@@ -491,6 +491,7 @@ export default class AssistantToolsService {
             this.inventoryService.list(user.organizationId, {
               q: toStr(args.query) ?? '',
               filter: toBool(args.lowOnly) ? 'low' : 'all',
+              tag: null,
             }),
             this.purchaseOrderService.list(user.organizationId),
           ])

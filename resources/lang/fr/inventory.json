@@ -27,7 +27,9 @@
     "all": "Tous",
     "low": "Stock bas ({count})",
     "search": "Rechercher",
-    "searchPlaceholder": "Désignation, référence, emplacement…"
+    "searchPlaceholder": "Désignation, référence, emplacement, tag…",
+    "tag": "Tag",
+    "allTags": "Tous les tags"
   },
   "form": {
     "addTitle": "Nouvel article",

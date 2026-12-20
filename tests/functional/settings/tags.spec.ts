@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import InventoryItem from '#models/inventory_item'
 import Tag from '#models/tag'
 import Tagging from '#models/tagging'
 import FeatureFlagService from '#services/feature_flag_service'
@@ -16,11 +17,21 @@ import type User from '#models/user'
  * unicité à la casse et aux accents près, policy, et flag `tags`.
  */
 
-async function enableTags(user: User) {
-  await new FeatureFlagService(new PlatformAdminActionService()).setGlobal('tags', true, {
+async function setTagsFlag(user: User, enabled: boolean) {
+  await new FeatureFlagService(new PlatformAdminActionService()).setGlobal('tags', enabled, {
     userId: user.id,
     ipAddress: null,
   })
+}
+
+async function enableTags(user: User) {
+  await setTagsFlag(user, true)
+}
+
+/** Lien vers un article d'inventaire (#1163) : un lien vise toujours un objet. */
+async function tagItem(organizationId: number, tagId: number, name = 'Filtre à huile') {
+  const item = await InventoryItem.create({ organizationId, name, unit: 'unit', quantity: 1 })
+  return Tagging.create({ tagId, inventoryItemId: item.id })
 }
 
 async function createTag(organizationId: number, name: string, color: Tag['color'] = 'sky') {
@@ -30,11 +41,9 @@ async function createTag(organizationId: number, name: string, color: Tag['color
 test.group('Réglages → Tags (#1157)', (group) => {
   group.each.setup(() => truncateDb())
 
-  test('flag coupé par défaut : la page répond 404 et la création est refusée', async ({
-    client,
-    assert,
-  }) => {
+  test('flag coupé : la page répond 404 et la création est refusée', async ({ client, assert }) => {
     const admin = await createAdminUser()
+    await setTagsFlag(admin, false)
 
     const page = await client.get('/settings/tags').loginAs(admin).redirects(0)
     page.assertStatus(404)
@@ -65,7 +74,8 @@ test.group('Réglages → Tags (#1157)', (group) => {
     const urgent = await createTag(admin.organizationId!, 'Urgent', 'coral')
     await createTag(admin.organizationId!, 'Hivernage', 'mint')
     await createTag(other.organizationId!, 'Autre org')
-    await Tagging.createMany([{ tagId: urgent.id }, { tagId: urgent.id }])
+    await tagItem(admin.organizationId!, urgent.id, 'Filtre à huile')
+    await tagItem(admin.organizationId!, urgent.id, 'Impeller')
 
     const response = await client.get('/settings/tags').loginAs(admin).withInertia()
 
@@ -198,7 +208,7 @@ test.group('Réglages → Tags (#1157)', (group) => {
     const admin = await createAdminUser()
     await enableTags(admin)
     const tag = await createTag(admin.organizationId!, 'Urgent', 'coral')
-    await Tagging.create({ tagId: tag.id })
+    await tagItem(admin.organizationId!, tag.id)
 
     const response = await client
       .put(`/settings/tags/${tag.id}`)
@@ -273,7 +283,7 @@ test.group('Réglages → Tags (#1157)', (group) => {
     const admin = await createAdminUser()
     await enableTags(admin)
     const tag = await createTag(admin.organizationId!, 'Urgent')
-    await Tagging.create({ tagId: tag.id })
+    await tagItem(admin.organizationId!, tag.id)
 
     const response = await client.delete(`/settings/tags/${tag.id}`).loginAs(admin).redirects(0)
 

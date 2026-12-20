@@ -139,6 +139,9 @@ test.group('Import CSV — flag csvImport (#1104)', (group) => {
 
   test('la prop partagée ne contient que les clés actives', async ({ client, assert }) => {
     const user = await createEnterpriseAdminUser()
+    // Les autres flags actifs par défaut (`tags`, #1163) sont coupés : la
+    // liste ne parle que de `csvImport`.
+    await flagService().setGlobal('tags', false, { userId: user.id, ipAddress: null })
 
     const before = await client.get('/settings/import').loginAs(user).withInertia()
     assert.deepEqual(before.inertiaProps.featureFlags, ['csvImport'])

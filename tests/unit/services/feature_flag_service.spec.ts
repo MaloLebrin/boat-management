@@ -55,6 +55,8 @@ test.group('FeatureFlagService (#1104)', (group) => {
     const user = await UserFactory.create()
     const admin = { userId: user.id, ipAddress: null }
 
+    // `tags` (#1163) est aussi actif par défaut : coupé, la liste ne parle que de `csvImport`.
+    await service.setGlobal('tags', false, admin)
     await service.setGlobal('csvImport', false, admin)
     await service.setOverride('csvImport', beta.id, true, admin)
 

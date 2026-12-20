@@ -9,6 +9,7 @@ vi.mock('~/composables/use_t', () => ({
 }))
 
 import TagInput from '../../inertia/components/tags/TagInput.vue'
+import { TAGS_PER_OBJECT_LIMIT } from '../../shared/constants/tags'
 import type { TagSummary } from '../../shared/types/tag'
 
 const OPTIONS: TagSummary[] = [
@@ -17,11 +18,12 @@ const OPTIONS: TagSummary[] = [
   { id: 3, name: 'Urgent', color: 'coral' },
 ]
 
-function mountInput(modelValue: string[] = []) {
+function mountInput(modelValue: string[] = [], extra: { max?: number } = {}) {
   const w = mount(TagInput, {
     props: {
       'id': 'tags',
       'options': OPTIONS,
+      ...extra,
       modelValue,
       'onUpdate:modelValue': (value: string[]) => w.setProps({ modelValue: value }),
     },
@@ -106,4 +108,28 @@ test('l’option active est annoncée par aria-activedescendant, jamais hors des
   expect(input.attributes('aria-activedescendant')).toBeUndefined()
   await input.setValue('nouveau')
   expect(input.attributes('aria-activedescendant')).toBe('tags-option-0')
+})
+
+test('au plafond, le champ se désactive et refuse tout ajout', async () => {
+  const w = mountInput(['Hivernage'], { max: 2 })
+  const input = w.find('input')
+  await input.setValue('Urgent')
+  await input.trigger('keydown', { key: 'Enter' })
+  expect(w.props('modelValue')).toEqual(['Hivernage', 'Urgent'])
+
+  expect(input.attributes('disabled')).toBeDefined()
+  expect(input.attributes('placeholder')).toBe('common.tags.full:{"max":"2"}')
+  await input.setValue('Encore')
+  await input.trigger('keydown', { key: 'Enter' })
+  expect(w.props('modelValue')).toEqual(['Hivernage', 'Urgent'])
+
+  // Retirer un tag rouvre la saisie.
+  await w.findAll('[data-testid="tag-badge-remove"]')[0].trigger('click')
+  expect(input.attributes('disabled')).toBeUndefined()
+})
+
+test('par défaut, le plafond est la limite du serveur', () => {
+  const full = Array.from({ length: TAGS_PER_OBJECT_LIMIT }, (_, index) => `Tag ${index}`)
+  expect(mountInput(full).find('input').attributes('disabled')).toBeDefined()
+  expect(mountInput(full.slice(1)).find('input').attributes('disabled')).toBeUndefined()
 })

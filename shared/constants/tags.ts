@@ -13,3 +13,14 @@ export const TAG_NAME_MAX_LENGTH = 40
 export const TAGS_PER_ORGANIZATION_LIMIT = 200
 
 export const SETTINGS_TAGS_PATH = '/settings/tags'
+
+/** Nombre maximal de tags sur un même objet. */
+export const TAGS_PER_OBJECT_LIMIT = 20
+
+/**
+ * Entités taggables et leur colonne dans `taggings` (épopée #1156). Chaque lot
+ * ajoute la sienne, par migration, et repose la contrainte `num_nonnulls`.
+ */
+export const TAGGABLE_COLUMNS = {
+  inventoryItem: 'inventory_item_id',
+} as const

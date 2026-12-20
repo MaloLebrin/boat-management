@@ -4,6 +4,7 @@ import {
   INVENTORY_UNITS,
   PURCHASE_ORDER_MAX_LINES,
 } from '#shared/constants/inventory'
+import { TAG_NAME_MAX_LENGTH, TAGS_PER_OBJECT_LIMIT } from '#shared/constants/tags'
 
 const quantity = () => vine.number().min(-9_999_999).max(9_999_999).decimal([0, 2])
 const positiveQuantity = () => vine.number().positive().max(9_999_999).decimal([0, 2])
@@ -22,6 +23,10 @@ export const inventoryItemValidator = vine.create(
     notes: optionalText(2000),
     initialQuantity: quantity().nullable().optional(),
     initialUnitCost: money().nullable().optional(),
+    tags: vine
+      .array(vine.string().trim().minLength(1).maxLength(TAG_NAME_MAX_LENGTH))
+      .maxLength(TAGS_PER_OBJECT_LIMIT)
+      .optional(),
   })
 )
 
@@ -37,6 +42,7 @@ export const inventoryQueryValidator = vine.create(
   vine.object({
     q: vine.string().trim().maxLength(100).optional(),
     filter: vine.enum(INVENTORY_FILTERS).optional(),
+    tag: vine.number().positive().withoutDecimals().optional(),
   })
 )
 

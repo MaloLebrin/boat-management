@@ -12,10 +12,12 @@ import BaseStatCard from '~/components/base/BaseStatCard.vue'
 import InventoryAdjustModal from '~/components/inventory/InventoryAdjustModal.vue'
 import InventoryItemFormModal from '~/components/inventory/InventoryItemFormModal.vue'
 import InventoryMovementsList from '~/components/inventory/InventoryMovementsList.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { deleteVisit } from '~/utils/delete_visit'
 import type { InventoryItemShowProps } from '#shared/types/inventory'
+import type { TagSummary } from '#shared/types/tag'
 
 /** Fiche d'un article du stock central (#892) : chiffres, pièces reliées, journal. */
 const props = defineProps<InventoryItemShowProps>()
@@ -32,6 +34,8 @@ const breadcrumb = computed(() => [
   { label: t('inventory.title'), href: '/inventory' },
   { label: props.item.name },
 ])
+
+const tagHref = (tag: TagSummary) => `/inventory?tag=${tag.id}`
 
 function destroy() {
   deleteVisit(`/inventory/${props.item.id}`)
@@ -55,6 +59,7 @@ function destroy() {
           {{ item.location ?? t('inventory.show.noLocation') }}
           <template v-if="item.supplierName"> · {{ item.supplierName }}</template>
         </p>
+        <TagList :tags="item.tags" :href-for="tagHref" class="mt-2" />
       </div>
       <div v-if="canManage" class="flex flex-wrap gap-2">
         <BaseButton size="sm" data-testid="inventory-show-adjust" @click="adjustOpen = true">
@@ -118,7 +123,12 @@ function destroy() {
       <InventoryMovementsList :movements="movements" :unit="item.unit" />
     </BaseCard>
 
-    <InventoryItemFormModal v-model:open="editOpen" :item="item" :suppliers="suppliers" />
+    <InventoryItemFormModal
+      v-model:open="editOpen"
+      :item="item"
+      :suppliers="suppliers"
+      :tag-options="tagOptions"
+    />
     <InventoryAdjustModal v-model:open="adjustOpen" :item="item" />
     <BaseConfirmModal
       :open="deleteOpen"

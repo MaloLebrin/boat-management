@@ -20,10 +20,15 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 }))
 
 import InventoryItemsTable from '../../inertia/components/inventory/InventoryItemsTable.vue'
+import InventoryToolbar from '../../inertia/components/inventory/InventoryToolbar.vue'
 import InventoryItemFormModal from '../../inertia/components/inventory/InventoryItemFormModal.vue'
 import PurchaseOrderLinesEditor from '../../inertia/components/inventory/PurchaseOrderLinesEditor.vue'
 import PurchaseOrdersList from '../../inertia/components/inventory/PurchaseOrdersList.vue'
 import InventoryIndex from '../../inertia/pages/inventory/index.vue'
+import type { TagSummary } from '../../shared/types/tag'
+
+const URGENT: TagSummary = { id: 3, name: 'Urgent', color: 'coral' }
+const WINTER: TagSummary = { id: 4, name: 'Hivernage', color: 'mint' }
 
 function item(overrides: Partial<InventoryItemRow> = {}): InventoryItemRow {
   return {
@@ -40,6 +45,7 @@ function item(overrides: Partial<InventoryItemRow> = {}): InventoryItemRow {
     supplierName: null,
     notes: null,
     isLow: false,
+    tags: [],
     linkedPartsCount: 0,
     ...overrides,
   }
@@ -82,6 +88,51 @@ describe('InventoryItemsTable', () => {
   test('sans droit de gestion, aucune action', () => {
     const w = mountWithStubs(InventoryItemsTable, { props: { items: [item()], canManage: false } })
     expect(w.findAll('button')).toHaveLength(0)
+  })
+
+  test('affiche les tags d’un article, chacun menant à la liste filtrée (#1163)', () => {
+    const w = mountWithStubs(InventoryItemsTable, {
+      props: { items: [item({ tags: [WINTER, URGENT] }), item({ id: 2 })], canManage: false },
+    })
+    const row = w.get('[data-testid="inventory-row-1"]')
+    const links = row.findAll('[data-testid="tag-list"] a')
+    expect(links.map((link) => [link.text(), link.attributes('href')])).toEqual([
+      ['Hivernage', '/inventory?tag=4'],
+      ['Urgent', '/inventory?tag=3'],
+    ])
+    expect(w.get('[data-testid="inventory-row-2"]').find('[data-testid="tag-list"]').exists()).toBe(
+      false
+    )
+  })
+})
+
+describe('InventoryToolbar — filtre par tag (#1163)', () => {
+  const filters = { q: 'filtre', filter: 'low' as const, tag: null }
+
+  test('choisir un tag garde la recherche et le filtre, le retirer le supprime de l’URL', async () => {
+    const w = mountWithStubs(InventoryToolbar, {
+      props: { filters, lowCount: 1, tagOptions: [WINTER, URGENT] },
+    })
+    const select = w.findComponent({ name: 'BaseSelect' })
+    await select.vm.$emit('update:modelValue', 3)
+    expect(routerSpies.get).toHaveBeenLastCalledWith(
+      '/inventory',
+      { q: 'filtre', filter: 'low', tag: 3 },
+      expect.objectContaining({ preserveState: true })
+    )
+
+    await w.setProps({ filters: { ...filters, tag: 3 } })
+    await select.vm.$emit('update:modelValue', '')
+    expect(routerSpies.get).toHaveBeenLastCalledWith(
+      '/inventory',
+      { q: 'filtre', filter: 'low', tag: undefined },
+      expect.any(Object)
+    )
+  })
+
+  test('sans catalogue (flag coupé ou aucun tag), pas de filtre par tag', () => {
+    const w = mountWithStubs(InventoryToolbar, { props: { filters, lowCount: 1, tagOptions: [] } })
+    expect(w.findComponent({ name: 'BaseSelect' }).exists()).toBe(false)
   })
 })
 
@@ -147,6 +198,47 @@ describe('InventoryItemFormModal', () => {
     await edit.get('form').trigger('submit')
     expect(formSpies.put).toHaveBeenCalledWith('/inventory/9', expect.any(Object))
   })
+
+  test('flag actif : le champ de tags reprend ceux de l’article et les envoie (#1163)', async () => {
+    const w = mountWithStubs(InventoryItemFormModal, {
+      pageProps: { featureFlags: ['tags'] },
+      props: {
+        open: false,
+        item: item({ id: 9, tags: [URGENT] }),
+        suppliers: [],
+        tagOptions: [URGENT],
+      },
+    })
+    await w.setProps({ open: true })
+    expect(w.find('[data-testid="tag-input"]').exists()).toBe(true)
+    expect(forms[0].tags).toEqual(['Urgent'])
+    forms[0].tags = ['Urgent', 'Hivernage']
+    expect(forms[0].transformed().tags).toEqual(['Urgent', 'Hivernage'])
+  })
+
+  test('affiche l’erreur de la liste comme celle d’un tag précis (tags.N)', async () => {
+    const w = mountWithStubs(InventoryItemFormModal, {
+      pageProps: { featureFlags: ['tags'] },
+      props: { open: true, item: null, suppliers: [], tagOptions: [] },
+    })
+    forms[0].errors = { 'tags.2': 'Tag trop long' }
+    await w.vm.$nextTick()
+    expect(w.find('[data-testid="tag-input"]').attributes('data-invalid')).toBe('true')
+    expect(w.text()).toContain('Tag trop long')
+
+    forms[0].errors = { tags: 'Trop de tags' }
+    await w.vm.$nextTick()
+    expect(w.text()).toContain('Trop de tags')
+  })
+
+  test('flag coupé : ni champ ni tags envoyés, ceux de l’article ne changent pas', async () => {
+    const w = mountWithStubs(InventoryItemFormModal, {
+      props: { open: false, item: item({ id: 9, tags: [URGENT] }), suppliers: [] },
+    })
+    await w.setProps({ open: true })
+    expect(w.find('[data-testid="tag-input"]').exists()).toBe(false)
+    expect(forms[0].transformed()).not.toHaveProperty('tags')
+  })
 })
 
 describe('PurchaseOrderLinesEditor', () => {
@@ -172,7 +264,8 @@ describe('Page inventaire', () => {
       props: {
         items: [],
         suppliers: [],
-        filters: { q: '', filter: 'all' },
+        filters: { q: '', filter: 'all', tag: null },
+        tagOptions: [],
         lowCount: 0,
         unlinkedPartsCount: 4,
         canManage: true,
@@ -192,7 +285,8 @@ describe('Page inventaire', () => {
       props: {
         items: [item()],
         suppliers: [],
-        filters: { q: '', filter: 'all' },
+        filters: { q: '', filter: 'all', tag: null },
+        tagOptions: [],
         lowCount: 0,
         unlinkedPartsCount: 4,
         canManage: false,

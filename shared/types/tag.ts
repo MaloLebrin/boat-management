@@ -1,4 +1,4 @@
-import type { TAG_COLORS } from '#shared/constants/tags'
+import type { TAG_COLORS, TAGGABLE_COLUMNS } from '#shared/constants/tags'
 
 /** Couleur d'un tag : une palette de marque. */
 export type TagColor = (typeof TAG_COLORS)[number]
@@ -26,4 +26,13 @@ export type SettingsTagsProps = {
 export interface TagPayload {
   name: string
   color: TagColor
+}
+
+/** Entité qui peut porter des tags. */
+export type TaggableEntity = keyof typeof TAGGABLE_COLUMNS
+
+/** Un objet précis à tagger : son entité et son identifiant. */
+export interface TaggableTarget {
+  entity: TaggableEntity
+  id: number
 }
