@@ -3,7 +3,7 @@ import { DateTime } from 'luxon'
 import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
 import { EMAIL_VERIFICATION_TOKEN_TTL_HOURS } from '#shared/constants/email_verification'
-import { toAppLocale } from '#shared/helpers/locale_path'
+import { toAppLocale, type AppLocale } from '#shared/helpers/locale_path'
 import { formatDateLong } from '#shared/helpers/date_format'
 import type {
   DeletionScheduledEmailParams,
@@ -205,7 +205,14 @@ export async function renderDeletionScheduled(
   }
 }
 
+/**
+ * Invitation à rejoindre une organisation. Avec `locale` (responsable invité
+ * depuis le back-office, #1172), l'e-mail part dans cette seule langue ;
+ * sans, il reste bilingue.
+ */
 export async function renderInvitation(params: InvitationEmailParams): Promise<RenderedEmail> {
+  if (params.locale) return renderLocalizedInvitation(params, params.locale)
+
   const subject = `You've been invited to join ${params.orgName} / Vous avez ete invite a rejoindre ${params.orgName}`
   const inviterDisplay = params.inviterName ?? 'A team member'
   const text = `${inviterDisplay} has invited you to join ${params.orgName} on FleetAi.\n\nClick here to accept: ${params.acceptUrl}\n\n${inviterDisplay} vous a invite a rejoindre ${params.orgName} sur FleetAi.\n\nCliquez ici pour accepter : ${params.acceptUrl}`
@@ -213,6 +220,40 @@ export async function renderInvitation(params: InvitationEmailParams): Promise<R
   const html = await edge.render('emails/invitation', {
     inviterName: params.inviterName,
     orgName: params.orgName,
+    acceptUrl: params.acceptUrl,
+    branding: params.branding ?? null,
+  })
+
+  return {
+    to: params.to,
+    subject,
+    text,
+    html,
+    correlationId: `invitation:${params.to}:${Date.now()}`,
+  }
+}
+
+async function renderLocalizedInvitation(
+  params: InvitationEmailParams,
+  locale: AppLocale
+): Promise<RenderedEmail> {
+  const i18n = i18nManager.locale(locale)
+  const values = { orgName: params.orgName, name: params.inviterName ?? '' }
+  const subject = i18n.t('invitations.email.subject', values)
+  const heading = i18n.t('invitations.email.heading')
+  const body = i18n.t(
+    params.inviterName ? 'invitations.email.invitedBy' : 'invitations.email.invitedAnonymous',
+    values
+  )
+  const cta = i18n.t('invitations.email.cta')
+  const expiry = i18n.t('invitations.email.expiry')
+  const text = [heading, body, `${cta}\n${params.acceptUrl}`, expiry].join('\n\n')
+
+  const html = await edge.render('emails/invitation_localized', {
+    heading,
+    body,
+    cta,
+    expiry,
     acceptUrl: params.acceptUrl,
     branding: params.branding ?? null,
   })

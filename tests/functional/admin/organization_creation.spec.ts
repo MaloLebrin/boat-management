@@ -87,6 +87,7 @@ const VALID_BODY = {
   organizationType: 'rental',
   fleetSize: '5-20',
   email: 'Capitaine@Ponant.FR',
+  locale: 'fr',
 }
 
 test.group('Admin — création d’organisation : accès (#1152)', (group) => {
@@ -106,7 +107,7 @@ test.group('Admin — création d’organisation : accès (#1152)', (group) => {
       () =>
         client
           .post(`/admin/organizations/${org.id}/owner-invitation`)
-          .json({ email: 'x@example.com' }),
+          .json({ email: 'x@example.com', locale: 'fr' }),
     ]
     for (const request of requests) {
       const anonymous = await request().redirects(0)
@@ -174,6 +175,7 @@ test.group('Admin — création d’organisation (#1152)', (group) => {
     assert.equal(sentInvitations[0].orgName, 'Voiles du Ponant')
     assert.equal(sentInvitations[0].organizationId, organization.id)
     assert.equal(sentInvitations[0].inviterName, 'FleetAi')
+    assert.equal(sentInvitations[0].locale, 'fr')
     // Seule l'empreinte du jeton est stockée.
     assert.notEqual(invitations[0].token, tokenOf(sentInvitations[0]))
 
@@ -197,7 +199,7 @@ test.group('Admin — création d’organisation (#1152)', (group) => {
 
     const response = await client
       .post('/admin/organizations')
-      .json({ organizationName: 'Chantier Naval', email: 'patron@chantier.fr' })
+      .json({ organizationName: 'Chantier Naval', email: 'patron@chantier.fr', locale: 'en' })
       .loginAs(admin)
       .redirects(0)
 
@@ -206,9 +208,10 @@ test.group('Admin — création d’organisation (#1152)', (group) => {
     assert.isNull(organization.type)
     assert.isNull(organization.fleetSize)
     assert.lengthOf(sentInvitations, 1)
+    assert.equal(sentInvitations[0].locale, 'en')
   })
 
-  test('le validateur refuse un nom trop court, un e-mail invalide, un type inconnu', async ({
+  test('le validateur refuse un nom trop court, un e-mail invalide, un type inconnu, une langue absente ou inconnue', async ({
     client,
     assert,
   }) => {
@@ -220,6 +223,8 @@ test.group('Admin — création d’organisation (#1152)', (group) => {
       { ...VALID_BODY, email: 'pas-un-email' },
       { ...VALID_BODY, organizationType: 'yacht-club' },
       { ...VALID_BODY, fleetSize: '1000' },
+      { ...VALID_BODY, locale: 'de' },
+      { ...VALID_BODY, locale: undefined },
     ]) {
       const response = await client
         .post('/admin/organizations')
@@ -366,7 +371,7 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
 
     const response = await client
       .post(`/admin/organizations/${organization.id}/owner-invitation`)
-      .json({ email: 'Second@Ponant.fr' })
+      .json({ email: 'Second@Ponant.fr', locale: 'en' })
       .header('Accept-Language', 'en')
       .header('referer', `/admin/organizations/${organization.id}`)
       .loginAs(admin)
@@ -391,6 +396,7 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
     )
     assert.lengthOf(sentInvitations, 2)
     assert.equal(sentInvitations[1].to, 'second@ponant.fr')
+    assert.equal(sentInvitations[1].locale, 'en')
     assert.notEqual(tokenOf(sentInvitations[1]), firstToken)
 
     const rows = await journal()
@@ -421,7 +427,7 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
 
     const response = await client
       .post(`/admin/organizations/${organization.id}/owner-invitation`)
-      .json({ email: 'reprise@orpheline.fr' })
+      .json({ email: 'reprise@orpheline.fr', locale: 'fr' })
       .loginAs(admin)
       .redirects(0)
 
@@ -438,7 +444,7 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
 
     const response = await client
       .post(`/admin/organizations/${orgAdmin.organizationId}/owner-invitation`)
-      .json({ email: 'intrus@example.com' })
+      .json({ email: 'intrus@example.com', locale: 'fr' })
       .header('Accept-Language', 'en')
       .loginAs(admin)
       .redirects(0)
@@ -466,7 +472,7 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
 
     const refused = await client
       .post(`/admin/organizations/${pending.id}/owner-invitation`)
-      .json({ email: 'x@example.com' })
+      .json({ email: 'x@example.com', locale: 'fr' })
       .header('Accept-Language', 'en')
       .loginAs(admin)
       .redirects(0)
@@ -478,7 +484,7 @@ test.group('Admin — invitation du responsable (#1152)', (group) => {
     for (const id of [demo.id, 999_999]) {
       const response = await client
         .post(`/admin/organizations/${id}/owner-invitation`)
-        .json({ email: 'x@example.com' })
+        .json({ email: 'x@example.com', locale: 'fr' })
         .header('Accept-Language', 'en')
         .loginAs(admin)
         .redirects(0)
@@ -511,7 +517,7 @@ test.group('Admin — invitation du responsable : course avec l’acceptation (#
     const admin = await createPlatformAdmin()
     const service = await app.container.make(AdminOrganizationCreationService)
     const organization = await service.create(
-      { organizationName: 'Voiles du Ponant', email: 'capitaine@ponant.fr' },
+      { organizationName: 'Voiles du Ponant', email: 'capitaine@ponant.fr', locale: 'fr' },
       { userId: admin.id, ipAddress: null }
     )
     return { admin, organization, token: tokenOf(sentInvitations[0]) }
@@ -584,7 +590,7 @@ test.group('Admin — invitation du responsable : course avec l’acceptation (#
     const resending = creationService
       .inviteOwner(
         organization.id,
-        { email: 'second@ponant.fr' },
+        { email: 'second@ponant.fr', locale: 'fr' },
         {
           userId: admin.id,
           ipAddress: null,

@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3'
 import { computed } from 'vue'
+import AdminInvitationLocaleSelect from '~/components/admin/organizations/AdminInvitationLocaleSelect.vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
@@ -8,6 +9,7 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import { ADMIN_ORGANIZATIONS_PATH } from '#shared/constants/admin'
+import { toAppLocale } from '#shared/helpers/locale_path'
 import type { AdminOrganizationDetail } from '#shared/types/admin'
 
 /**
@@ -20,14 +22,18 @@ const props = defineProps<{
   organization: AdminOrganizationDetail
 }>()
 
-const { t } = useT()
+const { t, locale } = useT()
 const { formatDateTime } = useDateFormat()
 
 const invitation = computed(() => props.organization.ownerInvitation)
 const locked = computed(() => props.organization.deletionRequestedAt !== null)
 // `useForm` : l'erreur VineJS (`errors.email`) revient sur le champ — une
 // adresse refusée par le serveur ne doit pas recharger la carte en silence.
-const form = useForm({ email: props.organization.ownerInvitation?.email ?? '' })
+// Langue de l'e-mail (#1172) : celle de l'écran par défaut.
+const form = useForm({
+  email: props.organization.ownerInvitation?.email ?? '',
+  locale: toAppLocale(locale.value),
+})
 
 function onSubmit() {
   if (form.email.trim() === '') return
@@ -79,6 +85,12 @@ function onSubmit() {
         required
         :error="form.errors.email"
         data-testid="admin-owner-invitation-email"
+      />
+      <AdminInvitationLocaleSelect
+        v-model="form.locale"
+        class="min-w-40"
+        :label="t('admin.organizations.ownerInvitation.locale')"
+        :error="form.errors.locale"
       />
       <BaseButton
         type="submit"

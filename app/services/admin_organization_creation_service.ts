@@ -76,7 +76,7 @@ export default class AdminOrganizationCreationService {
         { action: 'organizationCreated', metadata: { before: null, after: created.name } },
         trx
       )
-      await this.#invite(created, input.email, null, actor, trx)
+      await this.#invite(created, input, null, actor, trx)
       return created
     })
 
@@ -111,16 +111,16 @@ export default class AdminOrganizationCreationService {
       if (member) throw new AdminOrganizationHasMembersError()
 
       const previous = await this.invitationService.latestPending(organization.id, trx)
-      await this.#invite(organization, input.email, previous?.email ?? null, actor, trx)
+      await this.#invite(organization, input, previous?.email ?? null, actor, trx)
     })
 
     this.#log('owner invited', organizationId, actor)
   }
 
-  /** Invitation `admin`, entrée au journal, puis e-mail en file. */
+  /** Invitation `admin`, entrée au journal, puis e-mail en file, dans la langue choisie. */
   async #invite(
     organization: Organization,
-    email: string,
+    { email, locale }: AdminOwnerInvitationInput,
     previousEmail: string | null,
     actor: PlatformAdminActor,
     trx: TransactionClientContract
@@ -143,6 +143,7 @@ export default class AdminOrganizationCreationService {
       orgName: organization.name,
       acceptUrl: `${env.get('APP_URL')}/invitations/accept?token=${plainToken}`,
       branding: null,
+      locale,
     })
   }
 

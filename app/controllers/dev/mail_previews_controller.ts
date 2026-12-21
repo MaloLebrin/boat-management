@@ -5,6 +5,7 @@ import env from '#start/env'
 import type { HttpContext } from '@adonisjs/core/http'
 import { inject } from '@adonisjs/core'
 import FleetDigestMailService from '#services/fleet_digest_mail_service'
+import { renderInvitation } from '#services/email/account_email_templates'
 import type { MonthlyFleetReport, WeeklyFleetDigest } from '#shared/types/fleet_digest'
 
 const TEMPLATES = [
@@ -12,6 +13,8 @@ const TEMPLATES = [
   { name: 'password-reset', label: 'Reinitialisation mot de passe' },
   { name: 'email-verification', label: "Verification d'adresse" },
   { name: 'invitation', label: 'Invitation organisation' },
+  { name: 'invitation-owner-fr', label: 'Invitation responsable (FR)' },
+  { name: 'invitation-owner-en', label: 'Invitation responsable (EN)' },
   { name: 'simulator-report-fr', label: 'Rapport simulateur (FR)' },
   { name: 'simulator-report-en', label: 'Rapport simulateur (EN)' },
   { name: 'nurturing-d3-fr', label: 'Nurturing J+3 (FR)' },
@@ -310,6 +313,20 @@ export default class MailPreviewsController {
           acceptUrl: 'https://fleetai.fr/invite?token=preview',
         })
         break
+
+      case 'invitation-owner-fr':
+      case 'invitation-owner-en': {
+        const rendered = await renderInvitation({
+          to: 'responsable@example.com',
+          organizationId: 0,
+          inviterName: 'FleetAi',
+          orgName: 'Yacht Club Bordeaux',
+          acceptUrl: 'https://fleetai.fr/invitations/accept?token=preview',
+          locale: name === 'invitation-owner-fr' ? 'fr' : 'en',
+        })
+        html = rendered.html
+        break
+      }
 
       case 'simulator-report-fr':
         html = await edge.render('emails/simulator_report', {
