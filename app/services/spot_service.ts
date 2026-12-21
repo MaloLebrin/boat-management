@@ -149,6 +149,9 @@ export default class SpotService {
    */
   async delete(spot: Spot) {
     await db.transaction(async (trx) => {
+      // Verrou (#1181) : une escale, un contrat ou une affectation créés en
+      // parallèle référencent la place et attendent notre fin.
+      await Spot.query().useTransaction(trx).where('id', spot.id).forUpdate().select('id')
       const occupant = await Boat.query()
         .useTransaction(trx)
         .where('spotId', spot.id)

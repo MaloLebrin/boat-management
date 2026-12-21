@@ -3,13 +3,7 @@ import type { MouillageRow, PontoonRow, PortShowDetail, SpotRow } from '../../in
 import PortsShow from '../../inertia/pages/ports/show.vue'
 import { mountWithStubs, routerSpies } from './helpers/mount'
 import { makeSpotRow } from './helpers/spot_row'
-import type {
-  HarbourOfficeData,
-  MarinaStayRow,
-  MarinaStayStatus,
-  MooringContractRow,
-  MooringContractStatus,
-} from '../../shared/types/marina'
+import type { HarbourOfficeData } from '../../shared/types/marina'
 
 vi.mock('@inertiajs/vue3', async () => {
   const { inertiaMock } = await import('./helpers/inertia_mock')
@@ -46,52 +40,6 @@ function makeHarbour(overrides: Partial<HarbourOfficeData> = {}): HarbourOfficeD
     departuresToday: [],
     today: '2026-07-01',
     ...overrides,
-  }
-}
-
-function makeStay(id: number, status: MarinaStayStatus): MarinaStayRow {
-  return {
-    id,
-    spotId: 1,
-    spotName: 'A01',
-    boatId: null,
-    guestName: 'Belle Île',
-    isVisitor: true,
-    guestLengthM: null,
-    visitorRegistration: null,
-    visitorContact: null,
-    clientId: null,
-    clientName: null,
-    arrivalOn: '2026-07-01',
-    departureOn: '2026-07-04',
-    nights: 3,
-    status,
-    nightlyRate: 30,
-    services: [],
-    totalAmount: 90,
-    invoiceId: null,
-    notes: null,
-  }
-}
-
-function makeContract(id: number, status: MooringContractStatus): MooringContractRow {
-  return {
-    id,
-    spotId: 1,
-    spotName: 'A01',
-    clientId: null,
-    clientName: null,
-    boatId: null,
-    boatName: null,
-    startsOn: '2026-07-01',
-    endsOn: null,
-    periodicity: 'monthly',
-    amount: 450,
-    nextInvoiceOn: null,
-    status,
-    lastInvoiceId: null,
-    renewalDue: false,
-    notes: null,
   }
 }
 
@@ -203,21 +151,15 @@ test('a port whose pontoons and mouillages are all free still opens the confirma
 /**
  * Même garde que `PortService.deleteForUser` (#1181) : une escale attendue ou
  * en cours, un contrat actif disparaîtraient avec le port par la cascade.
+ * L'indicateur vient du serveur, place par place (`hasActiveBooking`) : les
+ * listes de la capitainerie sont tronquées et ne font pas foi.
  */
-test.each(['expected', 'arrived'] as const)(
-  'a port with a %s stay shows an alert instead of the confirmation modal (#1181)',
-  async (status) => {
-    const w = mountShow(makePort(), makeHarbour({ stays: [makeStay(1, status)] }))
-    await clickDelete(w)
-
-    expect(w.find('[data-base-confirm-modal]').exists()).toBe(false)
-    expect(window.alert).toHaveBeenCalledWith('ports.hasActiveBooking')
-    expect(routerSpies.delete).not.toHaveBeenCalled()
-  }
-)
-
-test('a port with an active mooring contract shows an alert instead of the confirmation modal (#1181)', async () => {
-  const w = mountShow(makePort(), makeHarbour({ contracts: [makeContract(1, 'active')] }))
+test('a port with a booked pontoon spot shows an alert instead of the confirmation modal (#1181)', async () => {
+  const w = mountShow(
+    makePort({
+      pontoons: [makePontoon([makeSpot('A01'), makeSpotRow({ id: 50, hasActiveBooking: true })])],
+    })
+  )
   await clickDelete(w)
 
   expect(w.find('[data-base-confirm-modal]').exists()).toBe(false)
@@ -225,16 +167,16 @@ test('a port with an active mooring contract shows an alert instead of the confi
   expect(routerSpies.delete).not.toHaveBeenCalled()
 })
 
-test('closed or cancelled stays and terminated contracts do not block the deletion (#1181)', async () => {
+test('a port with a booked mouillage spot shows an alert, whatever the harbour lists hold (#1181)', async () => {
   const w = mountShow(
-    makePort(),
-    makeHarbour({
-      stays: [makeStay(1, 'departed'), makeStay(2, 'invoiced'), makeStay(3, 'cancelled')],
-      contracts: [makeContract(1, 'terminated')],
-    })
+    makePort({
+      mouillages: [makeMouillage([makeSpotRow({ id: 51, hasActiveBooking: true })])],
+    }),
+    makeHarbour({ stays: [], contracts: [] })
   )
   await clickDelete(w)
 
-  expect(w.find('[data-base-confirm-modal]').exists()).toBe(true)
-  expect(window.alert).not.toHaveBeenCalled()
+  expect(w.find('[data-base-confirm-modal]').exists()).toBe(false)
+  expect(window.alert).toHaveBeenCalledWith('ports.hasActiveBooking')
+  expect(routerSpies.delete).not.toHaveBeenCalled()
 })

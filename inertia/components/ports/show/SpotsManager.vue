@@ -59,6 +59,11 @@ function handleDeleteSpot(spot: SpotRow) {
     notify(t('ports.spots.hasBoat', { name: spot.boat.name }))
     return
   }
+  // Escale attendue ou en cours, contrat actif : refus serveur (#891, #1181).
+  if (spot.hasActiveBooking) {
+    notify(t('ports.spots.hasActiveBooking'))
+    return
+  }
   spotDeletion.ask(spot)
 }
 

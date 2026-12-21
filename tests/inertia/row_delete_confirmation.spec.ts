@@ -200,12 +200,12 @@ describe('pages/invoices — confirmation dans l’app', () => {
 describe('SpotsManager — suppression sans options de visite', () => {
   const spot = makeSpotRow({ id: 5 })
 
-  function mountManager() {
+  function mountManager(spots = [spot]) {
     return mountWithStubs(SpotsManager, {
       props: {
         pontoonId: 4,
         portId: 3,
-        spots: [spot],
+        spots,
         boats: [],
       } as Record<string, unknown>,
       // Le bouton n'est rendu qu'avec `spots.delete` (#719), capacité admin.
@@ -235,6 +235,19 @@ describe('SpotsManager — suppression sans options de visite', () => {
     // Cet écran ne passe aucune option de visite.
     expect(routerSpies.delete.mock.calls[0]).toHaveLength(1)
     expect(modal(w).exists()).toBe(false)
+    w.unmount()
+  })
+  test('une place réservée (escale, contrat) alerte au lieu de demander confirmation (#1181)', async () => {
+    const alert = vi.fn()
+    window.alert = alert
+    const w = mountManager([makeSpotRow({ id: 6, hasActiveBooking: true })])
+
+    const ask = w.findAll('button').find((b) => b.text().trim() === 'common.delete')
+    await ask!.trigger('click')
+
+    expect(alert).toHaveBeenCalledWith('ports.spots.hasActiveBooking')
+    expect(modal(w).exists()).toBe(false)
+    expect(routerSpies.delete).not.toHaveBeenCalled()
     w.unmount()
   })
 })

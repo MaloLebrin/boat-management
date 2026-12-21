@@ -1,5 +1,6 @@
 import Boat from '#models/boat'
 import MarinaStay from '#models/marina_stay'
+import MooringContract from '#models/mooring_contract'
 import Mouillage from '#models/mouillage'
 import Organization from '#models/organization'
 import Pontoon from '#models/pontoon'
@@ -8,6 +9,7 @@ import Spot from '#models/spot'
 import type User from '#models/user'
 import { canManagePortsFor } from '#shared/helpers/plan'
 import { spotEffectiveStatus } from '#shared/helpers/marina'
+import { MARINA_STAY_ACTIVE_STATUSES } from '#shared/constants/marina'
 import type { PortSpotRow } from '#shared/types/port'
 import db from '@adonisjs/lucid/services/db'
 import {
@@ -263,6 +265,25 @@ export default class PortService {
       guestBySpot[stay.spotId] = stay.boat?.name ?? stay.visitorName ?? ''
     }
 
+    // Places promises à une escale attendue ou en cours, ou à un contrat actif
+    // (#1181) : le front prévient avant de proposer une suppression que le
+    // serveur refuserait. Calculé ici, et non depuis la capitainerie, dont les
+    // listes sont tronquées.
+    const bookedSpotIds = new Set<number>()
+    if (spotIds.length > 0) {
+      const [activeStays, activeContracts] = await Promise.all([
+        MarinaStay.query()
+          .whereIn('spotId', spotIds)
+          .whereIn('status', [...MARINA_STAY_ACTIVE_STATUSES])
+          .distinct('spot_id'),
+        MooringContract.query()
+          .whereIn('spotId', spotIds)
+          .where('status', 'active')
+          .distinct('spot_id'),
+      ])
+      for (const row of [...activeStays, ...activeContracts]) bookedSpotIds.add(row.spotId)
+    }
+
     const toSpotRow = (s: Spot): PortSpotRow => {
       const boat = boatBySpot[s.id] ?? null
       const stayGuestName = guestBySpot[s.id] ?? null
@@ -282,6 +303,7 @@ export default class PortService {
         annualRate: s.annualRate,
         notes: s.notes,
         stayGuestName,
+        hasActiveBooking: bookedSpotIds.has(s.id),
       }
     }
 
@@ -342,9 +364,15 @@ export default class PortService {
   async deleteForUser(user: User, port: Port) {
     assertPortInUserOrg(user, port)
 
-    // Vérifications et suppression dans la même transaction (#1181) : rien ne
-    // doit s'amarrer ni se réserver entre le contrôle et la cascade.
+    // Vérifications et suppression dans la même transaction, sous verrou
+    // (#1181). Escales, contrats et nouveaux pontons/mouillages référencent le
+    // port : leur insertion prend un `FOR KEY SHARE` sur sa ligne, que notre
+    // `FOR UPDATE` fait attendre jusqu'à notre fin (puis la clé étrangère la
+    // refuse). Une insertion déjà engagée nous fait attendre, et la
+    // vérification la voit. Les places sont verrouillées aussi : une
+    // affectation de bateau (`boats.spot_id`) ne référence qu'elles.
     await db.transaction(async (trx) => {
+      await Port.query().useTransaction(trx).where('id', port.id).forUpdate().select('id')
       const pontoons = await Pontoon.query()
         .useTransaction(trx)
         .where('portId', port.id)
@@ -363,6 +391,7 @@ export default class PortService {
         const pontoonSpots = await Spot.query()
           .useTransaction(trx)
           .whereIn('pontoonId', pontoonIds)
+          .forUpdate()
           .select('id')
         spotIds.push(...pontoonSpots.map((s) => s.id))
       }
@@ -370,6 +399,7 @@ export default class PortService {
         const mouillageSpots = await Spot.query()
           .useTransaction(trx)
           .whereIn('mouillageId', mouillageIds)
+          .forUpdate()
           .select('id')
         spotIds.push(...mouillageSpots.map((s) => s.id))
       }
@@ -387,7 +417,7 @@ export default class PortService {
       // Escales et contrats portent `port_id` : le filtre couvre toutes les
       // places du port, ponton ou mouillage, et cascaderait avec lui.
       if (await hasActiveMarinaBooking(trx, 'portId', [port.id])) {
-        throw new PortHasActiveBookingError()
+        throw new PortHasActiveBookingError(port.id)
       }
 
       await port.useTransaction(trx).delete()

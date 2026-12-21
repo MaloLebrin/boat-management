@@ -31,23 +31,43 @@ export class MouillageHasBoatsError extends Error {
  * `port_id`/`spot_id` : sans ce refus, la suppression effaçait ces réservations
  * — même facturées — sans prévenir. Premières erreurs du domaine à étendre
  * `DomainError` : le handler les traduit, les controllers ne les rattrapent pas.
+ * Elles renvoient à la fiche du port, comme `*HasBoatsError`, sans dépendre du
+ * `referer` (absent, `back()` retomberait sur `/`).
  */
 export class PortHasActiveBookingError extends DomainError {
   name = 'PortHasActiveBookingError'
   readonly kind = 'conflict'
   readonly flashKey = 'flash.ports.hasActiveBooking'
+  readonly redirectTo: string
+
+  constructor(portId: number) {
+    super()
+    this.redirectTo = `/ports/${portId}`
+  }
 }
 
 export class PontoonHasActiveBookingError extends DomainError {
   name = 'PontoonHasActiveBookingError'
   readonly kind = 'conflict'
   readonly flashKey = 'flash.pontoons.hasActiveBooking'
+  readonly redirectTo: string
+
+  constructor(portId: number) {
+    super()
+    this.redirectTo = `/ports/${portId}`
+  }
 }
 
 export class MouillageHasActiveBookingError extends DomainError {
   name = 'MouillageHasActiveBookingError'
   readonly kind = 'conflict'
   readonly flashKey = 'flash.mouillages.hasActiveBooking'
+  readonly redirectTo: string
+
+  constructor(portId: number) {
+    super()
+    this.redirectTo = `/ports/${portId}`
+  }
 }
 
 export class SpotNotFoundError extends Error {

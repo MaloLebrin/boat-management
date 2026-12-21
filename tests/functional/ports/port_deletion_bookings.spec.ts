@@ -1,4 +1,16 @@
 import { test } from '@japa/runner'
+import { setTimeout as sleep } from 'node:timers/promises'
+import db from '@adonisjs/lucid/services/db'
+import type { DomainError } from '#exceptions/domain_error'
+import Spot from '#models/spot'
+import MouillageService from '#services/mouillage_service'
+import PontoonService from '#services/pontoon_service'
+import PortService from '#services/port_service'
+import {
+  MouillageHasActiveBookingError,
+  PontoonHasActiveBookingError,
+  PortHasActiveBookingError,
+} from '#exceptions/port_errors'
 import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import MarinaStay from '#models/marina_stay'
@@ -59,8 +71,8 @@ async function seedDecor(user: User, level: Level): Promise<Decor> {
   }
 }
 
-function seedStay(user: User, decor: Decor, status: MarinaStayStatus) {
-  return MarinaStay.create({
+function stayAttributes(user: User, decor: Decor, status: MarinaStayStatus) {
+  return {
     organizationId: user.organizationId!,
     portId: decor.portId,
     spotId: decor.spotId,
@@ -70,7 +82,11 @@ function seedStay(user: User, decor: Decor, status: MarinaStayStatus) {
     status,
     nightlyRate: 30,
     services: [],
-  })
+  }
+}
+
+function seedStay(user: User, decor: Decor, status: MarinaStayStatus) {
+  return MarinaStay.create(stayAttributes(user, decor, status))
 }
 
 function seedContract(user: User, decor: Decor, status: MooringContractStatus) {
@@ -122,11 +138,7 @@ test.group('Ports — supprimer une place réservée par une escale ou un contra
         const decor = await seedDecor(user, level)
         const stay = await seedStay(user, decor, status)
 
-        const response = await client
-          .delete(decor.url)
-          .header('referer', `/ports/${decor.portId}`)
-          .loginAs(user)
-          .redirects(0)
+        const response = await client.delete(decor.url).loginAs(user).redirects(0)
 
         response.assertStatus(302)
         response.assertHeader('location', `/ports/${decor.portId}`)
@@ -144,11 +156,7 @@ test.group('Ports — supprimer une place réservée par une escale ou un contra
       const decor = await seedDecor(user, level)
       const contract = await seedContract(user, decor, 'active')
 
-      const response = await client
-        .delete(decor.url)
-        .header('referer', `/ports/${decor.portId}`)
-        .loginAs(user)
-        .redirects(0)
+      const response = await client.delete(decor.url).loginAs(user).redirects(0)
 
       response.assertStatus(302)
       response.assertHeader('location', `/ports/${decor.portId}`)
@@ -195,4 +203,76 @@ test.group('Ports — supprimer une place réservée par une escale ou un contra
     assert.isNull(await Pontoon.find(decor.containerId))
     assert.isNotNull(await Pontoon.find(otherPontoon.id))
   })
+
+  test('le flash ramène à la fiche du port même sans referer', async ({ client }) => {
+    const user = await createEnterpriseAdminUser()
+    const decor = await seedDecor(user, 'port')
+    await seedStay(user, decor, 'expected')
+
+    const response = await client.delete(decor.url).loginAs(user).redirects(0)
+
+    response.assertHeader('location', `/ports/${decor.portId}`)
+  })
+})
+
+/**
+ * Vérification et suppression se tiennent sous verrou (#1181). Une escale
+ * insérée par une transaction concurrente encore ouverte tient un `FOR KEY
+ * SHARE` sur le port et la place : sans le `FOR UPDATE` initial, la
+ * vérification ne la voyait pas, le `DELETE` attendait sa validation puis la
+ * cascade l'effaçait. Avec, la suppression attend, voit l'escale et refuse.
+ */
+test.group('Ports — suppression concurrente à la création d’une escale', (group) => {
+  group.each.setup(() => truncateDb())
+
+  const DELETIONS: {
+    level: Level
+    error: new (portId: number) => DomainError
+    run: (user: User, decor: Decor) => Promise<void>
+  }[] = [
+    {
+      level: 'port',
+      error: PortHasActiveBookingError,
+      run: async (user, decor) =>
+        new PortService().deleteForUser(user, await Port.findOrFail(decor.portId)),
+    },
+    {
+      level: 'pontoon',
+      error: PontoonHasActiveBookingError,
+      run: async (_user, decor) =>
+        new PontoonService().deleteForPort(await Pontoon.findOrFail(decor.containerId)),
+    },
+    {
+      level: 'mouillage',
+      error: MouillageHasActiveBookingError,
+      run: async (_user, decor) =>
+        new MouillageService().deleteForPort(await Mouillage.findOrFail(decor.containerId)),
+    },
+  ]
+
+  for (const { level, error, run } of DELETIONS) {
+    test(`${level} : une escale en cours d'insertion n'est pas effacée par la cascade`, async ({
+      assert,
+    }) => {
+      const user = await createEnterpriseAdminUser()
+      const decor = await seedDecor(user, level)
+
+      const trx = await db.transaction()
+      const stay = await MarinaStay.create(stayAttributes(user, decor, 'expected'), {
+        client: trx,
+      })
+      const deletion = run(user, decor).then(
+        () => null,
+        (err: unknown) => err
+      )
+      // Laisse la suppression atteindre son verrou avant de valider l'escale.
+      await sleep(300)
+      await trx.commit()
+
+      assert.instanceOf(await deletion, error)
+      assert.isTrue(await stillExists(level, decor))
+      assert.isNotNull(await MarinaStay.find(stay.id), "l'escale est conservée")
+      assert.isNotNull(await Spot.find(decor.spotId))
+    })
+  }
 })

@@ -217,10 +217,19 @@ La même garde vaut pour les étages au-dessus (#1181) : `PontoonService.deleteF
 `PortService.deleteForUser` toutes les escales et tous les contrats du port (`port_id`). Le refus
 lève `PortHasActiveBookingError`, `PontoonHasActiveBookingError` ou
 `MouillageHasActiveBookingError` — des `DomainError` `conflict` (flash
-`flash.{ports,pontoons,mouillages}.hasActiveBooking`, retour en arrière) que le handler traduit sans
-`catch` dans les controllers. Vérification et suppression partagent une transaction. Côté front,
-`handleDeletePort` (`inertia/pages/ports/show.vue`) prévient avant la confirmation à partir des
-escales et contrats de la prop `harbour` (`ports.hasActiveBooking`).
+`flash.{ports,pontoons,mouillages}.hasActiveBooking`, redirection vers `/ports/:id`) que le handler
+traduit sans `catch` dans les controllers.
+
+Vérification et suppression partagent une transaction **verrouillée** : chaque suppression (place
+comprise) prend d'abord un `FOR UPDATE` sur la ligne supprimée et ses places. Escales, contrats,
+affectations et nouvelles places prennent un `FOR KEY SHARE` sur ce qu'ils référencent : ils
+attendent la fin de la suppression (puis la clé étrangère les refuse), ou la font attendre et sont
+vus par sa vérification. Sans ce verrou, la transaction seule ne ferme pas la fenêtre en
+`READ COMMITTED`.
+
+Côté front, chaque place servie par la fiche port porte `hasActiveBooking` (`PortSpotRow`) :
+`handleDeletePort`, `PontoonCard`, `MouillageCard` et `SpotsManager` préviennent avant la
+confirmation (`ports.hasActiveBooking`, `ports.{pontoons,mouillages,spots}.hasActiveBooking`).
 
 ### Routes et autorisations
 

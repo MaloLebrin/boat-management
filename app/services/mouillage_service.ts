@@ -64,9 +64,15 @@ export default class MouillageService {
 
   async deleteForPort(mouillage: Mouillage) {
     await db.transaction(async (trx) => {
+      // Verrous (#1181) : une escale, un contrat, une affectation ou une place
+      // créés en parallèle prennent un `FOR KEY SHARE` sur la place ou le
+      // mouillage qu'ils référencent. Le `FOR UPDATE` les fait attendre notre
+      // fin — ou nous fait attendre la leur, pour les voir ensuite.
+      await Mouillage.query().useTransaction(trx).where('id', mouillage.id).forUpdate().select('id')
       const spots = await Spot.query()
         .useTransaction(trx)
         .where('mouillageId', mouillage.id)
+        .forUpdate()
         .select('id')
       const spotIds = spots.map((s) => s.id)
 
@@ -83,7 +89,7 @@ export default class MouillageService {
       // Escale active ou contrat actif sur une de ses places : la cascade
       // effacerait la réservation sans prévenir (#1181).
       if (await hasActiveMarinaBooking(trx, 'spotId', spotIds))
-        throw new MouillageHasActiveBookingError()
+        throw new MouillageHasActiveBookingError(mouillage.portId)
 
       await mouillage.useTransaction(trx).delete()
     })

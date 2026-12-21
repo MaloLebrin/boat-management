@@ -16,7 +16,6 @@ import { useDeleteConfirmation } from '~/composables/use_delete_confirmation'
 import type { PortBoatOption, PortShowDetail } from '~/types/port'
 import type { ClientOption } from '../../../shared/types/client'
 import type { HarbourOfficeData } from '../../../shared/types/marina'
-import { MARINA_STAY_ACTIVE_STATUSES } from '../../../shared/constants/marina'
 import { notify } from '~/utils/native_dialog'
 
 const props = defineProps<{
@@ -56,10 +55,12 @@ function handleDeletePort() {
     return
   }
   // Même garde que `PortService.deleteForUser` (#1181) : une escale attendue
-  // ou en cours, un contrat actif disparaîtraient avec le port.
+  // ou en cours, un contrat actif disparaîtraient avec le port. L'indicateur
+  // vient du serveur, place par place — les listes de la capitainerie sont
+  // tronquées et ne suffisent pas.
   const hasActiveBooking =
-    props.harbour.stays.some((s) => MARINA_STAY_ACTIVE_STATUSES.includes(s.status)) ||
-    props.harbour.contracts.some((c) => c.status === 'active')
+    props.port.pontoons.some((p) => p.spots.some((s) => s.hasActiveBooking)) ||
+    props.port.mouillages.some((m) => m.spots.some((s) => s.hasActiveBooking))
   if (hasActiveBooking) {
     notify(t('ports.hasActiveBooking'))
     return
