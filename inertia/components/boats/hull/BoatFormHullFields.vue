@@ -129,7 +129,6 @@ useBoatFormDraft(
     registrationNumber,
     category,
     propulsionType: propulsionTypeText,
-    manufacturedAt,
     lengthM,
     beamM,
     draftM,
