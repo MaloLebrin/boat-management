@@ -3,7 +3,12 @@ import Mouillage from '#models/mouillage'
 import Spot from '#models/spot'
 import type Port from '#models/port'
 import type User from '#models/user'
-import { MouillageHasBoatsError, MouillageNotFoundError } from '#exceptions/port_errors'
+import {
+  MouillageHasActiveBookingError,
+  MouillageHasBoatsError,
+  MouillageNotFoundError,
+} from '#exceptions/port_errors'
+import { hasActiveMarinaBooking } from '#services/spot_service'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 
@@ -74,6 +79,11 @@ export default class MouillageService {
 
         if (Number(result?.$extras['count'] ?? 0) > 0) throw new MouillageHasBoatsError()
       }
+
+      // Escale active ou contrat actif sur une de ses places : la cascade
+      // effacerait la réservation sans prévenir (#1181).
+      if (await hasActiveMarinaBooking(trx, 'spotId', spotIds))
+        throw new MouillageHasActiveBookingError()
 
       await mouillage.useTransaction(trx).delete()
     })

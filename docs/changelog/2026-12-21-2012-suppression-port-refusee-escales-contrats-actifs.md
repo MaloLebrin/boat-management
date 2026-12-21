@@ -1,0 +1,12 @@
+# 2026-12-21 — Supprimer un port, un ponton ou un mouillage n'efface plus les escales et contrats en cours (#1181)
+
+Supprimer un port, un ponton ou un mouillage n'était refusé que si un bateau de la flotte était affecté à l'une de ses places (`boats.spot_id`). Les escales (`marina_stays`) et les contrats d'amarrage (`mooring_contracts`) n'étaient pas consultés, alors que leurs clés `port_id` et `spot_id` sont en `ON DELETE CASCADE` : une escale visiteur attendue ou un contrat actif, même déjà facturé, disparaissait avec le port sans avertissement.
+
+- **Correctif.** `PortService.deleteForUser`, `PontoonService.deleteForPort` et `MouillageService.deleteForPort` refusent la suppression tant qu'une escale `expected`/`arrived` ou un contrat `active` tient une place (par `port_id` pour le port, par les places pour le ponton et le mouillage), comme `SpotService.delete` le faisait déjà pour une place (#891). La vérification commune vit dans `hasActiveMarinaBooking()` (`app/services/spot_service.ts`), réutilisée par `SpotService.delete`.
+- **Transaction.** `deleteForUser` ouvre désormais une transaction : vérifications et suppression s'y exécutent ensemble, comme pour les pontons et mouillages.
+- **Erreurs.** `PortHasActiveBookingError`, `PontoonHasActiveBookingError`, `MouillageHasActiveBookingError` (`app/exceptions/port_errors.ts`) étendent `DomainError` (`conflict`) : flash `flash.ports.hasActiveBooking`, `flash.pontoons.hasActiveBooking`, `flash.mouillages.hasActiveBooking` (en/fr) et retour à la fiche du port. Les controllers ne les rattrapent pas : aucun `catch` ajouté (cliquet `controller_catch_ratchet.spec.ts` inchangé). Sur `/api/**`, la réponse serait un 409.
+- **Front.** `handleDeletePort` (`inertia/pages/ports/show.vue`) prévient avant la confirmation (`ports.hasActiveBooking`, en/fr) quand la prop `harbour` contient une escale attendue ou en cours, ou un contrat actif.
+- **Inchangé.** L'historique (escales parties, facturées, annulées ; contrats résiliés) ne bloque pas et suit la cascade.
+- **Tests.**
+  - `tests/functional/ports/port_deletion_bookings.spec.ts` : pour le port, le ponton et le mouillage, refus avec une escale `expected` ou `arrived`, refus avec un contrat actif (rien n'est effacé), suppression autorisée avec escales parties/facturées/annulées et contrat résilié ; une escale sur un autre ponton du port ne bloque pas.
+  - `tests/inertia/ports_show_delete.spec.ts` : alerte au lieu de la confirmation avec une escale active ou un contrat actif ; confirmation ouverte avec un historique clos.

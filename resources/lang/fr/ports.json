@@ -93,6 +93,7 @@
   "delete": "Supprimer le port",
   "deleteConfirm": "Supprimer ce port ?",
   "hasBoats": "Ce port contient des bateaux. Déplacez-les avant de supprimer.",
+  "hasActiveBooking": "Une escale en cours ou attendue, ou un contrat d'amarrage actif, réserve une place de ce port. Clôturez-les ou annulez-les avant de supprimer.",
   "backToList": "← Ports",
   "fields": {
     "name": "Nom du port",

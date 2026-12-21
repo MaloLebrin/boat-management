@@ -10,7 +10,12 @@ import { canManagePortsFor } from '#shared/helpers/plan'
 import { spotEffectiveStatus } from '#shared/helpers/marina'
 import type { PortSpotRow } from '#shared/types/port'
 import db from '@adonisjs/lucid/services/db'
-import { PortHasBoatsError, PortNotFoundError } from '#exceptions/port_errors'
+import {
+  PortHasActiveBookingError,
+  PortHasBoatsError,
+  PortNotFoundError,
+} from '#exceptions/port_errors'
+import { hasActiveMarinaBooking } from '#services/spot_service'
 import { UserNotInOrganizationError } from '#exceptions/organization_errors'
 import type { PortAggRow, PortNameOption, PortPayload } from '#shared/types/port'
 import { inject } from '@adonisjs/core'
@@ -337,29 +342,55 @@ export default class PortService {
   async deleteForUser(user: User, port: Port) {
     assertPortInUserOrg(user, port)
 
-    const pontoons = await Pontoon.query().where('portId', port.id).select('id')
-    const pontoonIds = pontoons.map((p) => p.id)
+    // Vérifications et suppression dans la même transaction (#1181) : rien ne
+    // doit s'amarrer ni se réserver entre le contrôle et la cascade.
+    await db.transaction(async (trx) => {
+      const pontoons = await Pontoon.query()
+        .useTransaction(trx)
+        .where('portId', port.id)
+        .select('id')
+      const pontoonIds = pontoons.map((p) => p.id)
 
-    const mouillages = await Mouillage.query().where('portId', port.id).select('id')
-    const mouillageIds = mouillages.map((m) => m.id)
+      const mouillages = await Mouillage.query()
+        .useTransaction(trx)
+        .where('portId', port.id)
+        .select('id')
+      const mouillageIds = mouillages.map((m) => m.id)
 
-    // Fetch all spots associated with this port via pontoons or mouillages
-    const spotIds: number[] = []
-    if (pontoonIds.length > 0) {
-      const pontoonSpots = await Spot.query().whereIn('pontoonId', pontoonIds).select('id')
-      spotIds.push(...pontoonSpots.map((s) => s.id))
-    }
-    if (mouillageIds.length > 0) {
-      const mouillageSpots = await Spot.query().whereIn('mouillageId', mouillageIds).select('id')
-      spotIds.push(...mouillageSpots.map((s) => s.id))
-    }
+      // Fetch all spots associated with this port via pontoons or mouillages
+      const spotIds: number[] = []
+      if (pontoonIds.length > 0) {
+        const pontoonSpots = await Spot.query()
+          .useTransaction(trx)
+          .whereIn('pontoonId', pontoonIds)
+          .select('id')
+        spotIds.push(...pontoonSpots.map((s) => s.id))
+      }
+      if (mouillageIds.length > 0) {
+        const mouillageSpots = await Spot.query()
+          .useTransaction(trx)
+          .whereIn('mouillageId', mouillageIds)
+          .select('id')
+        spotIds.push(...mouillageSpots.map((s) => s.id))
+      }
 
-    if (spotIds.length > 0) {
-      const result = await Boat.query().whereIn('spotId', spotIds).count('id as count').first()
+      if (spotIds.length > 0) {
+        const result = await Boat.query()
+          .useTransaction(trx)
+          .whereIn('spotId', spotIds)
+          .count('id as count')
+          .first()
 
-      if (Number(result?.$extras['count'] ?? 0) > 0) throw new PortHasBoatsError()
-    }
+        if (Number(result?.$extras['count'] ?? 0) > 0) throw new PortHasBoatsError()
+      }
 
-    await port.delete()
+      // Escales et contrats portent `port_id` : le filtre couvre toutes les
+      // places du port, ponton ou mouillage, et cascaderait avec lui.
+      if (await hasActiveMarinaBooking(trx, 'portId', [port.id])) {
+        throw new PortHasActiveBookingError()
+      }
+
+      await port.useTransaction(trx).delete()
+    })
   }
 }

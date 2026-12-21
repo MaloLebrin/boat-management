@@ -93,6 +93,7 @@
   "delete": "Delete port",
   "deleteConfirm": "Delete this port?",
   "hasBoats": "This port has boats assigned. Move them before deleting.",
+  "hasActiveBooking": "An expected or ongoing stay, or an active mooring contract, holds a berth in this port. Close or cancel them before deleting.",
   "backToList": "← Ports",
   "fields": {
     "name": "Port name",

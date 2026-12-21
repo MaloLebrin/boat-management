@@ -212,6 +212,16 @@ L'onglet **Capitainerie** de la fiche port (`HarbourOfficeService.forPort`) sert
 `active` (`SpotHasActiveBookingError`, flash `flash.spots.hasActiveBooking`) : la cascade effacerait
 la réservation sans prévenir. L'historique (escales closes, contrats résiliés) suit la place.
 
+La même garde vaut pour les étages au-dessus (#1181) : `PontoonService.deleteForPort` et
+`MouillageService.deleteForPort` vérifient les places du ponton ou du mouillage,
+`PortService.deleteForUser` toutes les escales et tous les contrats du port (`port_id`). Le refus
+lève `PortHasActiveBookingError`, `PontoonHasActiveBookingError` ou
+`MouillageHasActiveBookingError` — des `DomainError` `conflict` (flash
+`flash.{ports,pontoons,mouillages}.hasActiveBooking`, retour en arrière) que le handler traduit sans
+`catch` dans les controllers. Vérification et suppression partagent une transaction. Côté front,
+`handleDeletePort` (`inertia/pages/ports/show.vue`) prévient avant la confirmation à partir des
+escales et contrats de la prop `harbour` (`ports.hasActiveBooking`).
+
 ### Routes et autorisations
 
 | Route                                                          | Policy                                     |
