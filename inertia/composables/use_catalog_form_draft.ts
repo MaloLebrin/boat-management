@@ -26,11 +26,11 @@ export interface CatalogDraftFamily {
  * catalogue — moteur (#573) et équipement générique (#577).
  *
  * Le chargement des modèles d'une marque passe par une visite Inertia
- * partielle (`router.reload({ only: [...] })`), et cette visite **remonte
- * l'arbre de composants**. Sans ce garde-fou, tous les champs repartiraient de
- * leur valeur serveur au moment précis où l'utilisateur retient une marque —
- * y compris celle qu'il vient de choisir, ce qui rendrait la combobox
- * inopérante.
+ * partielle (`router.reload({ only: [...] })`). Le layout ne remonte plus la
+ * page sur une telle visite (`usePageTransitionKey`, #571), mais ce brouillon
+ * reste le filet : si la page est remontée malgré tout (retour arrière,
+ * restauration d'historique), les champs ne repartent pas de leur valeur
+ * serveur au moment précis où l'utilisateur retient une marque.
  *
  * `useRemember` range l'état dans l'historique Inertia, le seul endroit qui
  * survive au remontage, et il est neutre côté SSR : `router.restore()` et

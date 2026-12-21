@@ -18,6 +18,7 @@ import NotificationBell from '~/components/layout/NotificationBell.vue'
 import { useAssistantOffline } from '~/composables/use_assistant_offline'
 import { useAssistantPanel } from '~/composables/use_assistant_panel'
 import { useConnectivity } from '~/composables/use_connectivity'
+import { usePageTransitionKey } from '~/composables/use_page_transition_key'
 import { usePermissions } from '~/composables/use_permissions'
 import ConflictResolutionModal from '~/components/ConflictResolutionModal.vue'
 import OfflinePendingQueue from '~/components/OfflinePendingQueue.vue'
@@ -28,6 +29,8 @@ import { usePwaUpdate } from '~/composables/use_pwa_update'
 import { useT } from '~/composables/use_t'
 
 const page = usePage<Data.SharedProps>()
+/** Pas de remontage sur une visite partielle (#571). */
+const pageKey = usePageTransitionKey()
 const isSidebarOpen = ref(false)
 
 const { t } = useT()
@@ -221,7 +224,7 @@ onBeforeUnmount(() => {
         <OfflinePendingQueue />
         <PushOptInCard v-if="!page.props.impersonation" />
         <Transition name="page" mode="out-in">
-          <div :key="page.url">
+          <div :key="pageKey">
             <slot />
           </div>
         </Transition>

@@ -11,17 +11,22 @@ import { createAdminUser } from '#tests/browser/helpers'
  */
 async function seedCatalog() {
   const brands = await BoatBrand.createMany([
-    { slug: 'jeanneau', name: 'Jeanneau', categories: ['sailboat'], isActive: true },
-    { slug: 'beneteau', name: 'Bénéteau', categories: ['sailboat'], isActive: true },
+    { slug: 'jeanneau', name: 'Jeanneau', categories: ['sailboat_monohull'], isActive: true },
+    { slug: 'beneteau', name: 'Bénéteau', categories: ['sailboat_monohull'], isActive: true },
   ])
   await BoatModel.createMany([
     {
       boatBrandId: brands[0].id,
       slug: 'sun-odyssey-410',
       name: 'Sun Odyssey 410',
-      category: 'sailboat',
+      category: 'sailboat_monohull',
     },
-    { boatBrandId: brands[1].id, slug: 'oceanis-40-1', name: 'Oceanis 40.1', category: 'sailboat' },
+    {
+      boatBrandId: brands[1].id,
+      slug: 'oceanis-40-1',
+      name: 'Oceanis 40.1',
+      category: 'sailboat_monohull',
+    },
   ])
 }
 
@@ -46,9 +51,6 @@ test.group('E2E · Boat form catalog comboboxes', (group) => {
     await page.getByRole('option', { name: 'Jeanneau' }).click()
     await page.waitForURL(/brandId=/, { waitUntil: 'commit' })
     await page.waitForLoadState('networkidle')
-    // Provisoire : la page est remontée en fondu (`<Transition>` du layout) ;
-    // une saisie pendant ce fondu part avec l'ancien formulaire.
-    await page.waitForTimeout(800)
 
     await page.locator('#model').fill('Sun')
     await page.getByRole('option', { name: 'Sun Odyssey 410' }).click()
@@ -85,9 +87,6 @@ test.group('E2E · Boat form catalog comboboxes', (group) => {
     await page.getByRole('option', { name: 'Jeanneau' }).click()
     await page.waitForURL(/brandId=/, { waitUntil: 'commit' })
     await page.waitForLoadState('networkidle')
-    // Provisoire : la page est remontée en fondu (`<Transition>` du layout) ;
-    // une saisie pendant ce fondu part avec l'ancien formulaire.
-    await page.waitForTimeout(800)
 
     const submit = page.locator('form[action="/boats"][method="post"] button[type="submit"]')
     await submit.click()
