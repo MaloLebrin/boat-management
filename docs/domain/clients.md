@@ -107,6 +107,10 @@ refuse l'opération (aucune réservation créée / aucune modification appliqué
 - `ClientsController.show` (`GET /clients/:id`, **gaté Enterprise**) rend la fiche
   client `inertia/pages/clients/show.vue` : informations + tableau de l'historique
   des réservations. Accessible via le bouton « Voir » de la liste des clients.
+  Props typées par `ClientShowProps` (`shared/types/client.ts`), partagé entre
+  le contrôleur et la page (#1062). Module CRM inactif (accès résiduel) :
+  `readOnly: true` — la fiche affiche l'encart `clients.readOnlyNotice`, comme la
+  liste, et masque export, anonymisation et gestion des documents (#1185).
 
 ### Synergie facturation (#288)
 

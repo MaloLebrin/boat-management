@@ -15,6 +15,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type Organization from '#models/organization'
 import { BILLING_SETTINGS_PATH } from '#shared/constants/billing'
 import { contentDisposition } from '#shared/helpers/content_disposition'
+import type { ClientShowProps } from '#shared/types/client'
 
 @inject()
 export default class ClientsController {
@@ -106,14 +107,15 @@ export default class ClientsController {
       const client = await this.clientService.getForOrganizationOrFail(org, Number(params.id))
       const reservations = await this.reservationService.listForClient(org.id, client.id)
       const documents = await this.mediaService.listForEntity('client', client.id)
-      return inertia.render('clients/show', {
+      const props: ClientShowProps = {
         client: toClientRow(client),
         reservations: reservations.map((r) => toBoatReservationRow(r, r.boat?.name ?? '')),
         documents: documents.map(toMediaRow),
         canManage,
         canAnonymize,
         readOnly: !moduleActive,
-      })
+      }
+      return inertia.render('clients/show', props)
     } catch (error) {
       if (error instanceof ClientNotFoundError) {
         session.flash('error', i18n.t('flash.clients.notFound'))

@@ -1,7 +1,8 @@
 <script setup lang="ts">
 import { Link } from '@adonisjs/inertia/vue'
 import { Head, router } from '@inertiajs/vue3'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
+import BaseAlert from '~/components/base/BaseAlert.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseConfirmModal from '~/components/base/BaseConfirmModal.vue'
@@ -12,22 +13,20 @@ import ClientStatusBadge from '~/components/clients/ClientStatusBadge.vue'
 import ReservationStatusBadge from '~/components/reservations/ReservationStatusBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
-import type { ClientRow } from '../../../shared/types/client'
-import type { BoatReservationRow } from '../../../shared/types/reservation'
-import type { MediaRow } from '~/types/boat_show'
+import type { ClientShowProps } from '../../../shared/types/client'
 
-const props = defineProps<{
-  client: ClientRow
-  reservations: BoatReservationRow[]
-  documents: MediaRow[]
-  canManage: boolean
-  canAnonymize: boolean
-}>()
+const props = defineProps<ClientShowProps>()
 
 const { t } = useT()
 const { formatDate } = useDateFormat()
 
 const isAnonymizeModalOpen = ref(false)
+
+// Module CRM inactif (#1185) : la fiche reste lisible, sans action d'écriture.
+const canWrite = computed(() => props.canManage && !props.readOnly)
+const canAnonymizeNow = computed(
+  () => props.canAnonymize && !props.readOnly && !props.client.anonymizedAt
+)
 
 function anonymize() {
   router.post(`/clients/${props.client.id}/anonymize`, {}, { preserveScroll: true })
@@ -57,6 +56,10 @@ function anonymize() {
         {{ t('clients.gdpr.anonymized') }}
       </span>
     </div>
+
+    <BaseAlert v-if="readOnly" variant="warning" class="mt-6">
+      {{ t('clients.readOnlyNotice') }}
+    </BaseAlert>
 
     <!-- Info -->
     <BaseCard class="mt-6">
@@ -89,7 +92,7 @@ function anonymize() {
       :client-id="client.id"
       :client-name="client.fullName"
       :documents="documents"
-      :can-manage="canManage"
+      :can-manage="canWrite"
     />
 
     <!-- GDPR -->
@@ -119,7 +122,7 @@ function anonymize() {
         <div class="flex items-center gap-2">
           <!-- eslint-disable vue/no-restricted-v-bind -- export de fiche client : pas une navigation -->
           <a
-            v-if="canManage"
+            v-if="canWrite"
             :href="`/clients/${client.id}/export`"
             class="text-sm font-medium text-brand hover:underline"
           >
@@ -127,7 +130,7 @@ function anonymize() {
           </a>
           <!-- eslint-enable vue/no-restricted-v-bind -->
           <BaseButton
-            v-if="canAnonymize && !client.anonymizedAt"
+            v-if="canAnonymizeNow"
             variant="danger"
             size="sm"
             @click="isAnonymizeModalOpen = true"

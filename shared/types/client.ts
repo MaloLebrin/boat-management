@@ -1,4 +1,6 @@
 import { NAVIGATION_TITLES, type NavigationTitle } from './navigation_title.js'
+import type { MediaRow } from './boat_show.js'
+import type { BoatReservationRow } from './reservation.js'
 
 export type ClientStatus = 'active' | 'inactive' | 'blacklisted'
 
@@ -74,6 +76,20 @@ export interface ClientRow {
   anonymizedAt: string | null
   createdAt: string | null
   updatedAt: string | null
+}
+
+/**
+ * Props de la page `clients/show`, partagées entre `ClientsController.show` et
+ * la page (contrat #1062). `readOnly` : module CRM inactif, la fiche reste
+ * consultable mais toute action d'écriture est masquée (#1185).
+ */
+export interface ClientShowProps {
+  client: ClientRow
+  reservations: BoatReservationRow[]
+  documents: MediaRow[]
+  canManage: boolean
+  canAnonymize: boolean
+  readOnly: boolean
 }
 
 export type ClientSortField = 'lastName' | 'createdAt' | 'status'
