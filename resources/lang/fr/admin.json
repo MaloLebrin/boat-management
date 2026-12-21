@@ -1,8 +1,7 @@
 {
   "shell": {
     "badge": "Plateforme",
-    "title": "Back-office plateforme",
-    "navLabel": "Rubriques du back-office"
+    "title": "Back-office plateforme"
   },
   "nav": {
     "dashboard": "Tableau de bord",
