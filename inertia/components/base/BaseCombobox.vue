@@ -187,10 +187,20 @@ function onKeydown(event: KeyboardEvent) {
   }
 }
 
+let closeTimer: number | undefined
+
+function onFocus() {
+  // Un retour dans le champ avant la fermeture différée l'annule : sinon la
+  // liste qu'on vient de rouvrir se refermerait sous les doigts.
+  window.clearTimeout(closeTimer)
+  closeTimer = undefined
+  open.value = true
+}
+
 function onBlur() {
   // Laisse le clic sur une option se produire avant de fermer la liste.
   nextTick(() => {
-    window.setTimeout(() => {
+    closeTimer = window.setTimeout(() => {
       open.value = false
       activeIndex.value = -1
     }, 120)
@@ -227,7 +237,7 @@ function onBlur() {
         :class="[inputClass, 'pr-9']"
         @input="onInput"
         @keydown="onKeydown"
-        @focus="open = true"
+        @focus="onFocus"
         @blur="onBlur"
       />
       <svg

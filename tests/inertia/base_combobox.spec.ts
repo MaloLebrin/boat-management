@@ -194,3 +194,22 @@ test('les en-têtes de section ne perturbent pas la navigation clavier', async (
   // non un en-tête.
   expect(w.emitted('update:modelValue')?.at(-1)).toEqual(['Yanmar'])
 })
+
+test('un retour dans le champ annule la fermeture différée du blur', async () => {
+  vi.useFakeTimers()
+  try {
+    const w = mountCombobox()
+    const input = w.find('input')
+    await input.trigger('focus')
+    await input.trigger('blur')
+    await w.vm.$nextTick()
+    // Retour dans le champ avant les 120 ms : la liste doit rester ouverte.
+    await input.trigger('focus')
+    vi.advanceTimersByTime(200)
+    await w.vm.$nextTick()
+
+    expect(input.attributes('aria-expanded')).toBe('true')
+  } finally {
+    vi.useRealTimers()
+  }
+})

@@ -84,7 +84,10 @@ test('choisir une marque recharge les modèles par visite Inertia partielle', as
   comboboxes(w)[0].vm.$emit('select', { value: '1', label: 'Bénéteau' })
   await w.vm.$nextTick()
 
-  expect(reload).toHaveBeenCalledWith({ only: ['catalogModels'], data: { brandId: 1 } })
+  expect(reload).toHaveBeenCalledWith({
+    only: ['catalogModels', 'catalogBrandId'],
+    data: { brandId: 1 },
+  })
 })
 
 test('ne propose aucun modèle tant qu’aucune marque du catalogue n’est retenue', () => {

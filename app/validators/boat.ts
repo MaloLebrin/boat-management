@@ -65,7 +65,14 @@ export const createBoatValidator = vine.create({
   lengthM: vine.number().positive().nullable().optional(),
   beamM: vine.number().positive().nullable().optional(),
   draftM: vine.number().positive().nullable().optional(),
-  mastHeightM: vine.number().positive().nullable().optional(),
+  // Voilier sans hauteur de mât : refusé ici, en erreur de champ. La garde de
+  // `BoatHullService` seule finissait en 500 et perdait la saisie.
+  mastHeightM: vine
+    .number()
+    .positive()
+    .nullable()
+    .optional()
+    .requiredWhen('propulsionType', '=', 'sailboat'),
 
   hullMaterial: vine.enum(hullMaterials).nullable().optional(),
   yearBuilt: vine.number().withoutDecimals().range([1800, 2200]).nullable().optional(),
@@ -103,7 +110,14 @@ export const updateBoatValidator = vine.create(
     lengthM: vine.number().positive().nullable().optional(),
     beamM: vine.number().positive().nullable().optional(),
     draftM: vine.number().positive().nullable().optional(),
-    mastHeightM: vine.number().positive().nullable().optional(),
+    // Voilier sans hauteur de mât : refusé ici, en erreur de champ. La garde de
+    // `BoatHullService` seule finissait en 500 et perdait la saisie.
+    mastHeightM: vine
+      .number()
+      .positive()
+      .nullable()
+      .optional()
+      .requiredWhen('propulsionType', '=', 'sailboat'),
 
     hullMaterial: vine.enum(hullMaterials).nullable().optional(),
     yearBuilt: vine.number().withoutDecimals().range([1800, 2200]).nullable().optional(),

@@ -1,9 +1,10 @@
 import { mount } from '@vue/test-utils'
 import { test, expect, vi } from 'vitest'
 
-vi.mock('@inertiajs/vue3', () => ({
-  router: { reload: vi.fn() },
-}))
+vi.mock('@inertiajs/vue3', async () => {
+  const { ref } = await import('vue')
+  return { router: { reload: vi.fn() }, useRemember: (data: unknown) => ref(data) }
+})
 
 vi.mock('~/composables/use_t', async () => {
   const { ref } = await import('vue')
