@@ -18,7 +18,12 @@ const CONSTRAINT = 'boat_reservations_no_confirmed_overlap'
  * **Données existantes** — si des confirmations se chevauchent déjà (créées
  * par la course que corrige l'issue), la migration échoue en listant les
  * paires plutôt que d'annuler une réservation à la place du loueur : elles se
- * tranchent à la main, puis la migration se rejoue.
+ * tranchent à la main, puis la migration se rejoue. Même chose pour une
+ * confirmation aux dates inversées (`starts_at > ends_at`) : `tstzrange` la
+ * refuserait avec un message qui ne dit pas quelle ligne corriger.
+ *
+ * Le nom de la contrainte est repris par `BoatReservationService`
+ * (`CONFIRMED_OVERLAP_CONSTRAINT`) pour traduire sa violation en conflit.
  *
  * `down()` retire la contrainte mais laisse l'extension `btree_gist`, qui peut
  * avoir été installée avant ou servir ailleurs.
@@ -29,6 +34,19 @@ export default class extends BaseSchema {
   async up() {
     this.defer(async (db) => {
       await db.rawQuery('CREATE EXTENSION IF NOT EXISTS btree_gist')
+
+      const inverted = await db.rawQuery<{ rows: { id: number }[] }>(
+        `SELECT id FROM boat_reservations
+          WHERE status = 'confirmed' AND starts_at > ends_at
+          ORDER BY id
+          LIMIT 50`
+      )
+      if (inverted.rows.length > 0) {
+        const ids = inverted.rows.map((r) => r.id).join(', ')
+        throw new Error(
+          `boat_reservations: confirmed reservations ending before they start must be fixed before adding ${CONSTRAINT} (ids: ${ids})`
+        )
+      }
 
       const { rows } = await db.rawQuery<{ rows: { a: number; b: number }[] }>(
         `SELECT r1.id AS a, r2.id AS b

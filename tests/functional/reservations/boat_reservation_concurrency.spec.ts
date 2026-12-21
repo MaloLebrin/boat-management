@@ -8,7 +8,12 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatReservationFactory } from '#database/factories/boat_reservation_factory'
 import BoatReservation from '#models/boat_reservation'
 import BoatReservationService from '#services/boat_reservation_service'
-import { ReservationConflictError } from '#exceptions/reservation_errors'
+import {
+  ReservationConflictError,
+  ReservationValidationError,
+} from '#exceptions/reservation_errors'
+import { BoatUnavailableError } from '#exceptions/boat_errors'
+import BoatModel from '#models/boat'
 import type Boat from '#models/boat'
 import type User from '#models/user'
 
@@ -173,5 +178,45 @@ test.group('Reservations — concurrent writes on one boat (#1180)', (group) => 
     }).create()
     await BoatReservationFactory.merge({ ...row, status: 'cancelled' }).create()
     await BoatReservationFactory.merge({ ...row, status: 'option' }).create()
+  })
+
+  test('cancelling and confirming the same option at once never revives the cancellation', async ({
+    assert,
+  }) => {
+    const { user, boat, service } = await setup()
+    const { reservation: option } = await service.create(user, boat, {
+      ...SLOT,
+      clientName: 'Option',
+      status: 'option',
+    })
+
+    const results = await Promise.allSettled([
+      service.update(user, boat, option.id, { status: 'cancelled' }),
+      service.update(user, boat, option.id, { status: 'confirmed' }),
+    ])
+
+    // Annulation d'abord : la confirmation lit `cancelled` sous verrou et est
+    // refusée. Confirmation d'abord : l'annulation reste permise. Dans les deux
+    // cas, une annulation est définitive.
+    await option.refresh()
+    assert.equal(option.status, 'cancelled')
+    for (const r of results) {
+      if (r.status === 'rejected') assert.instanceOf(r.reason, ReservationValidationError)
+    }
+  })
+
+  test('a boat sold after being loaded refuses the reservation (status read under the lock)', async ({
+    assert,
+  }) => {
+    const { user, boat, service } = await setup()
+    // `boat` est l'objet chargé par le contrôleur ; la vente arrive entre-temps.
+    await BoatModel.query().where('id', boat.id).update({ status: 'sold' })
+    assert.notEqual(boat.status, 'sold')
+
+    await assert.rejects(
+      () => service.create(user, boat, { ...SLOT, clientName: 'Trop tard', status: 'confirmed' }),
+      BoatUnavailableError
+    )
+    assert.lengthOf(await activeOn(boat.id), 0)
   })
 })

@@ -46,7 +46,9 @@ import { assertBoatInUserOrg } from '#utils/boat_utils'
  * Contrainte d'exclusion posée en filet sur les confirmations qui se
  * chevauchent (#1180). Le verrou de `lockBoatReservations` la rend
  * inatteignable par les chemins du service ; si elle saute quand même, le
- * loueur voit le conflit habituel plutôt qu'une erreur serveur.
+ * loueur voit le conflit habituel plutôt qu'une erreur serveur. Nom posé par
+ * la migration `1912000000000_add_confirmed_overlap_exclusion_to_boat_reservations`
+ * — les deux vont ensemble.
  */
 const CONFIRMED_OVERLAP_CONSTRAINT = 'boat_reservations_no_confirmed_overlap'
 
@@ -277,17 +279,7 @@ export default class BoatReservationService {
 
     // Duration bounds check (before transaction)
     const pricing = await this.pricingService.getForBoat(boat)
-    if (pricing) {
-      const nights = countBilledNights(startsAt.toISO()!, endsAt.toISO()!)
-      if (nights > 0) {
-        if (pricing.minDays !== null && nights < pricing.minDays) {
-          throw new ReservationDurationError('below_min')
-        }
-        if (pricing.maxDays !== null && nights > pricing.maxDays) {
-          throw new ReservationDurationError('above_max')
-        }
-      }
-    }
+    this.#assertDuration(pricing, startsAt, endsAt)
 
     // Auto-fill totalPrice if not provided
     let totalPrice: string | null = null
@@ -307,11 +299,11 @@ export default class BoatReservationService {
 
     const result = await db
       .transaction(async (trx) => {
-        await this.lockBoatReservations(boat.id, trx)
+        const lockedBoat = await this.lockBoatReservations(boat.id, trx)
         await this.checkConflict(boat.id, startsAt, endsAt, null, status, trx)
         await this.checkExternalConflict(boat.id, startsAt, endsAt, status, trx)
         const forcedOver = await this.assertBoatAvailable(
-          boat,
+          lockedBoat,
           startsAt,
           endsAt,
           status,
@@ -417,14 +409,14 @@ export default class BoatReservationService {
     const quote = await this.quoteService.quoteForBoat(boat, startsAt.toISO()!, endsAt.toISO()!)
 
     return db.transaction(async (trx) => {
-      await this.lockBoatReservations(boat.id, trx)
+      const lockedBoat = await this.lockBoatReservations(boat.id, trx)
       await this.checkConflict(boat.id, startsAt, endsAt, null, 'option', trx)
       await this.checkExternalConflict(boat.id, startsAt, endsAt, 'option', trx)
       // Plus strict qu'une option saisie par l'équipe : le client ne peut pas
       // savoir qu'une tâche d'entretien est planifiée, il ne doit pas pouvoir
       // la chevaucher (#881).
-      const windows = await this.availabilityService.conflictsFor(boat, startsAt, endsAt, trx)
-      if (boat.status === 'sold' || windows.length > 0) {
+      const windows = await this.availabilityService.conflictsFor(lockedBoat, startsAt, endsAt, trx)
+      if (lockedBoat.status === 'sold' || windows.length > 0) {
         throw new BoatUnavailableError(windows, false)
       }
 
@@ -463,41 +455,7 @@ export default class BoatReservationService {
   }> {
     assertBoatInUserOrg(user, boat, () => new ReservationNotFoundError())
 
-    const reservation = await BoatReservation.query()
-      .where('id', reservationId)
-      .where('boatId', boat.id)
-      .first()
-
-    if (!reservation) throw new ReservationNotFoundError()
-
-    const startsAt =
-      payload.startsAt !== undefined
-        ? toUtcFromLocalInput(payload.startsAt, payload.tzOffsetMinutes)
-        : reservation.startsAt
-    const endsAt =
-      payload.endsAt !== undefined
-        ? toUtcFromLocalInput(payload.endsAt, payload.tzOffsetMinutes)
-        : reservation.endsAt
-
-    if (endsAt <= startsAt) {
-      throw new ReservationValidationError('endsAt must be after startsAt', 'endBeforeStart')
-    }
-
-    // Duration bounds check (before transaction)
     const pricing = await this.pricingService.getForBoat(boat)
-    if (pricing) {
-      const nights = countBilledNights(startsAt.toISO()!, endsAt.toISO()!)
-      if (nights > 0) {
-        if (pricing.minDays !== null && nights < pricing.minDays) {
-          throw new ReservationDurationError('below_min')
-        }
-        if (pricing.maxDays !== null && nights > pricing.maxDays) {
-          throw new ReservationDurationError('above_max')
-        }
-      }
-    }
-
-    const effectiveStatus = payload.status ?? reservation.status
 
     // Resolve the optional CRM client (org-scoped) and block blacklisted ones,
     // only when the client is part of this update.
@@ -506,19 +464,46 @@ export default class BoatReservationService {
       resolvedClientId = await this.#resolveClientId(boat.organizationId, payload.clientId)
     }
 
-    if (payload.status !== undefined && payload.status !== reservation.status) {
-      if (!ALLOWED_RESERVATION_TRANSITIONS[reservation.status].includes(payload.status)) {
-        throw new ReservationValidationError(
-          `invalid status transition from ${reservation.status} to ${payload.status}`,
-          'invalidTransition'
-        )
-      }
-    }
-
-    const previousStatus = reservation.status
     const result = await db
       .transaction(async (trx) => {
-        await this.lockBoatReservations(boat.id, trx)
+        // Tout ce qui dépend de l'état de la réservation se lit après le
+        // verrou (#1180) : lue avant, une annulation concurrente passait
+        // inaperçue et une confirmation la faisait revivre.
+        const lockedBoat = await this.lockBoatReservations(boat.id, trx)
+        const reservation = await BoatReservation.query({ client: trx })
+          .where('id', reservationId)
+          .where('boatId', boat.id)
+          .first()
+        if (!reservation) throw new ReservationNotFoundError()
+        const previousStatus = reservation.status
+
+        const startsAt =
+          payload.startsAt !== undefined
+            ? toUtcFromLocalInput(payload.startsAt, payload.tzOffsetMinutes)
+            : reservation.startsAt
+        const endsAt =
+          payload.endsAt !== undefined
+            ? toUtcFromLocalInput(payload.endsAt, payload.tzOffsetMinutes)
+            : reservation.endsAt
+
+        if (endsAt <= startsAt) {
+          throw new ReservationValidationError('endsAt must be after startsAt', 'endBeforeStart')
+        }
+        this.#assertDuration(pricing, startsAt, endsAt)
+
+        const nextStatus = payload.status
+        const statusChanged = nextStatus !== undefined && nextStatus !== previousStatus
+        if (
+          statusChanged &&
+          !ALLOWED_RESERVATION_TRANSITIONS[previousStatus].includes(nextStatus)
+        ) {
+          throw new ReservationValidationError(
+            `invalid status transition from ${previousStatus} to ${payload.status}`,
+            'invalidTransition'
+          )
+        }
+        const effectiveStatus = payload.status ?? previousStatus
+
         await this.checkConflict(boat.id, startsAt, endsAt, reservationId, effectiveStatus, trx)
 
         // Un créneau importé après coup ne doit pas figer une réservation déjà
@@ -526,7 +511,6 @@ export default class BoatReservationService {
         const datesChanged =
           startsAt.toMillis() !== reservation.startsAt.toMillis() ||
           endsAt.toMillis() !== reservation.endsAt.toMillis()
-        const statusChanged = payload.status !== undefined && payload.status !== reservation.status
         if (datesChanged || statusChanged) {
           await this.checkExternalConflict(boat.id, startsAt, endsAt, effectiveStatus, trx)
         }
@@ -535,12 +519,10 @@ export default class BoatReservationService {
         // bateau est devenu indisponible depuis : seuls un déplacement ou un
         // changement de statut repassent par la règle de disponibilité (#870).
         const touchesAvailability =
-          payload.startsAt !== undefined ||
-          payload.endsAt !== undefined ||
-          (payload.status !== undefined && payload.status !== reservation.status)
+          payload.startsAt !== undefined || payload.endsAt !== undefined || statusChanged
         const forcedOver = touchesAvailability
           ? await this.assertBoatAvailable(
-              boat,
+              lockedBoat,
               startsAt,
               endsAt,
               effectiveStatus,
@@ -574,9 +556,10 @@ export default class BoatReservationService {
         reservation.useTransaction(trx)
         await reservation.save()
 
-        return { reservation, cancelled, forcedOver }
+        return { reservation, cancelled, forcedOver, previousStatus }
       })
       .catch(rethrowOverlapAsConflict)
+    const { previousStatus } = result
 
     // Demande en ligne tranchée par le loueur (#881) : le client, qui n'a pas
     // de compte, l'apprend par e-mail. Après le commit — un e-mail parti pour
@@ -688,12 +671,41 @@ export default class BoatReservationService {
    * attendre la seconde jusqu'au commit de la première ; sa lecture suivante
    * (nouvel instantané) voit alors la réservation posée et lève le conflit.
    * À appeler en tête de transaction, avant toute vérification.
+   *
+   * `FOR NO KEY UPDATE` plutôt que `FOR UPDATE` : il s'exclut lui-même, donc
+   * sérialise les écritures de réservation, sans bloquer le `FOR KEY SHARE`
+   * que Postgres pose sur `boats` pour chaque clé étrangère vérifiée —
+   * tâches, photos, pleins… d'un bateau ne font pas la queue derrière une
+   * réservation. Lucid n'expose pas ce mode, d'où la requête brute.
+   *
+   * Renvoie le bateau relu sous verrou : un statut changé pendant la requête
+   * (bateau vendu, en maintenance) est celui que voient les vérifications.
    */
   private async lockBoatReservations(
     boatId: number,
     trx: TransactionClientContract
-  ): Promise<void> {
-    await BoatModel.query({ client: trx }).select('id').where('id', boatId).forUpdate().first()
+  ): Promise<Boat> {
+    await trx.rawQuery('SELECT 1 FROM boats WHERE id = ? FOR NO KEY UPDATE', [boatId])
+    const boat = await BoatModel.query({ client: trx }).where('id', boatId).first()
+    if (!boat) throw new ReservationNotFoundError()
+    return boat
+  }
+
+  /** Bornes de durée du tarif, en nuitées facturées. */
+  #assertDuration(
+    pricing: Awaited<ReturnType<BoatPricingService['getForBoat']>>,
+    startsAt: DateTime,
+    endsAt: DateTime
+  ): void {
+    if (!pricing) return
+    const nights = countBilledNights(startsAt.toISO()!, endsAt.toISO()!)
+    if (nights <= 0) return
+    if (pricing.minDays !== null && nights < pricing.minDays) {
+      throw new ReservationDurationError('below_min')
+    }
+    if (pricing.maxDays !== null && nights > pricing.maxDays) {
+      throw new ReservationDurationError('above_max')
+    }
   }
 
   /**

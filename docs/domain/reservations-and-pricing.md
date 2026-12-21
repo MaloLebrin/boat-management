@@ -221,9 +221,12 @@ est **terminal**. Référence : `ALLOWED_RESERVATION_TRANSITIONS` dans
 Chevauchement = `starts_at < autre.ends_at AND ends_at > autre.starts_at`.
 
 **Écritures concurrentes (#1180).** `create`, `update` et `createPublicRequest`
-ouvrent leur transaction par un `SELECT … FOR UPDATE` sur la ligne `boats`
-(`lockBoatReservations`) : deux écritures sur un même bateau passent l'une
-après l'autre, la seconde voit la première et reçoit le conflit. En filet, la
+ouvrent leur transaction par un `SELECT … FOR NO KEY UPDATE` sur la ligne
+`boats` (`lockBoatReservations`) : deux écritures sur un même bateau passent
+l'une après l'autre, la seconde voit la première et reçoit le conflit. Ce mode
+ne bloque pas les clés étrangères vers `boats` posées par les autres tables.
+Le bateau et, dans `update`, la réservation sont relus sous ce verrou : statut
+du bateau, dates et transition de statut sont vérifiés sur l'état courant. En filet, la
 contrainte d'exclusion `boat_reservations_no_confirmed_overlap` (`btree_gist`)
 refuse en base deux `confirmed` qui se chevauchent. Elle ne couvre pas la règle
 des `option`, qui reste portée par le service.
