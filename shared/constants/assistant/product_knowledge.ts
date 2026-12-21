@@ -1828,6 +1828,34 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     planFlag: 'canManageInvoices',
   },
   {
+    id: 'invoice-status-form',
+    title: {
+      en: 'Sending or settling an invoice: the document page buttons, not the status field',
+      fr: 'Envoyer ou régler une facture : les boutons de la fiche, pas le champ statut',
+    },
+    body: {
+      en: 'The status field of the quote and invoice form only offers Draft and Cancelled. A document leaves the draft from its page: Send by email emails the PDF to the client; Mark as sent issues a document handed over outside the app (by hand, by post) without any email, for instance when the client has no email address; Mark as paid records the payment with today’s date. Each of these actions is logged in the audit log and, for an invoice, reaches the owner portal or notifies the team. A quote already sent keeps its status when edited. Every edit of a draft or a quote is logged too.',
+      fr: 'Le champ statut du formulaire de devis et de facture ne propose que Brouillon et Annulé. Un document sort du brouillon depuis sa fiche : « Envoyer par email » envoie le PDF au client ; « Marquer comme envoyée » émet un document remis hors de l’application (en main propre, par courrier) sans e-mail, par exemple quand le client n’a pas d’adresse ; « Marquer comme payée » enregistre le paiement à la date du jour. Chacune de ces actions est tracée dans le journal d’audit et, pour une facture, arrive dans le portail du propriétaire ou prévient l’équipe. Un devis déjà envoyé garde son statut à l’édition. Chaque modification d’un brouillon ou d’un devis est aussi journalisée.',
+    },
+    keywords: [
+      'statut',
+      'status',
+      'marquer comme envoyee',
+      'mark as sent',
+      'marquer payee',
+      'mark as paid',
+      'envoyer',
+      'send',
+      'sans email',
+      'without email',
+      'main propre',
+      'brouillon',
+      'draft',
+    ],
+    navTarget: 'invoices.index',
+    planFlag: 'canManageInvoices',
+  },
+  {
     id: 'invoice-online-payment',
     title: {
       en: 'Online invoice payment with Stripe',

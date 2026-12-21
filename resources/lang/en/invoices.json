@@ -93,6 +93,7 @@
   "form": {
     "createTitle": "New document",
     "editTitle": "Edit document",
+    "statusHint": "Sending and payment are done from the document page, with “Send by email”, “Mark as sent” or “Mark as paid”.",
     "submit": "Save",
     "cancel": "Cancel"
   },
@@ -138,7 +139,8 @@
     "downloadPdf": "Download PDF",
     "sendEmail": "Send by email",
     "convert": "Convert to invoice",
-    "markPaid": "Mark as paid"
+    "markPaid": "Mark as paid",
+    "markSent": "Mark as sent"
   },
   "fromReservation": {
     "line": "Rental {boat} ({start} → {end})"

@@ -630,6 +630,7 @@
       "online_payments_disconnect": "Stripe account disconnected",
       "invoice_paid_online": "Invoice paid online",
       "invoice_create": "Invoice or quote created",
+      "invoice_update": "Invoice or quote updated",
       "invoice_send": "Invoice or quote sent",
       "invoice_delete": "Invoice or quote deleted",
       "invoice_converted": "Quote converted to invoice",

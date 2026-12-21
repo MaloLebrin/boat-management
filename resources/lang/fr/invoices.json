@@ -93,6 +93,7 @@
   "form": {
     "createTitle": "Nouveau document",
     "editTitle": "Modifier le document",
+    "statusHint": "L'envoi et le paiement se font depuis la fiche, avec « Envoyer par email », « Marquer comme envoyée » ou « Marquer comme payée ».",
     "submit": "Enregistrer",
     "cancel": "Annuler"
   },
@@ -138,7 +139,8 @@
     "downloadPdf": "Télécharger le PDF",
     "sendEmail": "Envoyer par email",
     "convert": "Convertir en facture",
-    "markPaid": "Marquer comme payée"
+    "markPaid": "Marquer comme payée",
+    "markSent": "Marquer comme envoyée"
   },
   "fromReservation": {
     "line": "Location {boat} ({start} → {end})"

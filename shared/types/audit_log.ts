@@ -117,6 +117,8 @@ export const AUDIT_ACTIONS = [
   'invoice.paid_online',
   // Cycle de vie facture / devis (#856).
   'invoice.create',
+  // Réécriture d'un brouillon ou d'un devis par le formulaire (#1182).
+  'invoice.update',
   'invoice.send',
   'invoice.delete',
   'invoice.converted',
@@ -296,6 +298,7 @@ export const AUDIT_ACTIONS_BY_FAMILY: Record<AuditFamily, readonly AuditAction[]
   ],
   invoice: [
     'invoice.create',
+    'invoice.update',
     'invoice.send',
     'invoice.delete',
     'invoice.converted',
