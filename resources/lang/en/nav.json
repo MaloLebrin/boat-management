@@ -32,5 +32,6 @@
   "spareParts": "Spare parts",
   "engines": "Engines",
   "inventory": "Inventory",
+  "backToApp": "Back to the app",
   "platformAdmin": "Back office"
 }

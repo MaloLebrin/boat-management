@@ -19,7 +19,9 @@ vi.mock('@inertiajs/vue3', () => ({
     get url() {
       return mockUrl.value
     },
-    props: { appT: {}, locale: 'en' },
+    get props() {
+      return { appT: {}, locale: 'en', path: mockUrl.value }
+    },
   }),
 }))
 
@@ -110,6 +112,17 @@ describe('MobileBottomNav (#492)', () => {
     const wrapper = mount(MobileBottomNav)
 
     expect(wrapper.find('nav').exists()).toBe(false)
+  })
+
+  test('back office: the bar is hidden on /admin and its sub-screens (#1170)', () => {
+    mockRole.value = 'admin'
+    for (const url of ['/admin', '/admin/', '/admin/users/42']) {
+      mockUrl.value = url
+      expect(mount(MobileBottomNav).find('nav').exists(), url).toBe(false)
+    }
+
+    mockUrl.value = '/administration'
+    expect(mount(MobileBottomNav).find('nav').exists()).toBe(true)
   })
 
   test('entries are capability-gated, never hardcoded', () => {

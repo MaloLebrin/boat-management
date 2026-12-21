@@ -3,9 +3,12 @@ import { Form } from '@adonisjs/inertia/vue'
 import { nextTick, ref, watch } from 'vue'
 import brandIconUrl from '~/assets/brand/fleetai_compass.svg'
 import AssistantEntryButton from '~/components/assistant/AssistantEntryButton.vue'
+import AdminBackToAppLink from '~/components/layout/AdminBackToAppLink.vue'
+import AdminSidebarNav from '~/components/layout/AdminSidebarNav.vue'
 import NavItem from '~/components/layout/NavItem.vue'
 import NavScrollArea from '~/components/layout/NavScrollArea.vue'
 import PlatformAdminNavItem from '~/components/layout/PlatformAdminNavItem.vue'
+import { useAdminNav } from '~/composables/use_admin_nav'
 import { useNavSections } from '~/composables/use_nav_sections'
 import { useT } from '~/composables/use_t'
 
@@ -28,6 +31,7 @@ const closeButtonEl = ref<HTMLButtonElement | null>(null)
 
 const { t } = useT()
 const { navSections, settingsItem } = useNavSections()
+const { isAdminArea } = useAdminNav()
 
 watch(
   () => props.open,
@@ -94,8 +98,10 @@ function close() {
       </div>
 
       <!-- Drawer navigation -->
+      <!-- Back-office (#1170) : ses rubriques remplacent la navigation métier -->
       <NavScrollArea>
-        <div v-for="section in navSections" :key="section.label" class="mb-6">
+        <AdminSidebarNav v-if="isAdminArea" @navigate="close" />
+        <div v-for="section in navSections" v-else :key="section.label" class="mb-6">
           <p class="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-navy-300">
             {{ section.label }}
           </p>
@@ -117,7 +123,10 @@ function close() {
       <div
         class="shrink-0 border-t border-navy-700 px-4 py-4 pb-[calc(env(safe-area-inset-bottom)+1rem)] bg-navy-900"
       >
-        <div class="mb-3">
+        <div v-if="isAdminArea" class="mb-3">
+          <AdminBackToAppLink @click="close" />
+        </div>
+        <div v-else class="mb-3">
           <AssistantEntryButton class="mb-2" @activate="close" />
           <PlatformAdminNavItem class="mb-1" @click="close" />
           <NavItem

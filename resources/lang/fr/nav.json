@@ -32,5 +32,6 @@
   "spareParts": "Pièces détachées",
   "engines": "Moteurs",
   "inventory": "Inventaire",
+  "backToApp": "Retour à l'application",
   "platformAdmin": "Back-office"
 }

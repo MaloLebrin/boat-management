@@ -2,6 +2,7 @@
 import { Link } from '@adonisjs/inertia/vue'
 import { usePage } from '@inertiajs/vue3'
 import NavIcon from '~/components/layout/NavIcon.vue'
+import { useAdminNav } from '~/composables/use_admin_nav'
 import { useNavSections } from '~/composables/use_nav_sections'
 import { useT } from '~/composables/use_t'
 import { isNavPathActive } from '~/utils/nav_active'
@@ -9,6 +10,8 @@ import { isNavPathActive } from '~/utils/nav_active'
 const page = usePage()
 const { t } = useT()
 const { bottomNavItems } = useNavSections()
+// Raccourcis métier sans objet dans le back-office (#1170) : on en sort par le tiroir
+const { isAdminArea } = useAdminNav()
 
 function isActive(path: string): boolean {
   return isNavPathActive(page.url, path)
@@ -21,7 +24,7 @@ function isActive(path: string): boolean {
        (pas en fixed) : elle ne recouvre jamais le contenu scrollable, et le
        pb-[env(...)] dégage l'indicateur home iOS (#484). -->
   <nav
-    v-if="bottomNavItems.length > 0"
+    v-if="bottomNavItems.length > 0 && !isAdminArea"
     class="lg:hidden shrink-0 border-t border-border bg-surface-elevated pb-[env(safe-area-inset-bottom)]"
     :aria-label="t('nav.bottomNav')"
   >
