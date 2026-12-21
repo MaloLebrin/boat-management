@@ -13,6 +13,8 @@ const mutations = vi.hoisted(() => ({
 
 const forms = vi.hoisted(() => ({ last: null as null | Record<string, unknown> }))
 
+const ui = vi.hoisted(() => ({ locale: 'fr' }))
+
 vi.mock('@inertiajs/vue3', async () => {
   const { reactive } = await import('vue')
   return {
@@ -48,6 +50,7 @@ vi.mock('~/composables/use_t', () => ({
   useT: () => ({
     t: (k: string, params?: Record<string, string>) =>
       params ? `${k}(${Object.values(params).join(',')})` : k,
+    locale: { value: ui.locale },
   }),
 }))
 
@@ -96,14 +99,15 @@ function mountInvitation(over: Partial<AdminOrganizationDetail> = {}) {
 
 beforeEach(() => {
   mutations.calls = []
+  ui.locale = 'fr'
 })
 
 describe('admin/organizations/create (#1152)', () => {
-  test('poste vers admin.organizations.store avec les quatre champs', () => {
+  test('poste vers admin.organizations.store avec ses cinq champs', () => {
     const wrapper = mount(OrganizationCreate, { global: { stubs: { AdminShell } } })
     const form = wrapper.get('[data-testid="admin-organization-create-form"]')
     expect(form.attributes('data-route')).toBe('admin.organizations.store')
-    for (const name of ['organizationName', 'organizationType', 'fleetSize', 'email']) {
+    for (const name of ['organizationName', 'organizationType', 'fleetSize', 'email', 'locale']) {
       expect(form.find(`[name="${name}"]`).exists(), name).toBe(true)
     }
     expect(form.get('[name="email"]').attributes('type')).toBe('email')
@@ -116,6 +120,21 @@ describe('admin/organizations/create (#1152)', () => {
     expect(types).toContain('auth.signup.orgTypes.rental')
     const sizes = wrapper.findAll('[name="fleetSize"] option').map((o) => o.text())
     expect(sizes).toContain('auth.signup.fleetSizes.s4')
+  })
+
+  test('langue de l’invitation (#1172) : FR et EN proposés, celle de l’écran par défaut', async () => {
+    ui.locale = 'en'
+    const wrapper = mount(OrganizationCreate, { global: { stubs: { AdminShell } } })
+    const select = wrapper.get<HTMLSelectElement>('select[name="locale"]')
+    const values = select.findAll('option').map((o) => o.attributes('value'))
+    expect(values).toEqual(expect.arrayContaining(['fr', 'en']))
+    expect(select.findAll('option').map((o) => o.text())).toContain(
+      'admin.organizations.invitationLocales.fr'
+    )
+    expect(select.element.value).toBe('en')
+
+    await select.setValue('fr')
+    expect(select.element.value).toBe('fr')
   })
 })
 
@@ -140,7 +159,11 @@ describe('AdminOrganizationOwnerInvitation (#1152)', () => {
     const wrapper = mountInvitation()
     await wrapper.get('form').trigger('submit')
     expect(mutations.calls).toEqual([
-      ['post', '/admin/organizations/7/owner-invitation', { email: 'capitaine@ponant.fr' }],
+      [
+        'post',
+        '/admin/organizations/7/owner-invitation',
+        { email: 'capitaine@ponant.fr', locale: 'fr' },
+      ],
     ])
   })
 
@@ -157,7 +180,24 @@ describe('AdminOrganizationOwnerInvitation (#1152)', () => {
     await wrapper.get('input[name="email"]').setValue('reprise@orpheline.fr')
     await wrapper.get('form').trigger('submit')
     expect(mutations.calls).toEqual([
-      ['post', '/admin/organizations/7/owner-invitation', { email: 'reprise@orpheline.fr' }],
+      [
+        'post',
+        '/admin/organizations/7/owner-invitation',
+        { email: 'reprise@orpheline.fr', locale: 'fr' },
+      ],
+    ])
+  })
+
+  test('envoie la langue choisie (#1172)', async () => {
+    const wrapper = mountInvitation()
+    await wrapper.get('select[name="locale"]').setValue('en')
+    await wrapper.get('form').trigger('submit')
+    expect(mutations.calls).toEqual([
+      [
+        'post',
+        '/admin/organizations/7/owner-invitation',
+        { email: 'capitaine@ponant.fr', locale: 'en' },
+      ],
     ])
   })
 

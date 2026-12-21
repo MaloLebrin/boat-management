@@ -147,7 +147,9 @@
       "email": "Owner's email",
       "emailHint": "The invitation is sent to this address and is valid for 7 days.",
       "errorSummary": "The form contains errors",
-      "submit": "Create and send the invitation"
+      "submit": "Create and send the invitation",
+      "invitationLocale": "Invitation email language",
+      "invitationLocaleHint": "The language the owner will read."
     },
     "ownerInvitation": {
       "title": "Owner invitation",
@@ -157,7 +159,12 @@
       "expiresAt": "Link valid until {date}",
       "email": "Owner's email",
       "send": "Send the invitation",
-      "resend": "Resend the invitation"
+      "resend": "Resend the invitation",
+      "locale": "Invitation email language"
+    },
+    "invitationLocales": {
+      "fr": "French",
+      "en": "English"
     }
   },
   "users": {

@@ -1,5 +1,6 @@
 import vine from '@vinejs/vine'
 import { ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS } from '#shared/constants/admin'
+import { APP_LOCALES } from '#shared/helpers/locale_path'
 import { FLEET_SIZES, ORGANIZATION_TYPES } from '#shared/types/organization'
 
 /**
@@ -31,6 +32,9 @@ export const adminAiQuotaOverrideValidator = vine.create(
 // compte créé depuis elle comparent la forme stockée, en minuscules.
 const ownerEmail = () => vine.string().trim().toLowerCase().email().maxLength(254)
 
+// Langue de l'e-mail d'invitation (#1172) : celle que lira le responsable.
+const invitationLocale = () => vine.enum(APP_LOCALES)
+
 /**
  * Création d'une organisation et invitation de son responsable (#1152) :
  * mêmes bornes que les champs d'organisation de `signupValidator`.
@@ -41,6 +45,7 @@ export const adminOrganizationCreateValidator = vine.create(
     organizationType: vine.enum(ORGANIZATION_TYPES).nullable().optional(),
     fleetSize: vine.enum(FLEET_SIZES).nullable().optional(),
     email: ownerEmail(),
+    locale: invitationLocale(),
   })
 )
 
@@ -48,5 +53,6 @@ export const adminOrganizationCreateValidator = vine.create(
 export const adminOwnerInvitationValidator = vine.create(
   vine.object({
     email: ownerEmail(),
+    locale: invitationLocale(),
   })
 )

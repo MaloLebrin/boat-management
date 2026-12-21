@@ -1,8 +1,10 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
+import AdminInvitationLocaleSelect from '~/components/admin/organizations/AdminInvitationLocaleSelect.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { useT } from '~/composables/use_t'
+import { toAppLocale } from '#shared/helpers/locale_path'
 import { FLEET_SIZES, ORGANIZATION_TYPES } from '#shared/types/organization'
 import type { FleetSize } from '#shared/types/organization'
 import type { FormErrors } from '~/utils/form_errors'
@@ -14,7 +16,10 @@ import type { FormErrors } from '~/utils/form_errors'
  */
 defineProps<{ errors?: FormErrors }>()
 
-const { t } = useT()
+const { t, locale } = useT()
+
+// Langue de l'e-mail d'invitation (#1172) : celle de l'écran par défaut.
+const invitationLocale = ref(toAppLocale(locale.value))
 
 const FLEET_SIZE_LABEL_KEYS: Record<FleetSize, string> = {
   '1-4': 'auth.signup.fleetSizes.s1',
@@ -70,5 +75,11 @@ const fleetSizeOptions = computed(() =>
     required
     :errors="errors"
     data-testid="admin-organization-create-email"
+  />
+  <AdminInvitationLocaleSelect
+    v-model="invitationLocale"
+    :label="t('admin.organizations.create.invitationLocale')"
+    :hint="t('admin.organizations.create.invitationLocaleHint')"
+    :errors="errors"
   />
 </template>

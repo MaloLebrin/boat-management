@@ -45,6 +45,24 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       acceptUrl: 'https://app.test/invitations/xyz',
       branding,
     }),
+  invitationOwnerFr: (s) =>
+    s.sendInvitation({
+      to: 'bob@example.com',
+      organizationId: 42,
+      inviterName: 'FleetAi',
+      orgName: 'Marina Nord',
+      acceptUrl: 'https://app.test/invitations/xyz',
+      locale: 'fr',
+    }),
+  invitationOwnerEn: (s) =>
+    s.sendInvitation({
+      to: 'bob@example.com',
+      organizationId: 42,
+      inviterName: null,
+      orgName: 'Marina Nord',
+      acceptUrl: 'https://app.test/invitations/xyz',
+      locale: 'en',
+    }),
   invitationAnonymous: (s) =>
     s.sendInvitation({
       to: 'bob@example.com',

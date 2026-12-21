@@ -1,4 +1,5 @@
 import type { PublicAiSurface } from '../constants/public_ai_budget.js'
+import type { AppLocale } from '../helpers/locale_path.js'
 import type { AiProvider } from './ai.js'
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
 import type { ContactFleetSize, ContactMessageStatus, ContactSubject } from './contact.js'
@@ -195,11 +196,15 @@ export interface AdminOrganizationCreateInput {
   organizationType?: OrganizationType | null
   fleetSize?: FleetSize | null
   email: string
+  /** Langue de l'e-mail d'invitation, choisie par l'admin (#1172). */
+  locale: AppLocale
 }
 
 /** (Ré)invitation du responsable d'une organisation sans membre (#1152). */
 export interface AdminOwnerInvitationInput {
   email: string
+  /** Langue de l'e-mail d'invitation, choisie par l'admin (#1172). */
+  locale: AppLocale
 }
 
 /**

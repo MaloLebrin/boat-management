@@ -1,4 +1,5 @@
 import type { DateTime } from 'luxon'
+import type { AppLocale } from '#shared/helpers/locale_path'
 import type { ReminderBoatItem, ReminderPortItem, ReminderTaskItem } from '#shared/types/reminder'
 import type { ReminderDocumentItem } from '#shared/types/boat_document'
 import type { PlanModule, PlanTier } from '#shared/types/plan'
@@ -74,6 +75,11 @@ export interface InvitationEmailParams extends Branded {
   inviterName: string | null
   orgName: string
   acceptUrl: string
+  /**
+   * Langue de l'e-mail (#1172) : choisie par l'admin plateforme qui invite le
+   * responsable d'une organisation. Absente, l'e-mail part bilingue (EN + FR).
+   */
+  locale?: AppLocale | null
 }
 
 // — Rappels —

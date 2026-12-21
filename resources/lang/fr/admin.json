@@ -147,7 +147,9 @@
       "email": "E-mail du responsable",
       "emailHint": "L'invitation part à cette adresse et vaut 7 jours.",
       "errorSummary": "Le formulaire contient des erreurs",
-      "submit": "Créer et envoyer l'invitation"
+      "submit": "Créer et envoyer l'invitation",
+      "invitationLocale": "Langue de l'e-mail d'invitation",
+      "invitationLocaleHint": "Celle que lira le responsable."
     },
     "ownerInvitation": {
       "title": "Invitation du responsable",
@@ -157,7 +159,12 @@
       "expiresAt": "Lien valable jusqu'au {date}",
       "email": "E-mail du responsable",
       "send": "Envoyer l'invitation",
-      "resend": "Renvoyer l'invitation"
+      "resend": "Renvoyer l'invitation",
+      "locale": "Langue de l'e-mail d'invitation"
+    },
+    "invitationLocales": {
+      "fr": "Français",
+      "en": "Anglais"
     }
   },
   "users": {

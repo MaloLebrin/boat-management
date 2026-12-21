@@ -26,5 +26,13 @@
       "hidePassword": "Hide",
       "submit": "Create my account and join"
     }
+  },
+  "email": {
+    "subject": "You've been invited to join {orgName} on FleetAi",
+    "heading": "You're invited!",
+    "invitedBy": "{name} has invited you to join the {orgName} organization.",
+    "invitedAnonymous": "You've been invited to join {orgName} on FleetAi.",
+    "cta": "Accept invitation",
+    "expiry": "This invitation is valid for 7 days. If you did not expect it, you can safely ignore this email."
   }
 }

@@ -21,7 +21,7 @@ import { useT } from '~/composables/use_t'
  */
 const { t } = useT()
 
-const RENDERED_FIELDS = ['organizationName', 'organizationType', 'fleetSize', 'email']
+const RENDERED_FIELDS = ['organizationName', 'organizationType', 'fleetSize', 'email', 'locale']
 </script>
 
 <template>

@@ -26,5 +26,13 @@
       "hidePassword": "Masquer",
       "submit": "Créer mon compte et rejoindre"
     }
+  },
+  "email": {
+    "subject": "Invitation à rejoindre {orgName} sur FleetAi",
+    "heading": "Vous êtes invité !",
+    "invitedBy": "{name} vous invite à rejoindre l'organisation {orgName}.",
+    "invitedAnonymous": "Vous êtes invité à rejoindre {orgName} sur FleetAi.",
+    "cta": "Accepter l'invitation",
+    "expiry": "Cette invitation est valable 7 jours. Si vous ne l'attendiez pas, vous pouvez ignorer cet e-mail."
   }
 }
