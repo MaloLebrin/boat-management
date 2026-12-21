@@ -5,7 +5,8 @@ import { describe, expect, test, vi } from 'vitest'
 
 /**
  * Socle du back-office plateforme (#1121) : entrée « Back-office » de la
- * sidebar, coquille `AdminShell` et tableau de bord `/admin`.
+ * sidebar, coquille `AdminShell`, rubriques admin de la sidebar (#1170) et
+ * tableau de bord `/admin`.
  */
 
 const mockProps = vi.hoisted(() => ({
@@ -47,6 +48,8 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 vi.mock('~/layouts/default.vue', () => ({ default: { template: '<div><slot /></div>' } }))
 
 import AdminShell from '../../inertia/components/admin/AdminShell.vue'
+import AdminBackToAppLink from '../../inertia/components/layout/AdminBackToAppLink.vue'
+import AdminSidebarNav from '../../inertia/components/layout/AdminSidebarNav.vue'
 import PlatformAdminNavItem from '../../inertia/components/layout/PlatformAdminNavItem.vue'
 import AdminDashboard from '../../inertia/pages/admin/dashboard.vue'
 import type { AdminDashboardProps } from '../../shared/types/admin'
@@ -86,14 +89,14 @@ describe('PlatformAdminNavItem', () => {
   })
 })
 
-describe('AdminShell', () => {
+describe('AdminSidebarNav (#1170)', () => {
   function links(path: string) {
     setProps({ path })
-    const wrapper = mount(AdminShell, { slots: { default: '<p class="content">x</p>' } })
+    const wrapper = mount(AdminSidebarNav)
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les abonnements, l’IA, les jobs, les feature flags et le journal, et rend le contenu', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les abonnements, l’IA, les jobs, les feature flags et le journal', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -106,8 +109,8 @@ describe('AdminShell', () => {
       'admin.featureFlags.index',
       'admin.actions.index',
     ])
-    expect(wrapper.find('.content').exists()).toBe(true)
     expect(wrapper.text()).toContain('admin.shell.title')
+    expect(wrapper.get('nav').attributes('aria-label')).toBe('admin.shell.navLabel')
   })
 
   test('le tableau de bord n’est actif que sur /admin', () => {
@@ -164,6 +167,52 @@ describe('AdminShell', () => {
     )
     expect(items[2].attributes('aria-current')).toBeUndefined()
     expect(items[3].attributes('aria-current')).toBe('page')
+  })
+
+  test('un clic sur une rubrique émet navigate (fermeture du tiroir mobile)', async () => {
+    const { wrapper, items } = links('/admin')
+    await items[1].trigger('click')
+    expect(wrapper.emitted('navigate')).toHaveLength(1)
+  })
+})
+
+describe('AdminShell', () => {
+  test('garde le bandeau et le contenu, sans navigation propre (#1170)', () => {
+    setProps({ path: '/admin' })
+    const wrapper = mount(AdminShell, { slots: { default: '<p class="content">x</p>' } })
+    expect(wrapper.text()).toContain('admin.shell.title')
+    expect(wrapper.find('.content').exists()).toBe(true)
+    expect(wrapper.find('nav').exists()).toBe(false)
+  })
+})
+
+describe('AdminBackToAppLink (#1170)', () => {
+  test('ramène au tableau de bord de l’application', () => {
+    setProps({ path: '/admin' })
+    const link = mount(AdminBackToAppLink).get('[data-testid="admin-back-to-app"]')
+    expect(link.attributes('data-route')).toBe('dashboard')
+    expect(link.text()).toContain('nav.backToApp')
+  })
+
+  test('libellé présent dans les deux locales', () => {
+    for (const locale of ['en', 'fr']) {
+      const json = JSON.parse(
+        readFileSync(resolve(process.cwd(), `resources/lang/${locale}/nav.json`), 'utf8')
+      ) as Record<string, string>
+      expect(json.backToApp, locale).toBeTruthy()
+    }
+  })
+})
+
+describe('sidebar sur /admin (#1170)', () => {
+  test.each([
+    'inertia/components/layout/AsideMenu.vue',
+    'inertia/components/layout/MobileSidebarDrawer.vue',
+  ])('%s remplace la navigation métier par les rubriques admin et un lien de retour', (path) => {
+    const content = readFileSync(resolve(process.cwd(), path), 'utf8')
+    expect(content).toMatch(/<AdminSidebarNav v-if="isAdminArea"/)
+    expect(content).toMatch(/v-for="section in navSections" v-else/)
+    expect(content).toMatch(/<div v-if="isAdminArea" class="mb-3">\s*<AdminBackToAppLink/)
   })
 })
 

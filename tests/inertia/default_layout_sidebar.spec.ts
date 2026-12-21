@@ -28,6 +28,7 @@ vi.mock('@inertiajs/vue3', () => ({
   usePage: () => ({
     url: '/dashboard',
     props: {
+      path: '/dashboard',
       user: { initials: 'ML', fullName: 'Marie L.' },
       flash: {},
       permissions: {

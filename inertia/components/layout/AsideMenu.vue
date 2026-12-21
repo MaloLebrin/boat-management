@@ -4,11 +4,14 @@ import { usePage } from '@inertiajs/vue3'
 import { computed } from 'vue'
 import AssistantEntryButton from '~/components/assistant/AssistantEntryButton.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
+import AdminBackToAppLink from '~/components/layout/AdminBackToAppLink.vue'
+import AdminSidebarNav from '~/components/layout/AdminSidebarNav.vue'
 import Logo from '~/components/Logo.vue'
 import NavItem from '~/components/layout/NavItem.vue'
 import NavScrollArea from '~/components/layout/NavScrollArea.vue'
 import NotificationBell from '~/components/layout/NotificationBell.vue'
 import PlatformAdminNavItem from '~/components/layout/PlatformAdminNavItem.vue'
+import { useAdminNav } from '~/composables/use_admin_nav'
 import { useNavSections } from '~/composables/use_nav_sections'
 import { usePwaInstall } from '~/composables/use_pwa_install'
 import { useT } from '~/composables/use_t'
@@ -30,6 +33,7 @@ const page = usePage()
 const { t } = useT()
 const { navSections, settingsItem } = useNavSections()
 const { canInstall, promptInstall } = usePwaInstall()
+const { isAdminArea } = useAdminNav()
 
 const currentPath = computed(() => props.currentRoute ?? page.url)
 
@@ -47,8 +51,10 @@ function isActive(path: string): boolean {
     </div>
 
     <!-- Navigation -->
+    <!-- Back-office (#1170) : ses rubriques remplacent la navigation métier -->
     <NavScrollArea>
-      <div v-for="section in navSections" :key="section.label" class="mb-6">
+      <AdminSidebarNav v-if="isAdminArea" />
+      <div v-for="section in navSections" v-else :key="section.label" class="mb-6">
         <p class="px-3 mb-2 text-xs font-semibold uppercase tracking-wider text-navy-300">
           {{ section.label }}
         </p>
@@ -68,7 +74,10 @@ function isActive(path: string): boolean {
 
     <!-- Settings (pinned) + User info + Logout -->
     <div class="mt-auto shrink-0 border-t border-navy-700 px-4 py-4">
-      <div class="mb-3">
+      <div v-if="isAdminArea" class="mb-3">
+        <AdminBackToAppLink />
+      </div>
+      <div v-else class="mb-3">
         <AssistantEntryButton class="mb-2" />
         <PlatformAdminNavItem class="mb-1" />
         <NavItem
