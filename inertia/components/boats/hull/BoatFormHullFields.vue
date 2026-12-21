@@ -8,11 +8,13 @@ import BoatFormDimensionsFields from '~/components/boats/hull/BoatFormDimensions
 import BoatFormIdentityFields from '~/components/boats/hull/BoatFormIdentityFields.vue'
 import BoatFormLegalFields from '~/components/boats/hull/BoatFormLegalFields.vue'
 import BoatFormPositionFields from '~/components/boats/hull/BoatFormPositionFields.vue'
+import { useBoatFormDraft } from '~/composables/use_boat_form_draft'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useT } from '~/composables/use_t'
 import type { BoatEditPayload, PortForForm, PropulsionTypeUi } from '~/types/boat_form'
 import type { BoatBrandOption, BoatModelOption } from '../../../../shared/types/boat_catalog'
 import type { PortNameOption } from '../../../../shared/types/port'
+import { locateBoatSpot, type BoatSpotLocation } from '~/utils/boat_spot_location'
 
 const propulsionType = defineModel<PropulsionTypeUi>('propulsionType', { required: true })
 
@@ -54,9 +56,7 @@ const maxPersons = ref('')
 const mmsi = ref('')
 const imoNumber = ref('')
 const spotId = ref<number | ''>('')
-const initialPortId = ref<number | undefined>(undefined)
-const initialPontoonId = ref<number | undefined>(undefined)
-const initialMouillageId = ref<number | undefined>(undefined)
+const spotLocation = ref<BoatSpotLocation>({})
 
 /**
  * Le port d'attache reste un champ texte libre (#579) : la liste ne fait que
@@ -96,32 +96,73 @@ function syncFromBoat() {
   mmsi.value = b.mmsi ?? ''
   imoNumber.value = b.imoNumber ?? ''
   spotId.value = b.spotId ?? ''
-  initialPortId.value = undefined
-  initialPontoonId.value = undefined
-  initialMouillageId.value = undefined
-  if (!b.spotId || !props.ports) return
-  for (const port of props.ports) {
-    for (const pt of port.pontoons) {
-      if (pt.spots.some((s) => s.id === b.spotId)) {
-        initialPortId.value = port.id
-        initialPontoonId.value = pt.id
-        return
-      }
-    }
-    for (const m of port.mouillages) {
-      if (m.spots.some((s) => s.id === b.spotId)) {
-        initialPortId.value = port.id
-        initialMouillageId.value = m.id
-        return
-      }
-    }
-  }
 }
 
+function locateSpot() {
+  spotLocation.value = locateBoatSpot(props.ports, spotId.value)
+}
+
+/**
+ * Le brouillon ne range que des `string` (formulaire HTML natif) : la place et
+ * la propulsion passent par ces deux vues texte.
+ */
+const spotIdText = computed({
+  get: () => (spotId.value === '' ? '' : String(spotId.value)),
+  set: (value: string) => {
+    spotId.value = value === '' ? '' : Number(value)
+  },
+})
+const propulsionTypeText = computed({
+  get: () => propulsionType.value,
+  set: (value: string) => {
+    propulsionType.value = value as PropulsionTypeUi
+  },
+})
+
+/**
+ * Choisir une marque recharge les modèles par une visite partielle qui
+ * **remonte la page** (le layout la clé sur l'URL) : sans brouillon, toute la
+ * saisie repartait à vide à ce moment-là.
+ */
+useBoatFormDraft(
+  String(props.boat?.id ?? 'new'),
+  {
+    name,
+    registrationNumber,
+    category,
+    propulsionType: propulsionTypeText,
+    manufacturedAt,
+    lengthM,
+    beamM,
+    draftM,
+    mastHeightM,
+    hullMaterial,
+    yearBuilt,
+    manufacturer,
+    model,
+    homePort,
+    navigationCategory,
+    armamentZone,
+    hullIdentificationNumber,
+    francisationNumber,
+    flagCountry,
+    maxPersons,
+    mmsi,
+    imoNumber,
+    spotId: spotIdText,
+  },
+  syncFromBoat
+)
+locateSpot()
+
+// On resynchronise sur l'**identité** du bateau, pas sur la référence de la
+// prop : cette dernière change à chaque visite partielle.
 watch(
   () => props.boat?.id,
-  () => syncFromBoat(),
-  { immediate: true }
+  () => {
+    syncFromBoat()
+    locateSpot()
+  }
 )
 </script>
 
@@ -233,9 +274,9 @@ watch(
       :key="`pos-${boat?.id ?? 'new'}`"
       :ports="ports"
       :errors="errors"
-      :initial-port-id="initialPortId"
-      :initial-pontoon-id="initialPontoonId"
-      :initial-mouillage-id="initialMouillageId"
+      :initial-port-id="spotLocation.portId"
+      :initial-pontoon-id="spotLocation.pontoonId"
+      :initial-mouillage-id="spotLocation.mouillageId"
       v-model:spot-id="spotId"
     />
   </div>

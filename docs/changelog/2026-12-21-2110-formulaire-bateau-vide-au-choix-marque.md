@@ -1,0 +1,7 @@
+# 2026-12-21 — Formulaire bateau : la saisie ne s'efface plus au choix d'un constructeur (#571)
+
+Signalé en création de bateau : choisir un constructeur dans la combobox du catalogue vidait tout le formulaire. Créer un bateau en passant par le catalogue n'était plus possible.
+
+- **Cause.** Choisir une marque recharge les modèles par une visite Inertia partielle (`router.reload`) qui ajoute `?brandId=` à l'URL. Le layout `default.vue` clé la page sur `page.url` : la page est remontée, et tous les champs (des `ref` locaux de `BoatFormHullFields`) repartent de zéro. La marque retenue était perdue elle aussi (`catalogBrandId` n'était pas rechargé), et la liste des modèles restait vide.
+- **Correctif.** Le formulaire bateau suit maintenant le schéma des formulaires moteur (#573) et équipement (#577) : `useBoatFormDraft` (posé sur `useCatalogFormDraft`) range la saisie dans l'historique Inertia (`useRemember`) et la rend après le remontage, uniquement si l'URL porte `brandId`. Cela couvre la création comme l'édition, la propulsion tenue par la page et la place au port (port et ponton retrouvés par `locateBoatSpot`). Le rechargement partiel demande aussi `catalogBrandId`, pour que le formulaire remonté sache quelle marque est retenue.
+- **Tests.** `tests/inertia/boat_form_draft.spec.ts` (saisie, propulsion et place conservées après le remontage ; pas de brouillon ressuscité hors aller-retour). `boat_form_identity_fields.spec.ts` vérifie que `catalogBrandId` est rechargé.

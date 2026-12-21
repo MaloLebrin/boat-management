@@ -17,8 +17,9 @@ import type { FormErrors } from '~/utils/form_errors'
  * sérialisés par le `<Form>` Inertia de la page.
  *
  * Les modèles de la marque retenue sont chargés par une visite Inertia
- * partielle (`router.reload({ only: ['catalogModels'] })`) — pas de `fetch`,
- * pas de route `/api`, pas de CSRF manuel.
+ * partielle (`router.reload({ only: ['catalogModels', 'catalogBrandId'] })`) —
+ * pas de `fetch`, pas de route `/api`, pas de CSRF manuel. Cette visite remonte
+ * la page : la saisie survit grâce au brouillon de `BoatFormHullFields`.
  */
 const category = defineModel<string>('category', { required: true })
 const manufacturer = defineModel<string>('manufacturer', { required: true })
@@ -74,9 +75,10 @@ function onBrandSelected(option: ComboboxOption) {
   const brandId = Number(option.value)
   selectedBrandId.value = brandId
   model.value = ''
-  // `router.reload` préserve déjà le scroll et l'état du composant : c'est une
-  // visite Inertia partielle, pas un `fetch`.
-  router.reload({ only: ['catalogModels'], data: { brandId } })
+  // Visite Inertia partielle, pas un `fetch`. Elle remonte la page : c'est donc
+  // le serveur, via `catalogBrandId`, qui réapprend au formulaire remonté
+  // quelle marque est retenue.
+  router.reload({ only: ['catalogModels', 'catalogBrandId'], data: { brandId } })
 }
 
 // Une marque retapée à la main (ou effacée) invalide la liste de modèles
@@ -88,6 +90,13 @@ watch(manufacturer, (value) => {
     brands.find((b) => b.id === selectedBrandId.value)?.name === value
   if (!stillMatches) selectedBrandId.value = null
 })
+
+watch(
+  () => props.catalogBrandId,
+  (value) => {
+    if (value != null) selectedBrandId.value = value
+  }
+)
 
 const modelSuggestions = computed(() => (selectedBrandId.value === null ? [] : modelOptions.value))
 </script>
