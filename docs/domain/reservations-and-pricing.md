@@ -220,6 +220,14 @@ est **terminal**. Référence : `ALLOWED_RESERVATION_TRANSITIONS` dans
 
 Chevauchement = `starts_at < autre.ends_at AND ends_at > autre.starts_at`.
 
+**Écritures concurrentes (#1180).** `create`, `update` et `createPublicRequest`
+ouvrent leur transaction par un `SELECT … FOR UPDATE` sur la ligne `boats`
+(`lockBoatReservations`) : deux écritures sur un même bateau passent l'une
+après l'autre, la seconde voit la première et reçoit le conflit. En filet, la
+contrainte d'exclusion `boat_reservations_no_confirmed_overlap` (`btree_gist`)
+refuse en base deux `confirmed` qui se chevauchent. Elle ne couvre pas la règle
+des `option`, qui reste portée par le service.
+
 ### 5.2 bis Disponibilité du bateau (#870)
 
 Après le contrôle anti-double-booking, `assertBoatAvailable` consulte les fenêtres

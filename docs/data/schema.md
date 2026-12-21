@@ -838,6 +838,7 @@ Fiches CRM (module `crm_invoicing`).
 - `status` (`option` | `confirmed` | `cancelled`)
 - `type` (**nullable**, contrainte CHECK) — `bareboat` | `skippered` | `day_charter` | `cabin` | `other` (#585). Les réservations antérieures restent sans type et s'affichent sans badge
 - période : `startsAt`, `endsAt`
+- contrainte d'exclusion `boat_reservations_no_confirmed_overlap` (#1180, extension `btree_gist`) : deux `confirmed` d'un même bateau ne peuvent pas se chevaucher (`tstzrange(starts_at, ends_at, '[)')`)
 - instantané client : `clientName`, `clientEmail`, `clientPhone`
 - `notes`, `totalPrice`
 - paiement (#875) : `depositAmount` (acompte attendu, nullable), `depositPaidAt`, `balancePaidAt`, `paidAmount` (decimal, défaut 0), `paymentStatus` (`unpaid` | `deposit_paid` | `paid` | `refunded`, CHECK, défaut `unpaid`), `paymentMethod` (`transfer` | `card` | `cash` | `check`, nullable, CHECK)

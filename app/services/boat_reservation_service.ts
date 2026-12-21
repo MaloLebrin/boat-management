@@ -43,6 +43,27 @@ import { DateTime } from 'luxon'
 import { assertBoatInUserOrg } from '#utils/boat_utils'
 
 /**
+ * Contrainte d'exclusion posée en filet sur les confirmations qui se
+ * chevauchent (#1180). Le verrou de `lockBoatReservations` la rend
+ * inatteignable par les chemins du service ; si elle saute quand même, le
+ * loueur voit le conflit habituel plutôt qu'une erreur serveur.
+ */
+const CONFIRMED_OVERLAP_CONSTRAINT = 'boat_reservations_no_confirmed_overlap'
+
+function rethrowOverlapAsConflict(error: unknown): never {
+  if (
+    error instanceof Error &&
+    'code' in error &&
+    error.code === '23P01' &&
+    'constraint' in error &&
+    error.constraint === CONFIRMED_OVERLAP_CONSTRAINT
+  ) {
+    throw new ReservationConflictError()
+  }
+  throw error
+}
+
+/**
  * Allowed status transitions for a reservation. A firm booking can only be
  * cancelled (no downgrade back to option); a cancellation is terminal (create a
  * new reservation instead of reactivating). Staying on the same status is a
@@ -284,43 +305,46 @@ export default class BoatReservationService {
     // Resolve the optional CRM client (org-scoped) and block blacklisted ones.
     const clientId = await this.#resolveClientId(boat.organizationId, payload.clientId)
 
-    const result = await db.transaction(async (trx) => {
-      await this.checkConflict(boat.id, startsAt, endsAt, null, status, trx)
-      await this.checkExternalConflict(boat.id, startsAt, endsAt, status, trx)
-      const forcedOver = await this.assertBoatAvailable(
-        boat,
-        startsAt,
-        endsAt,
-        status,
-        payload.forceReason,
-        trx
-      )
+    const result = await db
+      .transaction(async (trx) => {
+        await this.lockBoatReservations(boat.id, trx)
+        await this.checkConflict(boat.id, startsAt, endsAt, null, status, trx)
+        await this.checkExternalConflict(boat.id, startsAt, endsAt, status, trx)
+        const forcedOver = await this.assertBoatAvailable(
+          boat,
+          startsAt,
+          endsAt,
+          status,
+          payload.forceReason,
+          trx
+        )
 
-      const cancelled =
-        status === 'confirmed'
-          ? await this.cancelOverlappingOptions(boat.id, startsAt, endsAt, null, trx)
-          : []
+        const cancelled =
+          status === 'confirmed'
+            ? await this.cancelOverlappingOptions(boat.id, startsAt, endsAt, null, trx)
+            : []
 
-      const reservation = new BoatReservation().merge({
-        boatId: boat.id,
-        organizationId: boat.organizationId,
-        status,
-        type: payload.type ?? null,
-        startsAt,
-        endsAt,
-        clientId,
-        clientName: payload.clientName.trim(),
-        clientEmail: payload.clientEmail?.trim() || null,
-        clientPhone: payload.clientPhone?.trim() || null,
-        notes: payload.notes?.trim() || null,
-        totalPrice,
+        const reservation = new BoatReservation().merge({
+          boatId: boat.id,
+          organizationId: boat.organizationId,
+          status,
+          type: payload.type ?? null,
+          startsAt,
+          endsAt,
+          clientId,
+          clientName: payload.clientName.trim(),
+          clientEmail: payload.clientEmail?.trim() || null,
+          clientPhone: payload.clientPhone?.trim() || null,
+          notes: payload.notes?.trim() || null,
+          totalPrice,
+        })
+        // Acompte attendu et caution du tarif dès la confirmation (#875).
+        this.paymentService.applyDefaults(reservation, pricing?.depositAmount ?? null)
+        await reservation.useTransaction(trx).save()
+
+        return { reservation, cancelled, forcedOver }
       })
-      // Acompte attendu et caution du tarif dès la confirmation (#875).
-      this.paymentService.applyDefaults(reservation, pricing?.depositAmount ?? null)
-      await reservation.useTransaction(trx).save()
-
-      return { reservation, cancelled, forcedOver }
-    })
+      .catch(rethrowOverlapAsConflict)
 
     await this.notifyDeclinedPublicRequests(result.cancelled)
     if (result.reservation.status !== 'cancelled') {
@@ -393,6 +417,7 @@ export default class BoatReservationService {
     const quote = await this.quoteService.quoteForBoat(boat, startsAt.toISO()!, endsAt.toISO()!)
 
     return db.transaction(async (trx) => {
+      await this.lockBoatReservations(boat.id, trx)
       await this.checkConflict(boat.id, startsAt, endsAt, null, 'option', trx)
       await this.checkExternalConflict(boat.id, startsAt, endsAt, 'option', trx)
       // Plus strict qu'une option saisie par l'équipe : le client ne peut pas
@@ -491,64 +516,67 @@ export default class BoatReservationService {
     }
 
     const previousStatus = reservation.status
-    const result = await db.transaction(async (trx) => {
-      await this.checkConflict(boat.id, startsAt, endsAt, reservationId, effectiveStatus, trx)
+    const result = await db
+      .transaction(async (trx) => {
+        await this.lockBoatReservations(boat.id, trx)
+        await this.checkConflict(boat.id, startsAt, endsAt, reservationId, effectiveStatus, trx)
 
-      // Un créneau importé après coup ne doit pas figer une réservation déjà
-      // posée : seuls un déplacement ou une confirmation le consultent (#880).
-      const datesChanged =
-        startsAt.toMillis() !== reservation.startsAt.toMillis() ||
-        endsAt.toMillis() !== reservation.endsAt.toMillis()
-      const statusChanged = payload.status !== undefined && payload.status !== reservation.status
-      if (datesChanged || statusChanged) {
-        await this.checkExternalConflict(boat.id, startsAt, endsAt, effectiveStatus, trx)
-      }
+        // Un créneau importé après coup ne doit pas figer une réservation déjà
+        // posée : seuls un déplacement ou une confirmation le consultent (#880).
+        const datesChanged =
+          startsAt.toMillis() !== reservation.startsAt.toMillis() ||
+          endsAt.toMillis() !== reservation.endsAt.toMillis()
+        const statusChanged = payload.status !== undefined && payload.status !== reservation.status
+        if (datesChanged || statusChanged) {
+          await this.checkExternalConflict(boat.id, startsAt, endsAt, effectiveStatus, trx)
+        }
 
-      // Une réservation déjà posée reste modifiable (notes, client…) même si le
-      // bateau est devenu indisponible depuis : seuls un déplacement ou un
-      // changement de statut repassent par la règle de disponibilité (#870).
-      const touchesAvailability =
-        payload.startsAt !== undefined ||
-        payload.endsAt !== undefined ||
-        (payload.status !== undefined && payload.status !== reservation.status)
-      const forcedOver = touchesAvailability
-        ? await this.assertBoatAvailable(
-            boat,
-            startsAt,
-            endsAt,
-            effectiveStatus,
-            payload.forceReason,
-            trx
-          )
-        : []
-
-      const cancelled =
-        effectiveStatus === 'confirmed'
-          ? await this.cancelOverlappingOptions(boat.id, startsAt, endsAt, reservationId, trx)
+        // Une réservation déjà posée reste modifiable (notes, client…) même si le
+        // bateau est devenu indisponible depuis : seuls un déplacement ou un
+        // changement de statut repassent par la règle de disponibilité (#870).
+        const touchesAvailability =
+          payload.startsAt !== undefined ||
+          payload.endsAt !== undefined ||
+          (payload.status !== undefined && payload.status !== reservation.status)
+        const forcedOver = touchesAvailability
+          ? await this.assertBoatAvailable(
+              boat,
+              startsAt,
+              endsAt,
+              effectiveStatus,
+              payload.forceReason,
+              trx
+            )
           : []
 
-      if (payload.startsAt !== undefined) reservation.startsAt = startsAt
-      if (payload.endsAt !== undefined) reservation.endsAt = endsAt
-      if (resolvedClientId !== undefined) reservation.clientId = resolvedClientId
-      if (payload.clientName !== undefined) reservation.clientName = payload.clientName.trim()
-      if (payload.clientEmail !== undefined)
-        reservation.clientEmail = payload.clientEmail?.trim() || null
-      if (payload.clientPhone !== undefined)
-        reservation.clientPhone = payload.clientPhone?.trim() || null
-      if (payload.status !== undefined) reservation.status = payload.status
-      if (payload.type !== undefined) reservation.type = payload.type
-      if (payload.notes !== undefined) reservation.notes = payload.notes?.trim() || null
-      if (payload.totalPrice !== undefined) {
-        reservation.totalPrice = payload.totalPrice !== null ? String(payload.totalPrice) : null
-      }
+        const cancelled =
+          effectiveStatus === 'confirmed'
+            ? await this.cancelOverlappingOptions(boat.id, startsAt, endsAt, reservationId, trx)
+            : []
 
-      this.paymentService.applyDefaults(reservation, pricing?.depositAmount ?? null)
+        if (payload.startsAt !== undefined) reservation.startsAt = startsAt
+        if (payload.endsAt !== undefined) reservation.endsAt = endsAt
+        if (resolvedClientId !== undefined) reservation.clientId = resolvedClientId
+        if (payload.clientName !== undefined) reservation.clientName = payload.clientName.trim()
+        if (payload.clientEmail !== undefined)
+          reservation.clientEmail = payload.clientEmail?.trim() || null
+        if (payload.clientPhone !== undefined)
+          reservation.clientPhone = payload.clientPhone?.trim() || null
+        if (payload.status !== undefined) reservation.status = payload.status
+        if (payload.type !== undefined) reservation.type = payload.type
+        if (payload.notes !== undefined) reservation.notes = payload.notes?.trim() || null
+        if (payload.totalPrice !== undefined) {
+          reservation.totalPrice = payload.totalPrice !== null ? String(payload.totalPrice) : null
+        }
 
-      reservation.useTransaction(trx)
-      await reservation.save()
+        this.paymentService.applyDefaults(reservation, pricing?.depositAmount ?? null)
 
-      return { reservation, cancelled, forcedOver }
-    })
+        reservation.useTransaction(trx)
+        await reservation.save()
+
+        return { reservation, cancelled, forcedOver }
+      })
+      .catch(rethrowOverlapAsConflict)
 
     // Demande en ligne tranchée par le loueur (#881) : le client, qui n'a pas
     // de compte, l'apprend par e-mail. Après le commit — un e-mail parti pour
@@ -649,6 +677,23 @@ export default class BoatReservationService {
 
     if (!reservation) throw new ReservationNotFoundError()
     await reservation.delete()
+  }
+
+  /**
+   * Sérialise les écritures de réservation d'un même bateau (#1180).
+   *
+   * Sous `READ COMMITTED`, `checkConflict` lit puis la transaction insère :
+   * deux requêtes simultanées voient chacune le créneau libre et l'occupent
+   * toutes les deux. Le `SELECT … FOR UPDATE` sur la ligne `boats` fait
+   * attendre la seconde jusqu'au commit de la première ; sa lecture suivante
+   * (nouvel instantané) voit alors la réservation posée et lève le conflit.
+   * À appeler en tête de transaction, avant toute vérification.
+   */
+  private async lockBoatReservations(
+    boatId: number,
+    trx: TransactionClientContract
+  ): Promise<void> {
+    await BoatModel.query({ client: trx }).select('id').where('id', boatId).forUpdate().first()
   }
 
   /**

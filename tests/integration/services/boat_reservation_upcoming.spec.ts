@@ -32,7 +32,7 @@ test.group('BoatReservationService.listUpcomingForOrg (#832)', () => {
       clientName: 'Retour J+1',
     })
     await make(now.plus({ days: 12 }), now.plus({ days: 15 })) // trop loin
-    await make(now.minus({ days: 10 }), now.minus({ days: 2 })) // terminée
+    await make(now.minus({ days: 10 }), now.minus({ days: 4 })) // terminée
     await make(now.plus({ days: 1 }), now.plus({ days: 3 }), { status: 'cancelled' })
     // Autre organisation
     const other = await UserFactory.with('organization').create()
@@ -72,6 +72,7 @@ test.group('BoatReservationService.getOccupancyForOrg (widget « Occupation loca
     const user = await UserFactory.with('organization').create()
     const orgId = user.organizationId!
     const boat = await BoatFactory.merge({ organizationId: orgId }).create()
+    const secondBoat = await BoatFactory.merge({ organizationId: orgId }).create()
     const now = DateTime.now()
 
     const make = (
@@ -91,8 +92,16 @@ test.group('BoatReservationService.getOccupancyForOrg (widget « Occupation loca
 
     // 10 jours entièrement dans la fenêtre, départ à venir → CA compté.
     await make(now.plus({ days: 2 }), now.plus({ days: 12 }), 'confirmed', '1000.00')
-    // En cours : 5 jours restants, départ passé → CA non compté.
-    await make(now.minus({ days: 5 }), now.plus({ days: 5 }), 'confirmed', '500.00')
+    // En cours : 5 jours restants, départ passé → CA non compté. Sur un second
+    // bateau : elle chevauche la précédente (#1180).
+    await BoatReservationFactory.merge({
+      boatId: secondBoat.id,
+      organizationId: orgId,
+      status: 'confirmed',
+      startsAt: now.minus({ days: 5 }),
+      endsAt: now.plus({ days: 5 }),
+      totalPrice: '500.00',
+    }).create()
     // Déborde de l'horizon : 5 jours comptés, CA compté (départ dans la fenêtre).
     await make(now.plus({ days: 25 }), now.plus({ days: 40 }), 'confirmed', '2000.00')
     // Option : comptée, hors taux et hors CA.
