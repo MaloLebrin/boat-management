@@ -91,10 +91,11 @@ describe('invoices/show.vue — lecture seule (#1184)', () => {
     expect(w.find('a[href="/invoices/42/pdf"]').exists()).toBe(true)
   })
 
-  test('un devis non converti : ni « Convertir », ni « Modifier »', () => {
+  test('un devis brouillon : ni « Convertir », ni « Marquer comme envoyée », ni « Modifier »', () => {
     const w = mountShow(makeInvoice({ kind: 'quote', status: 'draft' }), true)
 
     expect(labels(w)).not.toContain('invoices.actions.convert')
+    expect(labels(w)).not.toContain('invoices.actions.markSent')
     expect(labels(w)).not.toContain('invoices.actions.sendEmail')
     expect(w.find('a[href="/invoices/42/edit"]').exists()).toBe(false)
   })
@@ -106,6 +107,7 @@ describe('invoices/show.vue — lecture seule (#1184)', () => {
 
     const quote = mountShow(makeInvoice({ kind: 'quote', status: 'draft' }), false)
     expect(labels(quote)).toContain('invoices.actions.convert')
+    expect(labels(quote)).toContain('invoices.actions.markSent')
     expect(quote.find('a[href="/invoices/42/edit"]').exists()).toBe(true)
   })
 })

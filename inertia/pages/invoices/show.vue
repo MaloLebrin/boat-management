@@ -57,7 +57,7 @@ const canMarkPaid = computed(
 // Un brouillon remis hors de l'application s'émet sans e-mail (#1182) : le
 // formulaire, lui, ne pose plus `sent`.
 const canMarkSent = computed(
-  () => props.invoice.kind !== 'credit_note' && props.invoice.status === 'draft'
+  () => writable.value && props.invoice.kind !== 'credit_note' && props.invoice.status === 'draft'
 )
 // Un avoir, et une facture qui en porte, ne se suppriment pas (#877).
 const deletable = computed(
