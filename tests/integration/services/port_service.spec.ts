@@ -8,6 +8,11 @@ import { PortFactory } from '#database/factories/port_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { PontoonFactory } from '#database/factories/pontoon_factory'
 import Spot from '#models/spot'
+import MarinaStay from '#models/marina_stay'
+import MooringContract from '#models/mooring_contract'
+import { MouillageFactory } from '#database/factories/mouillage_factory'
+import { SpotFactory } from '#database/factories/spot_factory'
+import { DateTime } from 'luxon'
 
 /**
  * Depuis #604 les listes de ports sont fermées hors plan Entreprise : les tests qui
@@ -172,6 +177,63 @@ test.group('PortService (unit)', () => {
 
     const svc = new PortService()
     await assert.rejects(() => svc.deleteForUser(user, port), PortHasBoatsError)
+  })
+
+  // ── getWithPontoonsAndMouillagesOrFail : hasActiveBooking (#1181) ─────────
+
+  test('chaque place indique si une escale active ou un contrat actif la réserve', async ({
+    assert,
+  }) => {
+    const user = await enterprisePlanUser()
+    const organizationId = user.organizationId!
+    const port = await PortFactory.merge({ organizationId }).create()
+    const pontoon = await PontoonFactory.merge({ portId: port.id }).create()
+    const mouillage = await MouillageFactory.merge({ portId: port.id }).create()
+    const [stayed, contracted, closed, free] = await Promise.all([
+      SpotFactory.merge({ organizationId, pontoonId: pontoon.id, name: 'A1' }).create(),
+      SpotFactory.merge({ organizationId, pontoonId: pontoon.id, name: 'A2' }).create(),
+      SpotFactory.merge({ organizationId, pontoonId: pontoon.id, name: 'A3' }).create(),
+      SpotFactory.merge({ organizationId, mouillageId: mouillage.id, name: 'B1' }).create(),
+    ])
+    const stay = (spotId: number, status: 'expected' | 'departed' | 'cancelled') =>
+      MarinaStay.create({
+        organizationId,
+        portId: port.id,
+        spotId,
+        visitorName: 'Belle Île',
+        arrivalOn: DateTime.fromISO('2026-07-01'),
+        departureOn: DateTime.fromISO('2026-07-04'),
+        status,
+        nightlyRate: 30,
+        services: [],
+      })
+    const contract = (spotId: number, status: 'active' | 'terminated') =>
+      MooringContract.create({
+        organizationId,
+        portId: port.id,
+        spotId,
+        startsOn: DateTime.fromISO('2026-07-01'),
+        periodicity: 'monthly',
+        amount: 450,
+        status,
+      })
+    await stay(stayed!.id, 'expected')
+    await contract(contracted!.id, 'active')
+    await stay(closed!.id, 'departed')
+    await stay(closed!.id, 'cancelled')
+    await contract(closed!.id, 'terminated')
+
+    const detail = await new PortService().getWithPontoonsAndMouillagesOrFail(user, port.id)
+    const spots = [
+      ...detail.pontoons.flatMap((p) => p.spots),
+      ...detail.mouillages.flatMap((m) => m.spots),
+    ]
+    const flag = (id: number) => spots.find((s) => s.id === id)?.hasActiveBooking
+
+    assert.isTrue(flag(stayed!.id), 'escale attendue')
+    assert.isTrue(flag(contracted!.id), 'contrat actif')
+    assert.isFalse(flag(closed!.id), 'historique seul')
+    assert.isFalse(flag(free!.id), 'place libre')
   })
 
   // ── listForUser ──────────────────────────────────────────────────────────

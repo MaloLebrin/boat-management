@@ -206,6 +206,15 @@ describe('ports/show — suppression du port affiché', () => {
           mouillages: [],
         },
         boats: [],
+        harbour: {
+          stays: [],
+          contracts: [],
+          occupancy: { totalSpots: 0, occupiedNow: 0, rateNow: 0, rateMonth: 0 },
+          arrivalsToday: [],
+          departuresToday: [],
+          today: '2026-07-01',
+        },
+        clients: [],
       },
       stubs: {
         BaseTabs: { template: '<div />' },

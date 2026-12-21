@@ -482,17 +482,20 @@
   },
   "ports": {
     "hasBoats": "Cannot delete this port: boats are assigned to it.",
+    "hasActiveBooking": "Cannot delete this port: an active stay or mooring contract holds one of its berths.",
     "unavailableForPrivateProfile": "Port mapping is not available for a private owner account."
   },
   "pontoons": {
-    "hasBoats": "Cannot delete this pontoon: boats are assigned to it."
+    "hasBoats": "Cannot delete this pontoon: boats are assigned to it.",
+    "hasActiveBooking": "Cannot delete this pontoon: an active stay or mooring contract holds one of its berths."
   },
   "spots": {
     "hasBoat": "Cannot delete this berth: {name} is moored there. Free it first.",
     "hasActiveBooking": "Cannot delete this berth: an active stay or contract holds it."
   },
   "mouillages": {
-    "hasBoats": "Cannot delete this mooring: boats are assigned to it."
+    "hasBoats": "Cannot delete this mooring: boats are assigned to it.",
+    "hasActiveBooking": "Cannot delete this mooring: an active stay or mooring contract holds one of its berths."
   },
   "push": {
     "subscriptionNotFound": "This device is no longer registered."

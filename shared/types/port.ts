@@ -39,4 +39,9 @@ export interface PortSpotRow {
   notes: string | null
   /** Invité d'une escale en cours (bateau de la flotte ou visiteur), sinon `null`. */
   stayGuestName: string | null
+  /**
+   * Une escale attendue ou en cours, ou un contrat actif, réserve la place
+   * (#1181) : ni elle, ni son ponton ou mouillage, ni son port ne se suppriment.
+   */
+  hasActiveBooking: boolean
 }

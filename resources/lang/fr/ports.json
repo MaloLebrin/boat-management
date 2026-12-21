@@ -40,6 +40,7 @@
     "occupied": "Occupé",
     "free": "Libre",
     "hasBoat": "Cette place est occupée par {name}. Libérez-la avant de la supprimer.",
+    "hasActiveBooking": "Une escale attendue ou en cours, ou un contrat d'amarrage actif, réserve cette place. Clôturez-les, annulez-les ou résiliez-les avant de la supprimer.",
     "occupiedBy": "Occupé par {name}",
     "assign": "Affecter un bateau",
     "assignTitle": "Affecter un bateau — Place {name}",
@@ -93,6 +94,7 @@
   "delete": "Supprimer le port",
   "deleteConfirm": "Supprimer ce port ?",
   "hasBoats": "Ce port contient des bateaux. Déplacez-les avant de supprimer.",
+  "hasActiveBooking": "Une escale attendue ou en cours, ou un contrat d'amarrage actif, réserve une place de ce port. Clôturez-les, annulez-les ou résiliez-les avant de supprimer.",
   "backToList": "← Ports",
   "fields": {
     "name": "Nom du port",
@@ -110,6 +112,7 @@
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer ce ponton ?",
     "hasBoats": "Ce ponton contient des bateaux. Déplacez-les avant de supprimer.",
+    "hasActiveBooking": "Une escale attendue ou en cours, ou un contrat d'amarrage actif, réserve une place de ce ponton. Clôturez-les, annulez-les ou résiliez-les avant de supprimer.",
     "fields": {
       "name": "Nom du ponton",
       "description": "Description"
@@ -123,6 +126,7 @@
     "delete": "Supprimer",
     "deleteConfirm": "Supprimer ce mouillage ?",
     "hasBoats": "Ce mouillage contient des bateaux. Déplacez-les avant de supprimer.",
+    "hasActiveBooking": "Une escale attendue ou en cours, ou un contrat d'amarrage actif, réserve une place de ce mouillage. Clôturez-les, annulez-les ou résiliez-les avant de supprimer.",
     "fields": {
       "name": "Nom du mouillage",
       "description": "Description"

@@ -28,6 +28,12 @@ function handleDelete() {
     notify(t('ports.mouillages.hasBoats'))
     return
   }
+  // Escale attendue ou en cours, contrat actif sur une place : le serveur
+  // refuse la suppression (#1181), on le dit avant la confirmation.
+  if (props.mouillage.spots.some((s) => s.hasActiveBooking)) {
+    notify(t('ports.mouillages.hasActiveBooking'))
+    return
+  }
   confirmDelete(
     t('ports.mouillages.deleteConfirm'),
     `/ports/${props.portId}/mouillages/${props.mouillage.id}`

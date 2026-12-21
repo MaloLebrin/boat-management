@@ -54,6 +54,17 @@ function handleDeletePort() {
     notify(t('ports.hasBoats'))
     return
   }
+  // Même garde que `PortService.deleteForUser` (#1181) : une escale attendue
+  // ou en cours, un contrat actif disparaîtraient avec le port. L'indicateur
+  // vient du serveur, place par place — les listes de la capitainerie sont
+  // tronquées et ne suffisent pas.
+  const hasActiveBooking =
+    props.port.pontoons.some((p) => p.spots.some((s) => s.hasActiveBooking)) ||
+    props.port.mouillages.some((m) => m.spots.some((s) => s.hasActiveBooking))
+  if (hasActiveBooking) {
+    notify(t('ports.hasActiveBooking'))
+    return
+  }
   deletion.ask()
 }
 </script>

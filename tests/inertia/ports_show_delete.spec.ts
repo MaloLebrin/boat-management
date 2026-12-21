@@ -3,6 +3,7 @@ import type { MouillageRow, PontoonRow, PortShowDetail, SpotRow } from '../../in
 import PortsShow from '../../inertia/pages/ports/show.vue'
 import { mountWithStubs, routerSpies } from './helpers/mount'
 import { makeSpotRow } from './helpers/spot_row'
+import type { HarbourOfficeData } from '../../shared/types/marina'
 
 vi.mock('@inertiajs/vue3', async () => {
   const { inertiaMock } = await import('./helpers/inertia_mock')
@@ -30,8 +31,28 @@ function makePort(overrides: Partial<PortShowDetail> = {}): PortShowDetail {
   }
 }
 
-function mountShow(port: PortShowDetail = makePort()) {
-  return mountWithStubs(PortsShow, { props: { port, boats: [] }, stubs: PAGE_STUBS })
+function makeHarbour(overrides: Partial<HarbourOfficeData> = {}): HarbourOfficeData {
+  return {
+    stays: [],
+    contracts: [],
+    occupancy: { totalSpots: 0, occupiedNow: 0, rateNow: 0, rateMonth: 0 },
+    arrivalsToday: [],
+    departuresToday: [],
+    today: '2026-07-01',
+    ...overrides,
+  }
+}
+
+function mountShow(port: PortShowDetail = makePort(), harbour: HarbourOfficeData = makeHarbour()) {
+  return mountWithStubs(PortsShow, {
+    props: { port, boats: [], harbour, clients: [] },
+    stubs: PAGE_STUBS,
+  })
+}
+
+async function clickDelete(w: ReturnType<typeof mountShow>) {
+  const deleteButton = w.findAll('button').find((b) => b.text().includes('common.delete'))
+  await deleteButton!.trigger('click')
 }
 
 beforeEach(() => {
@@ -124,5 +145,38 @@ test('a port whose pontoons and mouillages are all free still opens the confirma
 
   expect(w.find('[data-base-confirm-modal]').exists()).toBe(true)
   expect(window.alert).not.toHaveBeenCalled()
+  expect(routerSpies.delete).not.toHaveBeenCalled()
+})
+
+/**
+ * Même garde que `PortService.deleteForUser` (#1181) : une escale attendue ou
+ * en cours, un contrat actif disparaîtraient avec le port par la cascade.
+ * L'indicateur vient du serveur, place par place (`hasActiveBooking`) : les
+ * listes de la capitainerie sont tronquées et ne font pas foi.
+ */
+test('a port with a booked pontoon spot shows an alert instead of the confirmation modal (#1181)', async () => {
+  const w = mountShow(
+    makePort({
+      pontoons: [makePontoon([makeSpot('A01'), makeSpotRow({ id: 50, hasActiveBooking: true })])],
+    })
+  )
+  await clickDelete(w)
+
+  expect(w.find('[data-base-confirm-modal]').exists()).toBe(false)
+  expect(window.alert).toHaveBeenCalledWith('ports.hasActiveBooking')
+  expect(routerSpies.delete).not.toHaveBeenCalled()
+})
+
+test('a port with a booked mouillage spot shows an alert, whatever the harbour lists hold (#1181)', async () => {
+  const w = mountShow(
+    makePort({
+      mouillages: [makeMouillage([makeSpotRow({ id: 51, hasActiveBooking: true })])],
+    }),
+    makeHarbour({ stays: [], contracts: [] })
+  )
+  await clickDelete(w)
+
+  expect(w.find('[data-base-confirm-modal]').exists()).toBe(false)
+  expect(window.alert).toHaveBeenCalledWith('ports.hasActiveBooking')
   expect(routerSpies.delete).not.toHaveBeenCalled()
 })
