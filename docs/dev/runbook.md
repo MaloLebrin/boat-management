@@ -314,8 +314,9 @@ Le script lui-même n'est **pas** mis à jour par le déploiement : il tourne en
 root et ne se réécrit pas depuis Internet. Après une modification de
 `scripts/deploy.sh`, le recopier à la main (étape 2 ci-dessous).
 
-> **Avant de déployer #1165** (`@adonisjs/queue` 0.8) : recopier
-> `scripts/deploy.sh` sur le serveur. Sans l'étape 6, le `migrator` convertit
+> **Avant de déployer #1165** (`@adonisjs/queue` 0.8) : une fois la PR
+> mergée et avant de pousser le tag `v*`, recopier `scripts/deploy.sh` (depuis
+> `main`) sur le serveur. Sans l'étape 6, le `migrator` convertit
 > `queue_schedules` pendant que les workers 0.6 tournent encore, ce que la
 > librairie interdit.
 
