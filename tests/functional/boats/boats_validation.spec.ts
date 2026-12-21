@@ -103,6 +103,32 @@ test.group('Boats validation (functional)', (group) => {
     assertFieldErrors(assert, await post(client, { maxPersons: 4.5 }), ['maxPersons'])
   })
 
+  // --- voilier : la hauteur de mât suit la propulsion ---
+
+  test('rejects a sailboat without mast height as a field error, not a 500', async ({
+    client,
+    assert,
+  }) => {
+    // La règle ne vivait que dans `BoatHullService` : l'erreur n'était
+    // rattrapée nulle part, la création finissait en 500 et perdait la saisie.
+    const response = await post(client, { propulsionType: 'sailboat' })
+
+    assertFieldErrors(assert, response, ['mastHeightM'])
+    assert.lengthOf(await Boat.all(), 0)
+  })
+
+  test('accepts a sailboat with its mast height, and a motorboat without', async ({
+    client,
+    assert,
+  }) => {
+    assertNoFieldErrors(assert, await post(client, { propulsionType: 'sailboat', mastHeightM: 18 }))
+    assertNoFieldErrors(
+      assert,
+      await post(client, { name: 'Motor Breeze', propulsionType: 'motorboat' })
+    )
+    assert.lengthOf(await Boat.all(), 2)
+  })
+
   // --- unicité : contrainte de base, pas contrainte de schéma ---
 
   test('rejects a registration number already used in the organization', async ({
