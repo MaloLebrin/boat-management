@@ -94,6 +94,29 @@ export const runnerHooks: Required<Pick<Config, 'setup' | 'teardown'>> = {
 }
 
 /**
+ * Compile le bundle SSR Inertia une fois, avant le premier test.
+ *
+ * Le dev server Vite transforme `inertia/ssr.ts` — et toutes les pages, que le
+ * glob charge en `eager` — au premier rendu. Sur un runner de CI, ce premier
+ * rendu prend déjà ~27 s pour un délai de 30 s par test fonctionnel : le
+ * premier test d'un shard qui rend une page échouait au hasard
+ * (`signup_throttle`, `module_gating`…). Payé ici, dans un hook de suite sans
+ * délai, le coût ne retombe plus sur un test ; les rendus suivants réutilisent
+ * les transformations du dev server.
+ */
+async function warmInertiaSsr() {
+  const vite = await app.container.make('vite')
+  if (!vite.getDevServer()) return
+  const { default: inertiaConfig } = await import('#config/inertia')
+  const runner = await vite.createModuleRunner()
+  try {
+    await runner.import(inertiaConfig.ssr.entrypoint)
+  } finally {
+    await runner.close()
+  }
+}
+
+/**
  * Configure suites by tapping into the test suite instance.
  * Learn more - https://japa.dev/docs/test-suites#lifecycle-hooks
  */
@@ -107,6 +130,7 @@ export const configureSuite: Config['configureSuite'] = (suite) => {
     // HTTP tests: the server runs in-process but handlers use separate DB connections,
     // so global transactions are invisible to them — use truncate instead.
     suite.setup(() => testUtils.httpServer().start())
+    suite.setup(() => warmInertiaSsr())
   } else if (suite.name === 'integration') {
     suite.setup(() => testUtils.db().withGlobalTransaction())
   }
