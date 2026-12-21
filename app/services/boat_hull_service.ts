@@ -26,7 +26,7 @@ import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
-import { assertBoatInUserOrg, toDateOrNull } from '#utils/boat_utils'
+import { assertBoatInUserOrg } from '#utils/boat_utils'
 
 export type { BoatHullPayload }
 
@@ -179,7 +179,6 @@ export default class BoatHullService {
             registrationNumber: payload.registrationNumber ?? null,
             type: payload.type ?? null,
             category: payload.category ?? null,
-            manufacturedAt: toDateOrNull(payload.manufacturedAt),
 
             propulsionType: payload.propulsionType ?? null,
             lengthM: payload.lengthM ?? null,
@@ -248,7 +247,6 @@ export default class BoatHullService {
     // valeur texte libre historique.
     if (payload.type !== undefined) boat.type = payload.type
     boat.category = payload.category ?? null
-    boat.manufacturedAt = toDateOrNull(payload.manufacturedAt)
 
     boat.propulsionType = payload.propulsionType ?? null
     boat.lengthM = payload.lengthM ?? null

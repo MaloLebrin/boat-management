@@ -1906,7 +1906,6 @@ export class BoatSchema extends BaseModel {
     'id',
     'imoNumber',
     'lengthM',
-    'manufacturedAt',
     'manufacturer',
     'mastHeightM',
     'maxPersons',
@@ -1956,8 +1955,6 @@ export class BoatSchema extends BaseModel {
   declare imoNumber: string | null
   @column()
   declare lengthM: number | null
-  @column.date()
-  declare manufacturedAt: DateTime | null
   @column()
   declare manufacturer: string | null
   @column()

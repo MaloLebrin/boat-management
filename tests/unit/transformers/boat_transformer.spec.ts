@@ -113,7 +113,6 @@ function makeBoat(overrides: Partial<Boat> = {}): Boat {
     yearBuilt: 2015,
     manufacturer: 'Beneteau',
     model: 'Oceanis 38',
-    manufacturedAt: DateTime.fromISO('2015-06-01'),
     homePort: 'Nice',
     navigationCategory: 'C',
     hullIdentificationNumber: 'HIN123',
@@ -334,7 +333,6 @@ test.group('toEditForm', () => {
     assert.equal(result.yearBuilt, 2015)
     assert.equal(result.manufacturer, 'Beneteau')
     assert.equal(result.model, 'Oceanis 38')
-    assert.equal(result.manufacturedAt, '2015-06-01')
     assert.equal(result.homePort, 'Nice')
     assert.equal(result.navigationCategory, 'C')
     assert.equal(result.hullIdentificationNumber, 'HIN123')
@@ -346,10 +344,12 @@ test.group('toEditForm', () => {
     assert.equal(result.spotId, 10)
   })
 
-  test('manufacturedAt null returns null', ({ assert }) => {
-    const boat = makeBoat({ manufacturedAt: null })
-    const result = toEditForm(boat)
-    assert.isNull(result.manufacturedAt)
+  test('ne sert plus de date de fabrication de coque — doublon de yearBuilt (#1176)', ({
+    assert,
+  }) => {
+    const result = toEditForm(makeBoat())
+    assert.notProperty(result, 'manufacturedAt')
+    assert.equal(result.yearBuilt, 2015)
   })
 
   test('spotId undefined returns null', ({ assert }) => {
