@@ -28,6 +28,7 @@ import {
 import type {
   InvoiceListFilters,
   InvoicePaymentMethod,
+  InvoiceFormStatus,
   InvoiceKind,
   InvoiceStatus,
   InvoiceSortField,
@@ -54,7 +55,8 @@ interface ServiceCreateInvoicePayload {
   kind: InvoiceKind
   clientId?: number | null
   reservationId?: number | null
-  status?: InvoiceStatus
+  // Jamais `sent`, `paid` ni `overdue` (#1182) : `markSent` / `markAsPaid`.
+  status?: InvoiceFormStatus
   issuedAt: Date | string | DateTime
   dueAt?: Date | string | DateTime | null
   taxRate: number
@@ -406,11 +408,22 @@ export default class InvoiceService {
    * une pièce comptable sortie du brouillon ne se réécrit pas — ni ses montants,
    * ni sa date d'émission, ni son statut. Seul son paiement reste modifiable,
    * via `updatePayment`.
+   *
+   * Le statut, lui, ne sort pas du brouillon par ici (#1182) : le formulaire ne
+   * pose que `draft` ou `cancelled`, et l'omettre garde le statut courant (un
+   * devis déjà envoyé le reste). Envoi et paiement passent par `markSent` /
+   * `markAsPaid`, qui posent `paidAt`, dispatchent leur événement et journalisent.
    */
-  async update(invoice: Invoice, payload: ServiceUpdateInvoicePayload): Promise<Invoice> {
+  async update(
+    invoice: Invoice,
+    payload: ServiceUpdateInvoicePayload,
+    actorUserId?: number | null
+  ): Promise<Invoice> {
     if (!canEditInvoice(invoice)) throw new InvoiceLockedError(invoice.id)
 
-    return db.transaction(async (trx) => {
+    const previousStatus = invoice.status
+
+    const updated = await db.transaction(async (trx) => {
       // Compute totals
       const totals = computeInvoiceTotals(payload.lines, payload.taxRate)
 
@@ -434,8 +447,8 @@ export default class InvoiceService {
       invoice.clientName = clientName
       invoice.status = payload.status ?? invoice.status
       // `paid_at` suit le statut, toujours : un document qui n'est pas payé ne
-      // porte aucune date de paiement, et un document qui bascule en `paid` par
-      // le formulaire est horodaté (#717).
+      // porte aucune date de paiement (#717). Un document déjà `paid` (devis
+      // ancien) garde la sienne — le formulaire ne pose plus `paid` (#1182).
       if (invoice.status === 'paid') {
         invoice.paidAt = invoice.paidAt ?? DateTime.now()
       } else {
@@ -472,6 +485,14 @@ export default class InvoiceService {
 
       return invoice
     })
+
+    await this.#logInvoiceAction(
+      updated,
+      'invoice.update',
+      actorUserId,
+      previousStatus === updated.status ? undefined : { previousStatus, status: updated.status }
+    )
+    return updated
   }
 
   /**

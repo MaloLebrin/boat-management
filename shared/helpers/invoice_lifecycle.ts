@@ -1,4 +1,9 @@
-import type { InvoiceKind, InvoiceStatus, InvoicePaymentMethod } from '#shared/types/invoice'
+import type {
+  InvoiceFormStatus,
+  InvoiceKind,
+  InvoiceStatus,
+  InvoicePaymentMethod,
+} from '#shared/types/invoice'
 import { roundMoney } from '#shared/helpers/money'
 
 /**
@@ -31,6 +36,23 @@ export const INVOICE_PAYMENT_METHODS = [
 ] as const satisfies readonly InvoicePaymentMethod[]
 
 export type ManualInvoicePaymentMethod = (typeof INVOICE_PAYMENT_METHODS)[number]
+
+/**
+ * Statuts proposés par le formulaire d'une pièce (#1182), partagés entre le
+ * sélecteur et les validateurs. Sortir du brouillon par l'envoi ou le paiement
+ * passe par `markSent` / `markAsPaid`, jamais par ce sélecteur : sinon la
+ * facture serait payée sans `paidAt`, envoyée sans e-mail, sans événement ni
+ * ligne d'audit.
+ */
+export const INVOICE_FORM_STATUSES = [
+  'draft',
+  'cancelled',
+] as const satisfies readonly InvoiceFormStatus[]
+
+/** Vrai si le formulaire sait poser ce statut. */
+export function isInvoiceFormStatus(status: InvoiceStatus): status is InvoiceFormStatus {
+  return (INVOICE_FORM_STATUSES as readonly InvoiceStatus[]).includes(status)
+}
 
 export interface InvoiceLifecycleState {
   kind: InvoiceKind

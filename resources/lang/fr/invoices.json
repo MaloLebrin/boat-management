@@ -93,6 +93,7 @@
   "form": {
     "createTitle": "Nouveau document",
     "editTitle": "Modifier le document",
+    "statusHint": "L'envoi et le paiement se font depuis la fiche, avec « Envoyer par email » et « Marquer comme payée ».",
     "submit": "Enregistrer",
     "cancel": "Annuler"
   },

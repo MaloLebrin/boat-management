@@ -93,6 +93,7 @@
   "form": {
     "createTitle": "New document",
     "editTitle": "Edit document",
+    "statusHint": "Sending and payment are done from the document page, with “Send by email” and “Mark as paid”.",
     "submit": "Save",
     "cancel": "Cancel"
   },

@@ -4,6 +4,7 @@ import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import { useT } from '~/composables/use_t'
 import { useNumberFormat } from '~/composables/use_number_format'
+import { INVOICE_FORM_STATUSES, isInvoiceFormStatus } from '#shared/helpers/invoice_lifecycle'
 import type { InvoiceKind, InvoiceStatus } from '../../../shared/types/invoice'
 import type { ClientOption } from '../../../shared/types/client'
 
@@ -39,13 +40,13 @@ const kindOptions: Array<{ label: string; value: InvoiceKind }> = [
   { label: t('invoices.kind.invoice'), value: 'invoice' },
 ]
 
+// Le formulaire ne fait ni envoyer ni encaisser (#1182) : « Envoyer » et
+// « Marquer payée », sur la fiche, s'en chargent. Un devis déjà envoyé garde
+// son statut affiché ; il n'est pas renvoyé tant qu'on ne le change pas.
 const statusOptions: Array<{ label: string; value: InvoiceStatus }> = [
-  { label: t('invoices.status.draft'), value: 'draft' },
-  { label: t('invoices.status.sent'), value: 'sent' },
-  { label: t('invoices.status.paid'), value: 'paid' },
-  { label: t('invoices.status.overdue'), value: 'overdue' },
-  { label: t('invoices.status.cancelled'), value: 'cancelled' },
-]
+  ...(isInvoiceFormStatus(props.status) ? [] : [props.status]),
+  ...INVOICE_FORM_STATUSES,
+].map((value) => ({ label: t(`invoices.status.${value}`), value }))
 
 const clientSelectOptions = props.clientOptions.map((c) => ({
   label: c.fullName,
@@ -73,6 +74,7 @@ const { currencyOptions } = useNumberFormat()
       :model-value="status"
       :label="t('invoices.fields.status')"
       :options="statusOptions"
+      :hint="t('invoices.form.statusHint')"
       name="status"
       :errors="errors"
       error-key="status"

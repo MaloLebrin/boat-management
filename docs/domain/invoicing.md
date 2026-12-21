@@ -236,6 +236,30 @@ La migration
 `1851000000000_alter_invoices_add_payment_method_and_clear_stale_paid_at`
 rattrape les lignes déjà incohérentes.
 
+### Le formulaire ne fait ni envoyer ni encaisser (#1182)
+
+Le sélecteur de statut du formulaire et `createInvoiceValidator` /
+`updateInvoiceValidator` ne connaissent que `INVOICE_FORM_STATUSES`, c'est-à-dire
+`draft` et `cancelled` (`shared/helpers/invoice_lifecycle.ts`, type
+`InvoiceFormStatus`). `sent`, `paid` et `overdue` y sont refusés par une erreur
+de champ sur `status` :
+
+- l'**envoi** passe par `POST /invoices/:id/send` (`markSent`) : e-mail au
+  client, `InvoiceSent` (portail propriétaire), audit `invoice.send` ;
+- le **paiement** passe par `POST /invoices/:id/pay` (`markAsPaid`) :
+  `paid_at` horodaté, `InvoicePaid` (notification de l'équipe), audit
+  `invoice.mark_paid` ;
+- le **retard** est posé par le job quotidien.
+
+Avant #1182, `create` acceptait `paid` sans poser `paid_at`, et `update`
+faisait passer un brouillon à `sent`/`paid` sans événement ni audit.
+`create()` et `update()` typent désormais le statut en `InvoiceFormStatus`.
+Sans `status`, `update()` garde le statut courant : un devis déjà `sent` reste
+envoyé, et le formulaire ne soumet pas un statut absent de la liste.
+
+Chaque édition est journalisée en `invoice.update`, au nom de son auteur. La
+ligne porte `{ previousStatus, status }` dans `metadata` quand le statut change.
+
 Les règles vivent dans `shared/helpers/invoice_lifecycle.ts`
 (`isIssuedInvoice` / `canEditInvoice` / `canEditInvoicePayment`), partagées
 backend ↔ frontend : le backend les fait respecter, le frontend s'en sert pour

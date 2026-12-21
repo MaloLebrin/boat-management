@@ -9,6 +9,13 @@ export type InvoiceKind = 'quote' | 'invoice' | 'credit_note'
  */
 export type InvoiceStatus = 'draft' | 'sent' | 'paid' | 'overdue' | 'cancelled' | 'credited'
 /**
+ * Statuts que le formulaire de création / d'édition peut poser (#1182).
+ * L'émission (`sent`), le paiement (`paid`) et le retard (`overdue`) ont leur
+ * propre chemin — « Envoyer », « Marquer payée », job quotidien — qui pose
+ * `paidAt`, envoie l'e-mail, prévient l'équipe et journalise.
+ */
+export type InvoiceFormStatus = Extract<InvoiceStatus, 'draft' | 'cancelled'>
+/**
  * Moyen de règlement d'une facture (#717). `online` n'est jamais saisi à la
  * main : seul le webhook Stripe d'un paiement en ligne le pose (#876).
  */

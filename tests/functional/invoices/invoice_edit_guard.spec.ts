@@ -166,7 +166,7 @@ test.group('Factures — une facture émise est figée', (group) => {
     assert.equal(Number(updated.subtotal), 10)
   })
 
-  test("une facture encore en brouillon s'édite, et sa date de paiement suit son statut", async ({
+  test("une facture encore en brouillon s'édite, mais le formulaire ne l'encaisse pas", async ({
     client,
     assert,
   }) => {
@@ -183,8 +183,8 @@ test.group('Factures — une facture émise est figée', (group) => {
       .withInertia()
     assertPageContract(assert, editResponse, 'invoices/form')
 
-    // … et le formulaire qui le passe en `paid` horodate le paiement, au lieu de
-    // laisser une facture payée sans date (#717).
+    // … mais le formulaire ne le passe plus en `paid` (#1182) : « Marquer
+    // comme payée » horodate, prévient l'équipe et journalise.
     await client
       .put(`/invoices/${invoice.id}`)
       .loginAs(user)
@@ -192,8 +192,8 @@ test.group('Factures — une facture émise est figée', (group) => {
       .redirects(0)
 
     const updated = await Invoice.findOrFail(invoice.id)
-    assert.equal(updated.status, 'paid')
-    assert.isNotNull(updated.paidAt)
+    assert.equal(updated.status, 'draft')
+    assert.isNull(updated.paidAt)
   })
 
   test('le numéro et la nature, eux, ne bougent toujours pas', async ({ client, assert }) => {

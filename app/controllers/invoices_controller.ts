@@ -159,7 +159,7 @@ export default class InvoicesController {
     await bouncer.with(InvoicePolicy).authorize('create')
 
     const payload = await request.validateUsing(createInvoiceValidator)
-    const invoice = await this.invoiceService.create(org, payload)
+    const invoice = await this.invoiceService.create(org, payload, auth.getUserOrFail().id)
 
     session.flash('success', i18n.t('flash.invoices.created'))
     response.redirect(`/invoices/${invoice.id}`)
@@ -198,7 +198,7 @@ export default class InvoicesController {
     const payload = await request.validateUsing(updateInvoiceValidator)
     // Facture émise : aucune réécriture, même avec un payload valide (#717) —
     // `InvoiceLockedError` renvoie sur la fiche.
-    await this.invoiceService.update(invoice, payload)
+    await this.invoiceService.update(invoice, payload, auth.getUserOrFail().id)
 
     session.flash('success', i18n.t('flash.invoices.updated'))
     response.redirect(`/invoices/${params.id}`)
