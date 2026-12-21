@@ -303,6 +303,8 @@
     "alreadyConverted": "Ce devis a déjà été converti en facture.",
     "paid": "Facture marquée comme payée.",
     "cannotMarkPaid": "Ce document ne peut pas être marqué comme payé.",
+    "markedSent": "Document marqué comme envoyé.",
+    "cannotMarkSent": "Seul un brouillon peut être marqué comme envoyé.",
     "quoteFromReservation": "Devis créé depuis la réservation.",
     "locked": "Cette facture est émise : elle n'est plus modifiable. Seul son paiement peut être corrigé.",
     "paymentUpdated": "Paiement mis à jour.",

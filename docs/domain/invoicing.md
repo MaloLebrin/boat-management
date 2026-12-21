@@ -190,15 +190,16 @@ Statuts : `draft` → `sent` → `paid`, avec `overdue` (retard) et `cancelled`
    quote (kind=quote) ──(convert)──▶ nouvelle invoice (kind=invoice, source_quote_id)
 ```
 
-| Transition                  | Déclencheur                                                        | Règles / gardes                                                                                                                                                                                                          |
-| --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| **Envoi** (#286)            | `POST /invoices/:id/send`                                          | `draft → sent` uniquement (payée/annulée non rétrogradée) ; refuse si le client n'a pas d'email                                                                                                                          |
-| **Conversion** (#287)       | `POST /invoices/:id/convert`                                       | Uniquement un `quote` (`NotAQuoteError`), une seule fois (`QuoteAlreadyConvertedError`). Crée une **nouvelle** facture `FAC-`, recopie client/réservation/lignes/TVA/notes, `status=draft`, `source_quote_id` = devis    |
-| **Paiement** (#287)         | `POST /invoices/:id/pay`                                           | Uniquement une `invoice` non annulée (`CannotMarkPaidError`) → `status=paid`, `paid_at` horodaté                                                                                                                         |
-| **Retard auto** (#287)      | Job planifié `MarkOverdueInvoices`                                 | Bascule en `overdue` toute facture `sent`, non payée, `due_at` dépassée. Idempotent. Notifie les administrateurs (`invoice.overdue`, #878)                                                                               |
-| **Relance** (#878)          | Job `SendInvoiceReminders` (06:30), `POST /invoices/:id/reminders` | Facture `overdue` sans « ne plus relancer ». Ne change pas le statut — voir §7 quater                                                                                                                                    |
-| **Paiement corrigé** (#717) | `PATCH /invoices/:id/payment`                                      | Facture émise ni annulée ni avoirée (`CannotEditPaymentError`). Écrit **uniquement** `paid_at` + `payment_method` ; une date posée règle la facture, une date effacée la remet à `sent`. Sur un avoir : le remboursement |
-| **Avoir** (#877)            | `POST /invoices/:id/credit-notes`                                  | Facture `sent`/`overdue`/`paid`. Crée un avoir `AV-` (`sent`) ; la facture passe à `credited` quand la somme des avoirs atteint son total — voir §7 ter                                                                  |
+| Transition                    | Déclencheur                                                        | Règles / gardes                                                                                                                                                                                                                                      |
+| ----------------------------- | ------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Envoi** (#286)              | `POST /invoices/:id/send`                                          | `draft → sent` uniquement (payée/annulée non rétrogradée) ; refuse si le client n'a pas d'email                                                                                                                                                      |
+| **Conversion** (#287)         | `POST /invoices/:id/convert`                                       | Uniquement un `quote` (`NotAQuoteError`), une seule fois (`QuoteAlreadyConvertedError`). Crée une **nouvelle** facture `FAC-`, recopie client/réservation/lignes/TVA/notes, `status=draft`, `source_quote_id` = devis                                |
+| **Émission manuelle** (#1182) | `POST /invoices/:id/mark-sent`                                     | Brouillon hors avoir (`CannotMarkSentError` sinon) → `sent` **sans e-mail** (pièce remise hors de l'application). `InvoiceSent` pour une facture, audit `invoice.send` avec `metadata.manual = true`, lien de paiement en ligne posé comme à l'envoi |
+| **Paiement** (#287)           | `POST /invoices/:id/pay`                                           | Uniquement une `invoice` non annulée (`CannotMarkPaidError`) → `status=paid`, `paid_at` horodaté                                                                                                                                                     |
+| **Retard auto** (#287)        | Job planifié `MarkOverdueInvoices`                                 | Bascule en `overdue` toute facture `sent`, non payée, `due_at` dépassée. Idempotent. Notifie les administrateurs (`invoice.overdue`, #878)                                                                                                           |
+| **Relance** (#878)            | Job `SendInvoiceReminders` (06:30), `POST /invoices/:id/reminders` | Facture `overdue` sans « ne plus relancer ». Ne change pas le statut — voir §7 quater                                                                                                                                                                |
+| **Paiement corrigé** (#717)   | `PATCH /invoices/:id/payment`                                      | Facture émise ni annulée ni avoirée (`CannotEditPaymentError`). Écrit **uniquement** `paid_at` + `payment_method` ; une date posée règle la facture, une date effacée la remet à `sent`. Sur un avoir : le remboursement                             |
+| **Avoir** (#877)              | `POST /invoices/:id/credit-notes`                                  | Facture `sent`/`overdue`/`paid`. Crée un avoir `AV-` (`sent`) ; la facture passe à `credited` quand la somme des avoirs atteint son total — voir §7 ter                                                                                              |
 
 ### Verrouillage d'une facture émise (#717)
 
@@ -246,6 +247,9 @@ de champ sur `status` :
 
 - l'**envoi** passe par `POST /invoices/:id/send` (`markSent`) : e-mail au
   client, `InvoiceSent` (portail propriétaire), audit `invoice.send` ;
+- l'**émission sans e-mail** (pièce remise en main propre, client sans
+  adresse) passe par `POST /invoices/:id/mark-sent` (`markSentManually`) :
+  mêmes événement et audit, marqué `manual` ;
 - le **paiement** passe par `POST /invoices/:id/pay` (`markAsPaid`) :
   `paid_at` horodaté, `InvoicePaid` (notification de l'équipe), audit
   `invoice.mark_paid` ;
@@ -257,8 +261,11 @@ faisait passer un brouillon à `sent`/`paid` sans événement ni audit.
 Sans `status`, `update()` garde le statut courant : un devis déjà `sent` reste
 envoyé, et le formulaire ne soumet pas un statut absent de la liste.
 
-Chaque édition est journalisée en `invoice.update`, au nom de son auteur. La
-ligne porte `{ previousStatus, status }` dans `metadata` quand le statut change.
+Chaque édition qui change réellement le document est journalisée en
+`invoice.update`, au nom de son auteur (un enregistrement sans effet n'écrit
+rien : `#editFingerprint` compare client, réservation, statut, dates, TVA,
+devise, notes et lignes avant et après). La ligne porte `{ previousStatus,
+status }` dans `metadata` quand le statut change.
 
 Les règles vivent dans `shared/helpers/invoice_lifecycle.ts`
 (`isIssuedInvoice` / `canEditInvoice` / `canEditInvoicePayment`), partagées

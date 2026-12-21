@@ -303,6 +303,8 @@
     "alreadyConverted": "This quote has already been converted to an invoice.",
     "paid": "Invoice marked as paid.",
     "cannotMarkPaid": "This document cannot be marked as paid.",
+    "markedSent": "Document marked as sent.",
+    "cannotMarkSent": "Only a draft can be marked as sent.",
     "quoteFromReservation": "Quote created from the reservation.",
     "locked": "This invoice has been issued: it can no longer be edited. Only its payment can be corrected.",
     "paymentUpdated": "Payment updated.",

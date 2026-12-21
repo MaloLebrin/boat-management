@@ -40,9 +40,12 @@ const kindOptions: Array<{ label: string; value: InvoiceKind }> = [
   { label: t('invoices.kind.invoice'), value: 'invoice' },
 ]
 
-// Le formulaire ne fait ni envoyer ni encaisser (#1182) : « Envoyer » et
-// « Marquer payée », sur la fiche, s'en chargent. Un devis déjà envoyé garde
-// son statut affiché ; il n'est pas renvoyé tant qu'on ne le change pas.
+// Le formulaire ne fait ni envoyer ni encaisser (#1182) : les boutons de la
+// fiche s'en chargent. Un devis déjà envoyé garde son statut affiché ; il n'est
+// pas soumis tant qu'on ne le change pas (voir `submit` de la page).
+// Volontairement figé au montage (pas de `computed`) : la liste suit le statut
+// enregistré, pas la sélection — « Envoyée » reste re-sélectionnable après un
+// aller-retour par « Brouillon ».
 const statusOptions: Array<{ label: string; value: InvoiceStatus }> = [
   ...(isInvoiceFormStatus(props.status) ? [] : [props.status]),
   ...INVOICE_FORM_STATUSES,

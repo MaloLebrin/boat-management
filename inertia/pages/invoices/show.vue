@@ -50,6 +50,11 @@ const canMarkPaid = computed(
     props.invoice.status !== 'cancelled' &&
     props.invoice.status !== 'credited'
 )
+// Un brouillon remis hors de l'application s'émet sans e-mail (#1182) : le
+// formulaire, lui, ne pose plus `sent`.
+const canMarkSent = computed(
+  () => props.invoice.kind !== 'credit_note' && props.invoice.status === 'draft'
+)
 // Un avoir, et une facture qui en porte, ne se suppriment pas (#877).
 const deletable = computed(
   () =>
@@ -66,49 +71,24 @@ const showCreditNotes = computed(
 const canEdit = computed(() => canEditInvoice(props.invoice))
 const canEditPayment = computed(() => canEditInvoicePayment(props.invoice))
 
-function sendByEmail() {
-  router.post(
-    `/invoices/${props.invoice.id}/send`,
-    {},
-    {
-      preserveScroll: true,
-      onStart: () => {
-        sendingEmail.value = true
-      },
-      onFinish: () => {
-        sendingEmail.value = false
-      },
-    }
-  )
-}
+const pendingFlags = { busy, sendingEmail }
 
-function convertToInvoice() {
+/** Action ponctuelle de la fiche : `POST /invoices/:id/<action>`, drapeau `flag` levé pendant la visite. */
+function postAction(
+  action: 'send' | 'convert' | 'pay' | 'mark-sent',
+  flag: keyof typeof pendingFlags = 'busy'
+) {
+  const pending = pendingFlags[flag]
   router.post(
-    `/invoices/${props.invoice.id}/convert`,
+    `/invoices/${props.invoice.id}/${action}`,
     {},
     {
       preserveScroll: true,
       onStart: () => {
-        busy.value = true
+        pending.value = true
       },
       onFinish: () => {
-        busy.value = false
-      },
-    }
-  )
-}
-
-function markPaid() {
-  router.post(
-    `/invoices/${props.invoice.id}/pay`,
-    {},
-    {
-      preserveScroll: true,
-      onStart: () => {
-        busy.value = true
-      },
-      onFinish: () => {
-        busy.value = false
+        pending.value = false
       },
     }
   )
@@ -175,9 +155,19 @@ function markPaid() {
           size="sm"
           type="button"
           :disabled="sendingEmail"
-          @click="sendByEmail"
+          @click="postAction('send', 'sendingEmail')"
         >
           {{ t('invoices.actions.sendEmail') }}
+        </BaseButton>
+        <BaseButton
+          v-if="canMarkSent"
+          variant="secondary"
+          size="sm"
+          type="button"
+          :disabled="busy"
+          @click="postAction('mark-sent')"
+        >
+          {{ t('invoices.actions.markSent') }}
         </BaseButton>
         <BaseButton
           v-if="canConvert"
@@ -185,7 +175,7 @@ function markPaid() {
           size="sm"
           type="button"
           :disabled="busy"
-          @click="convertToInvoice"
+          @click="postAction('convert')"
         >
           {{ t('invoices.actions.convert') }}
         </BaseButton>
@@ -195,7 +185,7 @@ function markPaid() {
           size="sm"
           type="button"
           :disabled="busy"
-          @click="markPaid"
+          @click="postAction('pay')"
         >
           {{ t('invoices.actions.markPaid') }}
         </BaseButton>

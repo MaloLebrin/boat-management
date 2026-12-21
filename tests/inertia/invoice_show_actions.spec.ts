@@ -159,6 +159,35 @@ describe('invoices/show.vue actions', () => {
   })
 })
 
+describe('invoices/show.vue — « Marquer comme envoyée » (#1182)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  const markSentButton = (wrapper: ReturnType<typeof mountShow>) =>
+    wrapper.findAll('button').find((b) => b.text().includes('invoices.actions.markSent'))
+
+  test('a draft shows the button, which posts to /mark-sent', async () => {
+    const wrapper = mountShow(makeInvoice({ kind: 'invoice', status: 'draft' }))
+    const btn = markSentButton(wrapper)
+    expect(btn).toBeDefined()
+    await btn!.trigger('click')
+    expect(mockPost).toHaveBeenCalledWith(
+      '/invoices/42/mark-sent',
+      {},
+      expect.objectContaining({ preserveScroll: true })
+    )
+  })
+
+  test.each(['sent', 'paid', 'cancelled'] as const)('a %s invoice hides it', (status) => {
+    expect(markSentButton(mountShow(makeInvoice({ kind: 'invoice', status })))).toBeUndefined()
+  })
+
+  test('a credit note, always issued, hides it', () => {
+    expect(
+      markSentButton(mountShow(makeInvoice({ kind: 'credit_note', status: 'draft' })))
+    ).toBeUndefined()
+  })
+})
+
 describe('invoices/show.vue — facture émise (#717)', () => {
   beforeEach(() => vi.clearAllMocks())
 

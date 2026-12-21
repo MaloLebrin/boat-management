@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import mail from '@adonisjs/mail/services/main'
 import emitter from '@adonisjs/core/services/emitter'
 import { truncateDb } from '#tests/utils/db'
 import { InvoiceFactory } from '#database/factories/invoice_factory'
@@ -204,7 +205,7 @@ test.group("Factures — l'édition ne fait ni envoyer ni encaisser", (group) =>
     const response = await client
       .put(`/invoices/${quote.id}`)
       .loginAs(user)
-      .form(invoiceForm({ kind: 'quote' }))
+      .form(invoiceForm({ 'kind': 'quote', 'lines[0][unitPrice]': 80 }))
       .redirects(0)
 
     assertNoFieldErrors(assert, response)
@@ -212,6 +213,24 @@ test.group("Factures — l'édition ne fait ni envoyer ni encaisser", (group) =>
     assert.equal(updated.status, 'sent')
     events.assertNotEmitted(InvoiceSent)
     assert.lengthOf(await AuditLog.query().where('action', 'invoice.update'), 1)
+  })
+
+  test("un enregistrement sans changement n'écrit aucune ligne d'audit", async ({
+    client,
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    await client.post('/invoices').loginAs(user).form(invoiceForm()).redirects(0)
+    const invoice = await Invoice.firstOrFail()
+
+    const response = await client
+      .put(`/invoices/${invoice.id}`)
+      .loginAs(user)
+      .form(invoiceForm())
+      .redirects(0)
+
+    assertNoFieldErrors(assert, response)
+    assert.lengthOf(await AuditLog.query().where('action', 'invoice.update'), 0)
   })
 
   test("l'envoi et le paiement passent par leurs boutons, qui dispatchent et journalisent", async ({
@@ -231,5 +250,106 @@ test.group("Factures — l'édition ne fait ni envoyer ni encaisser", (group) =>
     assert.isNotNull(paid.paidAt)
     events.assertEmitted(InvoicePaid)
     assert.lengthOf(await AuditLog.query().where('action', 'invoice.mark_paid'), 1)
+  })
+})
+
+test.group('Factures — « Marquer comme envoyée » émet sans e-mail', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('un brouillon de facture passe à envoyée : InvoiceSent, audit manuel, aucun e-mail', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const events = emitter.fake()
+    const { mails } = mail.fake()
+    cleanup(() => {
+      emitter.restore()
+      mail.restore()
+    })
+    const user = await createEnterpriseAdminUser()
+    const invoice = await InvoiceFactory.merge({ organizationId: user.organizationId! })
+      .apply('invoice')
+      .create()
+
+    const response = await client
+      .post(`/invoices/${invoice.id}/mark-sent`)
+      .loginAs(user)
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertFlashMessage('success', 'Document marked as sent.')
+    const sent = await Invoice.findOrFail(invoice.id)
+    assert.equal(sent.status, 'sent')
+    assert.isNull(sent.paidAt)
+    events.assertEmitted(InvoiceSent)
+    mails.assertNoneSent()
+
+    const log = await AuditLog.query().where('action', 'invoice.send').firstOrFail()
+    assert.equal(log.userId, user.id)
+    assert.include(log.metadata ?? {}, { manual: true })
+  })
+
+  test("un devis passe à envoyé sans prévenir de portail (pas d'InvoiceSent)", async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const events = emitter.fake()
+    cleanup(() => emitter.restore())
+    const user = await createEnterpriseAdminUser()
+    const quote = await InvoiceFactory.merge({ organizationId: user.organizationId! }).create()
+
+    await client.post(`/invoices/${quote.id}/mark-sent`).loginAs(user).redirects(0)
+
+    const reloaded = await Invoice.findOrFail(quote.id)
+    assert.equal(reloaded.status, 'sent')
+    events.assertNotEmitted(InvoiceSent)
+  })
+
+  for (const state of ['sent', 'paid'] as const) {
+    test(`une facture ${state} est refusée, sans audit ni événement`, async ({
+      client,
+      assert,
+      cleanup,
+    }) => {
+      const events = emitter.fake()
+      cleanup(() => emitter.restore())
+      const user = await createEnterpriseAdminUser()
+      const invoice = await InvoiceFactory.merge({ organizationId: user.organizationId! })
+        .apply('invoice')
+        .apply(state)
+        .create()
+
+      const response = await client
+        .post(`/invoices/${invoice.id}/mark-sent`)
+        .loginAs(user)
+        .redirects(0)
+
+      response.assertStatus(302)
+      response.assertFlashMessage('error', 'Only a draft can be marked as sent.')
+      const reloaded = await Invoice.findOrFail(invoice.id)
+      assert.equal(reloaded.status, state)
+      assert.lengthOf(await AuditLog.query().where('action', 'invoice.send'), 0)
+      events.assertNotEmitted(InvoiceSent)
+    })
+  }
+
+  test("la pièce d'une autre organisation n'est pas touchée", async ({ client, assert }) => {
+    const owner = await createEnterpriseAdminUser()
+    const invoice = await InvoiceFactory.merge({ organizationId: owner.organizationId! })
+      .apply('invoice')
+      .create()
+    const attacker = await createEnterpriseAdminUser()
+
+    const response = await client
+      .post(`/invoices/${invoice.id}/mark-sent`)
+      .loginAs(attacker)
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', '/invoices')
+    const reloaded = await Invoice.findOrFail(invoice.id)
+    assert.equal(reloaded.status, 'draft')
   })
 })

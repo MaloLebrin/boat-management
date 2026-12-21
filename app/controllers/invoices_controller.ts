@@ -289,6 +289,26 @@ export default class InvoicesController {
     return response.redirect().back()
   }
 
+  /**
+   * « Marquer comme envoyée » (#1182) : émet un brouillon remis hors de
+   * l'application, sans e-mail — le formulaire, lui, ne pose plus `sent`.
+   */
+  async markSent({ response, auth, bouncer, params, session, i18n }: HttpContext) {
+    const user = await auth.authenticate()
+    const org = await this.loadOrg(auth)
+
+    await bouncer.with(InvoicePolicy).authorize('update')
+
+    const invoice = await this.invoiceService.getForOrganizationOrFail(org, Number(params.id))
+
+    await this.invoiceService.markSentManually(invoice, user.id)
+    // Payable en ligne comme une facture envoyée par e-mail (#876).
+    await this.onlinePaymentService.ensurePaymentLink(invoice, org)
+
+    session.flash('success', i18n.t('flash.invoices.markedSent'))
+    return response.redirect().back()
+  }
+
   async convert({ response, auth, bouncer, params, session, i18n }: HttpContext) {
     await auth.authenticate()
     const org = await this.loadOrg(auth)

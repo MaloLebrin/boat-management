@@ -40,6 +40,10 @@ router
           .post('invoices/:id/convert', [controllers.Invoices, 'convert'])
           .as('invoices.convert')
         router.post('invoices/:id/pay', [controllers.Invoices, 'markPaid']).as('invoices.pay')
+        // Émission sans e-mail (#1182) : pièce remise hors de l'application.
+        router
+          .post('invoices/:id/mark-sent', [controllers.Invoices, 'markSent'])
+          .as('invoices.markSent')
         // Lien de paiement en ligne d'une facture envoyée avant la connexion
         // du compte Stripe (#876).
         router

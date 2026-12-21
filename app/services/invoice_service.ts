@@ -3,6 +3,7 @@ import {
   NotAQuoteError,
   QuoteAlreadyConvertedError,
   CannotMarkPaidError,
+  CannotMarkSentError,
   InvoiceLockedError,
   CannotEditPaymentError,
   CreditNoteDeleteError,
@@ -422,8 +423,13 @@ export default class InvoiceService {
     if (!canEditInvoice(invoice)) throw new InvoiceLockedError(invoice.id)
 
     const previousStatus = invoice.status
+    let changed = false
 
     const updated = await db.transaction(async (trx) => {
+      // Empreinte avant écriture : l'audit n'écrit `invoice.update` que si le
+      // document a réellement changé (#1182).
+      const before = await this.#editFingerprint(trx, invoice)
+
       // Compute totals
       const totals = computeInvoiceTotals(payload.lines, payload.taxRate)
 
@@ -483,9 +489,11 @@ export default class InvoiceService {
       await invoice.load('lines')
       await invoice.load('client')
 
+      changed = (await this.#editFingerprint(trx, invoice)) !== before
       return invoice
     })
 
+    if (!changed) return updated
     await this.#logInvoiceAction(
       updated,
       'invoice.update',
@@ -707,13 +715,17 @@ export default class InvoiceService {
    * Passage brouillon → envoyé (#856). L'e-mail reste enfilé par le contrôleur ;
    * ici seul le statut et le journal d'audit.
    */
-  async markSent(invoice: Invoice, actorUserId?: number | null): Promise<Invoice> {
+  async markSent(
+    invoice: Invoice,
+    actorUserId?: number | null,
+    metadata?: Record<string, unknown>
+  ): Promise<Invoice> {
     const transitioned = invoice.status === 'draft'
     if (transitioned) {
       invoice.status = 'sent'
       await invoice.save()
     }
-    await this.#logInvoiceAction(invoice, 'invoice.send', actorUserId)
+    await this.#logInvoiceAction(invoice, 'invoice.send', actorUserId, metadata)
     // Une facture adressée à un propriétaire arrive dans son portail (#890).
     if (transitioned && invoice.kind === 'invoice') {
       await InvoiceSent.dispatch(
@@ -723,6 +735,20 @@ export default class InvoiceService {
       )
     }
     return invoice
+  }
+
+  /**
+   * « Marquer comme envoyée » (#1182) : la pièce a été remise hors de
+   * l'application (en main propre, par courrier…). Même transition que l'envoi
+   * par e-mail — `InvoiceSent`, audit `invoice.send` marqué `manual` — sans
+   * e-mail. Réservé à un brouillon : sinon `markSent` journaliserait un envoi
+   * qui ne change rien.
+   */
+  async markSentManually(invoice: Invoice, actorUserId?: number | null): Promise<Invoice> {
+    if (invoice.kind === 'credit_note' || invoice.status !== 'draft') {
+      throw new CannotMarkSentError()
+    }
+    return this.markSent(invoice, actorUserId, { manual: true })
   }
 
   /**
@@ -801,6 +827,29 @@ export default class InvoiceService {
         invoice.status = 'overdue'
         return invoice
       })
+  }
+
+  /**
+   * Ce que le formulaire peut changer sur un document, normalisé (montants en
+   * nombres, dates en `YYYY-MM-DD`, lignes dans l'ordre) : deux empreintes
+   * égales = enregistrement sans effet, rien à journaliser (#1182).
+   */
+  async #editFingerprint(trx: TransactionClientContract, invoice: Invoice): Promise<string> {
+    const lines = await InvoiceLine.query({ client: trx })
+      .where('invoiceId', invoice.id)
+      .orderBy('position')
+      .select('label', 'quantity', 'unitPrice')
+    return JSON.stringify({
+      clientId: invoice.clientId,
+      reservationId: invoice.reservationId,
+      status: invoice.status,
+      issuedAt: invoice.issuedAt?.toISODate() ?? null,
+      dueAt: invoice.dueAt?.toISODate() ?? null,
+      taxRate: Number(invoice.taxRate),
+      currency: invoice.currency,
+      notes: invoice.notes,
+      lines: lines.map((line) => [line.label, Number(line.quantity), Number(line.unitPrice)]),
+    })
   }
 
   /**

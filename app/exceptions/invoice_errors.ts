@@ -44,6 +44,16 @@ export class CannotMarkPaidError extends DomainError {
 }
 
 /**
+ * « Marquer comme envoyée » (#1182) : seul un brouillon s'émet sans e-mail. Un
+ * avoir naît émis ; une pièce déjà envoyée, payée ou annulée ne se réémet pas.
+ */
+export class CannotMarkSentError extends DomainError {
+  name = 'CannotMarkSentError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.cannotMarkSent'
+}
+
+/**
  * Raised when trying to rewrite an issued invoice (#717) — a real invoice that
  * has left the `draft` status. Only its payment date and payment method remain
  * editable, through the dedicated payment route.
