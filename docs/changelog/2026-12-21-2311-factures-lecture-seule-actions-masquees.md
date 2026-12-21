@@ -1,0 +1,7 @@
+# 2026-12-21 — Factures en lecture seule : plus d'action d'écriture sur la fiche ni sur l'état vide (#1184)
+
+Quand le module CRM & Facturation est résilié, `InvoicesController` sert les factures en lecture seule (`readOnly: true`, #332). La fiche `invoices/show.vue` n'appliquait pourtant ce drapeau qu'aux blocs « Avoirs » et « Relances ». Le clic sur une action restée visible tombait sur `requireModulePlan({ feature: 'invoices' })` et renvoyait vers `/settings/billing` sans explication.
+
+- **Correctif — fiche (`inertia/pages/invoices/show.vue`).** Les actions « Envoyer par e-mail » (`POST /invoices/:id/send`), « Convertir en facture » (`POST /invoices/:id/convert`) et « Marquer comme payée » (`POST /invoices/:id/pay`) sont masquées en lecture seule. C'est aussi le cas du lien « Modifier » (`GET /invoices/:id/edit`) et du bloc de correction du paiement (`PATCH /invoices/:id/payment`) : leurs routes sont dans le même groupe protégé, et la liste masquait déjà « Modifier ». Le téléchargement du PDF reste proposé. La mention « facture figée » ne change pas.
+- **Correctif — liste (`inertia/pages/invoices/index.vue`).** En lecture seule, l'état vide n'affiche plus le bouton « Nouvelle facture » (`/invoices/new`), comme le bouton de l'en-tête.
+- **Tests.** `tests/inertia/invoices_read_only.spec.ts` vérifie que, avec `readOnly: true`, les trois boutons, le lien « Modifier », le bloc paiement et l'action de l'état vide ne sont pas rendus. Avec le module actif, ils le sont. Sans le correctif, la spec échoue (3 tests sur 5).
