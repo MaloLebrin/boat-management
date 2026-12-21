@@ -49,7 +49,6 @@ const boat = {
   name: 'Sea Breeze',
   registrationNumber: null,
   type: null,
-  manufacturedAt: null,
   propulsionType: null,
   lengthM: null,
   beamM: null,

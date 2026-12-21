@@ -65,7 +65,6 @@ test.group('MVP org/users/boats/permissions (integration)', () => {
     const equipmentService = await app.container.make(BoatEquipmentService)
     const boat = await boatService.createForUser(user, {
       name: 'My Boat',
-      manufacturedAt: '2020-01-10',
       propulsionType: 'sailboat',
       mastHeightM: 14.2,
       lengthM: 10.5,

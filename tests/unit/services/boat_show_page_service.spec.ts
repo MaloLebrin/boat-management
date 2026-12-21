@@ -28,7 +28,6 @@ function makeBoat(): Boat {
     organizationId: 7,
     name: 'Liberté',
     homePort: 'Nice',
-    manufacturedAt: DateTime.fromISO('2015-06-01'),
     createdAt: DateTime.fromISO('2026-07-04T10:00:00.000Z'),
     updatedAt: DateTime.fromISO('2026-07-04T12:00:00.000Z'),
     engines: [],

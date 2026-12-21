@@ -130,7 +130,6 @@ export function toEditForm(boat: Boat): BoatEditPayload {
     yearBuilt: boat.yearBuilt,
     manufacturer: boat.manufacturer,
     model: boat.model,
-    manufacturedAt: boat.manufacturedAt ? boat.manufacturedAt.toISODate() : null,
     homePort: boat.homePort,
     // Colonnes texte contraintes côté base : le schéma généré les type `string`.
     navigationCategory: boat.navigationCategory as NavigationCategory | null,

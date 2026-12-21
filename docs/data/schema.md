@@ -126,7 +126,7 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
   alimenté par le formulaire ni affiché ; seul le backfill de la migration le relit
 - propulsion/specs: `propulsionType`, `lengthM`, `beamM`, `draftM`, `mastHeightM`
 - matériaux: `hullMaterial`
-- construction: `yearBuilt`, `manufacturer`, `model`, `manufacturedAt`
+- construction: `yearBuilt`, `manufacturer`, `model` — `manufacturedAt`, doublon de `yearBuilt`, a été supprimé (#1176) ; moteurs, voiles et gréement gardent le leur
 - réglementaire: `flagCountry` (code ISO 3166-1 alpha-2, vocabulaire `COUNTRY_CODES`, nullable —
   cf. #580), `navigationCategory`, `hullIdentificationNumber`, `francisationNumber`, `maxPersons`
 - armement: `armamentZone` (`basic | coastal | semi_offshore | offshore`, nullable — cf. #582)

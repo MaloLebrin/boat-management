@@ -62,8 +62,6 @@ export const createBoatValidator = vine.create({
   type: vine.string().trim().maxLength(64).nullable().optional(),
   category: vine.enum(BOAT_CATEGORIES).nullable().optional(),
 
-  manufacturedAt: vine.date().nullable().optional(),
-
   lengthM: vine.number().positive().nullable().optional(),
   beamM: vine.number().positive().nullable().optional(),
   draftM: vine.number().positive().nullable().optional(),
@@ -101,8 +99,6 @@ export const updateBoatValidator = vine.create(
     propulsionType: vine.enum(propulsionTypes).nullable().optional(),
     type: vine.string().trim().maxLength(64).nullable().optional(),
     category: vine.enum(BOAT_CATEGORIES).nullable().optional(),
-
-    manufacturedAt: vine.date().nullable().optional(),
 
     lengthM: vine.number().positive().nullable().optional(),
     beamM: vine.number().positive().nullable().optional(),

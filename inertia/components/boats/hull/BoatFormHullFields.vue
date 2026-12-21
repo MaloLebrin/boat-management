@@ -35,7 +35,6 @@ const { propulsionOptions, hullMaterialOptions } = useBoatOptions()
 const name = ref('')
 const registrationNumber = ref('')
 const category = ref('')
-const manufacturedAt = ref('')
 const lengthM = ref('')
 const beamM = ref('')
 const draftM = ref('')
@@ -77,7 +76,6 @@ function syncFromBoat() {
   name.value = b.name ?? ''
   registrationNumber.value = b.registrationNumber ?? ''
   category.value = b.category ?? ''
-  manufacturedAt.value = b.manufacturedAt ? b.manufacturedAt.slice(0, 10) : ''
   lengthM.value = toStr(b.lengthM)
   beamM.value = toStr(b.beamM)
   draftM.value = toStr(b.draftM)
@@ -158,14 +156,6 @@ watch(
       :allow-empty="true"
       :options="propulsionOptions"
       v-model="propulsionType"
-      :errors="errors"
-    />
-    <BaseInput
-      id="manufacturedAt"
-      name="manufacturedAt"
-      :label="t('boats.hullFields.manufacturedAt')"
-      type="date"
-      v-model="manufacturedAt"
       :errors="errors"
     />
 

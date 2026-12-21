@@ -33,7 +33,6 @@ export type BoatHullPayload = {
   type?: string | null
   category?: BoatCategory | null
 
-  manufacturedAt?: Date | string | DateTime | null
   propulsionType?: string | null
   lengthM?: number | null
   beamM?: number | null
@@ -328,7 +327,6 @@ export type BoatEditPayload = {
   name: string
   registrationNumber: string | null
   category: BoatCategory | null
-  manufacturedAt: string | null
   propulsionType: string | null
   lengthM: number | null
   beamM: number | null

@@ -118,9 +118,6 @@ export default class Boat extends BaseModel {
   @column()
   declare model: string | null
 
-  @column.date()
-  declare manufacturedAt: DateTime | null
-
   @column()
   declare homePort: string | null
 
