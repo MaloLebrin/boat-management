@@ -3,6 +3,7 @@ import {
   NotAQuoteError,
   QuoteAlreadyConvertedError,
   CannotMarkPaidError,
+  InvoiceAlreadyPaidError,
   InvoiceLockedError,
   CannotEditPaymentError,
   CreditNoteDeleteError,
@@ -654,7 +655,9 @@ export default class InvoiceService {
 
   /**
    * Marks an invoice as paid, stamping `paidAt`. Only real invoices that are
-   * neither cancelled nor fully credited (#877) can be marked paid.
+   * neither cancelled nor fully credited (#877) can be marked paid. An invoice
+   * already paid is refused (#1183) : `paidAt` keeps its date and `InvoicePaid`
+   * is not dispatched a second time.
    */
   async markAsPaid(
     invoice: Invoice,
@@ -668,6 +671,7 @@ export default class InvoiceService {
     ) {
       throw new CannotMarkPaidError()
     }
+    if (invoice.status === 'paid') throw new InvoiceAlreadyPaidError()
 
     invoice.status = 'paid'
     invoice.paidAt = paidAt ?? DateTime.now()

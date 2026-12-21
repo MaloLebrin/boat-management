@@ -194,7 +194,7 @@ Statuts : `draft` → `sent` → `paid`, avec `overdue` (retard) et `cancelled`
 | --------------------------- | ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | **Envoi** (#286)            | `POST /invoices/:id/send`                                          | `draft → sent` uniquement (payée/annulée non rétrogradée) ; refuse si le client n'a pas d'email                                                                                                                          |
 | **Conversion** (#287)       | `POST /invoices/:id/convert`                                       | Uniquement un `quote` (`NotAQuoteError`), une seule fois (`QuoteAlreadyConvertedError`). Crée une **nouvelle** facture `FAC-`, recopie client/réservation/lignes/TVA/notes, `status=draft`, `source_quote_id` = devis    |
-| **Paiement** (#287)         | `POST /invoices/:id/pay`                                           | Uniquement une `invoice` non annulée (`CannotMarkPaidError`) → `status=paid`, `paid_at` horodaté                                                                                                                         |
+| **Paiement** (#287)         | `POST /invoices/:id/pay`                                           | Uniquement une `invoice` non annulée (`CannotMarkPaidError`), pas déjà payée (`InvoiceAlreadyPaidError`, #1183) → `status=paid`, `paid_at` horodaté                                                                      |
 | **Retard auto** (#287)      | Job planifié `MarkOverdueInvoices`                                 | Bascule en `overdue` toute facture `sent`, non payée, `due_at` dépassée. Idempotent. Notifie les administrateurs (`invoice.overdue`, #878)                                                                               |
 | **Relance** (#878)          | Job `SendInvoiceReminders` (06:30), `POST /invoices/:id/reminders` | Facture `overdue` sans « ne plus relancer ». Ne change pas le statut — voir §7 quater                                                                                                                                    |
 | **Paiement corrigé** (#717) | `PATCH /invoices/:id/payment`                                      | Facture émise ni annulée ni avoirée (`CannotEditPaymentError`). Écrit **uniquement** `paid_at` + `payment_method` ; une date posée règle la facture, une date effacée la remet à `sent`. Sur un avoir : le remboursement |
@@ -541,12 +541,12 @@ frontend utilise `router.*` / `<Form>` (conventions Inertia du projet).
   `totals.*`, `show.*`, `actions.*`, `fromReservation.*`, `creditNote.*` (#877).
 - Namespace **`flash`** (backend) : `flash.invoices.{created,updated,deleted,
 notFound,sent,noClientEmail,converted,notAQuote,alreadyConverted,paid,
-cannotMarkPaid,quoteFromReservation}` + avoirs (#877) `flash.invoices.{
+cannotMarkPaid,alreadyPaid,quoteFromReservation}` + avoirs (#877) `flash.invoices.{
 cannotIssueCreditNote,creditNoteIssued,creditNoteAmount,creditNoteLinesRequired,
 creditNoteDelete}` + `flash.quota.invoicesExceeded`.
 - **Erreurs métier (#1061)** : `InvoiceNotFoundError`, `InvoiceLockedError`,
   `CannotEditPaymentError`, `CreditNoteDeleteError`, `NotAQuoteError`,
-  `QuoteAlreadyConvertedError` et `CannotMarkPaidError` étendent `DomainError`
+  `QuoteAlreadyConvertedError`, `CannotMarkPaidError` et `InvoiceAlreadyPaidError` étendent `DomainError`
   (`app/exceptions/domain_error.ts`). `InvoicesController` ne les rattrape
   plus : `app/exceptions/handler.ts` flashe leur `flashKey` et redirige vers
   leur `redirectTo` (la liste pour « introuvable », la fiche pour une pièce

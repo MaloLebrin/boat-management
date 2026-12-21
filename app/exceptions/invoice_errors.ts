@@ -44,6 +44,17 @@ export class CannotMarkPaidError extends DomainError {
 }
 
 /**
+ * Raised when marking paid an invoice that already is (#1183) : double clic,
+ * onglet resté ouvert ou appel direct. Rien n'est réécrit — ni `paidAt`, ni le
+ * journal, ni la notification `InvoicePaid`.
+ */
+export class InvoiceAlreadyPaidError extends DomainError {
+  name = 'InvoiceAlreadyPaidError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.alreadyPaid'
+}
+
+/**
  * Raised when trying to rewrite an issued invoice (#717) — a real invoice that
  * has left the `draft` status. Only its payment date and payment method remain
  * editable, through the dedicated payment route.

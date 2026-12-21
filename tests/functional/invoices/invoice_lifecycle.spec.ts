@@ -5,6 +5,10 @@ import { DateTime } from 'luxon'
 import Invoice from '#models/invoice'
 import InvoiceLine from '#models/invoice_line'
 import InvoiceService from '#services/invoice_service'
+import AuditLog from '#models/audit_log'
+import InvoicePaid from '#events/invoice_paid'
+import emitter from '@adonisjs/core/services/emitter'
+import { InvoiceAlreadyPaidError } from '#exceptions/invoice_errors'
 import { createAdminUser, createEnterpriseAdminUser } from '#tests/functional/helpers'
 
 interface InvoiceOpts {
@@ -134,6 +138,69 @@ test.group('Invoice lifecycle (functional)', (group) => {
     await invoice.refresh()
     assert.equal(invoice.status, 'paid')
     assert.isNotNull(invoice.paidAt)
+  })
+
+  test('a second « mark paid » keeps paidAt, writes nothing and notifies once (#1183)', async ({
+    client,
+    assert,
+    cleanup,
+  }) => {
+    const events = emitter.fake()
+    cleanup(() => emitter.restore())
+
+    const user = await createEnterpriseAdminUser()
+    const invoice = await createDocument(user.organizationId!, {
+      kind: 'invoice',
+      number: 'FAC-000001',
+      status: 'sent',
+    })
+
+    await client.post(`/invoices/${invoice.id}/pay`).loginAs(user).redirects(0)
+    await invoice.refresh()
+    const firstPaidAt = invoice.paidAt!.toISO()
+    const firstUpdatedAt = invoice.updatedAt?.toISO()
+
+    // Double clic, onglet resté ouvert, appel direct : le serveur refuse.
+    const response = await client.post(`/invoices/${invoice.id}/pay`).loginAs(user).redirects(0)
+
+    response.assertStatus(302)
+    response.assertFlashMessage('error', 'This invoice has already been paid.')
+    await invoice.refresh()
+    assert.equal(invoice.status, 'paid')
+    assert.equal(invoice.paidAt!.toISO(), firstPaidAt)
+    assert.equal(invoice.updatedAt?.toISO(), firstUpdatedAt)
+    assert.lengthOf(
+      events.all().filter(({ event }) => event === InvoicePaid),
+      1
+    )
+    const logs = await AuditLog.query().where('action', 'invoice.mark_paid')
+    assert.lengthOf(logs, 1)
+  })
+
+  test('the service refuses an invoice already paid, without event (#1183)', async ({
+    assert,
+    cleanup,
+  }) => {
+    const events = emitter.fake()
+    cleanup(() => emitter.restore())
+
+    const user = await createEnterpriseAdminUser()
+    const invoice = await createDocument(user.organizationId!, {
+      kind: 'invoice',
+      number: 'FAC-000002',
+      status: 'paid',
+      paidAt: '2026-01-10',
+    })
+    const service = await app.container.make(InvoiceService)
+
+    await assert.rejects(
+      () => service.markAsPaid(invoice, undefined, user.id),
+      InvoiceAlreadyPaidError
+    )
+
+    await invoice.refresh()
+    assert.equal(invoice.paidAt!.toISODate(), '2026-01-10')
+    events.assertNotEmitted(InvoicePaid)
   })
 
   test('refuses to mark a quote as paid', async ({ client, assert }) => {
