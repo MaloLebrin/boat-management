@@ -107,7 +107,9 @@ test.group('Planning d’équipage — affectation', (group) => {
     const boatB = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
     const first = await reservationIn(boatA, 10, 3)
     const overlapping = await reservationIn(boatB, 11, 3)
-    const after = await reservationIn(boatB, 13, 2)
+    // Sur le bateau A, à la suite de `first` : deux confirmations d'un même
+    // bateau ne se chevauchent pas (#1180).
+    const after = await reservationIn(boatA, 13, 2)
     const member = await memberOf(admin)
 
     await assign(client, admin, boatA.id, first.id, { crewMemberId: member.id, role: 'crew' })
@@ -118,7 +120,7 @@ test.group('Planning d’équipage — affectation', (group) => {
     refused.assertFlashMessage('error')
 
     // Le départ du lendemain du retour ne recoupe rien (fin exclue).
-    const ok = await assign(client, admin, boatB.id, after.id, {
+    const ok = await assign(client, admin, boatA.id, after.id, {
       crewMemberId: member.id,
       role: 'crew',
     })
