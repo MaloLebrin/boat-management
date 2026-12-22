@@ -161,6 +161,41 @@ test.group('Client anonymize (functional)', (group) => {
     })
   }
 
+  // Compte sans langue enregistrée : la requête décide, comme pour l'interface.
+  for (const { header, fullName } of [
+    { header: 'fr', fullName: 'Client anonymisé' },
+    { header: 'en', fullName: 'Anonymized client' },
+  ]) {
+    test(`falls back to the request language without a saved locale (${header})`, async ({
+      client,
+      assert,
+    }) => {
+      swapFakeCloudinary()
+      try {
+        const user = await createEnterpriseAdminUser()
+        await user.merge({ locale: null }).save()
+        const record = await Client.create({
+          organizationId: user.organizationId!,
+          firstName: 'Bob',
+          lastName: 'Dylan',
+          status: 'active',
+        })
+
+        await client
+          .post(`/clients/${record.id}/anonymize`)
+          .header('accept-language', header)
+          .loginAs(user)
+          .redirects(0)
+
+        await record.refresh()
+        assert.isNotNull(record.anonymizedAt)
+        assert.equal(record.fullName, fullName)
+      } finally {
+        restoreCloudinary()
+      }
+    })
+  }
+
   test('is idempotent (second call is a no-op)', async ({ client, assert }) => {
     swapFakeCloudinary()
     try {

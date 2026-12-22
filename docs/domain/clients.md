@@ -171,6 +171,10 @@ libellé, et les devis, exports et flux d'agenda le reprennent tel quel. Les
 clients anonymisés avant #1192 gardent « Client anonymisé ». Pour savoir si un
 client est anonymisé, lire `anonymized_at`, jamais le nom.
 
+**Hors du périmètre actuel.** Les devis et factures existants (`client_name`) et
+les états des lieux signés (`signer_name`, PDF archivé) conservent le nom du
+client qu'ils portent déjà.
+
 Un client anonymisé est **gelé** : `ClientService.update` lève
 `ClientAlreadyAnonymizedError` (flash `flash.clients.alreadyAnonymized`), et la
 fiche masque l'édition/anonymisation + affiche un badge « Anonymisé ».
