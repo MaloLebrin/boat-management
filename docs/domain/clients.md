@@ -153,7 +153,7 @@ consentement est donné (conservé si déjà présent), et l'efface sur `false`.
 
 ### Anonymisation (droit à l'effacement)
 
-`ClientService.anonymize(org, client)` — **idempotente** (no-op si déjà
+`ClientService.anonymize(org, client, i18n)` — **idempotente** (no-op si déjà
 anonymisé), transactionnelle :
 
 ```
@@ -162,6 +162,14 @@ anonymize ─┬─ PII → « Client anonymisé » / null, gdpr_consent_at → 
            ├─ réservations liées : client_id CONSERVÉ, snapshot texte anonymisé
            └─ anonymized_at = now()  ⇒ verrouille la ré-édition
 ```
+
+**Langue du nom de remplacement (#1192).** « Client anonymisé » / « Anonymized
+client » (`clients.gdpr.placeholderFirstName` / `placeholderLastName`) est écrit
+**une fois**, dans la langue de l'admin qui anonymise : une organisation n'a pas
+de locale propre. Le nom n'est pas retraduit à l'affichage : chacun voit le même
+libellé, et les devis, exports et flux d'agenda le reprennent tel quel. Les
+clients anonymisés avant #1192 gardent « Client anonymisé ». Pour savoir si un
+client est anonymisé, lire `anonymized_at`, jamais le nom.
 
 Un client anonymisé est **gelé** : `ClientService.update` lève
 `ClientAlreadyAnonymizedError` (flash `flash.clients.alreadyAnonymized`), et la

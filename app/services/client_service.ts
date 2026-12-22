@@ -14,6 +14,7 @@ import {
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
+import type { I18n } from '@adonisjs/i18n'
 import type Organization from '#models/organization'
 import type {
   ClientDataExport,
@@ -205,8 +206,13 @@ export default class ClientService {
    * documents, and anonymizes the denormalized snapshots on past reservations
    * while keeping referential integrity (`client_id` is preserved). Idempotent:
    * a no-op once the client is already anonymized.
+   *
+   * The placeholder name is written once, in the language of the admin running
+   * the anonymization (#1192): organizations have no locale of their own, and
+   * the name is copied or read raw in too many places (invoice snapshots,
+   * exports, calendar feeds, public API) to be translated on display.
    */
-  async anonymize(org: Organization, client: Client): Promise<Client> {
+  async anonymize(org: Organization, client: Client, i18n: I18n): Promise<Client> {
     if (client.anonymizedAt !== null) return client
 
     // External cleanup first (Cloudinary + storage quota).
@@ -219,8 +225,8 @@ export default class ClientService {
 
     await db.transaction(async (trx) => {
       client.useTransaction(trx)
-      client.firstName = 'Client'
-      client.lastName = 'anonymisé'
+      client.firstName = i18n.t('clients.gdpr.placeholderFirstName')
+      client.lastName = i18n.t('clients.gdpr.placeholderLastName')
       client.email = null
       client.phone = null
       client.address = null
@@ -239,7 +245,7 @@ export default class ClientService {
         .where('organizationId', org.id)
         .where('clientId', client.id)
         .update({
-          clientName: 'Client anonymisé',
+          clientName: client.fullName,
           clientEmail: null,
           clientPhone: null,
           icalSequence: db.raw('ical_sequence + 1'),
