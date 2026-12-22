@@ -11,11 +11,15 @@ import { type HttpContext, RequestValidator } from '@adonisjs/core/http'
 export default class DetectUserLocaleMiddleware {
   /**
    * Using i18n for validation messages. Applicable to only
-   * "request.validateUsing" method calls
+   * "request.validateUsing" method calls.
+   *
+   * Le préfixe `validator` est obligatoire : sans lui, `@adonisjs/i18n` cherche
+   * sous `validator.shared.*`, absent de `resources/lang/<locale>/validator.json`, et
+   * VineJS retombe sur ses messages anglais par défaut (#1219).
    */
   static {
     RequestValidator.messagesProvider = (ctx) => {
-      return ctx.i18n.createMessagesProvider()
+      return ctx.i18n.createMessagesProvider('validator')
     }
   }
 
