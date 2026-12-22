@@ -72,6 +72,23 @@ test.group('Messages de validation traduits (#1219)', (group) => {
     )
   })
 
+  test('une case envoyée mais refusée (`accepted`) a le même message propre au champ', async ({
+    client,
+    assert,
+  }) => {
+    const response = await client
+      .post('/signup')
+      .header('Accept-Language', 'fr')
+      .form(signupForm({ acceptTerms: 'off' }))
+      .redirects(0)
+
+    assertFieldErrors(assert, response, ['acceptTerms'])
+    assert.equal(
+      inertiaErrors(response).acceptTerms[0],
+      'Vous devez accepter les CGU et la politique de confidentialité pour créer un compte.'
+    )
+  })
+
   test('la règle `unique` de Lucid (`database.unique`) est traduite', async ({
     client,
     assert,
