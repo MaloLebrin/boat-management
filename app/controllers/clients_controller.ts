@@ -102,6 +102,8 @@ export default class ClientsController {
     // Le module résilié force la lecture seule, même pour un admin.
     const canManage = moduleActive && (await bouncer.with(ClientPolicy).allows('update'))
     const canAnonymize = moduleActive && (await bouncer.with(ClientPolicy).allows('anonymize'))
+    // Export RGPD : droit légal, ouvert même en lecture seule (cf. `exportData`).
+    const canExport = await bouncer.with(ClientPolicy).allows('update')
 
     try {
       const client = await this.clientService.getForOrganizationOrFail(org, Number(params.id))
@@ -113,6 +115,7 @@ export default class ClientsController {
         documents: documents.map(toMediaRow),
         canManage,
         canAnonymize,
+        canExport,
         readOnly: !moduleActive,
       }
       return inertia.render('clients/show', props)

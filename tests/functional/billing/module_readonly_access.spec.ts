@@ -73,6 +73,37 @@ test.group('Module read-only residual access — clients (functional)', (group) 
     index.assertStatus(200)
     index.assertInertiaPropsContains({ readOnly: false })
   })
+
+  // Fiche client (#1185) : lecture seule sans action d'écriture, mais l'export
+  // RGPD reste proposé — la route `clients.export` l'autorise (droit légal).
+  test('client sheet is read-only but keeps the GDPR export (module inactive)', async ({
+    client,
+  }) => {
+    const user = await createAdminUser()
+    const alice = await seedClient(user.organizationId!)
+
+    const show = await client.get(`/clients/${alice.id}`).loginAs(user).withInertia()
+    show.assertStatus(200)
+    show.assertInertiaPropsContains({
+      readOnly: true,
+      canManage: false,
+      canAnonymize: false,
+      canExport: true,
+    })
+  })
+
+  test('client sheet is fully manageable once the module is granted', async ({ client }) => {
+    const user = await createAdminUser()
+    const alice = await seedClient(user.organizationId!)
+    await new OrganizationModuleService().grantModule(user.organizationId!, 'crm_invoicing', {
+      source: 'subscription',
+      stripeSubscriptionItemId: 'si_x',
+    })
+
+    const show = await client.get(`/clients/${alice.id}`).loginAs(user).withInertia()
+    show.assertStatus(200)
+    show.assertInertiaPropsContains({ readOnly: false, canManage: true, canExport: true })
+  })
 })
 
 test.group('Module read-only residual access — invoices (functional)', (group) => {

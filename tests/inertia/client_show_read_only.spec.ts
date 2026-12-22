@@ -53,6 +53,7 @@ function mountPage(readOnly: boolean) {
       documents: [],
       canManage: true,
       canAnonymize: true,
+      canExport: true,
       readOnly,
     },
   })
@@ -61,10 +62,10 @@ function mountPage(readOnly: boolean) {
 /**
  * Fiche client après résiliation du module CRM (#1185) : `ClientsController.show`
  * envoie `readOnly`, la page doit afficher l'encart de la liste et retirer les
- * actions d'écriture (export, anonymisation, gestion des documents).
+ * actions d'écriture (anonymisation, gestion des documents) ; l'export RGPD reste.
  */
 describe('clients/show — lecture seule (#1185)', () => {
-  test('module inactif : encart affiché, actions d’écriture masquées', () => {
+  test('module inactif : encart affiché, actions d’écriture masquées, export RGPD conservé', () => {
     const wrapper = mountPage(true)
 
     const alert = wrapper.find('[data-base-alert]')
@@ -73,8 +74,9 @@ describe('clients/show — lecture seule (#1185)', () => {
     expect(alert.text()).toContain('clients.readOnlyNotice')
 
     expect(wrapper.text()).not.toContain('clients.gdpr.anonymize')
-    expect(wrapper.find('a[href="/clients/42/export"]').exists()).toBe(false)
     expect(wrapper.find('[data-client-documents]').attributes('data-can-manage')).toBe('false')
+    // Export RGPD : la route reste ouverte en lecture seule (droit légal).
+    expect(wrapper.find('a[href="/clients/42/export"]').exists()).toBe(true)
   })
 
   test('module actif : pas d’encart, actions disponibles', () => {

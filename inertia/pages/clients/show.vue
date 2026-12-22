@@ -122,7 +122,7 @@ function anonymize() {
         <div class="flex items-center gap-2">
           <!-- eslint-disable vue/no-restricted-v-bind -- export de fiche client : pas une navigation -->
           <a
-            v-if="canWrite"
+            v-if="canExport"
             :href="`/clients/${client.id}/export`"
             class="text-sm font-medium text-brand hover:underline"
           >

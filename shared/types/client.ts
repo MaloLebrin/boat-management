@@ -81,7 +81,8 @@ export interface ClientRow {
 /**
  * Props de la page `clients/show`, partagées entre `ClientsController.show` et
  * la page (contrat #1062). `readOnly` : module CRM inactif, la fiche reste
- * consultable mais toute action d'écriture est masquée (#1185).
+ * consultable mais toute action d'écriture est masquée (#1185). `canExport` ne
+ * dépend pas du module : l'export RGPD reste un droit légal en lecture seule.
  */
 export interface ClientShowProps {
   client: ClientRow
@@ -89,6 +90,7 @@ export interface ClientShowProps {
   documents: MediaRow[]
   canManage: boolean
   canAnonymize: boolean
+  canExport: boolean
   readOnly: boolean
 }
 
