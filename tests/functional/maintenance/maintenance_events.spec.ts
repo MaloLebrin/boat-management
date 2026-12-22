@@ -105,6 +105,72 @@ test.group('Maintenance events (functional)', (group) => {
     assert.equal(Number(count[0].$extras.total), 0)
   })
 
+  test('POST /boats/:id/maintenance engine sans libellé ni moteur flashe un message traduit (#1187)', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    user.locale = 'en'
+    await user.save()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+
+    const response = await client
+      .post(`/boats/${boat.id}/maintenance`)
+      .loginAs(user)
+      .form({ subject: 'engine', title: 'Vidange', performedAt: '2025-06-01' })
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertHeader('location', `/boats/${boat.id}`)
+    response.assertFlashMessage('error', 'A label is required for engine maintenance.')
+
+    const count = await BoatMaintenanceEvent.query().where('boatId', boat.id).count('* as total')
+    assert.equal(Number(count[0].$extras.total), 0)
+  })
+
+  test('POST /boats/:id/maintenance engine sans libellé : message FR pour un utilisateur FR (#1187)', async ({
+    client,
+  }) => {
+    const user = await createAdminUser()
+    user.locale = 'fr'
+    await user.save()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+
+    const response = await client
+      .post(`/boats/${boat.id}/maintenance`)
+      .loginAs(user)
+      .form({ subject: 'engine', title: 'Vidange', performedAt: '2025-06-01' })
+      .redirects(0)
+
+    response.assertFlashMessage('error', 'Un libellé est requis pour la maintenance moteur.')
+  })
+
+  test('POST /boats/:id/maintenance safety avec équipement d’un autre bateau flashe un message traduit (#1187)', async ({
+    client,
+  }) => {
+    const user = await createAdminUser()
+    user.locale = 'en'
+    await user.save()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const otherBoat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const foreignEquipment = await BoatSafetyEquipmentFactory.merge({
+      boatId: otherBoat.id,
+    }).create()
+
+    const response = await client
+      .post(`/boats/${boat.id}/maintenance`)
+      .loginAs(user)
+      .form({
+        subject: 'safety',
+        title: 'Tentative invalide',
+        performedAt: '2025-06-01',
+        boatSafetyEquipmentId: foreignEquipment.id,
+      })
+      .redirects(0)
+
+    response.assertFlashMessage('error', 'This safety equipment does not belong to this boat.')
+  })
+
   test('POST /boats/:id/maintenance requires authentication', async ({ client, assert }) => {
     const user = await createAdminUser()
     const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
