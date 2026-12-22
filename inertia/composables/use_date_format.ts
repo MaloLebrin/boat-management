@@ -1,4 +1,6 @@
 import { useT } from '~/composables/use_t'
+import { isServerRender } from '~/utils/client_singleton'
+import { isHydrating } from '~/utils/hydration'
 import {
   EMPTY_DATE,
   formatDate as renderDate,
@@ -9,10 +11,15 @@ import {
   formatTime as renderTime,
   formatWeekdayDay as renderWeekdayDay,
   formatWeekdayShort as renderWeekdayShort,
+  isIsoInstant,
 } from '../../shared/helpers/date_format'
 
-type DateInput = string | Date | null | undefined
-type Renderer = (value: string | Date, locale?: string | null) => string
+/** A number is an instant in epoch milliseconds. */
+type DateInput = string | number | Date | null | undefined
+type Renderer = (value: string | Date, locale?: string | null, timeZone?: string) => string
+
+/** Zone shared by the server HTML and the first client render. */
+const SSR_TIME_ZONE = 'UTC'
 
 /**
  * Locale-aware date rendering for every Inertia screen (#461).
@@ -21,12 +28,25 @@ type Renderer = (value: string | Date, locale?: string | null) => string
  * without an explicit locale they follow the *browser*, which is how the same
  * EN session ended up showing three different date formats. Pick a style here
  * instead — the styles themselves live in `shared/helpers/date_format`.
+ *
+ * The server does not know the browser's zone, so an instant (ISO timestamp or
+ * epoch) renders in UTC on the server and while hydrating, then in the
+ * browser's zone right after (#1193). A calendar date (`YYYY-MM-DD`) has no
+ * zone, and a `Date` is taken as built locally (calendars): pass the ISO string
+ * or the epoch, not `new Date(iso)`, for an instant present in the server HTML.
  */
 export function useDateFormat() {
   const { locale } = useT()
 
   function bind(render: Renderer): (value: DateInput) => string {
-    return (value) => (value ? render(value, locale.value) : EMPTY_DATE)
+    return (value) => {
+      if (!value) return EMPTY_DATE
+      const isInstant =
+        typeof value === 'number' || (typeof value === 'string' && isIsoInstant(value))
+      const timeZone =
+        isInstant && (isServerRender() || isHydrating.value) ? SSR_TIME_ZONE : undefined
+      return render(typeof value === 'number' ? new Date(value) : value, locale.value, timeZone)
+    }
   }
 
   return {

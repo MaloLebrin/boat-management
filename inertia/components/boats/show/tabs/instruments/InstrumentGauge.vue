@@ -59,7 +59,7 @@ const unit = computed(() => (position.value ? '' : (props.reading.displayUnit ??
       {{
         reading.live
           ? t('instruments.gauge.live')
-          : t('instruments.gauge.lastKnown', { date: formatDateTime(new Date(reading.at)) })
+          : t('instruments.gauge.lastKnown', { date: formatDateTime(reading.at) })
       }}
     </p>
   </div>

@@ -5,6 +5,7 @@ import { h, type DefineComponent } from 'vue'
 import 'vue-sonner/style.css'
 import { client } from '~/client'
 import Layout from '~/layouts/default.vue'
+import { mountPage } from '~/utils/hydration'
 import { inertiaProgressOptions } from '~/utils/inertia_progress'
 import { installOfflineNavigationFallback } from '~/utils/offline_navigation'
 import { pageTitle } from '~/utils/page_title'
@@ -22,9 +23,10 @@ createInertiaApp({
   },
   setup({ el, App, props, plugin }) {
     const createVueApp = pickVueAppFactory(el)
-    createVueApp({ render: () => h(TuyauProvider, { client }, { default: () => h(App, props) }) })
-      .use(plugin)
-      .mount(el)
+    const app = createVueApp({
+      render: () => h(TuyauProvider, { client }, { default: () => h(App, props) }),
+    }).use(plugin)
+    mountPage(el, () => app.mount(el))
   },
   // CSS de la barre bundlé dans `css/app.css` (CSP, #837) — voir `utils/inertia_progress.ts`.
   progress: inertiaProgressOptions,

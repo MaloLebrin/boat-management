@@ -162,8 +162,10 @@ Toutes les mutations répondent par redirection Inertia + flash (`flash.navigati
   avec « Afficher plus ancien » (`navigationLogsLimit`, #1069 — voir
   `docs/domain/boats.md#historiques-bornés-de-la-fiche-bateau-1069`). L'en-tête
   compte toutes les sorties (`navigationLogsWindow.total`).
-- **Carte « En navigation »** `NavigationActiveCard.vue` (page bateau) : durée écoulée,
-  mise à jour, avitaillement, clôture, bouton **« Ajouter un point »**
+- **Carte « En navigation »** `NavigationActiveCard.vue` (page bateau) : durée écoulée
+  (`useElapsedTime()`, calculée après le montage puis rafraîchie toutes les 30 s ; clés
+  `active.elapsed` et `active.elapsedDays`, #1193), mise à jour, avitaillement, clôture,
+  bouton **« Ajouter un point »**
   (`NavigationLogEntryQuickAdd.vue` : rafale GPS → formulaire pré-rempli).
 - **Page de détail** `inertia/pages/boats/navigation_log_show.vue` : en-tête sortie, carte
   Leaflet/OSM (`NavigationLogEntryMap.vue`, import dynamique, marqueurs + polyligne
