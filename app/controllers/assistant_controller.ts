@@ -40,8 +40,10 @@ import type { HttpContext } from '@adonisjs/core/http'
 /**
  * Copilote FleetAi — panneau de chat global de l'app.
  *
- * Réservé aux plans avec IA : `assertCanUseAI` garde chaque action (le front
- * ouvre `UpgradePlanModal` en amont, même double garde que `AiController`).
+ * Réservé aux plans avec IA : `assertCanUseAI` garde `start`, `message` et
+ * `confirmAction` (le front ouvre `UpgradePlanModal` en amont, même double garde
+ * que `AiController`). `dismissAction` et `archive` n'en ont pas : ils ne font
+ * que clore un fil existant, y compris après une rétrogradation (#1195).
  * Les mutations suivent la convention Inertia du repo : flash +
  * `redirect().back()`, jamais de JSON — le panneau se resynchronise par
  * partial reload de la prop partagée `assistantConversation`.
@@ -143,9 +145,8 @@ export default class AssistantController {
     const user = await auth.authenticate()
 
     try {
-      await this.organizationService.loadForUser(user)
-      this.quotaService.assertCanUseAI(user.organization)
-
+      // Pas de garde de plan : aucun appel au modèle, et le fil doit pouvoir se
+      // fermer après une rétrogradation (#1195). Appartenance vérifiée au service.
       await this.chatService.dismissPendingAction(user, String(params.token))
     } catch (error) {
       this.#flashError(error, session, i18n)
@@ -159,9 +160,7 @@ export default class AssistantController {
     const user = await auth.authenticate()
 
     try {
-      await this.organizationService.loadForUser(user)
-      this.quotaService.assertCanUseAI(user.organization)
-
+      // Même règle que `dismissAction` : pas de garde de plan (#1195).
       await this.chatService.archive(user, String(params.token))
     } catch (error) {
       this.#flashError(error, session, i18n)

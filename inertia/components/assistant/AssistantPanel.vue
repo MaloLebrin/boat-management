@@ -4,6 +4,7 @@ import { router, usePage } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AssistantComposer from '~/components/assistant/AssistantComposer.vue'
 import AssistantOfflinePane from '~/components/assistant/AssistantOfflinePane.vue'
+import AssistantPlanEnded from '~/components/assistant/AssistantPlanEnded.vue'
 import AssistantThread from '~/components/assistant/AssistantThread.vue'
 import AssistantUpsell from '~/components/assistant/AssistantUpsell.vue'
 import { useAssistantOffline } from '~/composables/use_assistant_offline'
@@ -96,7 +97,8 @@ function submit(message: string) {
   )
 }
 
-function startNewConversation() {
+/** « Nouvelle conversation », ou simple archivage quand le plan n'a plus l'IA. */
+function archiveConversation() {
   if (conversation.value === null || processing.value) return
   router.post(
     `/assistant/conversations/${conversation.value.token}/archive`,
@@ -150,13 +152,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </div>
         <div class="flex items-center gap-1">
           <button
-            v-if="conversation !== null"
+            v-if="conversation !== null && canUseAI"
             type="button"
             class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-navy-100 transition-colors hover:bg-navy-700 hover:text-white"
             :aria-label="t('assistant.newConversation')"
             :title="t('assistant.newConversation')"
             :disabled="processing"
-            @click="startNewConversation"
+            @click="archiveConversation"
           >
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -188,8 +190,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <AssistantOfflinePane v-if="isOffline" />
 
-    <!-- Plan starter : upsell, pas de chat -->
-    <AssistantUpsell v-else-if="!canUseAI" />
+    <!-- Plan sans IA : upsell, pas de chat -->
+    <AssistantUpsell v-else-if="!canUseAI && conversation === null" />
+
+    <!-- Plan rétrogradé avec un fil ouvert : lecture, refus et archivage (#1195) -->
+    <template v-else-if="!canUseAI">
+      <AssistantThread :conversation="conversation" :pending-message="null" :processing="false" />
+      <AssistantPlanEnded @archive="archiveConversation" />
+    </template>
 
     <template v-else>
       <AssistantThread

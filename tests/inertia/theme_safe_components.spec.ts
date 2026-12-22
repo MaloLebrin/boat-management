@@ -99,6 +99,14 @@ const EXCEPTIONS: Component[] = [
     allow: [{ pattern: 'border-navy-700', count: 3, reason: NAVY_ON_NAVY }],
   },
   {
+    path: 'components/assistant/AssistantPlanEnded.vue',
+    allow: [
+      { pattern: 'border-navy-700', count: 1, reason: NAVY_ON_NAVY },
+      { pattern: 'bg-white', count: 1, reason: `bouton blanc ${NAVY_BAND}` },
+      { pattern: 'text-navy-900', count: 1, reason: `encre du bouton blanc ${NAVY_BAND}` },
+    ],
+  },
+  {
     path: 'components/assistant/AssistantThread.vue',
     allow: [{ pattern: 'border-navy-600', count: 1, reason: NAVY_ON_NAVY }],
   },

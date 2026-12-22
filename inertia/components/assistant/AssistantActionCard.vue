@@ -32,12 +32,16 @@ const taskTitle = computed(() =>
   props.proposal.kind === 'create_task' ? props.proposal.title : null
 )
 
+/** Plan rétrogradé sans IA : le serveur refuse toute confirmation (#1195). */
+const planEnded = computed(() => effectiveQuotas.value?.canUseAI === false)
+
 /**
- * Confirmation possible : capability du rôle ET flag de plan effectif — les
- * deux gardes que le serveur re-vérifie au confirm. Sans le flag, un plan
+ * Confirmation possible : plan avec IA, capability du rôle ET flag de plan
+ * effectif — les gardes que le serveur re-vérifie au confirm. Sans le flag, un plan
  * rétrogradé après la proposition afficherait un bouton qui échoue au clic.
  */
 const canConfirm = computed(() => {
+  if (planEnded.value) return false
   const meta = ASSISTANT_ACTION_META[props.proposal.kind]
   if (!can(meta.capability)) return false
   if (meta.planFlag === undefined) return true
@@ -99,7 +103,7 @@ function post(action: 'confirm' | 'dismiss') {
         {{ t('assistant.proposal.dismiss') }}
       </button>
     </div>
-    <p v-if="!canConfirm" class="mt-2 text-[11px] text-navy-300">
+    <p v-if="!canConfirm && !planEnded" class="mt-2 text-[11px] text-navy-300">
       {{ t('assistant.proposal.noPermission') }}
     </p>
   </div>

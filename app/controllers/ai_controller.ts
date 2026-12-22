@@ -90,6 +90,10 @@ export default class AiController {
     const user = auth.getUserOrFail()
     const boatId = Number(params.id)
 
+    // Rôle avant plan, comme `fleetAnalysis` : un rôle refusé reçoit « accès
+    // refusé », pas « quota » (#1195). Le bateau est revérifié une fois chargé.
+    await bouncer.with(BoatPolicy).authorize('view')
+
     await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)
 
@@ -129,7 +133,7 @@ export default class AiController {
 
   /**
    * Suggestions de maintenance d'un moteur — réplique le pattern
-   * `boatSuggestions` scopé sur un moteur : quota plan → contexte (pièces,
+   * `boatSuggestions` scopé sur un moteur : rôle → quota plan → contexte (pièces,
    * tâches, catalogue d'opérations) → service → redirection vers la page
    * moteur (la prop différée `aiSuggestions` recharge l'analyse).
    */
@@ -138,6 +142,9 @@ export default class AiController {
     const user = auth.getUserOrFail()
     const boatId = Number(params.boatId)
     const engineId = Number(params.engineId)
+
+    // Rôle avant plan, même ordre que `boatSuggestions` (#1195).
+    await bouncer.with(BoatPolicy).authorize('view')
 
     await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)

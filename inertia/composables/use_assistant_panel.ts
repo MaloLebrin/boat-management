@@ -97,9 +97,11 @@ export function useAssistantPanel() {
    * Charge la conversation si elle ne l'a jamais été — appelé à l'ouverture ET
    * au montage du panneau (après un rechargement complet, le panneau peut
    * démarrer déjà ouvert via localStorage sans que `open()` soit appelé).
+   * Plan sans IA compris : un fil ouvert avant une rétrogradation doit rester
+   * visible pour pouvoir être refusé ou archivé (#1195).
    */
   function ensureLoaded() {
-    if (!hasLoaded.value && canUseAI.value) loadConversation()
+    if (!hasLoaded.value) loadConversation()
   }
 
   function close() {

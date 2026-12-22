@@ -4,6 +4,7 @@ import app from '@adonisjs/core/services/app'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
+import { createAdminUser, createMechanicUser } from '#tests/functional/helpers'
 import BoatHullService from '#services/boat_hull_service'
 
 test.group('AI boat suggestions — boatSuggestions (functional)', (group) => {
@@ -64,5 +65,44 @@ test.group('AI boat suggestions — boatSuggestions (functional)', (group) => {
     } finally {
       app.container.restore(BoatHullService)
     }
+  })
+
+  for (const plan of ['starter', 'pro'] as const) {
+    test(`a role without boats.view is denied before the plan check (${plan})`, async ({
+      client,
+      assert,
+    }) => {
+      const admin = await createAdminUser(plan)
+      const mechanic = await createMechanicUser(admin.organizationId!)
+      const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/suggestions`)
+        .loginAs(mechanic)
+        .redirects(0)
+
+      // « accès refusé », pas « quota » (#1195) — même ordre que fleetAnalysis.
+      response.assertStatus(302)
+      response.assertFlashMessage('error', 'Access denied')
+      assert.property(response.flashMessages().errorsBag as object, 'E_AUTHORIZATION_FAILURE')
+    })
+  }
+
+  test('a starter plan is refused with the quota flash when the role is allowed', async ({
+    client,
+  }) => {
+    const admin = await createAdminUser('starter')
+    const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+
+    const response = await client
+      .post(`/ai/boats/${boat.id}/suggestions`)
+      .loginAs(admin)
+      .redirects(0)
+
+    response.assertStatus(302)
+    response.assertFlashMessage(
+      'error',
+      'AI features are not available on your current plan. Upgrade to Pro or Enterprise.'
+    )
   })
 })

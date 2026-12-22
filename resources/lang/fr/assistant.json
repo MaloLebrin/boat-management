@@ -155,6 +155,10 @@
     "text": "Posez vos questions en langage naturel, obtenez des réponses fondées sur vos données et créez des tâches de maintenance en un clic.",
     "cta": "Découvrir les plans IA"
   },
+  "planEnded": {
+    "text": "Votre plan n’inclut plus l’assistant IA. Vous pouvez encore refuser la proposition en attente et archiver cette conversation.",
+    "archive": "Archiver la conversation"
+  },
   "starters": {
     "overdue": "{count, plural, one {Quelle est la tâche en retard et faut-il la traiter en priorité ?} other {Quelles sont les # tâches en retard et lesquelles traiter en priorité ?}}",
     "dueSoon": "{count, plural, one {Que dois-je préparer pour la tâche bientôt due ?} other {Que dois-je préparer pour les # tâches bientôt dues ?}}",

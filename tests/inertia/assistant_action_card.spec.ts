@@ -208,6 +208,17 @@ describe('AssistantActionCard', () => {
     expect(labels).toContain('Confirmer')
   })
 
+  test('plan retrograde sans IA : refus possible, confirmation masquee (#1195)', async () => {
+    currentPlan = 'starter'
+    const wrapper = mountCard()
+    expect(wrapper.findAll('button').map((b) => b.text())).toEqual(['Refuser'])
+    // Le pied du panneau explique le plan : pas de message de role trompeur.
+    expect(wrapper.text()).not.toContain("Vous n'avez pas la permission")
+
+    await wrapper.find('button').trigger('click')
+    expect(routerPost.mock.calls[0][0]).toBe('/assistant/conversations/cafebabe0001/action/dismiss')
+  })
+
   test('create_reservation masque quand le plan ne porte pas les reservations', () => {
     // La capability suffit au role, mais le serveur re-verifie le flag de plan :
     // afficher le bouton mènerait à un clic qui echoue.
