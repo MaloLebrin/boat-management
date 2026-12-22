@@ -483,6 +483,10 @@ Référence : `shared/constants/countries.ts`, `shared/helpers/countries.ts`.
 - Les libellés ne sont **pas** des clés i18n : `countryName(code, locale)` les résout via
   `Intl.DisplayNames` dans la locale de l'app — jamais celle du navigateur, même règle que les
   dates. Une valeur hors liste est rendue **telle quelle**.
+- **La liste d'un `<select>` vient du serveur** (#1190) : `countryOptions(i18n.locale)`, servie en
+  prop `countryOptions` par `ports/new`, `ports/edit`, `boats/new` et `boats/edit`. Node et le
+  navigateur n'ont pas les mêmes données ICU ; reconstruite côté client, la liste ne s'hydrate pas
+  et une `<option>` peut garder la `value` d'un pays sous le nom d'un autre.
 - **Aucun enregistrement existant n'est bloqué en édition.** La migration
   `1834000000000_normalize_country_codes` normalise ce qu'elle sait (`France`/`FRA` → `FR`,
   `UK`/`Royaume-Uni` → `GB`) et conserve intact ce qu'elle ne sait pas (`Bretagne`). Le champ étant

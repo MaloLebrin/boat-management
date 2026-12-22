@@ -93,7 +93,7 @@ Référence: `inertia/app.ts`.
     `router.reload({ only: ['catalogModels'], data: { brandId } })` ; **une saisie hors catalogue
     est acceptée telle quelle**.
   - `inertia/components/boats/hull/BoatFormLegalFields.vue` — le **pavillon** est un `BaseSelect`
-    de pays ISO 3166-1 alimenté par `useCountries()` (#580), option vide comprise ; ce n'est plus
+    de pays ISO 3166-1 alimenté par la prop de page `countryOptions` (#580, #1190), option vide comprise ; ce n'est plus
     un champ texte libre
   - props catalogue: `brands`, `catalogModels`, `catalogBrandId`
   - backend: `BoatsController.store`
@@ -239,7 +239,7 @@ la nav est masquée via `effectiveQuotas.canManagePorts` ; la carte ports du das
 - `ports/new`: `inertia/pages/ports/new.vue` — form POST `/ports`, `PortsController.store`
 - `ports/edit`: `inertia/pages/ports/edit.vue` — form PUT `/ports/:id`, `PortsController.update`
   - dans les deux formulaires, le **pays** est un `BaseSelect` ISO 3166-1 alimenté par
-    `useCountries()` (#580). Il remplace le `<BaseInput maxlength="2">` qui bridait la saisie à
+    la prop `countryOptions`, traduite et triée par le serveur (#580, #1190). Il remplace le `<BaseInput maxlength="2">` qui bridait la saisie à
     2 caractères alors que le serveur en acceptait 8.
 - `ports/show`: `inertia/pages/ports/show.vue` — GET `/ports/:id`, onglets `list | plan | harbour`,
   suppression via `router.delete('/ports/:id')`. Props : `port` (places avec dimensions, type,

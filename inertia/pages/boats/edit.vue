@@ -5,6 +5,7 @@ import BoatFormHullFields from '~/components/boats/hull/BoatFormHullFields.vue'
 import BoatOwnersManager from '~/components/boats/BoatOwnersManager.vue'
 import type { BoatEditPayload, PortForForm, PropulsionTypeUi } from '~/types/boat_form'
 import type { BoatBrandOption, BoatModelOption } from '../../../shared/types/boat_catalog'
+import type { CountryOption } from '../../../shared/types/country'
 import type { PortNameOption } from '../../../shared/types/port'
 import { parsePropulsionType } from '~/types/boat_form'
 import { computed, ref } from 'vue'
@@ -33,6 +34,7 @@ const props = defineProps<{
   brands: BoatBrandOption[]
   catalogModels: BoatModelOption[]
   catalogBrandId: number | null
+  countryOptions: CountryOption[]
 }>()
 
 const propulsionType = ref<PropulsionTypeUi>(parsePropulsionType(props.boat.propulsionType))
@@ -79,6 +81,7 @@ function executeDeleteBoat() {
             :brands="brands"
             :catalog-models="catalogModels"
             :catalog-brand-id="catalogBrandId"
+            :country-options="countryOptions"
           />
 
           <div class="flex items-center gap-3">

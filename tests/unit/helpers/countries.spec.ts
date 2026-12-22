@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { COUNTRY_ALPHA3, COUNTRY_CODES, isCountryCode } from '#shared/constants/countries'
-import { countryName, normalizeCountryCode } from '#shared/helpers/countries'
+import { countryName, countryOptions, normalizeCountryCode } from '#shared/helpers/countries'
 
 /**
  * Le pavillon d'un bateau et le pays d'un port passent en liste fermée (#580).
@@ -144,4 +144,33 @@ test.group('normalizeCountryCode (#580)', () => {
   test('est idempotente sur les codes qu’elle produit', ({ assert }) => {
     for (const code of COUNTRY_CODES) assert.equal(normalizeCountryCode(code), code)
   })
+})
+
+/** Liste servie en prop aux formulaires bateau et port (#1190). */
+test.group('countryOptions', () => {
+  test('sert les 249 pays, pavillons courants en tête', ({ assert }) => {
+    const options = countryOptions('fr')
+
+    assert.sameMembers(
+      options.map((o) => o.value),
+      [...COUNTRY_CODES]
+    )
+    assert.deepEqual(
+      options.slice(0, 11).map((o) => o.value),
+      COUNTRY_CODES.slice(0, 11)
+    )
+  })
+
+  test('traduit et trie le reste sur le libellé de la locale — {locale}')
+    .with([
+      { locale: 'fr', tag: 'fr-FR', germany: 'Allemagne' },
+      { locale: 'en', tag: 'en-US', germany: 'Germany' },
+    ])
+    .run(({ assert }, { locale, tag, germany }) => {
+      const options = countryOptions(locale)
+      const rest = options.slice(11).map((o) => o.label)
+
+      assert.equal(options.find((o) => o.value === 'DE')?.label, germany)
+      assert.deepEqual(rest, [...rest].sort(new Intl.Collator(tag).compare))
+    })
 })

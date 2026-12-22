@@ -9,6 +9,7 @@ import BoatFormHullFields from '~/components/boats/hull/BoatFormHullFields.vue'
 import { useT } from '~/composables/use_t'
 import type { PortForForm, PropulsionTypeUi } from '~/types/boat_form'
 import type { BoatBrandOption, BoatModelOption } from '../../../shared/types/boat_catalog'
+import type { CountryOption } from '../../../shared/types/country'
 import type { PortNameOption } from '../../../shared/types/port'
 
 const { t } = useT()
@@ -21,6 +22,7 @@ defineProps<{
   brands: BoatBrandOption[]
   catalogModels: BoatModelOption[]
   catalogBrandId: number | null
+  countryOptions: CountryOption[]
 }>()
 </script>
 
@@ -46,6 +48,7 @@ defineProps<{
             :brands="brands"
             :catalog-models="catalogModels"
             :catalog-brand-id="catalogBrandId"
+            :country-options="countryOptions"
           />
 
           <div class="flex items-center gap-3">

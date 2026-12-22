@@ -26,6 +26,7 @@ function mountFields(props: Record<string, unknown> = {}) {
       propulsionType: '',
       showMastHeight: false,
       errors: {},
+      countryOptions: [],
       ...props,
     },
   })

@@ -22,6 +22,7 @@ import SpotService from '#services/spot_service'
 import BoatPolicy from '#policies/boat_policy'
 import { createBoatValidator, updateBoatValidator } from '#validators/boat'
 import { assignBoatValidator } from '#validators/marina_layout'
+import { countryOptions } from '#shared/helpers/countries'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -97,6 +98,8 @@ export default class BoatsController {
       brands,
       catalogModels: catalog.models,
       catalogBrandId: catalog.brandId,
+      // Paresseuse : inutile au rechargement partiel de `catalogModels`.
+      countryOptions: () => countryOptions(i18n.locale),
     })
   }
 
@@ -207,7 +210,7 @@ export default class BoatsController {
     return inertia.render('boats/show', page.props)
   }
 
-  async edit({ inertia, params, auth, response, bouncer, request }: HttpContext) {
+  async edit({ inertia, params, auth, response, bouncer, request, i18n }: HttpContext) {
     await auth.authenticate()
     const resolved = await this.boatContext.resolveBoat({ auth, response, params }, 'id')
     if (!resolved) return
@@ -231,6 +234,8 @@ export default class BoatsController {
       brands,
       catalogModels: catalog.models,
       catalogBrandId: catalog.brandId,
+      // Paresseuse : inutile au rechargement partiel de `catalogModels`.
+      countryOptions: () => countryOptions(i18n.locale),
       owners: owners.map((owner) => ({
         id: owner.id,
         fullName: owner.fullName,
