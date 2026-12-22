@@ -3,6 +3,7 @@ import BoatPricing from '#models/boat_pricing'
 import type Boat from '#models/boat'
 import Organization from '#models/organization'
 import type { UpsertBoatPricingPayload } from '#shared/types/boat_pricing'
+import { isFormattableCurrency } from '#shared/helpers/number_format'
 import { InvalidPricingRangeError } from '#exceptions/boat_pricing_errors'
 
 @inject()
@@ -17,7 +18,8 @@ export default class BoatPricingService {
   /**
    * Devise des réservations, par bateau (#1191) : celle du tarif du bateau, dont
    * leur prix découle, sinon la devise de travail de l'organisation — même règle
-   * que le devis né d'une réservation (#627). Deux requêtes, quel que soit le
+   * que le devis né d'une réservation (#627). Une devise qu'`Intl` ne sait pas
+   * formater est ignorée au profit de celle de l'organisation. Deux requêtes, quel que soit le
    * nombre de bateaux.
    */
   async currencyByBoat(
@@ -31,7 +33,11 @@ export default class BoatPricingService {
         .where('organizationId', organizationId)
         .whereIn('boatId', [...new Set(boatIds)]),
     ])
-    const currencies = new Map(pricings.map((pricing) => [pricing.boatId, pricing.currency]))
+    const currencies = new Map(
+      pricings
+        .filter((pricing) => isFormattableCurrency(pricing.currency))
+        .map((pricing) => [pricing.boatId, pricing.currency])
+    )
 
     return (boatId) => currencies.get(boatId) ?? organization.currency
   }

@@ -111,6 +111,15 @@ export function isCurrencyCode(value: unknown): value is CurrencyCode {
   return typeof value === 'string' && (SUPPORTED_CURRENCIES as readonly string[]).includes(value)
 }
 
+/**
+ * `Intl` sait-il formater ce code ? Il accepte trois lettres quelconques et lève
+ * un `RangeError` sinon. Avant #627, `boat_pricing.currency` acceptait trois
+ * caractères quelconques : une ligne `123` ferait planter tout l'écran (#1191).
+ */
+export function isFormattableCurrency(value: string): boolean {
+  return /^[a-z]{3}$/i.test(value)
+}
+
 /** Une devise lue en base ou en prop, ramenée à la devise par défaut si inconnue. */
 export function toCurrencyCode(value: unknown): CurrencyCode {
   return isCurrencyCode(value) ? value : DEFAULT_CURRENCY

@@ -1,5 +1,9 @@
 import { test } from '@japa/runner'
-import { decimalColumnToNumber, formatCurrency } from '#shared/helpers/number_format'
+import {
+  decimalColumnToNumber,
+  formatCurrency,
+  isFormattableCurrency,
+} from '#shared/helpers/number_format'
 
 /** Les espaces insécables (fines ou non) d'ICU deviennent des espaces simples. */
 const ICU_SPACES = new RegExp('[\u00a0\u202f]', 'g')
@@ -50,5 +54,16 @@ test.group('number_format — decimalColumnToNumber', () => {
     assert.isNull(decimalColumnToNumber('abc'))
     assert.isNull(decimalColumnToNumber(Number.NaN))
     assert.isNull(decimalColumnToNumber(Number.POSITIVE_INFINITY))
+  })
+})
+
+test.group('isFormattableCurrency (#1191)', () => {
+  test('accepte ce qu’`Intl` sait formater, refuse le reste', ({ assert }) => {
+    for (const code of ['EUR', 'eur', 'THB']) {
+      assert.isTrue(isFormattableCurrency(code), code)
+      assert.doesNotThrow(() => formatCurrency(1, 'fr', { currency: code }))
+    }
+    for (const code of ['123', '€€€', 'E R', '']) assert.isFalse(isFormattableCurrency(code), code)
+    assert.throws(() => formatCurrency(1, 'fr', { currency: '123' }))
   })
 })

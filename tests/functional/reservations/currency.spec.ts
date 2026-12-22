@@ -77,6 +77,22 @@ test.group('Reservation currency (functional)', (group) => {
     }
   })
 
+  test('an unformattable legacy pricing currency falls back to the organization', async ({
+    client,
+    assert,
+  }) => {
+    const { user, priced } = await setup()
+    // Écrite avant #627, quand le validateur acceptait trois caractères quelconques.
+    await BoatPricing.query().where('boatId', priced.id).update({ currency: '123' })
+
+    const response = await client.get('/reservations').loginAs(user).withInertia()
+    const { reservations } = response.inertiaProps as { reservations: BoatReservationRow[] }
+    assert.deepEqual(
+      reservations.map((r) => r.currency),
+      ['USD', 'USD']
+    )
+  })
+
   test('GET /api/v1/reservations exposes the currency', async ({ client, assert }) => {
     const { user, organization, priced, unpriced } = await setup()
     const service = await app.container.make(ApiTokenService)
