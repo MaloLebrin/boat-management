@@ -6,11 +6,14 @@ import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
-import { useCountries } from '~/composables/use_countries'
 import { useT } from '~/composables/use_t'
+import type { CountryOption } from '../../../shared/types/country'
 
 const { t } = useT()
-const { countryOptions } = useCountries()
+
+defineProps<{
+  countryOptions: CountryOption[]
+}>()
 
 const form = useForm({
   name: '',

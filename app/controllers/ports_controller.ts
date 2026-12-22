@@ -5,6 +5,7 @@ import HarbourOfficeService from '#services/harbour_office_service'
 import { PortHasBoatsError, PortNotFoundError } from '#exceptions/port_errors'
 import PortPolicy from '#policies/port_policy'
 import { createPortValidator, updatePortValidator } from '#validators/port'
+import { countryOptions } from '#shared/helpers/countries'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -27,10 +28,10 @@ export default class PortsController {
     return inertia.render('ports/index', { ports })
   }
 
-  async create({ inertia, auth, bouncer }: HttpContext) {
+  async create({ inertia, auth, bouncer, i18n }: HttpContext) {
     await auth.authenticate()
     await bouncer.with(PortPolicy).authorize('create')
-    return inertia.render('ports/new', {})
+    return inertia.render('ports/new', { countryOptions: countryOptions(i18n.locale) })
   }
 
   async store({ request, response, auth, bouncer }: HttpContext) {
@@ -70,7 +71,7 @@ export default class PortsController {
     }
   }
 
-  async edit({ inertia, params, auth, response, bouncer }: HttpContext) {
+  async edit({ inertia, params, auth, response, bouncer, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
 
@@ -81,7 +82,10 @@ export default class PortsController {
         user,
         Number(params.id)
       )
-      return inertia.render('ports/edit', { port: portWithRelations })
+      return inertia.render('ports/edit', {
+        port: portWithRelations,
+        countryOptions: countryOptions(i18n.locale),
+      })
     } catch (error) {
       if (error instanceof PortNotFoundError) return response.redirect('/ports')
       throw error

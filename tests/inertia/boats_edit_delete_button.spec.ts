@@ -75,7 +75,7 @@ function mountEdit(capabilities: Capability[]) {
   } as ReturnType<typeof usePage>)
 
   return mount(BoatsEdit, {
-    props: { boat, ports: [], owners: [], ownerCandidates: [] },
+    props: { boat, ports: [], owners: [], ownerCandidates: [], countryOptions: [] },
   })
 }
 

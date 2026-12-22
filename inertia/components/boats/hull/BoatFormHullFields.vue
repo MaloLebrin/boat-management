@@ -13,6 +13,7 @@ import { useBoatOptions } from '~/composables/use_boat_options'
 import { useT } from '~/composables/use_t'
 import type { BoatEditPayload, PortForForm, PropulsionTypeUi } from '~/types/boat_form'
 import type { BoatBrandOption, BoatModelOption } from '../../../../shared/types/boat_catalog'
+import type { CountryOption } from '../../../../shared/types/country'
 import type { PortNameOption } from '../../../../shared/types/port'
 import { locateBoatSpot, type BoatSpotLocation } from '~/utils/boat_spot_location'
 
@@ -29,6 +30,7 @@ const props = defineProps<{
   brands?: BoatBrandOption[]
   catalogModels?: BoatModelOption[]
   catalogBrandId?: number | null
+  countryOptions: CountryOption[]
 }>()
 
 const { t } = useT()
@@ -253,6 +255,7 @@ watch(
       v-model:hull-identification-number="hullIdentificationNumber"
       v-model:francisation-number="francisationNumber"
       v-model:flag-country="flagCountry"
+      :country-options="countryOptions"
       :errors="errors"
     />
 

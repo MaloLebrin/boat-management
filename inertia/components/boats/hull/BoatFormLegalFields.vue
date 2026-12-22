@@ -2,11 +2,13 @@
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { useBoatOptions } from '~/composables/use_boat_options'
-import { useCountries } from '~/composables/use_countries'
 import { useT } from '~/composables/use_t'
+import type { CountryOption } from '../../../../shared/types/country'
 
 defineProps<{
   errors: Record<string, string | string[] | undefined>
+  /** Pays du pavillon, traduits et triés par le serveur (#1190). */
+  countryOptions: CountryOption[]
 }>()
 
 const navigationCategory = defineModel<string>('navigationCategory', { required: true })
@@ -20,7 +22,6 @@ const flagCountry = defineModel<string>('flagCountry', { required: true })
 
 const { t } = useT()
 const { navigationCategoryOptions, armamentZoneOptions } = useBoatOptions()
-const { countryOptions } = useCountries()
 </script>
 
 <template>

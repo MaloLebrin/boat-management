@@ -53,6 +53,7 @@ function mountForm(props: Record<string, unknown> = {}) {
       propulsionType: '',
       showMastHeight: false,
       errors: {},
+      countryOptions: [],
       ports: PORTS,
       ...props,
     },

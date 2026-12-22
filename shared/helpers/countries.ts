@@ -12,6 +12,7 @@
 
 import { COUNTRY_ALPHA3, COUNTRY_CODES, isCountryCode } from '../constants/countries.js'
 import type { CountryCode } from '../constants/countries.js'
+import type { CountryOption } from '../types/country.js'
 import { resolveLocaleTag } from './date_format.js'
 
 /**
@@ -34,6 +35,34 @@ export function countryName(code: string | null | undefined, locale?: string | n
   } catch {
     return raw
   }
+}
+
+/** Nombre de pavillons maritimes épinglés en tête de `COUNTRY_CODES` (#580). */
+const PINNED_COUNT = 11
+
+/**
+ * Options d'un `<select>` de pays, à construire **côté serveur** et à servir en
+ * prop (#1190).
+ *
+ * Node et le navigateur n'embarquent pas les mêmes données ICU : libellés et
+ * ordre de tri diffèrent. Reconstruite au rendu client, la liste ne colle plus
+ * au HTML du serveur et, l'hydratation ne corrigeant pas le DOM en production,
+ * une `<option>` garde la `value` d'un pays sous le libellé d'un autre.
+ *
+ * Les pavillons courants gardent leur ordre en tête ; le reste est trié sur le
+ * **libellé traduit**, pas sur le code : une liste ordonnée sur `DE`, `GB`,
+ * `NL` n'a aucun sens pour qui lit « Allemagne », « Royaume-Uni », « Pays-Bas ».
+ */
+export function countryOptions(locale?: string | null): CountryOption[] {
+  const toOption = (code: string) => ({ value: code, label: countryName(code, locale) })
+  const collator = new Intl.Collator(resolveLocaleTag(locale))
+
+  return [
+    ...COUNTRY_CODES.slice(0, PINNED_COUNT).map(toOption),
+    ...COUNTRY_CODES.slice(PINNED_COUNT)
+      .map(toOption)
+      .sort((a, b) => collator.compare(a.label, b.label)),
+  ]
 }
 
 /**
