@@ -1,4 +1,3 @@
-import { normalizeEmail } from '#shared/helpers/email'
 import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
@@ -6,12 +5,7 @@ import Boat from '#models/boat'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import OrganizationMemberRemoved from '#events/organization_member_removed'
 import OrganizationMemberRoleChanged from '#events/organization_member_role_changed'
-import {
-  AlreadyMemberError,
-  LastAdminError,
-  MemberNotFoundError,
-  UserNotFoundError,
-} from '#exceptions/organization_errors'
+import { LastAdminError, MemberNotFoundError } from '#exceptions/organization_errors'
 import type { OrgRole, OrganizationMemberData } from '#shared/types/organization'
 import { ROLE_PERMISSIONS } from '#shared/types/permissions'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -65,19 +59,6 @@ export default class OrganizationMemberService {
         { userId: user.id, organizationId: orgId, role: 'admin' }
       )
     }
-  }
-
-  async addMember(orgId: number, email: string, role: OrgRole): Promise<OrganizationMembership> {
-    const user = await User.findBy('email', normalizeEmail(email))
-    if (!user) throw new UserNotFoundError()
-
-    const existing = await OrganizationMembership.query()
-      .where('userId', user.id)
-      .where('organizationId', orgId)
-      .first()
-    if (existing) throw new AlreadyMemberError()
-
-    return OrganizationMembership.create({ userId: user.id, organizationId: orgId, role })
   }
 
   async updateRole(membershipId: number, orgId: number, role: OrgRole): Promise<void> {

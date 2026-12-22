@@ -13,6 +13,8 @@
     "range": "The {field} must be between {min} and {max}.",
     "date": "The {field} must be a valid date.",
     "mastHeightM.required": "Enter the mast height: it is required for a sailboat.",
+    "boatIds.required": "Select at least one boat for a boat owner.",
+    "boatIds.array.minLength": "Select at least one boat for a boat owner.",
     "date.afterOrSameAs": "The {field} must be a date after or on the same day as {otherField}.",
     "positive": "The {field} must be a positive number.",
     "withoutDecimals": "The {field} must be a whole number.",

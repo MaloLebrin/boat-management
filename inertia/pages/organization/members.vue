@@ -1,28 +1,19 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import { Head, router, useForm } from '@inertiajs/vue3'
+import { Head, router } from '@inertiajs/vue3'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
-import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
+import SettingsMembersInviteForm from '~/components/settings/tabs/SettingsMembersInviteForm.vue'
 import { useT } from '~/composables/use_t'
+import type {
+  OrganizationMemberData,
+  OrganizationMembersPageProps,
+} from '../../../shared/types/organization'
 
-type MemberRole = 'admin' | 'member' | 'mechanic' | 'boat_owner'
-
-interface OrganizationMemberData {
-  id: number
-  userId: number
-  fullName: string | null
-  email: string
-  role: MemberRole
-}
-
-const props = defineProps<{
-  members: OrganizationMemberData[]
-  canManageMembers: boolean
-}>()
+defineProps<OrganizationMembersPageProps>()
 
 const { t } = useT()
 
@@ -32,18 +23,6 @@ const roleOptions = computed(() => [
   { label: t('organization.members.roles.mechanic'), value: 'mechanic' },
   { label: t('organization.members.roles.boat_owner'), value: 'boat_owner' },
 ])
-
-const inviteForm = useForm({
-  email: '',
-  role: 'member' as MemberRole,
-})
-
-function submitInvite() {
-  inviteForm.post('/organization/members', {
-    preserveScroll: true,
-    onSuccess: () => inviteForm.reset(),
-  })
-}
 
 function changeRole(memberId: number, role: string) {
   router.put(`/organization/members/${memberId}`, { role }, { preserveScroll: true })
@@ -68,39 +47,14 @@ function getInitials(member: OrganizationMemberData): string {
 
     <!-- Flash messages -->
 
-    <!-- Invite form -->
-    <BaseCard v-if="canManageMembers" class="mb-8">
-      <template #header>
-        <span class="text-sm font-semibold text-fg">{{
-          t('organization.members.invite.title')
-        }}</span>
-      </template>
-      <form class="flex flex-col gap-4 sm:flex-row sm:items-end" @submit.prevent="submitInvite">
-        <div class="flex-1">
-          <BaseInput
-            v-model="inviteForm.email"
-            name="email"
-            type="email"
-            :label="t('organization.members.invite.email')"
-            :placeholder="t('organization.members.invite.emailPlaceholder')"
-            :errors="inviteForm.errors"
-            required
-          />
-        </div>
-        <div class="w-full sm:w-48">
-          <BaseSelect
-            v-model="inviteForm.role"
-            name="role"
-            :label="t('organization.members.invite.role')"
-            :options="roleOptions"
-            :errors="inviteForm.errors"
-          />
-        </div>
-        <BaseButton type="submit" variant="primary" :disabled="inviteForm.processing">
-          {{ t('organization.members.invite.submit') }}
-        </BaseButton>
-      </form>
-    </BaseCard>
+    <!-- Ajout par invitation (#1186) : l'invité accepte avant d'être membre. -->
+    <section v-if="canManageMembers" class="mb-8" data-testid="members-invite">
+      <h2 class="mb-1 text-sm font-semibold text-fg">
+        {{ t('organization.members.invite.title') }}
+      </h2>
+      <p class="mb-3 text-sm text-fg-muted">{{ t('organization.members.invite.hint') }}</p>
+      <SettingsMembersInviteForm :boat-options="boatOptions" :dismissible="false" />
+    </section>
 
     <!-- Members table -->
     <BaseCard :padded="false">

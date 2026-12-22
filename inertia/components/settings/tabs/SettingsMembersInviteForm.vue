@@ -8,11 +8,19 @@ import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseCheckbox from '~/components/base/BaseCheckbox.vue'
 import { useSingleBoat } from '~/composables/use_single_boat'
 import { useT } from '~/composables/use_t'
-import type { OrgRole } from '../../../../shared/types/organization'
+import type { InvitationBoatOption, OrgRole } from '../../../../shared/types/organization'
 
-const props = defineProps<{
-  boatOptions: { id: number; name: string }[]
-}>()
+const props = withDefaults(
+  defineProps<{
+    boatOptions: InvitationBoatOption[]
+    /**
+     * `false` : formulaire toujours affiché, sans bouton « Annuler » — l'écran
+     * `/organization/members` (#1186). Les Paramètres l'ouvrent et le ferment.
+     */
+    dismissible?: boolean
+  }>(),
+  { dismissible: true }
+)
 
 const emit = defineEmits<{
   close: []
@@ -90,7 +98,7 @@ function submitInvite() {
           <BaseButton type="submit" variant="primary" :disabled="form.processing">
             {{ t('settings.members.inviteForm.submit') }}
           </BaseButton>
-          <BaseButton type="button" variant="secondary" @click="emit('close')">
+          <BaseButton v-if="dismissible" type="button" variant="secondary" @click="emit('close')">
             {{ t('settings.members.inviteForm.cancel') }}
           </BaseButton>
         </div>

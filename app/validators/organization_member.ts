@@ -5,12 +5,28 @@ import {
   PASSWORD_MIN_LENGTH,
 } from '#shared/constants/auth'
 
+/**
+ * Invitation d'un membre — seul chemin d'ajout (#1186). Un `boat_owner` sans
+ * bateau arriverait sur un portail vide : au moins un bateau est exigé, et
+ * l'erreur s'affiche sous le sélecteur. Pour les autres rôles, `boatIds` est
+ * ignoré (le formulaire envoie toujours la liste, vide).
+ */
 export const inviteMemberValidator = vine.create(
-  vine.object({
-    email: vine.string().email().trim().toLowerCase(),
-    role: vine.enum(['admin', 'member', 'mechanic', 'boat_owner'] as const),
-    boatIds: vine.array(vine.number().positive()).optional(),
-  })
+  vine
+    .object({
+      email: vine.string().email().trim().toLowerCase(),
+      role: vine.enum(['admin', 'member', 'mechanic', 'boat_owner'] as const),
+    })
+    .merge(
+      vine.group([
+        vine.group.if((data) => data.role === 'boat_owner', {
+          boatIds: vine.array(vine.number().positive()).minLength(1),
+        }),
+        vine.group.else({
+          boatIds: vine.array(vine.number().positive()).optional(),
+        }),
+      ])
+    )
 )
 
 export const updateMemberRoleValidator = vine.create(

@@ -3,10 +3,7 @@
     "title": "Team members",
     "invite": {
       "title": "Invite a member",
-      "email": "Email address",
-      "emailPlaceholder": "colleague@example.com",
-      "role": "Role",
-      "submit": "Invite"
+      "hint": "The person receives an email and joins the organisation once they accept. A boat owner needs at least one boat."
     },
     "table": {
       "member": "Member",

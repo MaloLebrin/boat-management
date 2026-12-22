@@ -7,6 +7,7 @@ import { UserFactory } from '#database/factories/user_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { OrganizationInvitationFactory } from '#database/factories/organization_invitation_factory'
 import { createAdminUser } from '#tests/functional/helpers'
+import { assertFieldErrors } from '#tests/support/validation'
 import { DateTime } from 'luxon'
 
 function sha256(value: string): string {
@@ -323,8 +324,8 @@ test.group('Organization invitations — boat_owner role (functional)', (group) 
       .form({ email: 'owner@example.com', role: 'boat_owner' })
       .redirects(0)
 
-    response.assertStatus(302)
-    response.assertFlashMessage('error', 'Select at least one boat for a boat owner invitation.')
+    // Refus par la validation VineJS, sous le sélecteur de bateaux (#1186).
+    assertFieldErrors(assert, response, ['boatIds'])
 
     const invitation = await OrganizationInvitation.query()
       .where('organizationId', admin.organizationId!)

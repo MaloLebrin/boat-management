@@ -1,15 +1,10 @@
-import OrganizationService from '#services/organization_service'
 import AuditLogService from '#services/audit_log_service'
 import OrganizationMemberService from '#services/organization_member_service'
 import OrganizationPolicy from '#policies/organization_policy'
-import {
-  AlreadyMemberError,
-  LastAdminError,
-  MemberNotFoundError,
-  UserNotFoundError,
-} from '#exceptions/organization_errors'
-import QuotaService from '#services/quota_service'
-import { inviteMemberValidator, updateMemberRoleValidator } from '#validators/organization_member'
+import BoatListService from '#services/boat_list_service'
+import { LastAdminError, MemberNotFoundError } from '#exceptions/organization_errors'
+import { updateMemberRoleValidator } from '#validators/organization_member'
+import type { OrganizationMembersPageProps } from '#shared/types/organization'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 
@@ -17,9 +12,8 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class OrganizationMembersController {
   constructor(
     private memberService: OrganizationMemberService,
-    private quotaService: QuotaService,
     private auditLogService: AuditLogService,
-    private organizationService: OrganizationService
+    private boatListService: BoatListService
   ) {}
 
   async index({ inertia, auth, bouncer, impersonation }: HttpContext) {
@@ -28,50 +22,23 @@ export default class OrganizationMembersController {
     await bouncer.with(OrganizationPolicy).authorize('viewMembers')
 
     // Impersonation (#1141) : lecture seule, pas d'auto-réparation des adhésions.
-    const members = await this.memberService.listMembers(user.organizationId!, {
-      repair: !impersonation,
-    })
-    const canManageMembers = await bouncer.with(OrganizationPolicy).allows('manageMembers')
+    const [members, canManageMembers, boatOptions] = await Promise.all([
+      this.memberService.listMembers(user.organizationId!, { repair: !impersonation }),
+      bouncer.with(OrganizationPolicy).allows('manageMembers'),
+      // Sélecteur de bateaux d'une invitation `boat_owner` (#1186).
+      this.boatListService.listNamesForOrg(user),
+    ])
 
-    return inertia.render('organization/members', { members, canManageMembers })
+    return inertia.render('organization/members', {
+      members,
+      canManageMembers,
+      boatOptions,
+    } satisfies OrganizationMembersPageProps)
   }
 
-  async store({ request, response, auth, bouncer, session, i18n }: HttpContext) {
-    await auth.authenticate()
-    const user = auth.getUserOrFail()
-    await bouncer.with(OrganizationPolicy).authorize('manageMembers')
-    await this.organizationService.loadForUser(user)
-
-    try {
-      await this.quotaService.assertCanAddMember(user.organization)
-      const payload = await request.validateUsing(inviteMemberValidator)
-      const membership = await this.memberService.addMember(
-        user.organizationId!,
-        payload.email,
-        payload.role
-      )
-      await this.auditLogService.log({
-        organizationId: user.organizationId!,
-        userId: user.id,
-        action: 'member.add',
-        entityType: 'membership',
-        entityId: membership.id,
-        metadata: { email: payload.email, role: payload.role },
-      })
-    } catch (error) {
-      if (error instanceof UserNotFoundError) {
-        session.flash('error', i18n.t('flash.members.userNotFound'))
-        return response.redirect().back()
-      }
-      if (error instanceof AlreadyMemberError) {
-        session.flash('error', i18n.t('flash.members.alreadyMember'))
-        return response.redirect().back()
-      }
-      throw error
-    }
-
-    return response.redirect().back()
-  }
+  // Pas de `store` : un membre s'ajoute par invitation (`POST
+  // /organization/invitations`), jamais par rattachement direct d'un compte
+  // existant — il faut son accord, et un propriétaire ses bateaux (#1186).
 
   async update({ request, params, response, auth, bouncer, session, i18n }: HttpContext) {
     await auth.authenticate()
