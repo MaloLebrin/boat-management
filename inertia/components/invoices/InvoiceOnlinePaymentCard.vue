@@ -12,10 +12,15 @@ import type { InvoiceDetail } from '#shared/types/invoice'
  * Lien de paiement en ligne d'une facture (#876). Posé à l'envoi par e-mail ;
  * une facture envoyée avant la connexion du compte Stripe l'obtient ici. Le
  * lien se copie pour être transmis au client par un autre canal.
+ *
+ * En lecture seule (module résilié, #1211), un lien existant reste affiché et
+ * copiable ; on ne propose plus d'en créer un, la route étant gardée par le
+ * module.
  */
 const props = defineProps<{
   invoice: InvoiceDetail
   canAcceptOnlinePayments: boolean
+  readOnly?: boolean
 }>()
 
 const { t } = useT()
@@ -25,7 +30,7 @@ const busy = ref(false)
 const visible = computed(
   () =>
     isInvoicePayableOnline(props.invoice) &&
-    (props.invoice.onlinePaymentUrl !== null || props.canAcceptOnlinePayments)
+    (props.invoice.onlinePaymentUrl !== null || (props.canAcceptOnlinePayments && !props.readOnly))
 )
 
 function createLink() {

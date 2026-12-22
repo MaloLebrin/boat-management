@@ -226,6 +226,7 @@ function postAction(
     <InvoiceOnlinePaymentCard
       :invoice="invoice"
       :can-accept-online-payments="canAcceptOnlinePayments ?? false"
+      :read-only="readOnly ?? false"
       class="mt-4"
     />
 

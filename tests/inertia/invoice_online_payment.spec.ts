@@ -143,6 +143,30 @@ describe('InvoiceOnlinePaymentCard (#876)', () => {
   })
 })
 
+describe('InvoiceOnlinePaymentCard read-only (#1211)', () => {
+  beforeEach(() => vi.clearAllMocks())
+
+  test('does not offer to create the link once the module is cancelled', () => {
+    const wrapper = mount(InvoiceOnlinePaymentCard, {
+      props: { invoice: makeInvoice(), canAcceptOnlinePayments: true, readOnly: true },
+    })
+    expect(wrapper.find('[data-testid="invoice-online-payment"]').exists()).toBe(false)
+    expect(wrapper.find('button').exists()).toBe(false)
+  })
+
+  test('keeps an existing link visible and copyable', () => {
+    const wrapper = mount(InvoiceOnlinePaymentCard, {
+      props: {
+        invoice: makeInvoice({ onlinePaymentUrl: 'https://app.test/pay/tok_1' }),
+        canAcceptOnlinePayments: true,
+        readOnly: true,
+      },
+    })
+    const input = wrapper.find('[data-testid="invoice-online-payment-url"]')
+    expect((input.element as HTMLInputElement).value).toBe('https://app.test/pay/tok_1')
+  })
+})
+
 describe('SettingsOnlinePayments (#876)', () => {
   beforeEach(() => vi.clearAllMocks())
 
