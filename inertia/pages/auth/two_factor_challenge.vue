@@ -10,6 +10,7 @@ export default {
 import { Form, Link } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import AuthNavyPanel from '~/components/auth/AuthNavyPanel.vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import { useT } from '~/composables/use_t'
@@ -47,6 +48,7 @@ const { t } = useT()
             reset-on-error
             #default="{ processing, errors }"
           >
+            <CsrfField />
             <div class="flex flex-col gap-3.5">
               <BaseInput
                 id="code"

@@ -153,6 +153,12 @@ extraire explicitement avec `.withQs(false)`.
   - `session.forget('demoSessionStartedAt')` — voir « Session démo » ci-dessous
   - Redirect: route `home`
 
+**CSRF avant l'hydratation (#1197).** Le client Inertia envoie le jeton en
+en-tête ; un POST natif (JS lent, bloqué ou en erreur) l'envoie par le champ
+caché `_csrf` de `CsrfField.vue`. Aucune route d'authentification n'est exclue
+de Shield. La prop partagée `csrfToken` n'est servie que sur un chargement
+complet, jamais sur une visite Inertia.
+
 **Durées de session (#951).** Une session tient `SESSION_IDLE_DAYS` (30 j)
 sans activité — `age` de `config/session.ts` — et un remember-me
 `REMEMBER_ME_DAYS` (90 j) — `rememberMeTokensAge` de `config/auth.ts`. Les deux

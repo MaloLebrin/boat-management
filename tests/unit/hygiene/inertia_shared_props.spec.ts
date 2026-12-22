@@ -34,6 +34,10 @@ const REVIEWED_SHARED_KEYS = [
   'errors',
   'locale',
   'theme',
+  // #1197 — jeton CSRF du champ `_csrf` des formulaires publics postés avant
+  // l'hydratation. Court, sans requête, et déjà lisible par la page dans le
+  // cookie `XSRF-TOKEN` ; absent des visites Inertia.
+  'csrfToken',
   'appT',
   'path',
   'flash',

@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import {
   resolveSharedCurrentPlan,
   resolveSharedBranding,
+  resolveSharedCsrfToken,
   resolveSharedOrganizationType,
   resolveSharedTranslations,
 } from '#middleware/inertia_middleware'
@@ -140,5 +141,23 @@ test.group('resolveSharedTranslations (#1058)', () => {
     const first = resolveSharedTranslations(fr)
     assert.strictEqual(resolveSharedTranslations(fr), first)
     assert.deepEqual(resolveSharedTranslations(en), { 'nav.dashboard': 'Dashboard' })
+  })
+})
+
+test.group('resolveSharedCsrfToken (#1197)', () => {
+  const makeCtx = (csrfToken: string | undefined, headers: Record<string, string> = {}) =>
+    ({ request: { csrfToken, header: (name: string) => headers[name] } }) as any
+
+  test('rend le jeton de la requête sur un chargement complet', ({ assert }) => {
+    assert.equal(resolveSharedCsrfToken(makeCtx('jeton')), 'jeton')
+  })
+
+  test('ne rend rien sur une visite Inertia, déjà hydratée', ({ assert }) => {
+    assert.isUndefined(resolveSharedCsrfToken(makeCtx('jeton', { 'x-inertia': 'true' })))
+  })
+
+  test("ne rend rien quand Shield n'a pas tourné", ({ assert }) => {
+    assert.isUndefined(resolveSharedCsrfToken(makeCtx(undefined)))
+    assert.isUndefined(resolveSharedCsrfToken({}))
   })
 })
