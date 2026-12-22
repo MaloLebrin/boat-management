@@ -23,6 +23,7 @@ import type BoatStatusTransformer from '#transformers/boat_status_transformer'
 import type BoatTransformer from '#transformers/boat_transformer'
 import type BudgetTransformer from '#transformers/budget_transformer'
 import type ClientTransformer from '#transformers/client_transformer'
+import type ContactTransformer from '#transformers/contact_transformer'
 import type DiagnosticTransformer from '#transformers/diagnostic_transformer'
 import type EngineListTransformer from '#transformers/engine_list_transformer'
 import type FeatureFlagTransformer from '#transformers/feature_flag_transformer'
@@ -119,6 +120,10 @@ export namespace Data {
   export type Client = InferData<ClientTransformer>
   export namespace Client {
     export type Variants = InferVariants<ClientTransformer>
+  }
+  export type Contact = InferData<ContactTransformer>
+  export namespace Contact {
+    export type Variants = InferVariants<ContactTransformer>
   }
   export type Diagnostic = InferData<DiagnosticTransformer>
   export namespace Diagnostic {

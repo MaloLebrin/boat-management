@@ -52,3 +52,24 @@ export interface ContactSubjectOption {
   value: ContactSubject
   label: string
 }
+
+/** Champs du formulaire de contact. Un choix hors catalogue vaut `null`. */
+export interface ContactFormInput {
+  subject: ContactSubject | null
+  firstName: string
+  lastName: string
+  email: string
+  organization: string
+  fleetSize: ContactFleetSize | null
+  message: string
+  consent: boolean
+}
+
+/**
+ * Envoi natif refusé (#1246) : la page est rendue en réponse au POST, avec la
+ * saisie et la première erreur de chaque champ.
+ */
+export interface ContactFormRefusal {
+  input: ContactFormInput
+  errors: Record<string, string>
+}

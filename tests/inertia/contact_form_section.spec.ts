@@ -18,11 +18,14 @@ const mockForm = vi.hoisted(() => ({
   processing: false,
   post: mockFormPost,
   reset: vi.fn(),
+  setError: vi.fn((errors: Record<string, string>) => {
+    mockForm.errors = errors
+  }),
   clearErrors: vi.fn(),
 }))
 
 vi.mock('@inertiajs/vue3', () => ({
-  useForm: () => mockForm,
+  useForm: (initial: object) => Object.assign(mockForm, initial),
   usePage: () => ({ props: { appT: {}, locale: 'fr' } }),
 }))
 
@@ -81,6 +84,7 @@ const formProps = {
   ctaSubtitle: 'Plan Starter gratuit à vie',
   ctaButton: 'Créer mon organisation',
   sent: false,
+  refusal: null,
 }
 
 describe('ContactFormSection', () => {
@@ -122,6 +126,49 @@ describe('ContactFormSection', () => {
 
     expect(wrapper.text()).toContain('Message envoyé.')
     expect(wrapper.find('form').exists()).toBe(false)
+  })
+
+  test('the browser can send the form by itself before hydration (#1246)', () => {
+    const wrapper = mount(ContactFormSection, { props: formProps })
+    const form = wrapper.find('form')
+
+    expect(form.attributes('method')).toBe('post')
+    expect(form.attributes('action')).toBe('/contact#contact-form')
+    expect(wrapper.find<HTMLInputElement>('input[name="locale"]').element.value).toBe('fr')
+    expect(wrapper.find<HTMLInputElement>('input[name="fleetSize"]:checked').element.value).toBe(
+      '5-20'
+    )
+    // Masquée par `.reveal`, la section resterait invisible sans JavaScript.
+    expect(wrapper.find('section').classes()).not.toContain('reveal')
+  })
+
+  test('restores the input and errors of a refused native submission (#1246)', () => {
+    const wrapper = mount(ContactFormSection, {
+      props: {
+        ...formProps,
+        refusal: {
+          errors: { message: 'Message trop court' },
+          input: {
+            subject: 'pricing' as const,
+            firstName: 'Marc',
+            lastName: '',
+            email: 'marc@marina-bleue.fr',
+            organization: '',
+            fleetSize: '20+' as const,
+            message: 'court',
+            consent: false,
+          },
+        },
+      },
+    })
+
+    expect(wrapper.text()).toContain('Message trop court')
+    expect(wrapper.find<HTMLInputElement>('#contact-first-name').element.value).toBe('Marc')
+    expect(wrapper.find<HTMLTextAreaElement>('#contact-message').element.value).toBe('court')
+    expect(wrapper.find<HTMLInputElement>('input[name="subject"]:checked').element.value).toBe(
+      'pricing'
+    )
+    expect(wrapper.find<HTMLInputElement>('input[name="consent"]').element.checked).toBe(false)
   })
 
   test('sidebar contacts are mailto links', () => {

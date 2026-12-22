@@ -38,6 +38,8 @@ export default class MarketingController {
       // Rendu après le POST /contact : le panneau de confirmation survit ainsi
       // à un rechargement complet, sans dépendre de l'état client (#450).
       contactSent: Boolean(session.flashMessages.get('contactMessageSent')),
+      // Rempli seulement par `ContactMessagesController.store` (#1246).
+      contactRefusal: null,
     })
   }
 

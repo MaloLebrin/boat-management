@@ -5,6 +5,9 @@ import SessionMiddleware from '@adonisjs/session/session_middleware'
 import { errors as shieldErrors } from '@adonisjs/shield'
 import ShieldMiddleware from '@adonisjs/shield/shield_middleware'
 import InertiaMiddleware from '#middleware/inertia_middleware'
+import MarketingContentService from '#services/marketing_content_service'
+import { contactMessageValidator } from '#validators/contact'
+import i18nManager from '@adonisjs/i18n/services/main'
 
 /**
  * Formulaire soumis avant l'hydratation (#1197) : le navigateur poste lui-même
@@ -115,6 +118,26 @@ test.group("CSRF — formulaire soumis avant l'hydratation (#1197)", () => {
       assert.isTrue(await postNatively(action, secret, { _csrf: token! }))
     })
   }
+
+  test('marketing/contact : le POST natif passe Shield et chaque champ a un nom (#1246)', async ({
+    assert,
+  }) => {
+    const content = await app.container.make(MarketingContentService)
+    const { output, secret } = await renderPage('marketing/contact', {
+      t: content.contactPage(i18nManager.locale('fr')),
+      contactSent: false,
+      contactRefusal: null,
+    })
+    const form = nativeForm(String(output), '/contact#contact-form')
+    assert.include(form, 'method="post"')
+    for (const field of Object.keys(contactMessageValidator.schema.getProperties())) {
+      assert.include(form, `name="${field}"`)
+    }
+
+    const token = form.match(/<input type="hidden" name="_csrf" value="([^"]+)"/)?.[1]
+    assert.isString(token)
+    assert.isTrue(await postNatively('/contact', secret, { _csrf: token! }))
+  })
 
   test('la protection reste entière : jeton absent ou étranger à la session refusé', async ({
     assert,

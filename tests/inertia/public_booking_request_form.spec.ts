@@ -1,4 +1,6 @@
+import { renderToString } from '@vue/server-renderer'
 import { mount } from '@vue/test-utils'
+import { createSSRApp } from 'vue'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
 const mockPost = vi.hoisted(() => vi.fn())
@@ -40,6 +42,21 @@ describe('PublicBookingRequestForm (#881)', () => {
     const button = wrapper.find('[data-testid="public-booking-submit"]')
     expect(button.attributes('disabled')).toBeDefined()
     expect(button.text()).toBe('public.booking.form.pickDates')
+  })
+
+  test('the submit button waits for hydration, even with dates in the URL (#1246)', async () => {
+    const props = {
+      action: '/book/acme/ondine/request',
+      orgName: 'Acme',
+      selection: { startsOn: '2031-07-04', endsOn: '2031-07-07' },
+    }
+    const html = await renderToString(createSSRApp(PublicBookingRequestForm, props))
+    expect(html).toMatch(/<button[^>]*\sdisabled/)
+
+    const wrapper = mount(PublicBookingRequestForm, { props })
+    await wrapper.vm.$nextTick()
+    const button = wrapper.find('[data-testid="public-booking-submit"]')
+    expect(button.attributes('disabled')).toBeUndefined()
   })
 
   test('posts the selected dates and the page locale', async () => {
