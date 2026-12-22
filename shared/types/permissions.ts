@@ -207,6 +207,17 @@ export const ROLE_PERMISSIONS: Record<OrgRole, ReadonlySet<Capability>> = {
   boat_owner: new Set(BOAT_OWNER_CAPABILITIES),
 }
 
+/**
+ * Rôles internes de l'organisation (#1188), par opposition au `boat_owner`,
+ * client externe. Liste positive : un rôle ajouté plus tard reste hors des
+ * écrans staff tant qu'on ne l'y range pas ici.
+ */
+export const STAFF_ROLES: readonly OrgRole[] = ['admin', 'member', 'mechanic']
+
+export function isStaffRole(role: OrgRole | null | undefined): boolean {
+  return role !== null && role !== undefined && STAFF_ROLES.includes(role)
+}
+
 export type PermissionsSharedProps = {
   role: OrgRole | null
   capabilities: Capability[]

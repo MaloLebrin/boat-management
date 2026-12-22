@@ -496,6 +496,10 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - Page : `inertia/pages/invoices/credit_note.vue` (prop `invoice: InvoiceDetail`). Motif (`BaseTextarea`, obligatoire), `InvoiceLinesEditor` pré-rempli avec les lignes de la facture tant qu'aucun avoir n'existe (sinon une ligne vide), `InvoiceTotalsPreview` au taux de TVA de la facture, rappel « déjà crédité » / « encore créditable ». Un montant au-dessus du reste affiche une alerte et désactive l'envoi. Soumission `router.post('/invoices/:id/credit-notes')` ; le serveur redirige vers la fiche de l'avoir. Le filtre de type de `/invoices` propose « Avoir », celui de statut « Annulée par avoir ».
 - Le détail affiche « Payé le » et « Moyen de paiement » uniquement quand un paiement est enregistré — l'invariant `paid_at ⇔ status paid` (#717) garantit qu'aucun brouillon n'affiche de date de règlement.
 
+### Settings — navigation (`SettingsShell`, #1188)
+
+- `components/settings/SettingsShell.vue` n'affiche à un rôle hors `STAFF_ROLES` (`boat_owner`, ou sans rôle) que « Mon compte » et « Notifications » (`PERSONAL_SECTIONS`) : les conditions de plan (`canExport`…) ne lui ouvrent plus Import et Exports. Le backend renvoie de toute façon ce rôle sur `/owner/boats` (voir `docs/domain/auth-acl.md`). Test : `tests/inertia/settings_shell.spec.ts`.
+
 ### Settings — notifications (`/settings/notifications`, #498)
 
 - Page : `inertia/pages/settings/notifications.vue` → `components/settings/tabs/SettingsNotificationsTab.vue` (props `pushSubscriptions` et `preferences`, servies par `SettingsController.notifications`), section visible pour **tous les rôles**.
@@ -560,7 +564,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 ### Settings — facturation (`/settings/billing`)
 
 - Page : `inertia/pages/settings/billing.vue` → `components/settings/tabs/SettingsBillingTab.vue` (props `plan`, `quotaUsage`, `subscription`, `orgModules`, `orgAddons`, servies par `SettingsController.billing`)
-- Page consultable par tous les rôles ; les boutons portail Stripe / checkout du pied de carte, comme les CTA des sous-composants, ne s'affichent que pour un porteur de `subscription.manage` (#843) — sinon le message `settings.billing.subscription.adminOnly`
+- Page consultable par tous les rôles **internes** (`STAFF_ROLES`, #1188 : un `boat_owner` est renvoyé sur `/owner/boats`) ; les boutons portail Stripe / checkout du pied de carte, comme les CTA des sous-composants, ne s'affichent que pour un porteur de `subscription.manage` (#843) — sinon le message `settings.billing.subscription.adminOnly`
 - Sous-composants (le tab reste sous la limite de 250 lignes) :
   - `SettingsBillingIntervalToggle.vue` — toggle mensuel / annuel (badge « −20 % »), partagé avec `base/UpgradePlanModal.vue` (#955)
   - `SettingsBillingPromoCodeField.vue` — champ « Code promo » du checkout (#955), rendu dans le pied de carte (état non abonné) et dans `UpgradePlanModal.vue`. Lié à `useForm({ promoCode })` ; le serveur vérifie le code chez Stripe et renvoie l'erreur dans `errors.promoCode`, affichée sous le champ par `BaseInput`. Les deux points d'entrée postent `/settings/billing/checkout` avec `preserveState: true` pour garder saisie, erreur et modale ouverte

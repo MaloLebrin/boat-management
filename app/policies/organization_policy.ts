@@ -1,8 +1,25 @@
 import type User from '#models/user'
 import type { AuthorizerResponse } from '@adonisjs/bouncer/types'
 import OrgScopedPolicy from '#utils/org_scoped_policy'
+import { isStaffRole } from '#shared/types/permissions'
 
 export default class OrganizationPolicy extends OrgScopedPolicy {
+  /**
+   * Onglets « organisation » des réglages (#1188) : tout ce qui n'est pas
+   * `/settings/me` ni `/settings/notifications`. Réservés aux rôles internes
+   * (`STAFF_ROLES`) — un `boat_owner`, client externe sans capability, n'y voit
+   * ni le plan, ni l'abonnement, ni la consommation de l'organisation.
+   *
+   * Pas de capability dédiée : la frontière est le rôle, pas un droit. Le
+   * mechanic garde ainsi `/settings/billing` en lecture, CTA masqués (#843) ;
+   * chaque écran garde ensuite sa propre policy (`viewMembers`, `configureAI`…).
+   * Posée sur le groupe de routes par `middleware.staffSettings()`.
+   */
+  async accessOrganizationSettings(user: User): Promise<AuthorizerResponse> {
+    if (!user.organizationId) return false
+    return isStaffRole(await user.getEffectiveRoleInOrg(user.organizationId))
+  }
+
   async viewMembers(user: User): Promise<AuthorizerResponse> {
     return this.can(user, 'members.view')
   }

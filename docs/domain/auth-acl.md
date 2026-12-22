@@ -746,6 +746,24 @@ Suite de #845. Les pages moteur à l'échelle de la flotte vérifiaient `mainten
 - L'analyse flotte agrège bateaux, maintenance urgente et ports (`DashboardService.getForUser`), comme les KPIs du tableau de bord. Elle exige donc `boats.view` : le `mechanic`, qui a son propre tableau de bord sans ces KPIs, est refusé comme le `boat_owner`. La garde passe avant `assertCanUseAI` pour qu'un rôle refusé ne consomme pas de quota.
 - `POST /ai/chat` ne lit aucune donnée de l'organisation : il relaie à Mistral les messages envoyés par le client, sans contexte injecté. Aucune capability ne correspond aux données servies, la route reste donc ouverte à tout membre authentifié. Aucun écran ne l'appelle aujourd'hui.
 
+### Onglets organisation des réglages (#1188)
+
+`SettingsController.billing` ne vérifiait aucune capability — la page reste consultable par tous les rôles internes, CTA masqués (#843). Un `boat_owner`, client externe sans capability, y lisait pourtant le plan, l'abonnement Stripe (statut, échéance) et la consommation de l'organisation ; `/settings/import` et `/settings/exports` lui répondaient aussi 200.
+
+`start/routes/settings.ts` range désormais ses routes en deux groupes :
+
+| Groupe               | Routes                                                                                                                                                                                                                                                  | Garde                                                                          |
+| -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| Réglages personnels  | `/settings`, `/settings/me` (+ `/me/export`, `/me/memberships/:id`, `DELETE /me`), `/settings/two-factor/*`, `/settings/sessions/*`, `/settings/notifications` (+ `/preferences`), `/settings/{profile,password,locale,theme}`, `/exports/:id/download` | `auth()` seul — ouverts au `boat_owner`                                        |
+| Onglets organisation | `/settings/org/*`, `/settings/members`, `/settings/billing/*`, `/settings/ai/*`, `/settings/audit-log`, `/settings/api/*`, `/settings/branding/*`, `/settings/exports`, `/settings/import/*`, `/settings/tags/*`                                        | `middleware.staffSettings()` → `OrganizationPolicy.accessOrganizationSettings` |
+
+- **Policy** : `accessOrganizationSettings` accepte les rôles de `STAFF_ROLES` (`admin`, `member`, `mechanic` — `shared/types/permissions.ts`, liste positive). Pas de capability dédiée : la frontière est le rôle. Le `mechanic` garde `/settings/billing` (#843) ; chaque écran garde ensuite sa propre policy (`viewMembers`, `configureAI`, `runImport`…). Sans organisation : refus.
+- **Refus en lecture** (GET/HEAD) : redirection vers `/owner/boats` (`boatOwnerPortalRedirect`), comme `/boats`, `/planning` ou `/diagnostic` (#396, #845, #900) — pas de 403 brut pour un rôle qui a toujours une destination. Sans organisation, 404.
+- **Refus en écriture** : `authorize()` Bouncer, réponse habituelle (403 en JSON, flash + retour sur un formulaire Inertia).
+- Une route `settings/*` qui n'est pas un réglage personnel **se range dans le groupe organisation** : elle est gardée d'office.
+- `GET /settings/members` et `/settings/org` répondaient 403 au `boat_owner` depuis #761 ; il est désormais renvoyé sur son portail, avant même `viewMembers`. Le `mechanic` y garde son 403.
+- Tests : `tests/functional/settings/boat_owner_settings_access.spec.ts`.
+
 ## Back-office plateforme et feature flags (#1104)
 
 **« Admin plateforme » n'est pas « admin d'organisation »** : `users.is_platform_admin` ouvre `/admin/*`, sans lien avec le rôle `admin` des organisations (un admin d'organisation y reçoit un 404). Le champ n'est posé que par `node ace admin:grant <email> [--revoke]` (refuse les comptes démo et anonymisés), n'est jamais sérialisé ni dans un validateur, et repasse à `false` à l'anonymisation. 2FA obligatoire des admins plateforme : hors périmètre.

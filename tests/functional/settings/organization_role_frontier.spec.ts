@@ -36,14 +36,16 @@ test.group('Réglages organisation — frontière des rôles (#761)', (group) =>
     assert.notInclude(JSON.stringify(response.inertiaProps ?? {}), admin.email)
   })
 
+  // Depuis #1188, un boat_owner est écarté de tous les onglets organisation
+  // avant même `viewMembers` : renvoyé sur son portail, sans l'annuaire.
   test('un boat_owner ne peut pas ouvrir l’annuaire', async ({ assert, client }) => {
     const admin = await createAdminUser()
     const owner = await createBoatOwnerUser(admin.organizationId!)
 
     const response = await client.get('/settings/members').loginAs(owner).withInertia()
 
-    response.assertStatus(403)
-    response.assertInertiaComponent('errors/forbidden')
+    response.assertStatus(200)
+    response.assertInertiaComponent('owner/boats/index')
     assert.notInclude(JSON.stringify(response.inertiaProps ?? {}), admin.email)
   })
 

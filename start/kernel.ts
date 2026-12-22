@@ -70,6 +70,8 @@ export const middleware = router.named({
   requireFeature: () => import('#middleware/require_feature_middleware'),
   // Back-office plateforme `/admin/*` (#1104) : 404 pour tout autre, anonyme compris.
   platformAdmin: () => import('#middleware/platform_admin_middleware'),
+  // Onglets « organisation » des réglages (#1188) : rôles internes seuls.
+  staffSettings: () => import('#middleware/staff_settings_middleware'),
   // Garde des actions qui engagent des tiers ou de l'argent (#768) : envoi
   // d'e-mail sortant, invitation, paiement. L'app reste ouverte sans
   // vérification — voir `require_verified_email_middleware.ts`.

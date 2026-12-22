@@ -8,11 +8,12 @@ import { usePermissions } from '~/composables/use_permissions'
 import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { PLAN_LIMITS } from '../../../shared/types/plan'
 import type { PlanTier } from '../../../shared/types/plan'
+import { isStaffRole } from '../../../shared/types/permissions'
 import type { InferRoutes, UserRegistry } from '@tuyau/core/types'
 
 const { t } = useT()
 const page = usePage()
-const { can } = usePermissions()
+const { can, role } = usePermissions()
 const { isEnabled } = useFeatureFlags()
 
 type SettingsSection =
@@ -75,6 +76,8 @@ const baseSections = computed(() => {
   return result
 })
 
+const PERSONAL_SECTIONS = new Set<SettingsSection>(['me', 'notifications'])
+
 const VALID_PLANS = new Set<string>(['starter', 'pro', 'enterprise'])
 
 const canExport = computed(() => {
@@ -113,6 +116,10 @@ const canUseApi = computed(() => {
 
 const sections = computed(() => {
   const result = [...baseSections.value]
+  // Onglets organisation réservés aux rôles internes (#1188) : un `boat_owner`
+  // n'a que ses réglages personnels — le backend le renvoie sur son portail.
+  // Sans ce garde, le plan (`canExport`) lui affichait Import et Exports.
+  if (!isStaffRole(role.value)) return result.filter((s) => PERSONAL_SECTIONS.has(s.key))
   // L'import de la flotte est ouvert dès Starter à l'admin (#872) : l'écran
   // d'import ne dépend plus des seuls exports.
   if (canExport.value || can('import.run')) {

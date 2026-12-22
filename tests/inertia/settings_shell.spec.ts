@@ -20,6 +20,7 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 import { usePage } from '@inertiajs/vue3'
 import SettingsShell from '../../inertia/components/settings/SettingsShell.vue'
 import type { Capability } from '../../shared/types/permissions'
+import type { OrgRole } from '../../shared/types/organization'
 
 const ALL_SETTINGS_CAPABILITIES: Capability[] = [
   'members.view',
@@ -33,10 +34,11 @@ function mountShell(
   capabilities: Capability[],
   url = '/settings/me',
   currentPlan = 'enterprise',
-  featureFlags: string[] = []
+  featureFlags: string[] = [],
+  role: OrgRole = 'member'
 ) {
   vi.mocked(usePage).mockReturnValue({
-    props: { currentPlan, featureFlags, permissions: { role: 'member', capabilities } },
+    props: { currentPlan, featureFlags, permissions: { role, capabilities } },
     url,
   } as ReturnType<typeof usePage>)
 
@@ -131,4 +133,20 @@ test('Tags (#1157) : visible seulement avec le flag `tags` et la capability `tag
   expect(mountShell(['tags.view'], '/settings/me', 'starter', ['tags']).text()).toContain(
     'settings.sections.tags'
   )
+})
+
+// #1188 — le plan ouvre Import/Exports (`canExport`) sans regarder le rôle : un
+// boat_owner, client externe, voyait ces onglets organisation. Il n'a plus que
+// ses réglages personnels, quel que soit le plan.
+test('boat_owner : seulement « me » et « notifications », même en Entreprise', () => {
+  const w = mountShell([], '/settings/me', 'enterprise', ['tags'], 'boat_owner')
+  const labels = w.findAll('a').map((link) => link.text())
+  expect(labels).toEqual(['settings.sections.me', 'settings.sections.notifications'])
+})
+
+// Un membre interne garde Import et Exports que son plan lui ouvre (#843).
+test('mechanic : Import et Exports restent visibles sur un plan qui exporte', () => {
+  const w = mountShell(['maintenance.view'], '/settings/me', 'pro', [], 'mechanic')
+  expect(w.text()).toContain('settings.sections.import')
+  expect(w.text()).toContain('settings.sections.exports')
 })
