@@ -839,7 +839,7 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
     assert.lengthOf(conversation.messages, 2)
   })
 
-  test('un mechanic ne se voit proposer que la maintenance et l’aide produit', async ({
+  test('un mechanic ne se voit proposer que la maintenance, l’aide produit et le statut', async ({
     assert,
     client,
   }) => {
@@ -857,7 +857,8 @@ test.group('Assistant FleetAi chat — boucle d’outils (#642)', (group) => {
     assert.lengthOf(calls, 1)
     assert.sameMembers(
       (calls[0].tools ?? []).map((tool) => tool.name),
-      ['list_maintenance', 'search_product_help']
+      // Statut de l'organisation : lecture de la facturation (#1220).
+      ['list_maintenance', 'search_product_help', 'get_organization_status']
     )
   })
 })
