@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BaseCard from '~/components/base/BaseCard.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
 import type { BoatGenericEquipmentDetail } from '~/types/boat_show'
@@ -7,6 +8,7 @@ import type { BoatGenericEquipmentDetail } from '~/types/boat_show'
 defineProps<{ item: BoatGenericEquipmentDetail }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const { formatDate } = useDateFormat()
 </script>
 
@@ -41,7 +43,7 @@ const { formatDate } = useDateFormat()
       </div>
       <div v-if="item.purchasePrice !== null">
         <dt class="text-xs font-semibold uppercase tracking-wide text-fg-subtle">
-          {{ t('equipment.purchasePrice.label') }}
+          {{ t('equipment.purchasePrice.label', { currency: organizationCurrency }) }}
         </dt>
         <dd class="mt-1 text-sm text-fg">{{ item.purchasePrice }}</dd>
       </div>

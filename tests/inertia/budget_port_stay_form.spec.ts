@@ -11,6 +11,7 @@ vi.mock('~/composables/use_t', () => ({
 
 const mockPost = vi.fn()
 vi.mock('@inertiajs/vue3', () => ({
+  usePage: () => ({ props: {} }),
   useForm: () => ({
     portName: '',
     startedAt: '',

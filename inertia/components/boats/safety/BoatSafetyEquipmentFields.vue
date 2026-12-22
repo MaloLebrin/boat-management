@@ -2,6 +2,7 @@
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { useBoatOptions } from '~/composables/use_boat_options'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 
 defineProps<{
@@ -16,6 +17,7 @@ defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const { safetyEquipmentTypeOptions, safetyEquipmentStatusOptions } = useBoatOptions()
 </script>
 
@@ -68,7 +70,7 @@ const { safetyEquipmentTypeOptions, safetyEquipmentStatusOptions } = useBoatOpti
       <BaseInput
         id="purchasePrice"
         name="purchasePrice"
-        :label="t('equipment.purchasePrice.label')"
+        :label="t('equipment.purchasePrice.label', { currency: organizationCurrency })"
         type="number"
         step="0.01"
         min="0"

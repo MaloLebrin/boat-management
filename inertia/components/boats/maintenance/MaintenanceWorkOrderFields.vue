@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { useMaintenanceAssignees } from '~/composables/use_maintenance_assignees'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { FormErrors } from '~/utils/form_errors'
 import type { MaintenanceTaskWorkOrder } from '#shared/types/maintenance'
@@ -23,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const assignees = useMaintenanceAssignees()
 
 function asInput(value: number | null | undefined): string {
@@ -79,7 +81,9 @@ const assigneeOptions = computed(() => {
       <BaseInput
         :id="`${idPrefix}-estimated-cost`"
         name="estimatedCost"
-        :label="t('boats.maintenance.tasks.workOrder.estimatedCost')"
+        :label="
+          t('boats.maintenance.tasks.workOrder.estimatedCost', { currency: organizationCurrency })
+        "
         type="number"
         inputmode="decimal"
         min="0"

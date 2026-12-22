@@ -51,8 +51,8 @@
     "margin": "Marge",
     "occupancy": "Occupation",
     "engineHours": "Heures moteur",
-    "costPerEngineHour": "€ / h moteur",
-    "costPerRentalDay": "€ / jour loué",
+    "costPerEngineHour": "{currency} / h moteur",
+    "costPerRentalDay": "{currency} / jour loué",
     "invoicedPaid": "Encaissé",
     "fleetTotal": "Total flotte",
     "empty": "Aucun bateau dans la flotte."

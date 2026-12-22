@@ -25,7 +25,7 @@ const { t } = useT()
 const portSuggestions = computed<ComboboxOption[]>(() =>
   (props.portOptions ?? []).map((port) => ({ value: String(port.id), label: port.name }))
 )
-const { formatCurrency } = useNumberFormat()
+const { formatCurrency, organizationCurrency } = useNumberFormat()
 const { formatDate } = useDateFormat()
 
 const editForm = useForm({
@@ -100,7 +100,7 @@ function deleteStay(stayId: number) {
               type="number"
               step="0.01"
               min="0"
-              :label="t('budget.portStay.cost')"
+              :label="t('budget.portStay.cost', { currency: organizationCurrency })"
               :error="editForm.errors.cost"
             />
             <div class="sm:col-span-2">

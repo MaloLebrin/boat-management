@@ -68,6 +68,10 @@ Le helper unique est `formatCurrency(value, locale, { currency, fractionDigits }
 
 - **Côté Inertia** : passer par `useNumberFormat()`, qui lie la locale de l'app et la devise de
   l'organisation.
+- **Libellés de champ et d'en-tête** (#1239) : jamais de « € » ni d'« (EUR) » dans une traduction.
+  La clé porte un paramètre `{currency}`, alimenté par le code ISO de
+  `useNumberFormat().organizationCurrency` : `t('budget.entries.amount', { currency: organizationCurrency })`
+  donne `Montant (CHF)`. Un montant qui a sa propre devise passe la sienne.
 - **Côté backend** (PDF, e-mails) : appeler le helper avec `i18n.locale` et la devise du document.
 - **Décimales** : sans `fractionDigits`, `Intl` applique celles de la devise. On obtient
   `1 200,00 €`, mais `¥1,200` et `1 200 F CFP`.

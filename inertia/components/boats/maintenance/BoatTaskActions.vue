@@ -7,6 +7,7 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BoatMaintenanceTaskEditModal from '~/components/boats/maintenance/BoatMaintenanceTaskEditModal.vue'
 import MaintenanceTaskPostponeMenu from '~/components/boats/maintenance/MaintenanceTaskPostponeMenu.vue'
 import type { MaintenanceTaskRow } from '~/types/boat_show'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 
 // Actions de clôture/suppression d'une tâche de maintenance, factorisées pour
@@ -25,6 +26,7 @@ const props = withDefaults(
 )
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const editOpen = ref(false)
 
@@ -73,7 +75,9 @@ const asksActuals = computed(
             inputmode="decimal"
             min="0"
             step="0.01"
-            :aria-label="t('boats.maintenance.tasks.workOrder.actualCost')"
+            :aria-label="
+              t('boats.maintenance.tasks.workOrder.actualCost', { currency: organizationCurrency })
+            "
             :placeholder="t('boats.maintenance.tasks.workOrder.actualCostPlaceholder')"
           />
         </div>

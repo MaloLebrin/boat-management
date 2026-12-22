@@ -19,7 +19,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
-const { formatCurrency } = useNumberFormat()
+const { formatCurrency, organizationCurrency } = useNumberFormat()
 const { formatDate } = useDateFormat()
 
 const editForm = useForm({
@@ -103,7 +103,7 @@ const CATEGORY_COLORS: Record<string, string> = {
               type="number"
               step="0.01"
               min="0"
-              :label="t('budget.entries.amount')"
+              :label="t('budget.entries.amount', { currency: organizationCurrency })"
               :error="editForm.errors.amount"
               required
             />

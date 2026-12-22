@@ -6,6 +6,7 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { SPOT_KINDS, SPOT_STATUSES } from '../../../../shared/constants/marina'
 import type { SpotKind, SpotStatus } from '../../../../shared/types/spot'
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const NUMERIC_FIELDS = [
   'lengthM',
@@ -152,7 +154,7 @@ function handleSubmit() {
             type="number"
             step="0.01"
             min="0"
-            :label="t(`ports.spots.fields.${field}`)"
+            :label="t(`ports.spots.fields.${field}`, { currency: organizationCurrency })"
             :error="form.errors[field]"
           />
         </div>

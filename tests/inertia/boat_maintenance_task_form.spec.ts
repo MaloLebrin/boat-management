@@ -13,6 +13,8 @@ vi.mock('~/composables/use_t', () => ({
   useT: () => ({ t: (key: string) => key, locale: { value: 'fr' } }),
 }))
 
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props: {} }) }))
+
 import BaseCombobox from '../../inertia/components/base/BaseCombobox.vue'
 import BoatMaintenanceTaskForm from '../../inertia/components/boats/maintenance/BoatMaintenanceTaskForm.vue'
 import { MAINTENANCE_OPERATION_INDEX } from '../../shared/constants/maintenance/maintenance_operations'

@@ -5,6 +5,7 @@ import BaseCheckbox from '~/components/base/BaseCheckbox.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 
 const props = defineProps<{
@@ -12,6 +13,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const form = useForm({
   label: '',
@@ -56,7 +58,7 @@ function submit() {
         v-model="form.amount"
         type="number"
         step="0.01"
-        :label="t('budget.entries.amount')"
+        :label="t('budget.entries.amount', { currency: organizationCurrency })"
         :error="form.errors.amount"
         required
       />

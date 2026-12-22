@@ -14,7 +14,7 @@ vi.mock('@inertiajs/vue3', async () => {
   const actual = await vi.importActual<typeof import('@inertiajs/vue3')>('@inertiajs/vue3')
   return {
     ...actual,
-    usePage: vi.fn(),
+    usePage: vi.fn(() => ({ props: {} })),
     router: { patch: vi.fn() },
   }
 })

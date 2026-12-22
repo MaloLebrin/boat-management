@@ -6,6 +6,7 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { BoatShowEnginePart } from '~/types/boat_show'
 import type { InventoryItemOption } from '#shared/types/inventory'
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const designation = ref('')
 const reference = ref('')
@@ -202,7 +204,7 @@ function close() {
         <BaseInput
           id="part-purchase-price"
           name="purchasePrice"
-          :label="t('equipment.purchasePrice.label')"
+          :label="t('equipment.purchasePrice.label', { currency: organizationCurrency })"
           type="number"
           step="0.01"
           min="0"

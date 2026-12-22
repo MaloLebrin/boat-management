@@ -11,6 +11,7 @@ import { toNavigationEngineOptions } from '~/utils/navigation_engine_options'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useElapsedTime } from '~/composables/use_elapsed_time'
 import { todayDateInputValue } from '~/utils/local_datetime'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { BoatShowDetail, NavigationLogPortOption, NavigationLogRow } from '~/types/boat_show'
 
@@ -23,6 +24,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const { formatDateTime } = useDateFormat()
 
 const engineOptions = computed(() => toNavigationEngineOptions(t, props.boat.engines))
@@ -202,7 +204,7 @@ function toggleClose() {
             name="pricePerLiter"
             step="0.0001"
             min="0"
-            :label="t('fuel_logs.fields.pricePerLiter')"
+            :label="t('fuel_logs.fields.pricePerLiter', { currency: organizationCurrency })"
           />
 
           <BaseInput
