@@ -7,7 +7,7 @@ import BoatEngineDiagnosticCheck from '#models/boat_engine_diagnostic_check'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { UserFactory } from '#database/factories/user_factory'
-import { createAdminUser } from '#tests/functional/helpers'
+import { createAdminUser, createBoatOwnerUser } from '#tests/functional/helpers'
 import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 const VALID_RESPONSE = JSON.stringify({
@@ -78,6 +78,30 @@ test.group('AI engine diagnosis — engineDiagnosis (functional, #516)', (group)
     )
     assert.lengthOf(await AiAnalysis.all(), 0)
   })
+
+  for (const plan of ['starter', 'pro'] as const) {
+    test(`a role without maintenance.view is denied before the plan check (${plan})`, async ({
+      assert,
+      client,
+    }) => {
+      const admin = await createAdminUser(plan)
+      const owner = await createBoatOwnerUser(admin.organizationId!)
+      const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+      const engine = await BoatEngineFactory.merge({ boatId: boat.id }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/engines/${engine.id}/diagnosis`)
+        .loginAs(owner)
+        .form({ mode: 'symptoms', symptoms: 'stalls after 30 seconds' })
+        .redirects(0)
+
+      // « accès refusé », pas « quota » (#1195) — même ordre que les suggestions.
+      response.assertStatus(302)
+      response.assertFlashMessage('error', 'Access denied')
+      assert.property(response.flashMessages().errorsBag as object, 'E_AUTHORIZATION_FAILURE')
+      assert.lengthOf(await AiAnalysis.all(), 0)
+    })
+  }
 
   test('an ineligible engine (4-stroke outboard) flashes an error and stores nothing', async ({
     assert,

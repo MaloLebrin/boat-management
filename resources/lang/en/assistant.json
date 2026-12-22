@@ -155,6 +155,11 @@
     "text": "Ask questions in natural language, get answers based on your data and create maintenance tasks in one click.",
     "cta": "Discover AI plans"
   },
+  "planEnded": {
+    "text": "Your plan no longer includes the AI assistant. You can still read this conversation and archive it.",
+    "textPending": "Your plan no longer includes the AI assistant. You can still dismiss the pending proposal and archive this conversation.",
+    "archive": "Archive conversation"
+  },
   "starters": {
     "overdue": "{count, plural, one {What is the overdue task and should I handle it first?} other {What are the # overdue tasks and which should I handle first?}}",
     "dueSoon": "{count, plural, one {What should I prepare for the task due soon?} other {What should I prepare for the # tasks due soon?}}",

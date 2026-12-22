@@ -6,7 +6,7 @@ import { AiAnalysisFactory } from '#database/factories/ai_analysis_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { UserFactory } from '#database/factories/user_factory'
-import { createAdminUser } from '#tests/functional/helpers'
+import { createAdminUser, createMechanicUser } from '#tests/functional/helpers'
 import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 test.group('AI engine suggestions — engineSuggestions (functional)', (group) => {
@@ -143,4 +143,26 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
     const props = response.inertiaProps as { aiSuggestions: unknown }
     assert.deepEqual(props.aiSuggestions, [{ text: 'Scheduled suggestion' }])
   })
+
+  for (const plan of ['starter', 'pro'] as const) {
+    test(`a role without boats.view is denied before the plan check (${plan})`, async ({
+      client,
+      assert,
+    }) => {
+      const admin = await createAdminUser(plan)
+      const mechanic = await createMechanicUser(admin.organizationId!)
+      const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+      const engine = await BoatEngineFactory.merge({ boatId: boat.id }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/engines/${engine.id}/suggestions`)
+        .loginAs(mechanic)
+        .redirects(0)
+
+      // « accès refusé », pas « quota » (#1195) — même ordre que fleetAnalysis.
+      response.assertStatus(302)
+      response.assertFlashMessage('error', 'Access denied')
+      assert.property(response.flashMessages().errorsBag as object, 'E_AUTHORIZATION_FAILURE')
+    })
+  }
 })

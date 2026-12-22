@@ -4,6 +4,7 @@ import { router, usePage } from '@inertiajs/vue3'
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import AssistantComposer from '~/components/assistant/AssistantComposer.vue'
 import AssistantOfflinePane from '~/components/assistant/AssistantOfflinePane.vue'
+import AssistantPlanEnded from '~/components/assistant/AssistantPlanEnded.vue'
 import AssistantThread from '~/components/assistant/AssistantThread.vue'
 import AssistantUpsell from '~/components/assistant/AssistantUpsell.vue'
 import { useAssistantOffline } from '~/composables/use_assistant_offline'
@@ -24,7 +25,8 @@ import {
  */
 const { t } = useT()
 const { formatNumber } = useNumberFormat()
-const { conversation, aiUsage, starters, canUseAI, close, ensureLoaded } = useAssistantPanel()
+const { conversation, aiUsage, starters, canUseAI, isAwaitingLoad, close, ensureLoaded } =
+  useAssistantPanel()
 // Sans réseau, l'aide produit locale répond — plan Starter compris (#971).
 const { isOffline } = useAssistantOffline()
 
@@ -47,6 +49,8 @@ const usageWarning = computed(() => {
 })
 
 const processing = ref(false)
+/** Distinct de `processing`, qui affiche « réflexion en cours » dans le fil. */
+const archiving = ref(false)
 /** Message affiché en optimiste pendant l'appel Mistral synchrone. */
 const pendingMessage = ref<string | null>(null)
 
@@ -57,7 +61,7 @@ const maxMessagesReached = computed(
 )
 
 const composerDisabled = computed(
-  () => processing.value || conversation.value?.pendingAction != null
+  () => processing.value || archiving.value || conversation.value?.pendingAction != null
 )
 
 const showComposer = computed(() => !maxMessagesReached.value)
@@ -96,8 +100,9 @@ function submit(message: string) {
   )
 }
 
-function startNewConversation() {
-  if (conversation.value === null || processing.value) return
+/** « Nouvelle conversation », ou simple archivage quand le plan n'a plus l'IA. */
+function archiveConversation() {
+  if (conversation.value === null || processing.value || archiving.value) return
   router.post(
     `/assistant/conversations/${conversation.value.token}/archive`,
     {},
@@ -105,6 +110,12 @@ function startNewConversation() {
       preserveScroll: true,
       preserveState: true,
       only: ['assistantConversation', 'errors', 'flash'],
+      onStart: () => {
+        archiving.value = true
+      },
+      onFinish: () => {
+        archiving.value = false
+      },
     }
   )
 }
@@ -150,13 +161,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
         </div>
         <div class="flex items-center gap-1">
           <button
-            v-if="conversation !== null"
+            v-if="conversation !== null && canUseAI"
             type="button"
             class="inline-flex h-9 w-9 items-center justify-center rounded-lg text-navy-100 transition-colors hover:bg-navy-700 hover:text-white"
             :aria-label="t('assistant.newConversation')"
             :title="t('assistant.newConversation')"
-            :disabled="processing"
-            @click="startNewConversation"
+            :disabled="processing || archiving"
+            @click="archiveConversation"
           >
             <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path
@@ -188,8 +199,21 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
 
     <AssistantOfflinePane v-if="isOffline" />
 
-    <!-- Plan starter : upsell, pas de chat -->
-    <AssistantUpsell v-else-if="!canUseAI" />
+    <!-- Plan sans IA, fil pas encore reçu : ni upsell ni fil, pour ne pas clignoter -->
+    <div v-else-if="!canUseAI && isAwaitingLoad" class="flex-1" aria-busy="true" />
+
+    <!-- Plan sans IA : upsell, pas de chat -->
+    <AssistantUpsell v-else-if="!canUseAI && conversation === null" />
+
+    <!-- Plan rétrogradé avec un fil ouvert : lecture, refus et archivage (#1195) -->
+    <template v-else-if="!canUseAI">
+      <AssistantThread :conversation="conversation" :pending-message="null" :processing="false" />
+      <AssistantPlanEnded
+        :has-pending-action="conversation?.pendingAction != null"
+        :archiving="archiving"
+        @archive="archiveConversation"
+      />
+    </template>
 
     <template v-else>
       <AssistantThread

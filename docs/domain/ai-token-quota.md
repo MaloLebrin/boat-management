@@ -237,7 +237,7 @@ Le payeur dépend de l'appelant (`#payerFor`) : `organization` pour un plan avec
 
 ### 5.5 Ce qui reste hors de la passerelle
 
-`quotaService.assertCanUseAI(org)` dans les contrôleurs (`ai_controller`, `assistant_controller`, `spare_part_chat_controller`) est une **garde d'accès au plan** (`canUseAI`), pas un contrôle de tokens : elle protège aussi les actions qui n'appellent aucun modèle (lire une conversation, l'archiver, confirmer une action). Elle reste donc sur les routes.
+`quotaService.assertCanUseAI(org)` dans les contrôleurs (`ai_controller`, `assistant_controller`, `spare_part_chat_controller`) est une **garde d'accès au plan** (`canUseAI`), pas un contrôle de tokens : elle protège aussi des actions qui n'appellent aucun modèle (lire une conversation de recherche de pièces, confirmer une action du copilote). Elle reste donc sur les routes. Exception (#1195) : rejeter une proposition du copilote et archiver sa conversation n'ont pas cette garde, pour que le fil puisse se clore après une rétrogradation du plan.
 
 ---
 

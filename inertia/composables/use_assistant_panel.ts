@@ -26,6 +26,8 @@ const useAssistantPanelState = createClientSingleton(() => ({
   starters: ref<AssistantStarterProps[]>([]),
   /** La prop `assistantConversation` a été chargée au moins une fois. */
   hasLoaded: ref(false),
+  /** Un chargement s'est terminé, réussi ou non : ne plus attendre la prop. */
+  loadSettled: ref(false),
 }))
 let restoredFromStorage = false
 
@@ -35,10 +37,6 @@ function persistOpen(open: boolean) {
   } catch {
     // Stockage indisponible (navigation privée…) : l'état reste en mémoire.
   }
-}
-
-function loadConversation() {
-  router.reload({ only: ['assistantConversation'] })
 }
 
 /**
@@ -51,7 +49,8 @@ function loadConversation() {
  */
 export function useAssistantPanel() {
   const shared = useSharedProps()
-  const { isOpen, conversation, aiUsage, starters, hasLoaded } = useAssistantPanelState()
+  const { isOpen, conversation, aiUsage, starters, hasLoaded, loadSettled } =
+    useAssistantPanelState()
 
   // Le serveur rend toujours le panneau fermé : relire `localStorage` dès le
   // `setup` ferait diverger le premier rendu client du HTML reçu (écart
@@ -87,6 +86,19 @@ export function useAssistantPanel() {
     return PLAN_LIMITS[plan].canUseAI
   })
 
+  /** Aucune réponse encore reçue : on ignore si un fil est ouvert. */
+  const isAwaitingLoad = computed(() => !hasLoaded.value && !loadSettled.value)
+
+  function loadConversation() {
+    router.reload({
+      only: ['assistantConversation'],
+      // Échec compris : le panneau ne doit pas rester vide.
+      onFinish: () => {
+        loadSettled.value = true
+      },
+    })
+  }
+
   function open() {
     isOpen.value = true
     persistOpen(true)
@@ -97,9 +109,11 @@ export function useAssistantPanel() {
    * Charge la conversation si elle ne l'a jamais été — appelé à l'ouverture ET
    * au montage du panneau (après un rechargement complet, le panneau peut
    * démarrer déjà ouvert via localStorage sans que `open()` soit appelé).
+   * Plan sans IA compris : un fil ouvert avant une rétrogradation doit rester
+   * visible pour pouvoir être refusé ou archivé (#1195).
    */
   function ensureLoaded() {
-    if (!hasLoaded.value && canUseAI.value) loadConversation()
+    if (!hasLoaded.value) loadConversation()
   }
 
   function close() {
@@ -121,6 +135,7 @@ export function useAssistantPanel() {
     aiUsage,
     starters,
     hasLoaded,
+    isAwaitingLoad,
     canUseAI,
     open,
     close,

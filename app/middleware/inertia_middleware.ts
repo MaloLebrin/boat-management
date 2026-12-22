@@ -317,16 +317,20 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
         // facturation (`getUsage` + `monthlyLimit`, surcharge du back-office
         // comprise, #1140), rendue en pied de panneau.
         const organization = auth?.user?.organization
-        const aiUsage: AssistantAiUsageProps | null = organization
-          ? {
-              used: await this.aiTokenQuotaService.getUsage(organization.id),
-              limit: await this.aiTokenQuotaService.monthlyLimit(organization),
-            }
-          : null
+        // Plan sans IA : le panneau n'affiche ni consommation ni suggestions,
+        // seul un fil resté ouvert l'intéresse (#1195).
+        const canUseAI = organization ? PLAN_LIMITS[organization.plan].canUseAI : false
+        const aiUsage: AssistantAiUsageProps | null =
+          organization && canUseAI
+            ? {
+                used: await this.aiTokenQuotaService.getUsage(organization.id),
+                limit: await this.aiTokenQuotaService.monthlyLimit(organization),
+              }
+            : null
         // Suggestions de démarrage : uniquement sur fil vide — les partial
         // reloads qui suivent chaque message ne paient rien.
         const starters: AssistantStarterProps[] =
-          auth?.user && conversation === null
+          auth?.user && canUseAI && conversation === null
             ? await this.assistantStarterService.buildStarters(
                 auth.user,
                 ctx.request.url().split('?')[0]

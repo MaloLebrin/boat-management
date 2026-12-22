@@ -109,6 +109,8 @@ l'utilisateur lui-même.
 
 **Proposition inexécutable** : `close_trip` alors qu'aucune sortie n'est ouverte est un état normal de la flotte, pas une réponse malformée. `AssistantActionNotExecutableError` remonte au chat, qui **conserve le tour** et répond par un message serveur expliquant le blocage — le fil n'est pas jeté.
 
+**Plan rétrogradé (#1195)** : `assertCanUseAI` garde `start`, `message` et `confirmAction`, pas `dismissAction` ni `archive`, qui ne font que clore un fil existant. L'appartenance reste vérifiée par `#findOwnedActiveOrFail` (conversation active de l'utilisateur). Côté panneau, la conversation est chargée même sans IA : s'il y a un fil ouvert, il s'affiche sans saisie ni bouton de confirmation, avec `AssistantPlanEnded.vue` en pied (archiver, découvrir les plans) ; sinon l'upsell reste seul, affiché une fois la réponse reçue. Sans IA, la prop partagée ne calcule ni `aiUsage` (`null`) ni `starters` (vide).
+
 **Dates** : le panneau joint `tzOffsetMinutes` (`Date#getTimezoneOffset()`) au message, comme les formulaires manuels. L'offset est recopié dans les actions datées de `pending_action` — la confirmation n'accepte aucun payload — puis repassé aux services (`start_trip`, `close_trip`, `report_incident`, `create_reservation`), qui convertissent la wall-clock locale en UTC. Le parse valide chaque date avec `DateTime.fromISO`, le parseur de l'écriture : `Date.parse` accepte « 2026-09-07 14:30 » que Luxon rejette.
 
 ## 7. Contexte de page, playbooks et suggestions
@@ -155,6 +157,7 @@ Sans réseau (état de connectivité ≠ `online`, #953), Mistral ne répondrait
 - `tests/functional/assistant/assistant_tools.spec.ts` — filtrage par rôle et par plan, cloisonnement inter-org, coercion.
 - `tests/functional/assistant/assistant_chat.spec.ts` — boucle scriptée (faux adaptateur `swapFakeAiProvider` en file de réponses, sous la vraie passerelle) : outil exécuté, bornes, relance corrective, tokens sommés, rien persisté en échec, `propose_action` rangé en pending, contexte de page dans le prompt.
 - `tests/functional/assistant/assistant_actions.spec.ts` — confirmation par kind (écriture réelle + audit + carte), Bouncer, plan re-vérifié, blob legacy sans `kind`, entité disparue.
+- `tests/functional/assistant/plan_downgrade.spec.ts` / `tests/inertia/assistant_panel_plan_downgrade.spec.ts` (#1195) — plan rétrogradé : refus et archivage possibles, le reste bloqué ; panneau en lecture.
 - `tests/functional/assistant/action_confirmation_guard.spec.ts` (#697) — la matrice complète des refus : les neuf kinds face à un `boat_owner`, chacun avec un témoin en base (aucune des dix tables écrites par le copilote ne bouge, journal d'audit compris) ; le contre-exemple `mechanic`, qui confirme `create_task` et rien d'autre ; `create_reservation` de bout en bout ; et la **révocation d'un module entre la proposition et la confirmation**, pour les deux kinds à drapeau.
 - `tests/unit/hygiene/assistant_action_capabilities.spec.ts` (#697) — la capability annoncée et la policy appliquée ne peuvent plus diverger en silence.
 - `tests/inertia/assistant_message.spec.ts` / `assistant_action_card` / `assistant_panel` — badge de source, cartes de proposition et de résultat par kind, chips de démarrage, pied de consommation.
