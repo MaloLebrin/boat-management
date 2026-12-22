@@ -28,7 +28,7 @@ function makeReservation(overrides: Partial<BoatReservation> = {}): BoatReservat
 test.group('toBoatReservationRow', () => {
   test('maps all fields on the happy path', ({ assert }) => {
     const reservation = makeReservation()
-    const result = toBoatReservationRow(reservation, 'Mon Bateau')
+    const result = toBoatReservationRow(reservation, 'Mon Bateau', 'USD')
 
     assert.equal(result.id, 1)
     assert.equal(result.boatId, 10)
@@ -42,12 +42,13 @@ test.group('toBoatReservationRow', () => {
     assert.equal(result.clientPhone, '+33600000001')
     assert.equal(result.notes, 'Special requests')
     assert.equal(result.totalPrice, '1500.00')
+    assert.equal(result.currency, 'USD')
     assert.isString(result.createdAt)
   })
 
   test('boatName is passed through as-is', ({ assert }) => {
     const reservation = makeReservation()
-    const result = toBoatReservationRow(reservation, 'Voilier Liberté')
+    const result = toBoatReservationRow(reservation, 'Voilier Liberté', 'EUR')
     assert.equal(result.boatName, 'Voilier Liberté')
   })
 
@@ -58,7 +59,7 @@ test.group('toBoatReservationRow', () => {
       notes: null,
       totalPrice: null,
     })
-    const result = toBoatReservationRow(reservation, 'Boat')
+    const result = toBoatReservationRow(reservation, 'Boat', 'EUR')
     assert.isNull(result.clientEmail)
     assert.isNull(result.clientPhone)
     assert.isNull(result.notes)
@@ -68,7 +69,7 @@ test.group('toBoatReservationRow', () => {
   test('payment fields (#875): dates as ISO, SQL defaults when the row was not re-read', ({
     assert,
   }) => {
-    const fresh = toBoatReservationRow(makeReservation(), 'Boat')
+    const fresh = toBoatReservationRow(makeReservation(), 'Boat', 'EUR')
     assert.equal(fresh.paidAmount, '0.00')
     assert.equal(fresh.paymentStatus, 'unpaid')
     assert.equal(fresh.securityDepositStatus, 'none')
@@ -84,7 +85,8 @@ test.group('toBoatReservationRow', () => {
         securityDepositAmount: '1500.00',
         securityDepositStatus: 'held',
       }),
-      'Boat'
+      'Boat',
+      'EUR'
     )
     assert.equal(paid.depositAmount, '450.00')
     assert.match(paid.depositPaidAt!, /^2026-07-05T/)
@@ -95,7 +97,7 @@ test.group('toBoatReservationRow', () => {
 
   test('startsAt and endsAt are ISO strings', ({ assert }) => {
     const reservation = makeReservation()
-    const result = toBoatReservationRow(reservation, 'Boat')
+    const result = toBoatReservationRow(reservation, 'Boat', 'EUR')
     assert.match(result.startsAt, /^\d{4}-\d{2}-\d{2}T/)
     assert.match(result.endsAt, /^\d{4}-\d{2}-\d{2}T/)
   })
@@ -103,7 +105,7 @@ test.group('toBoatReservationRow', () => {
 
 function makeRow(overrides: Partial<BoatReservationRow> = {}): BoatReservationRow {
   return {
-    ...toBoatReservationRow(makeReservation(), 'Boat'),
+    ...toBoatReservationRow(makeReservation(), 'Boat', 'EUR'),
     ...overrides,
   }
 }

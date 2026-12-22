@@ -10,6 +10,7 @@ import ReservationTypeBadge from '~/components/reservations/ReservationTypeBadge
 import ReservationSourceBadge from '~/components/reservations/ReservationSourceBadge.vue'
 import ReservationPaymentBadge from '~/components/reservations/payment/ReservationPaymentBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { BoatReservationRow, FleetBoatOption } from '~/types/reservation'
 
@@ -24,6 +25,7 @@ defineProps<{
 }>()
 
 const { t } = useT()
+const { formatCurrency } = useNumberFormat()
 const { formatDate, formatDateLong } = useDateFormat()
 
 function createQuote(reservationId: number) {
@@ -102,7 +104,11 @@ function createQuote(reservationId: number) {
               <ReservationTypeBadge :type="row.type" />
             </td>
             <td class="px-4 py-3 text-right font-medium text-fg">
-              {{ row.totalPrice ? `${row.totalPrice} €` : '—' }}
+              {{
+                row.totalPrice
+                  ? formatCurrency(Number(row.totalPrice), { currency: row.currency })
+                  : '—'
+              }}
             </td>
             <td class="px-4 py-3">
               <ReservationPaymentBadge :reservation="row" />

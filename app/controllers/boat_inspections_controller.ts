@@ -9,6 +9,7 @@ import {
   BoatEquipmentActionValidationError,
 } from '#exceptions/equipment_action_errors'
 import BoatInspectionService, { assertInspectionUnlocked } from '#services/boat_inspection_service'
+import BoatPricingService from '#services/boat_pricing_service'
 import BoatEquipmentActionService from '#services/boat_equipment_action_service'
 import MediaService from '#services/media_service'
 import OrganizationService from '#services/organization_service'
@@ -46,7 +47,8 @@ export default class BoatInspectionsController {
     private inspectionService: BoatInspectionService,
     private equipmentActionService: BoatEquipmentActionService,
     private mediaService: MediaService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private boatPricingService: BoatPricingService
   ) {}
 
   async show({ inertia, params, auth, bouncer, response }: HttpContext) {
@@ -96,10 +98,11 @@ export default class BoatInspectionsController {
       })
     )
 
+    const currencyOf = await this.boatPricingService.currencyByBoat(boat.organizationId, [boat.id])
     return inertia.render('boats/reservation_inspection', {
       // La catégorie (repli legacy inclus) filtre la checklist côté client (#584).
       boat: { id: boat.id, name: boat.name, category: inspectionCategoryForBoat(boat) },
-      reservation: toBoatReservationRow(reservation, boat.name),
+      reservation: toBoatReservationRow(reservation, boat.name, currencyOf(boat.id)),
       inspections: inspectionsWithMedia,
       canEdit,
       canDelete,

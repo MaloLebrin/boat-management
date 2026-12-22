@@ -71,7 +71,9 @@ const canRefund = computed(
 )
 
 function money(value: string | null): string {
-  return value === null ? '—' : formatCurrency(Number(value))
+  return value === null
+    ? '—'
+    : formatCurrency(Number(value), { currency: props.reservation.currency })
 }
 
 function send(kind: ReservationPaymentKind) {

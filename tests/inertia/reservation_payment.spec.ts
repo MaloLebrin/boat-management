@@ -55,6 +55,7 @@ const row: BoatReservationRow = {
   clientPhone: null,
   notes: null,
   totalPrice: '1000.00',
+  currency: 'EUR',
   ...UNPAID_RESERVATION_FIELDS,
   depositAmount: '300.00',
   createdAt: '2026-05-01T00:00:00.000Z',
@@ -119,6 +120,19 @@ describe('ReservationPaymentPanel (#875)', () => {
     )
   })
 
+  test('amounts use the reservation currency (#1191)', () => {
+    const wrapper = mount(ReservationPaymentPanel, {
+      props: {
+        boatId: 5,
+        reservation: { ...row, currency: 'USD' },
+        canManage: true,
+        reloadProps: RELOAD,
+      },
+    })
+    expect(wrapper.text()).toContain('$1,000.00')
+    expect(wrapper.text()).not.toContain('€')
+  })
+
   test('after the deposit, only the balance (and a refund) remain', () => {
     const wrapper = mount(ReservationPaymentPanel, {
       props: {
@@ -177,6 +191,18 @@ describe('SecurityDepositPanel (#875)', () => {
       { action: 'hold', amount: 1500 },
       expect.objectContaining({ only: RELOAD })
     )
+  })
+
+  test('the deposit amount uses the reservation currency (#1191)', () => {
+    const wrapper = mount(SecurityDepositPanel, {
+      props: {
+        boatId: 5,
+        reservation: { ...row, currency: 'USD', securityDepositAmount: '1500.00' },
+        canManage: true,
+        reloadProps: RELOAD,
+      },
+    })
+    expect(wrapper.text()).toContain('$1,500.00')
   })
 
   test('once held, it can be released or retained with an amount and a reason', async () => {

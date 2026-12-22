@@ -62,6 +62,7 @@ const reservations = [
     clientPhone: null,
     notes: null,
     totalPrice: null,
+    currency: 'EUR',
     ...UNPAID_RESERVATION_FIELDS,
     createdAt: '2026-01-01T00:00:00.000Z',
     linkedInvoices: [],

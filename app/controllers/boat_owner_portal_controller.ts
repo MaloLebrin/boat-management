@@ -1,3 +1,4 @@
+import BoatPricingService from '#services/boat_pricing_service'
 import BoatOwnerService from '#services/boat_owner_service'
 import BoatMaintenanceService from '#services/boat_maintenance_service'
 import BoatReservationService from '#services/boat_reservation_service'
@@ -28,7 +29,8 @@ export default class BoatOwnerPortalController {
     private boatOwnerService: BoatOwnerService,
     private maintenanceService: BoatMaintenanceService,
     private reservationService: BoatReservationService,
-    private portalService: OwnerPortalService
+    private portalService: OwnerPortalService,
+    private boatPricingService: BoatPricingService
   ) {}
 
   async index({ inertia, auth }: HttpContext) {
@@ -81,11 +83,14 @@ export default class BoatOwnerPortalController {
       .filter((invoice, index, all) => all.findIndex((other) => other.id === invoice.id) === index)
       .sort((a, b) => b.issuedAt.toMillis() - a.issuedAt.toMillis())
 
+    const currencyOf = await this.boatPricingService.currencyByBoat(boat.organizationId, [boat.id])
     return inertia.render('owner/boats/show', {
       boat: toBoatOwnerSummary(boat),
       dashboard,
       maintenanceEvents: maintenanceEvents.map(toBoatOwnerMaintenanceEvent),
-      reservations: reservations.map((reservation) => toBoatReservationRow(reservation, boat.name)),
+      reservations: reservations.map((reservation) =>
+        toBoatReservationRow(reservation, boat.name, currencyOf(boat.id))
+      ),
       invoices: invoices.map(toInvoiceRow),
       documents: documents.map(toOwnerDocumentRow),
       expenses: expenses.map(toOwnerExpenseRow),

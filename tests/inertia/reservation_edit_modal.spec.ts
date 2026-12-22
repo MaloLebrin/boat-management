@@ -59,6 +59,7 @@ const reservation: BoatReservationRow = {
   clientPhone: null,
   notes: null,
   totalPrice: '1500',
+  currency: 'EUR',
   ...UNPAID_RESERVATION_FIELDS,
   createdAt: '2026-05-01T00:00:00.000Z',
 }

@@ -8,9 +8,14 @@ import type {
 import type { InvoiceLink } from '#shared/types/invoice'
 import type { ExternalBlockRow } from '#shared/types/calendar_sync'
 
+/**
+ * `currency` est obligatoire (#1191) : une réservation ne porte pas de devise,
+ * elle se lit par `BoatPricingService.currencyByBoat()`.
+ */
 export function toBoatReservationRow(
   reservation: BoatReservation,
   boatName: string,
+  currency: string,
   linkedInvoices: InvoiceLink[] = []
 ): BoatReservationRow {
   return {
@@ -29,6 +34,7 @@ export function toBoatReservationRow(
     clientPhone: reservation.clientPhone,
     notes: reservation.notes,
     totalPrice: reservation.totalPrice,
+    currency,
     depositAmount: reservation.depositAmount ?? null,
     depositPaidAt: reservation.depositPaidAt?.toISO() ?? null,
     balancePaidAt: reservation.balancePaidAt?.toISO() ?? null,

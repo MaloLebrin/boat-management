@@ -7,6 +7,7 @@ import {
 } from '#exceptions/crew_errors'
 import BoatPolicy from '#policies/boat_policy'
 import CrewMemberPolicy from '#policies/crew_member_policy'
+import BoatPricingService from '#services/boat_pricing_service'
 import BoatContextService from '#services/boat_context_service'
 import CrewPlanningService from '#services/crew_planning_service'
 import CrewRolePdfService from '#services/crew_role_pdf_service'
@@ -26,7 +27,8 @@ export default class ReservationCrewController {
   constructor(
     private boatContext: BoatContextService,
     private crewPlanningService: CrewPlanningService,
-    private pdfService: CrewRolePdfService
+    private pdfService: CrewRolePdfService,
+    private boatPricingService: BoatPricingService
   ) {}
 
   async show({ inertia, params, auth, bouncer, response }: HttpContext) {
@@ -43,9 +45,10 @@ export default class ReservationCrewController {
       bouncer.with(CrewMemberPolicy).allows('create'),
     ])
 
+    const currencyOf = await this.boatPricingService.currencyByBoat(boat.organizationId, [boat.id])
     return inertia.render('boats/reservation_crew', {
       boat: { id: boat.id, name: boat.name },
-      reservation: toBoatReservationRow(reservation, boat.name),
+      reservation: toBoatReservationRow(reservation, boat.name, currencyOf(boat.id)),
       crew,
       availability,
       canManage,

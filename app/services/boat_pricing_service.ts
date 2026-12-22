@@ -1,7 +1,7 @@
 import { inject } from '@adonisjs/core'
 import BoatPricing from '#models/boat_pricing'
 import type Boat from '#models/boat'
-import type Organization from '#models/organization'
+import Organization from '#models/organization'
 import type { UpsertBoatPricingPayload } from '#shared/types/boat_pricing'
 import { InvalidPricingRangeError } from '#exceptions/boat_pricing_errors'
 
@@ -12,6 +12,28 @@ export default class BoatPricingService {
    */
   async getForBoat(boat: Boat): Promise<BoatPricing | null> {
     return BoatPricing.query().where('boatId', boat.id).first()
+  }
+
+  /**
+   * Devise des réservations, par bateau (#1191) : celle du tarif du bateau, dont
+   * leur prix découle, sinon la devise de travail de l'organisation — même règle
+   * que le devis né d'une réservation (#627). Deux requêtes, quel que soit le
+   * nombre de bateaux.
+   */
+  async currencyByBoat(
+    organizationId: number,
+    boatIds: number[]
+  ): Promise<(boatId: number) => string> {
+    const [organization, pricings] = await Promise.all([
+      Organization.query().select(['id', 'currency']).where('id', organizationId).firstOrFail(),
+      BoatPricing.query()
+        .select(['id', 'boatId', 'currency'])
+        .where('organizationId', organizationId)
+        .whereIn('boatId', [...new Set(boatIds)]),
+    ])
+    const currencies = new Map(pricings.map((pricing) => [pricing.boatId, pricing.currency]))
+
+    return (boatId) => currencies.get(boatId) ?? organization.currency
   }
 
   /**

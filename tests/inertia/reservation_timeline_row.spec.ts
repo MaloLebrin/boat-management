@@ -30,6 +30,7 @@ const entry: FleetBoatCalendarEntry = {
       clientPhone: null,
       notes: null,
       totalPrice: null,
+      currency: 'EUR',
       ...UNPAID_RESERVATION_FIELDS,
       createdAt: '2026-05-01',
     },

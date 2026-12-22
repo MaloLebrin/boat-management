@@ -37,6 +37,7 @@ const res: BoatReservationRow = {
   clientPhone: null,
   notes: null,
   totalPrice: null,
+  currency: 'EUR',
   ...UNPAID_RESERVATION_FIELDS,
   createdAt: currentMonthIso(1),
 }
