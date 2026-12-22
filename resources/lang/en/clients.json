@@ -83,6 +83,8 @@
     "anonymize": "Anonymize",
     "anonymized": "Anonymized",
     "anonymizedOn": "Anonymized on {date}",
+    "placeholderFirstName": "Anonymized",
+    "placeholderLastName": "client",
     "anonymizeConfirm": {
       "title": "Anonymize client",
       "message": "This permanently neutralizes personal data (name, email, phone, address, permit) and deletes documents. Past reservations are kept but anonymized. Irreversible."

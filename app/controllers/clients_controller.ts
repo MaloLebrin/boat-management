@@ -208,7 +208,7 @@ export default class ClientsController {
 
     try {
       const client = await this.clientService.getForOrganizationOrFail(org, Number(params.id))
-      await this.clientService.anonymize(org, client)
+      await this.clientService.anonymize(org, client, i18n)
     } catch (error) {
       if (error instanceof ClientNotFoundError) {
         session.flash('error', i18n.t('flash.clients.notFound'))

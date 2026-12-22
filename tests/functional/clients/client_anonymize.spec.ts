@@ -3,12 +3,15 @@ import { BoatReservationFactory } from '#database/factories/boat_reservation_fac
 import { MediaFactory } from '#database/factories/media_factory'
 import Client from '#models/client'
 import Media from '#models/media'
+import Organization from '#models/organization'
+import InvoiceService from '#services/invoice_service'
 import {
   createAdminUser,
   createEnterpriseAdminUser,
   createMemberUser,
 } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
+import app from '@adonisjs/core/services/app'
 import { test } from '@japa/runner'
 import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 
@@ -19,6 +22,7 @@ test.group('Client anonymize (functional)', (group) => {
     swapFakeCloudinary()
     try {
       const user = await createEnterpriseAdminUser()
+      await user.merge({ locale: 'fr' }).save()
       const record = await Client.create({
         organizationId: user.organizationId!,
         firstName: 'Alice',
@@ -70,6 +74,7 @@ test.group('Client anonymize (functional)', (group) => {
     swapFakeCloudinary()
     try {
       const user = await createEnterpriseAdminUser()
+      await user.merge({ locale: 'fr' }).save()
       const record = await Client.create({
         organizationId: user.organizationId!,
         firstName: 'Bob',
@@ -102,6 +107,95 @@ test.group('Client anonymize (functional)', (group) => {
     }
   })
 
+  // Le libellé suit la langue de l'admin qui anonymise (#1192) : il était écrit
+  // en français quelle que soit la langue. Un devis né de la réservation en
+  // reprend l'instantané.
+  for (const { locale, firstName, lastName } of [
+    { locale: 'en', firstName: 'Anonymized', lastName: 'client' },
+    { locale: 'fr', firstName: 'Client', lastName: 'anonymisé' },
+  ]) {
+    test(`writes the placeholder name in the admin language (${locale})`, async ({
+      client,
+      assert,
+    }) => {
+      swapFakeCloudinary()
+      try {
+        const user = await createEnterpriseAdminUser()
+        await user.merge({ locale }).save()
+        const record = await Client.create({
+          organizationId: user.organizationId!,
+          firstName: 'Bob',
+          lastName: 'Dylan',
+          email: 'bob@example.com',
+          status: 'active',
+        })
+        const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+        const reservation = await BoatReservationFactory.merge({
+          boatId: boat.id,
+          organizationId: user.organizationId!,
+          clientId: record.id,
+          clientName: 'Bob Dylan',
+          clientEmail: 'bob@example.com',
+        }).create()
+
+        await client.post(`/clients/${record.id}/anonymize`).loginAs(user).redirects(0)
+
+        await record.refresh()
+        await reservation.refresh()
+        assert.isNotNull(record.anonymizedAt)
+        assert.equal(record.firstName, firstName)
+        assert.equal(record.lastName, lastName)
+        assert.isNull(record.email)
+        assert.equal(reservation.clientName, `${firstName} ${lastName}`)
+        assert.isNull(reservation.clientEmail)
+
+        const invoiceService = await app.container.make(InvoiceService)
+        const org = await Organization.findOrFail(user.organizationId!)
+        const quote = await invoiceService.createQuoteFromReservation(org, reservation, {
+          lineLabel: 'Charter',
+        })
+        assert.equal(quote.clientName, `${firstName} ${lastName}`)
+      } finally {
+        restoreCloudinary()
+      }
+    })
+  }
+
+  // Compte sans langue enregistrée : la requête décide, comme pour l'interface.
+  for (const { header, fullName } of [
+    { header: 'fr', fullName: 'Client anonymisé' },
+    { header: 'en', fullName: 'Anonymized client' },
+  ]) {
+    test(`falls back to the request language without a saved locale (${header})`, async ({
+      client,
+      assert,
+    }) => {
+      swapFakeCloudinary()
+      try {
+        const user = await createEnterpriseAdminUser()
+        await user.merge({ locale: null }).save()
+        const record = await Client.create({
+          organizationId: user.organizationId!,
+          firstName: 'Bob',
+          lastName: 'Dylan',
+          status: 'active',
+        })
+
+        await client
+          .post(`/clients/${record.id}/anonymize`)
+          .header('accept-language', header)
+          .loginAs(user)
+          .redirects(0)
+
+        await record.refresh()
+        assert.isNotNull(record.anonymizedAt)
+        assert.equal(record.fullName, fullName)
+      } finally {
+        restoreCloudinary()
+      }
+    })
+  }
+
   test('is idempotent (second call is a no-op)', async ({ client, assert }) => {
     swapFakeCloudinary()
     try {
@@ -131,6 +225,7 @@ test.group('Client anonymize (functional)', (group) => {
     swapFakeCloudinary()
     try {
       const user = await createEnterpriseAdminUser()
+      await user.merge({ locale: 'fr' }).save()
       const record = await Client.create({
         organizationId: user.organizationId!,
         firstName: 'Denis',
