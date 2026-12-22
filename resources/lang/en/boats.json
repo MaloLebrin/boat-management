@@ -63,7 +63,7 @@
     "viewDetail": "View detail",
     "edit": "Edit",
     "delete": "Delete",
-    "mfg": "Mfg.",
+    "mfg": "Installed on",
     "sn": "SN",
     "powerUnit": "hp",
     "kindValues": {
@@ -79,7 +79,7 @@
       "brand": "Brand",
       "model": "Model",
       "serialNumber": "Serial number",
-      "manufacturedAt": "Manufacturing date",
+      "manufacturedAt": "Installation date",
       "powerHp": "Power (hp)",
       "hours": "Hours",
       "strokeType": "Engine cycle",
