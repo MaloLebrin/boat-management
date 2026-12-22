@@ -31,6 +31,9 @@ const DIALOG_SETTLED = `(() => {
   return panel != null && panel.getAnimations().length === 0
 })()`
 
+/** Listes de questions des accordéons de FAQ marketing. */
+const FAQ_LIST = 'dl:has(button)'
+
 const BLOCKING_IMPACTS = new Set(['serious', 'critical'])
 
 async function blockingViolations(page: Page, include?: string) {
@@ -66,6 +69,28 @@ test.group('E2E · Accessibilité (axe)', (group) => {
         assert.equal(await page.getAttribute('html', 'data-theme'), scheme)
 
         assert.deepEqual(await blockingViolations(page), [], `${url} (${scheme})`)
+      }
+    })
+  }
+
+  // Accordéons de FAQ (#1196), repliés puis avec une réponse ouverte. L'audit
+  // porte sur les listes `<dl>` : le reste de ces pages n'est pas encore couvert.
+  for (const scheme of ['light', 'dark'] as const) {
+    test(`aucune violation serious/critical dans les FAQ Aide et Guide (${scheme})`, async ({
+      visit,
+      assert,
+    }) => {
+      for (const url of ['/fr/aide', '/fr/cout-entretien-bateau']) {
+        const page = await visit(url)
+        await page.emulateMedia({ colorScheme: scheme })
+        await page.reload({ waitUntil: 'networkidle' })
+        assert.equal(await page.getAttribute('html', 'data-theme'), scheme)
+        assert.deepEqual(await blockingViolations(page, FAQ_LIST), [], `${url} repliée (${scheme})`)
+
+        await page.locator(`${FAQ_LIST} button`).first().click()
+        await page.locator(`${FAQ_LIST} button[aria-expanded="true"]`).waitFor()
+        assert.isTrue(await page.locator(`${FAQ_LIST} dd`).first().isVisible())
+        assert.deepEqual(await blockingViolations(page, FAQ_LIST), [], `${url} dépliée (${scheme})`)
       }
     })
   }

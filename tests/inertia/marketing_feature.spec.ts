@@ -158,8 +158,10 @@ test('help.vue rend les canaux (mailto en ancre brute) et la FAQ groupée', asyn
 
   // L'accordéon ouvre la réponse au clic (le JSON-LD du <Head> contient déjà
   // le texte, on cible donc le <dd> rendu, pas le texte global).
-  expect(w.find('dd').exists()).toBe(false)
+  // Repliée, la réponse reste dans le DOM, masquée par `hidden` (#1196).
+  expect(w.find('dd').attributes('hidden')).toBeDefined()
   await w.find('button[aria-expanded="false"]').trigger('click')
+  expect(w.find('dd').attributes('hidden')).toBeUndefined()
   expect(w.find('dd').text()).toContain('A1')
 })
 

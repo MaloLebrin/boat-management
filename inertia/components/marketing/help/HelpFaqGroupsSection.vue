@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, useId } from 'vue'
 import type { HelpFaqGroup } from '#shared/types/marketing'
 
 defineProps<{
@@ -8,6 +8,10 @@ defineProps<{
   titleHighlight: string
   groups: HelpFaqGroup[]
 }>()
+
+// Préfixe des ids de réponse visés par `aria-controls` : `useId()` donne la même
+// valeur au rendu serveur et à l'hydratation, et reste unique d'une section à l'autre.
+const uid = useId()
 
 // Un seul item ouvert à la fois, tous groupes confondus (clé `groupe-item`).
 const openKey = ref<string | null>(null)
@@ -32,21 +36,29 @@ function toggle(key: string) {
         </h3>
         <dl class="mt-4 divide-y divide-bone">
           <div v-for="(item, i) in group.items" :key="i" class="py-4">
-            <button
-              type="button"
-              class="flex w-full items-start justify-between gap-4 text-left"
-              :aria-expanded="openKey === `${g}-${i}`"
-              @click="toggle(`${g}-${i}`)"
-            >
-              <dt class="font-semibold text-fg">{{ item.q }}</dt>
-              <span
-                class="mt-0.5 shrink-0 text-fg-muted transition-transform duration-200"
-                :class="openKey === `${g}-${i}` ? 'rotate-45' : ''"
-                aria-hidden="true"
-                >+</span
+            <dt>
+              <button
+                type="button"
+                class="flex w-full items-start justify-between gap-4 text-left"
+                :aria-expanded="openKey === `${g}-${i}`"
+                :aria-controls="`${uid}-answer-${g}-${i}`"
+                @click="toggle(`${g}-${i}`)"
               >
-            </button>
-            <dd v-if="openKey === `${g}-${i}`" class="mt-3 text-sm leading-relaxed text-fg-muted">
+                <span class="font-semibold text-fg">{{ item.q }}</span>
+                <span
+                  class="mt-0.5 shrink-0 text-fg-muted transition-transform duration-200"
+                  :class="openKey === `${g}-${i}` ? 'rotate-45' : ''"
+                  aria-hidden="true"
+                  >+</span
+                >
+              </button>
+            </dt>
+            <!-- Repliée par `hidden`, pas `v-if` : `aria-controls` vise toujours un élément présent. -->
+            <dd
+              :id="`${uid}-answer-${g}-${i}`"
+              :hidden="openKey !== `${g}-${i}`"
+              class="mt-3 text-sm leading-relaxed text-fg-muted"
+            >
               {{ item.a }}
             </dd>
           </div>
