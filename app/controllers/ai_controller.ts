@@ -190,12 +190,15 @@ export default class AiController {
 
   /**
    * Diagnostic de panne moteur assisté par IA (#516) — réplique le pattern
-   * `boatSuggestions` : quota plan → contexte moteur + checklists → service →
+   * `boatSuggestions` : rôle → quota plan → contexte moteur + checklists → service →
    * flash + redirection Inertia (la page checklist recharge l'analyse).
    */
   async engineDiagnosis({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
     await auth.authenticate()
     const user = auth.getUserOrFail()
+
+    // Rôle avant plan, même ordre que `boatSuggestions` (#1195).
+    await bouncer.with(MaintenancePolicy).authorize('view')
 
     await this.organizationService.loadForUser(user)
     this.quotaService.assertCanUseAI(user.organization)

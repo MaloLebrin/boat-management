@@ -203,7 +203,7 @@ Les boutons restent toujours visibles et cliquables.
 this.quotaService.assertCanUseAI(user.organization) // synchrone
 ```
 
-En entrée de chaque méthode, avant toute opération IA. `fleetAnalysis()`, `boatSuggestions()` et `engineSuggestions()` vérifient d'abord `BoatPolicy.view` : un rôle refusé reçoit « accès refusé », pas « quota » (#1195).
+En entrée de chaque méthode, avant toute opération IA. `fleetAnalysis()`, `boatSuggestions()` et `engineSuggestions()` vérifient d'abord `BoatPolicy.view`, et `engineDiagnosis()` `MaintenancePolicy.view` : un rôle refusé reçoit « accès refusé », pas « quota » (#1195).
 Flash : `flash.quota.aiExceeded`.
 
 ---

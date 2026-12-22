@@ -737,16 +737,17 @@ Les écrans qui agrègent toute la flotte et les exports par bateau s'arrêtaien
 
 Suite de #845. Les pages moteur à l'échelle de la flotte vérifiaient `maintenance.view` par un `hasPermission` en dur, hors policy, et renvoyaient vers `/dashboard`. L'analyse IA flotte n'avait aucune garde de rôle : un `boat_owner` ou un `mechanic` déclenchait une synthèse de toute la flotte sur le quota IA de l'organisation.
 
-| Route                                                                  | Garde                                                     |
-| ---------------------------------------------------------------------- | --------------------------------------------------------- |
-| `GET /diagnostic`, `GET /diagnostic/first-contact`, `GET /spare-parts` | `boatOwnerPortalRedirect()` puis `MaintenancePolicy.view` |
-| `POST /ai/fleet-analysis`                                              | `BoatPolicy.view`, avant l'assertion de quota             |
-| `POST /ai/boats/:id/suggestions` et `…/engines/:engineId/suggestions`  | `BoatPolicy.view`, avant l'assertion de quota (#1195)     |
-| `POST /ai/chat`                                                        | aucune garde de rôle (voir ci-dessous)                    |
+| Route                                                                  | Garde                                                        |
+| ---------------------------------------------------------------------- | ------------------------------------------------------------ |
+| `GET /diagnostic`, `GET /diagnostic/first-contact`, `GET /spare-parts` | `boatOwnerPortalRedirect()` puis `MaintenancePolicy.view`    |
+| `POST /ai/fleet-analysis`                                              | `BoatPolicy.view`, avant l'assertion de quota                |
+| `POST /ai/boats/:id/suggestions` et `…/engines/:engineId/suggestions`  | `BoatPolicy.view`, avant l'assertion de quota (#1195)        |
+| `POST /ai/boats/:boatId/engines/:engineId/diagnosis`                   | `MaintenancePolicy.view`, avant l'assertion de quota (#1195) |
+| `POST /ai/chat`                                                        | aucune garde de rôle (voir ci-dessous)                       |
 
 - Diagnostic et pièces détachées servent des données de maintenance : le `mechanic` y garde accès. Le `boat_owner` est renvoyé vers `/owner/boats`.
 - L'analyse flotte agrège bateaux, maintenance urgente et ports (`DashboardService.getForUser`), comme les KPIs du tableau de bord. Elle exige donc `boats.view` : le `mechanic`, qui a son propre tableau de bord sans ces KPIs, est refusé comme le `boat_owner`. La garde passe avant `assertCanUseAI` pour qu'un rôle refusé ne consomme pas de quota.
-- Les suggestions bateau et moteur suivent le même ordre depuis #1195 : `boats.view` sans cible, puis le plan, puis `BoatPolicy.view` sur le bateau chargé. Un rôle refusé reçoit « accès refusé », quel que soit le plan.
+- Les suggestions bateau et moteur suivent le même ordre depuis #1195 : `boats.view` sans cible, puis le plan, puis `BoatPolicy.view` sur le bateau chargé. Le diagnostic moteur fait de même avec `maintenance.view`. Un rôle refusé reçoit « accès refusé », quel que soit le plan.
 - `POST /ai/chat` ne lit aucune donnée de l'organisation : il relaie à Mistral les messages envoyés par le client, sans contexte injecté. Aucune capability ne correspond aux données servies, la route reste donc ouverte à tout membre authentifié. Aucun écran ne l'appelle aujourd'hui.
 
 ### Onglets organisation des réglages (#1188)
