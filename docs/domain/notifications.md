@@ -221,6 +221,7 @@ const notifications = { unreadCount, recent }
 Références : `config/transmit.ts`, `start/transmit.ts`, `inertia/composables/use_notifications.ts`.
 
 - **Serveur** : `transmit.registerRoutes()` expose les endpoints SSE ; le canal `notifications/:userId` est **autorisé uniquement** si `ctx.auth.user?.id === Number(userId)` (`transmit.authorize`). `pingInterval: 30s`, `transport: null` (broadcast direct, mono-instance — voir « Points d'attention »).
+  - `GET /__transmit/events` répond **400** si `uid` est absent, vide ou n'est pas une chaîne (garde `requireUid`, #1245). La route reste ouverte aux anonymes : le contrôle d'accès se fait à l'abonnement.
   - `POST /__transmit/subscribe` répond **400** si `channel` est absent, vide ou n'est pas une chaîne (garde `requireChannel`, #1198), comme pour un canal refusé. `POST /__transmit/unsubscribe` n'autorise aucun canal : un corps mal formé y est sans effet et répond 204.
 - **Client** (`use_notifications.ts`) : état **singleton au niveau module** (`storedUnreadCount`, `storedRecent`) qui survit aux navigations Inertia. Au `onMounted`, si un `user.id` est présent et pas déjà abonné, création d'un abonnement `Transmit` sur `notifications/${user.id}`. À chaque message reçu : `unreadCount++` et insertion en tête de `recent` (tronqué à 5).
   - Le CSRF est ajouté manuellement aux requêtes d'abonnement (`beforeSubscribe`/`beforeUnsubscribe`) — c'est **l'exception documentée** au « pas de CSRF manuel » de `CLAUDE.md`, car Transmit n'est pas une visite Inertia.
