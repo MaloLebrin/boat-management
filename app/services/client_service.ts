@@ -1,6 +1,7 @@
 import { ClientAlreadyAnonymizedError, ClientNotFoundError } from '#exceptions/client_errors'
 import Client from '#models/client'
 import BoatReservation from '#models/boat_reservation'
+import Invoice from '#models/invoice'
 import { toClientRow } from '#transformers/client_transformer'
 import MediaService from '#services/media_service'
 import { CloudinaryFolders } from '#services/cloudinary_service'
@@ -244,6 +245,27 @@ export default class ClientService {
           clientPhone: null,
           icalSequence: db.raw('ical_sequence + 1'),
         })
+
+      // Same snapshot on billing documents without accounting value (#1235):
+      // draft invoices and quotes never converted. Issued invoices, credit
+      // notes and converted quotes (accepted by the client) stay frozen (#717).
+      await Invoice.query({ client: trx })
+        .where('organizationId', org.id)
+        .where('clientId', client.id)
+        .where((scope) => {
+          scope
+            .where((draft) => draft.where('kind', 'invoice').where('status', 'draft'))
+            .orWhere((quote) =>
+              quote
+                .where('kind', 'quote')
+                .whereNotExists((converted) =>
+                  converted
+                    .from('invoices as converted')
+                    .whereRaw('converted.source_quote_id = invoices.id')
+                )
+            )
+        })
+        .update({ clientName: client.fullName })
     })
 
     return client
