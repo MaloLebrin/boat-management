@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
+import BaseButton from '~/components/base/BaseButton.vue'
 import { useT } from '~/composables/use_t'
 import { computeSimulatorCosts } from '~/composables/use_simulator_costs'
 import SimulatorStepHull from '~/components/marketing/simulator/SimulatorStepHull.vue'
@@ -156,13 +157,9 @@ function goToBoat() {
           @restart="restart"
         />
         <div class="mt-6 text-center">
-          <button
-            type="button"
-            class="rounded-xl bg-coral-500 px-6 py-3 text-sm font-semibold text-white hover:bg-coral-600"
-            @click="goToBoat"
-          >
+          <BaseButton size="lg" @click="goToBoat">
             {{ t('boats.simulator.backButton') }}
-          </button>
+          </BaseButton>
         </div>
       </template>
     </div>

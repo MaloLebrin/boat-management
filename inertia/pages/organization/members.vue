@@ -88,7 +88,7 @@ function getInitials(member: OrganizationMemberData): string {
             <td class="px-6 py-4">
               <div class="flex items-center gap-3">
                 <div
-                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-medium text-white"
+                  class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand text-sm font-medium text-on-brand"
                 >
                   {{ getInitials(member) }}
                 </div>

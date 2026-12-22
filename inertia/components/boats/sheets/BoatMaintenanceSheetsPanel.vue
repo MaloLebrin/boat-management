@@ -101,7 +101,7 @@ function openCreateModal() {
         :class="[
           'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
           typeFilter === filter.key
-            ? 'bg-brand text-white'
+            ? 'bg-brand text-on-brand'
             : 'bg-surface-muted text-fg-muted hover:bg-surface-elevated hover:text-fg',
         ]"
         @click="typeFilter = filter.key as SheetType | 'all'"

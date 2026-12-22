@@ -138,7 +138,7 @@ const confirmType = computed(() => (showConfirm.value ? 'text' : 'password'))
                 <button
                   type="submit"
                   :disabled="processing"
-                  class="mt-1 flex w-full items-center justify-center gap-2 rounded-lg px-5 py-3.5 text-sm font-semibold text-white transition-all duration-150 disabled:opacity-60 hover:brightness-110 bg-brand"
+                  class="mt-1 flex w-full items-center justify-center gap-2 rounded-lg px-5 py-3.5 text-sm font-semibold text-on-brand transition-all duration-150 disabled:opacity-60 hover:brightness-110 bg-brand"
                 >
                   {{ t('auth.resetPassword.submit') }}
                   <svg

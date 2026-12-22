@@ -26,6 +26,27 @@ const NO_LOCALE_FR_SWITCH = {
     "Pas de `locale === 'fr'` dans app/ : i18n.t() pour un texte, toAppLocale()/isAppLocale() pour normaliser une locale.",
 }
 
+/**
+ * `text-white` sur un aplat `bg-brand` / `bg-accent` (#1189) : ces deux jetons
+ * s'éclaircissent en thème sombre, le blanc y devient illisible. Les deux
+ * classes sont cherchées dans une même chaîne, variantes comprises
+ * (`hover:bg-brand hover:text-white`) ; `bg-brand-soft` n'est pas un aplat.
+ */
+const WHITE_ON_BRAND_CLASSES = [
+  '(?=[^]*(?:^|[\\s:])bg-(?:brand|accent)(?:-hover)?(?:\\s|$))',
+  '(?=[^]*(?:^|[\\s:])text-white(?:\\s|$))',
+].join('')
+
+const NO_WHITE_ON_BRAND = {
+  selector: [
+    `VLiteral[value=/^${WHITE_ON_BRAND_CLASSES}/]`,
+    `Literal[value=/^${WHITE_ON_BRAND_CLASSES}/]`,
+    `TemplateElement[value.raw=/^${WHITE_ON_BRAND_CLASSES}/]`,
+  ].join(', '),
+  message:
+    'Pas de `text-white` sur `bg-brand`/`bg-accent` (illisible en thème sombre) : utiliser `text-on-brand` / `text-on-accent`.',
+}
+
 const ORM_IN_CONTROLLER_MESSAGE =
   "Pas d'accès ORM dans un controller (#1066) : déplacer la requête dans un service (app/services/)."
 
@@ -103,6 +124,7 @@ export default [
   {
     files: ['inertia/**/*.vue'],
     rules: {
+      'vue/no-restricted-syntax': ['error', NO_WHITE_ON_BRAND],
       /**
        * Navigation interne = `<Link>` (#533). Une ancre `<a href="/...">` brute
        * provoque un rechargement complet : bundle re-téléchargé, état client
@@ -138,6 +160,9 @@ export default [
   {
     files: ['inertia/**/*.ts', 'inertia/**/*.vue'],
     rules: {
+      // Classes construites dans un script ; le template relève de
+      // `vue/no-restricted-syntax`, qui ne lit que lui.
+      'no-restricted-syntax': ['error', NO_WHITE_ON_BRAND],
       '@adonisjs/no-backend-import-in-frontend': [
         'error',
         {
