@@ -7,10 +7,12 @@ import {
   formatDateLong as renderDateLong,
   formatDateTime as renderDateTime,
   formatDayMonth as renderDayMonth,
+  formatDayOfMonth as renderDayOfMonth,
   formatMonthYear as renderMonthYear,
   formatTime as renderTime,
   formatWeekdayDay as renderWeekdayDay,
   formatWeekdayShort as renderWeekdayShort,
+  formatYear as renderYear,
   isIsoInstant,
 } from '../../shared/helpers/date_format'
 
@@ -58,6 +60,10 @@ export function useDateFormat() {
     formatDayMonth: bind(renderDayMonth),
     /** `juillet 2026` · `July 2026` — month navigation, timeline groups. */
     formatMonthYear: bind(renderMonthYear),
+    /** `2026` — year alone (build year of an engine). */
+    formatYear: bind(renderYear),
+    /** `5` — day number of a row grouped by month. */
+    formatDayOfMonth: bind(renderDayOfMonth),
     /** `15/07/2026 15:14` · `07/15/2026, 03:14 PM` — timestamps. */
     formatDateTime: bind(renderDateTime),
     /** `15:14` · `03:14 PM` — time of day alone. */

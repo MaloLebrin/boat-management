@@ -117,6 +117,24 @@ export function formatMonthYear(
   return render(value, locale, { month: 'long', year: 'numeric' }, timeZone)
 }
 
+/** Year alone, e.g. of an engine's build date — `2026` in both locales (#1199). */
+export function formatYear(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { year: 'numeric' }, timeZone)
+}
+
+/** Day number of a row grouped under its month heading — `5` in both locales (#1199). */
+export function formatDayOfMonth(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { day: 'numeric' }, timeZone)
+}
+
 /** Timestamps — `15/07/2026 15:14` (fr) · `07/15/2026, 03:14 PM` (en). Seconds are never shown. */
 export function formatDateTime(
   value: string | Date,

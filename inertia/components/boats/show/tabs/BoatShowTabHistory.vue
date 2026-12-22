@@ -28,7 +28,7 @@ const props = withDefaults(
 const emit = defineEmits<{ createIntentConsumed: [] }>()
 
 const { t } = useT()
-const { formatMonthYear } = useDateFormat()
+const { formatDayOfMonth, formatMonthYear } = useDateFormat()
 
 const isEventModalOpen = ref(false)
 
@@ -159,7 +159,7 @@ function getSubjectLink(ev: BoatMaintenanceEventRow): string {
                   <div
                     class="w-10 h-10 rounded-lg bg-surface-muted flex items-center justify-center text-sm font-bold text-fg"
                   >
-                    {{ new Date(ev.performedAt).getDate() }}
+                    {{ formatDayOfMonth(ev.performedAt) }}
                   </div>
                   <div>
                     <p class="font-semibold text-fg">{{ ev.title }}</p>

@@ -4,6 +4,8 @@ import {
   formatDate,
   formatDateLong,
   formatDateTime,
+  formatDayOfMonth,
+  formatYear,
   resolveLocaleTag,
 } from '#shared/helpers/date_format'
 
@@ -49,6 +51,32 @@ test.group('shared/helpers/date_format', () => {
     // `new Date('2026-08-03')` is UTC midnight and slides back a day in any
     // negative offset — a plain `YYYY-MM-DD` carries no instant (#452).
     assert.equal(formatDate('2026-08-03', 'fr'), '03/08/2026')
+  })
+
+  test('formatYear and formatDayOfMonth keep the calendar day west of UTC', ({
+    assert,
+    cleanup,
+  }) => {
+    const initialZone = process.env.TZ
+    cleanup(() => {
+      if (initialZone === undefined) delete process.env.TZ
+      else process.env.TZ = initialZone
+    })
+    process.env.TZ = 'America/Los_Angeles'
+    // The former `new Date(iso)` parsing really slides back in this zone (#1199).
+    assert.equal(new Date('2026-01-01').getFullYear(), 2025)
+
+    for (const locale of ['fr', 'en']) {
+      assert.equal(formatYear('2026-01-01', locale), '2026')
+      assert.equal(formatDayOfMonth('2026-01-01', locale), '1')
+    }
+  })
+
+  test('formatYear and formatDayOfMonth honour an explicit zone for an instant', ({ assert }) => {
+    const instant = '2026-01-01T02:00:00.000Z'
+    assert.equal(formatYear(instant, 'fr', 'UTC'), '2026')
+    assert.equal(formatYear(instant, 'fr', 'America/New_York'), '2025')
+    assert.equal(formatDayOfMonth(instant, 'fr', 'America/New_York'), '31')
   })
 
   test('an unparsable value renders the placeholder, not "Invalid Date"', ({ assert }) => {

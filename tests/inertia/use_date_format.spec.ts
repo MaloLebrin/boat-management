@@ -102,6 +102,8 @@ describe('useDateFormat', () => {
     expect(styles.formatDateLong('2026-07-15')).toBe('15 juillet 2026')
     expect(styles.formatDayMonth('2026-07-15')).toBe('15 juil.')
     expect(styles.formatMonthYear('2026-07-15')).toBe('juillet 2026')
+    expect(styles.formatYear('2026-07-15')).toBe('2026')
+    expect(styles.formatDayOfMonth('2026-07-05')).toBe('5')
     expect(styles.formatWeekdayDay('2026-07-15')).toBe('mer. 15')
     expect(styles.formatWeekdayShort('2026-07-15')).toBe('Mer')
     mockLocale.value = 'en'
@@ -114,6 +116,8 @@ describe('useDateFormat', () => {
       styles.formatDateLong(null),
       styles.formatDayMonth(null),
       styles.formatMonthYear(null),
+      styles.formatYear(null),
+      styles.formatDayOfMonth(null),
       styles.formatDateTime(null),
       styles.formatTime(null),
       styles.formatWeekdayDay(null),

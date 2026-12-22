@@ -13,7 +13,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
-const { formatMonthYear } = useDateFormat()
+const { formatDayOfMonth, formatMonthYear } = useDateFormat()
 
 const expandedIds = ref<Set<number>>(new Set())
 
@@ -29,10 +29,6 @@ const eventsByMonth = computed(() => {
 
 function formatMonthHeader(yearMonth: string): string {
   return formatMonthYear(`${yearMonth}-01`)
-}
-
-function getDayNumber(iso: string): string {
-  return new Date(iso).getDate().toString()
 }
 
 function toggleExpand(id: number) {
@@ -100,7 +96,7 @@ function getSubjectLink(event: MaintenanceEventRow): string {
           <div class="flex items-start gap-4">
             <!-- Date -->
             <div class="shrink-0 w-12 text-center">
-              <p class="text-2xl font-bold text-fg">{{ getDayNumber(event.performedAt) }}</p>
+              <p class="text-2xl font-bold text-fg">{{ formatDayOfMonth(event.performedAt) }}</p>
             </div>
 
             <!-- Content -->

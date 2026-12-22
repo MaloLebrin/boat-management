@@ -40,7 +40,7 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
  */
 const FROZEN_VUE_EXCEPTIONS: Ceilings = {
   'inertia/components/boats/show/BoatShowTabContent.vue': 254,
-  'inertia/pages/boats/engine_show.vue': 340,
+  'inertia/pages/boats/engine_show.vue': 339,
   'inertia/pages/design_system.vue': 570,
   'inertia/pages/marketing/home.vue': 428,
   'inertia/pages/marketing/simulator.vue': 283,
