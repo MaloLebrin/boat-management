@@ -31,6 +31,8 @@
     "notFound": "Entrée de maintenance introuvable.",
     "invalidBoat": "Bateau invalide.",
     "engineNotBelongs": "Ce moteur n'appartient pas à ce bateau.",
+    "engineCaptionRequired": "Un libellé est requis pour la maintenance moteur.",
+    "safetyEquipmentNotBelongs": "Cet équipement de sécurité n'appartient pas à ce bateau.",
     "sailNotBelongs": "Cette voile n'appartient pas à ce bateau.",
     "rigNotBelongs": "Ce gréement n'appartient pas à ce bateau.",
     "sailCaptionRequired": "Un libellé est requis pour la maintenance de voile.",

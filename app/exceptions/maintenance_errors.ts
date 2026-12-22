@@ -1,4 +1,7 @@
-import type { ConflictSheetItemSnapshot } from '#shared/types/maintenance'
+import type {
+  BoatMaintenanceValidationErrorCode,
+  ConflictSheetItemSnapshot,
+} from '#shared/types/maintenance'
 
 export class BoatMaintenanceNotFoundError extends Error {
   name = 'BoatMaintenanceNotFoundError'
@@ -8,7 +11,7 @@ export class BoatMaintenanceValidationError extends Error {
   name = 'BoatMaintenanceValidationError'
   constructor(
     message: string,
-    readonly errorCode: string
+    readonly errorCode: BoatMaintenanceValidationErrorCode
   ) {
     super(message)
   }

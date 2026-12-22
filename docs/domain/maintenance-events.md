@@ -57,6 +57,9 @@ Règles côté service (résumé, source: `BoatMaintenanceService.createForBoat`
 - `parts[]`:
   - `name` est trim + obligatoire (lignes vides filtrées)
   - `quantity` si fourni doit être un entier positif
+- `subject=safety`: si un `boatSafetyEquipmentId` est fourni, il doit appartenir au boat
+
+Une règle violée lève `BoatMaintenanceValidationError` avec un `errorCode` ; le controller flashe `flash.maintenance.<errorCode>` et redirige vers la fiche bateau. Les codes possibles sont listés dans `BOAT_MAINTENANCE_VALIDATION_ERROR_CODES` (`shared/types/maintenance.ts`), qui type `errorCode` : un nouveau code s'y ajoute avec sa clé dans `resources/lang/{en,fr}/flash.json`, sinon `tests/unit/exceptions/maintenance_flash_keys.spec.ts` échoue (#1187).
 
 ### Supprimer une entrée
 

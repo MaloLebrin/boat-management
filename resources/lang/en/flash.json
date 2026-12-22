@@ -31,6 +31,8 @@
     "notFound": "Maintenance entry not found.",
     "invalidBoat": "Invalid boat.",
     "engineNotBelongs": "This engine does not belong to this boat.",
+    "engineCaptionRequired": "A label is required for engine maintenance.",
+    "safetyEquipmentNotBelongs": "This safety equipment does not belong to this boat.",
     "sailNotBelongs": "This sail does not belong to this boat.",
     "rigNotBelongs": "This rig does not belong to this boat.",
     "sailCaptionRequired": "A label is required for sail maintenance.",

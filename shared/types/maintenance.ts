@@ -7,6 +7,27 @@ import type { OwnerApprovalStatus } from '#shared/types/owner_portal'
 /** Alias historique de `MaintenanceSubject` — même vocabulaire, une seule source. */
 export type MaintenanceTaskSubject = MaintenanceSubject
 
+/**
+ * Codes d'erreur de `BoatMaintenanceValidationError` (#1187). Chacun est
+ * flashé tel quel sous `flash.maintenance.<code>` : un code ajouté ici doit
+ * avoir sa clé dans les deux locales (`tests/unit/exceptions/maintenance_flash_keys.spec.ts`).
+ */
+export const BOAT_MAINTENANCE_VALIDATION_ERROR_CODES = [
+  'invalidBoat',
+  'safetyEquipmentNotBelongs',
+  'engineNotBelongs',
+  'engineCaptionRequired',
+  'sailNotBelongs',
+  'sailCaptionRequired',
+  'rigIdRequired',
+  'rigNotBelongs',
+  'invalidSubject',
+  'partQtyInvalid',
+] as const
+
+export type BoatMaintenanceValidationErrorCode =
+  (typeof BOAT_MAINTENANCE_VALIDATION_ERROR_CODES)[number]
+
 export type MaintenancePartInput = {
   name?: string | null
   quantity?: string | null
