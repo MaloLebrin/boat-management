@@ -5,6 +5,19 @@ import { createAdminUser, createEnterpriseAdminUser } from '#tests/functional/he
 import { truncateDb } from '#tests/utils/db'
 import { restoreCloudinary, swapFakeCloudinary } from '#tests/support/fakes'
 import { test } from '@japa/runner'
+import type { ApiResponse } from '@japa/api-client'
+import type { ClientsPaginated } from '#shared/types/client'
+
+/**
+ * Noms des lignes servies par `/clients`. Chercher un prénom dans tout le HTML
+ * échouait au hasard : l'utilisateur et l'organisation de test portent des noms
+ * `faker`, qui contiennent parfois « Bob » ou « Marie » (#1226).
+ */
+function listedClients(response: ApiResponse): string[] {
+  response.assertInertiaComponent('clients/index')
+  const { clients } = response.inertiaProps as unknown as { clients: ClientsPaginated }
+  return clients.data.map((row) => row.fullName)
+}
 
 test.group('Clients (functional)', (group) => {
   group.each.setup(() => truncateDb())
@@ -36,15 +49,11 @@ test.group('Clients (functional)', (group) => {
       status: 'active',
     })
 
-    const response = await client.get('/clients').loginAs(user)
+    const response = await client.get('/clients').loginAs(user).withInertia()
 
     response.assertStatus(200)
 
-    const html = response.text()
-    assert.include(html, 'Alice')
-    assert.include(html, 'Martin')
-    assert.notInclude(html, 'Bob')
-    assert.notInclude(html, 'Evil')
+    assert.deepEqual(listedClients(response), ['Alice Martin'])
   })
 
   test('search by name returns matches', async ({ client, assert }) => {
@@ -64,15 +73,11 @@ test.group('Clients (functional)', (group) => {
       status: 'active',
     })
 
-    const response = await client.get('/clients?q=Dupont').loginAs(user)
+    const response = await client.get('/clients?q=Dupont').loginAs(user).withInertia()
 
     response.assertStatus(200)
 
-    const html = response.text()
-    assert.include(html, 'Jean')
-    assert.include(html, 'Dupont')
-    assert.notInclude(html, 'Marie')
-    assert.notInclude(html, 'Curie')
+    assert.deepEqual(listedClients(response), ['Jean Dupont'])
   })
 
   test('search by email returns matches', async ({ client, assert }) => {
@@ -94,14 +99,11 @@ test.group('Clients (functional)', (group) => {
       status: 'active',
     })
 
-    const response = await client.get('/clients?q=jean@example').loginAs(user)
+    const response = await client.get('/clients?q=jean@example').loginAs(user).withInertia()
 
     response.assertStatus(200)
 
-    const html = response.text()
-    assert.include(html, 'Jean')
-    assert.include(html, 'Dupont')
-    assert.notInclude(html, 'Marie')
+    assert.deepEqual(listedClients(response), ['Jean Dupont'])
   })
 
   test('store creates a client', async ({ client, assert }) => {
