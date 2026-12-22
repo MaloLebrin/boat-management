@@ -114,6 +114,26 @@ test.group('Copilote — plan rétrogradé (#1195)', (group) => {
     assert.isNotNull(props.assistantConversation.conversation.pendingAction)
   })
 
+  test('sans fil ouvert, ni consommation ni suggestions ne sont calculées', async ({
+    assert,
+    client,
+  }) => {
+    const user = await createAdminUser('starter')
+
+    const response = await client
+      .get('/dashboard')
+      .loginAs(user)
+      .withInertiaPartialReload('dashboard', ['assistantConversation'])
+
+    response.assertStatus(200)
+    const props = response.inertiaProps as { assistantConversation: object }
+    assert.deepEqual(props.assistantConversation, {
+      conversation: null,
+      aiUsage: null,
+      starters: [],
+    })
+  })
+
   test('confirmer reste refusé : rien n’est écrit, la proposition survit', async ({
     assert,
     client,

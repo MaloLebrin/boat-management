@@ -26,6 +26,8 @@ const useAssistantPanelState = createClientSingleton(() => ({
   starters: ref<AssistantStarterProps[]>([]),
   /** La prop `assistantConversation` a été chargée au moins une fois. */
   hasLoaded: ref(false),
+  /** Un chargement s'est terminé, réussi ou non : ne plus attendre la prop. */
+  loadSettled: ref(false),
 }))
 let restoredFromStorage = false
 
@@ -35,10 +37,6 @@ function persistOpen(open: boolean) {
   } catch {
     // Stockage indisponible (navigation privée…) : l'état reste en mémoire.
   }
-}
-
-function loadConversation() {
-  router.reload({ only: ['assistantConversation'] })
 }
 
 /**
@@ -51,7 +49,8 @@ function loadConversation() {
  */
 export function useAssistantPanel() {
   const shared = useSharedProps()
-  const { isOpen, conversation, aiUsage, starters, hasLoaded } = useAssistantPanelState()
+  const { isOpen, conversation, aiUsage, starters, hasLoaded, loadSettled } =
+    useAssistantPanelState()
 
   // Le serveur rend toujours le panneau fermé : relire `localStorage` dès le
   // `setup` ferait diverger le premier rendu client du HTML reçu (écart
@@ -86,6 +85,19 @@ export function useAssistantPanel() {
     const plan = shared.value.currentPlan ?? 'starter'
     return PLAN_LIMITS[plan].canUseAI
   })
+
+  /** Aucune réponse encore reçue : on ignore si un fil est ouvert. */
+  const isAwaitingLoad = computed(() => !hasLoaded.value && !loadSettled.value)
+
+  function loadConversation() {
+    router.reload({
+      only: ['assistantConversation'],
+      // Échec compris : le panneau ne doit pas rester vide.
+      onFinish: () => {
+        loadSettled.value = true
+      },
+    })
+  }
 
   function open() {
     isOpen.value = true
@@ -123,6 +135,7 @@ export function useAssistantPanel() {
     aiUsage,
     starters,
     hasLoaded,
+    isAwaitingLoad,
     canUseAI,
     open,
     close,

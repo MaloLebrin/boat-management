@@ -156,7 +156,8 @@
     "cta": "Découvrir les plans IA"
   },
   "planEnded": {
-    "text": "Votre plan n’inclut plus l’assistant IA. Vous pouvez encore refuser la proposition en attente et archiver cette conversation.",
+    "text": "Votre plan n’inclut plus l’assistant IA. Vous pouvez encore relire cette conversation et l’archiver.",
+    "textPending": "Votre plan n’inclut plus l’assistant IA. Vous pouvez encore refuser la proposition en attente et archiver cette conversation.",
     "archive": "Archiver la conversation"
   },
   "starters": {

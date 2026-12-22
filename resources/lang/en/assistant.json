@@ -156,7 +156,8 @@
     "cta": "Discover AI plans"
   },
   "planEnded": {
-    "text": "Your plan no longer includes the AI assistant. You can still dismiss the pending proposal and archive this conversation.",
+    "text": "Your plan no longer includes the AI assistant. You can still read this conversation and archive it.",
+    "textPending": "Your plan no longer includes the AI assistant. You can still dismiss the pending proposal and archive this conversation.",
     "archive": "Archive conversation"
   },
   "starters": {
