@@ -798,7 +798,7 @@ Consommateurs : `InspectionPhotos.vue` (wrapper fin), et les onglets « Photos �
 - **Lien d'évitement** : premier élément du layout authentifié (`default.vue`), visible seulement au focus, il mène à `<main id="main" tabindex="-1">` (`common.skipToContent`).
 - **Pas de nom accessible en dur** : un bouton icône porte un `aria-label` traduit (`common.increment` / `common.decrement` pour les steppers ; côté marketing, le libellé arrive par les props).
 - **Contraste des tokens** : `fg-subtle` et `coral-700` (donc `danger-strong`) ont été assombris pour tenir 4.5:1 ; sur `surface-muted`, préférer `fg-muted` à `fg-subtle`.
-- **Test automatique** : `tests/browser/a11y.spec.ts` passe axe-core (`@axe-core/playwright`, WCAG 2.1 A/AA) sur `/dashboard`, `/boats/:id`, `/planning` et `/settings/billing` dans les deux thèmes et sur une modale ouverte, sans tolérer de violation `serious`/`critical`. Il vérifie aussi au clavier le piège de focus et le lien d'évitement. Un nouvel écran clé s'ajoute à la liste des URL.
+- **Test automatique** : `tests/browser/a11y.spec.ts` passe axe-core (`@axe-core/playwright`, WCAG 2.1 A/AA) sur `/dashboard`, `/boats/:id`, `/planning` et `/settings/billing` dans les deux thèmes, sur une modale ouverte et sur les accordéons de FAQ des pages Aide et Guide (listes `<dl>` seulement, #1196), sans tolérer de violation `serious`/`critical`. Il vérifie aussi au clavier le piège de focus et le lien d'évitement. Un nouvel écran clé s'ajoute à la liste des URL.
 
 ## Cibles tactiles (#494)
 

@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
-import { describe, expect, test } from 'vitest'
-import { createSSRApp, h, type Component } from 'vue'
+import { describe, expect, test, vi } from 'vitest'
+import { createSSRApp, h, nextTick, type Component } from 'vue'
 import { renderToString } from 'vue/server-renderer'
 import GuideFaqSection from '../../inertia/components/marketing/guide/GuideFaqSection.vue'
 import HelpFaqGroupsSection from '../../inertia/components/marketing/help/HelpFaqGroupsSection.vue'
@@ -69,7 +69,7 @@ describe.each(CASES)('$name — accordéon', ({ component, props }) => {
     expect(visible()).toEqual(onlyOpen(-1))
   })
 
-  test('identifiants uniques entre deux sections, stables du serveur au client', async () => {
+  test('identifiants uniques entre deux sections, conservés à l’hydratation', async () => {
     const createPage = () =>
       createSSRApp({ render: () => h('div', [h(component, props), h(component, props)]) })
     const idsOf = (root: Element) => Array.from(root.querySelectorAll('dd'), (dd) => dd.id)
@@ -81,8 +81,25 @@ describe.each(CASES)('$name — accordéon', ({ component, props }) => {
     expect(serverIds.every(Boolean)).toBe(true)
     expect(new Set(serverIds).size).toBe(serverIds.length)
 
-    const clientRoot = document.createElement('div')
-    createPage().mount(clientRoot)
-    expect(idsOf(clientRoot)).toEqual(serverIds)
+    // Hydrate le HTML du serveur : Vue signale tout écart par `warn` ou `error`.
+    const serverAnswers = Array.from(root.querySelectorAll('dd'))
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {})
+    try {
+      createPage().mount(root)
+      await nextTick()
+      expect(warn).not.toHaveBeenCalled()
+      expect(error).not.toHaveBeenCalled()
+    } finally {
+      warn.mockRestore()
+      error.mockRestore()
+    }
+    expect(idsOf(root)).toEqual(serverIds)
+
+    // Les nœuds du serveur sont repris, et le bouton hydraté ouvre sa réponse.
+    expect(root.querySelector('dd')).toBe(serverAnswers[0])
+    root.querySelector('button')?.click()
+    await nextTick()
+    expect(serverAnswers[0].hidden).toBe(false)
   })
 })
