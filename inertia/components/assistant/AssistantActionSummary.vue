@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import AssistantActionRow from '~/components/assistant/AssistantActionRow.vue'
 import { useDateFormat } from '~/composables/use_date_format'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { AssistantPendingAction } from '#shared/types/assistant'
 
@@ -13,6 +14,7 @@ const props = defineProps<{ action: AssistantPendingAction }>()
 
 const { t } = useT()
 const { formatDate, formatDateTime } = useDateFormat()
+const { formatCurrency } = useNumberFormat()
 
 const taskDueLabel = computed(() => {
   if (props.action.kind !== 'create_task') return null
@@ -136,12 +138,16 @@ const taskRecurrenceLabel = computed(() => {
       <AssistantActionRow
         v-if="action.pricePerLiter !== null"
         :label="t('assistant.proposal.pricePerLiter')"
-        :value="`${action.pricePerLiter} EUR/L`"
+        :value="
+          t('fuel_logs.perLiter', {
+            price: formatCurrency(action.pricePerLiter, { fractionDigits: 4 }),
+          })
+        "
       />
       <AssistantActionRow
         v-if="action.totalCost !== null"
         :label="t('assistant.proposal.totalCost')"
-        :value="`${action.totalCost} EUR`"
+        :value="formatCurrency(action.totalCost)"
       />
       <AssistantActionRow :label="t('assistant.proposal.engine')" :value="action.engineLabel" />
       <AssistantActionRow :label="t('assistant.proposal.supplier')" :value="action.supplier" />
