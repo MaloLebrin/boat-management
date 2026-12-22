@@ -83,7 +83,7 @@ function onEmptyAction() {
         <p class="text-sm text-fg-muted">{{ t('navigation.incidents.stats.total') }}</p>
       </div>
       <div class="rounded-lg border border-border bg-surface-elevated p-4 text-center">
-        <p class="text-2xl font-bold text-coral-500">{{ openCount }}</p>
+        <p class="text-2xl font-bold text-danger">{{ openCount }}</p>
         <p class="text-sm text-fg-muted">{{ t('navigation.incidents.stats.open') }}</p>
       </div>
       <div class="rounded-lg border border-border bg-surface-elevated p-4 text-center">

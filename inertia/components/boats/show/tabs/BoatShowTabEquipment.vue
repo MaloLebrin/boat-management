@@ -143,7 +143,7 @@ function openIncidentModal(target: IncidentTargetRef) {
           :class="[
             'rounded-full px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer',
             equipmentFilter === filter.key
-              ? 'bg-brand text-white'
+              ? 'bg-brand text-on-brand'
               : 'bg-surface-muted text-fg-muted hover:bg-surface-elevated hover:text-fg',
           ]"
           @click="equipmentFilter = filter.key as typeof equipmentFilter"
@@ -154,7 +154,7 @@ function openIncidentModal(target: IncidentTargetRef) {
       <button
         v-if="canManageEquipment"
         type="button"
-        class="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand hover:text-white transition-colors"
+        class="rounded-lg border border-brand px-3 py-1.5 text-sm font-medium text-brand hover:bg-brand hover:text-on-brand transition-colors"
         @click="isAddModalOpen = true"
       >
         + {{ t('boats.equipmentAddModal.title') }}

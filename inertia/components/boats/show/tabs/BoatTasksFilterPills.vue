@@ -31,7 +31,7 @@ const pills = computed<Array<{ key: BoatTasksFilter; label: string; count?: numb
       :class="[
         'rounded-full px-3 py-1.5 text-sm font-medium transition-colors flex items-center gap-2',
         filter === pill.key
-          ? 'bg-brand text-white'
+          ? 'bg-brand text-on-brand'
           : 'bg-surface-muted text-fg-muted hover:bg-surface-elevated hover:text-fg',
       ]"
       @click="filter = pill.key"
