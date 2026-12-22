@@ -6,6 +6,7 @@ export default { layout: AuthLayout }
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
 import { Form, Link } from '@adonisjs/inertia/vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
@@ -51,6 +52,7 @@ const { t } = useT()
         </p>
         <Form :action="{ url: props.action, method: 'post' }" class="mt-5">
           <template #default="{ processing }">
+            <CsrfField />
             <BaseButton type="submit" :disabled="processing" data-testid="unsubscribe-submit">
               {{ t('notifications.unsubscribe.submit') }}
             </BaseButton>

@@ -2,6 +2,7 @@
 import { Form } from '@adonisjs/inertia/vue'
 import { computed, ref } from 'vue'
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from '#shared/constants/auth'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import PasswordStrength from '~/components/auth/PasswordStrength.vue'
 import SignupTermsCheckbox from '~/components/auth/signup/SignupTermsCheckbox.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
@@ -32,6 +33,7 @@ const passwordLengthVars = { min: PASSWORD_MIN_LENGTH, max: PASSWORD_MAX_LENGTH 
     :action="{ url: '/invitations/register', method: 'post' }"
     #default="{ processing, errors }"
   >
+    <CsrfField />
     <div class="flex flex-col gap-3.5">
       <p class="text-sm text-fg-muted">{{ t('invitations.accept.signup.intro') }}</p>
 

@@ -10,6 +10,7 @@ export default {
 import { Form, Link } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import AuthNavyPanel from '~/components/auth/AuthNavyPanel.vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import { useFlash } from '~/composables/use_flash'
 import { useT } from '~/composables/use_t'
@@ -102,6 +103,7 @@ const { successMessage } = useFlash()
                 atteinte (#449). `password_reset.store` est la route POST.
               -->
               <Form route="password_reset.store" #default="{ processing, errors }">
+                <CsrfField />
                 <div class="flex flex-col gap-3.5">
                   <BaseInput
                     id="email"

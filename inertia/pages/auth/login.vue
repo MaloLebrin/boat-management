@@ -12,6 +12,7 @@ import { Form } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import AuthNavyPanel from '~/components/auth/AuthNavyPanel.vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import LoginRememberCheckbox from '~/components/auth/LoginRememberCheckbox.vue'
 import SsoButtons from '~/components/auth/SsoButtons.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
@@ -63,6 +64,7 @@ const passwordType = computed(() => (showPassword.value ? 'text' : 'password'))
           </p>
 
           <Form route="login.store" class="mt-7" #default="{ processing, errors }">
+            <CsrfField />
             <div class="flex flex-col gap-3.5">
               <BaseInput
                 id="email"

@@ -6,6 +6,7 @@ export default { layout: DefaultLayout }
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
 import { Form } from '@adonisjs/inertia/vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import { useT } from '~/composables/use_t'
@@ -44,6 +45,7 @@ const { t } = useT()
           `fetch` avec CSRF à la main.
         -->
         <Form route="email_verification.resend" #default="{ processing }" class="mt-5">
+          <CsrfField />
           <button
             type="submit"
             :disabled="processing"

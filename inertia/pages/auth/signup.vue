@@ -12,6 +12,7 @@ import { Form } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import { PLAN_LIMITS } from '#shared/types/plan'
 import AuthNavyPanel from '~/components/auth/AuthNavyPanel.vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import SignupIdentityFields from '~/components/auth/signup/SignupIdentityFields.vue'
 import SignupOrganizationFields from '~/components/auth/signup/SignupOrganizationFields.vue'
 import SignupTermsCheckbox from '~/components/auth/signup/SignupTermsCheckbox.vue'
@@ -116,6 +117,7 @@ const STARTER_FEATURES = [
           </div>
 
           <Form route="signup.store" class="mt-6" #default="{ processing, errors }">
+            <CsrfField />
             <div class="flex flex-col gap-3.5">
               <BaseFormErrorSummary
                 :errors="errors"

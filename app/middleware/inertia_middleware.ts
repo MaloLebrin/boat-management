@@ -93,6 +93,19 @@ export function resolveSharedTheme(ctx: Partial<HttpContext>): ThemePreference {
   return DEFAULT_THEME_PREFERENCE
 }
 
+/**
+ * Jeton CSRF des formulaires soumis avant l'hydratation (#1197), rendu en champ
+ * caché par `CsrfField.vue`.
+ *
+ * Seulement sur un chargement complet : une visite Inertia est par définition
+ * hydratée, et le client y envoie lui-même le cookie `XSRF-TOKEN` en en-tête.
+ * Absent aussi quand Shield n'a pas tourné (tests, erreur levée avant lui).
+ */
+export function resolveSharedCsrfToken(ctx: Partial<HttpContext>): string | undefined {
+  if (ctx.request?.header('x-inertia')) return undefined
+  return ctx.request?.csrfToken
+}
+
 export async function resolveSharedBranding(
   user: User | undefined,
   brandingService: Pick<BrandingService, 'toSharedProps'>
@@ -243,6 +256,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       errors: ctx.inertia.always(this.getValidationErrors(ctx)),
       locale: ctx.inertia.always(i18n?.locale ?? 'en'),
       theme: ctx.inertia.always(resolveSharedTheme(ctx)),
+      // Champ `_csrf` du HTML serveur (#1197) — absent des visites Inertia.
+      csrfToken: ctx.inertia.always(resolveSharedCsrfToken(ctx)),
       // Dictionnaire i18n (≥ 320 Ko, #1058) : volontairement **pas** en
       // `always()`. Une prop partagée simple part sur chaque visite complète
       // et reste hors des partial reloads (`only: [...]`), où le client
