@@ -44,7 +44,8 @@
   },
   "active": {
     "title": "En navigation",
-    "elapsed": "depuis {duration}",
+    "elapsed": "depuis {hours}h{minutes}",
+    "elapsedDays": "depuis {days}j {hours}h{minutes}",
     "updateBtn": "Mettre à jour",
     "fuelBtn": "Ravitailler",
     "fuelTitle": "Avitaillement",

@@ -9,6 +9,7 @@ import NavigationLogUpdateForm from '~/components/boats/show/tabs/NavigationLogU
 import NavigationLogCloseForm from '~/components/boats/show/tabs/NavigationLogCloseForm.vue'
 import { toNavigationEngineOptions } from '~/utils/navigation_engine_options'
 import { useDateFormat } from '~/composables/use_date_format'
+import { useElapsedTime } from '~/composables/use_elapsed_time'
 import { todayDateInputValue } from '~/utils/local_datetime'
 import { useT } from '~/composables/use_t'
 import type { BoatShowDetail, NavigationLogPortOption, NavigationLogRow } from '~/types/boat_show'
@@ -33,17 +34,14 @@ const showCloseForm = ref(false)
 const today = todayDateInputValue()
 const fuelFueledAt = ref(today)
 
-const elapsed = computed(() => {
-  const departed = new Date(props.log.departedAt)
-  const now = new Date()
-  const diffMs = now.getTime() - departed.getTime()
-  if (diffMs < 0) return ''
-  const totalMinutes = Math.floor(diffMs / 60000)
-  const days = Math.floor(totalMinutes / 1440)
-  const hours = Math.floor((totalMinutes % 1440) / 60)
-  const minutes = totalMinutes % 60
-  if (days > 0) return `${days}j ${hours}h${String(minutes).padStart(2, '0')}`
-  return `${hours}h${String(minutes).padStart(2, '0')}`
+const elapsed = useElapsedTime(() => props.log.departedAt)
+const elapsedLabel = computed(() => {
+  if (!elapsed.value) return ''
+  const { days, hours, minutes } = elapsed.value
+  const vars = { hours: String(hours), minutes: String(minutes).padStart(2, '0') }
+  return days > 0
+    ? t('navigation_logs.active.elapsedDays', { days: String(days), ...vars })
+    : t('navigation_logs.active.elapsed', vars)
 })
 
 function portLabel(portId: number | null, portName: string | null): string {
@@ -79,8 +77,8 @@ function toggleClose() {
     <div class="flex flex-wrap items-center justify-between gap-3">
       <div class="flex items-center gap-3">
         <BaseBadge variant="warning">{{ t('navigation_logs.active.title') }}</BaseBadge>
-        <span v-if="elapsed" class="text-sm text-fg-muted">
-          {{ t('navigation_logs.active.elapsed', { duration: elapsed }) }}
+        <span v-if="elapsedLabel" class="text-sm text-fg-muted" data-testid="navigation-elapsed">
+          {{ elapsedLabel }}
         </span>
       </div>
 

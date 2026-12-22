@@ -44,7 +44,8 @@
   },
   "active": {
     "title": "Underway",
-    "elapsed": "for {duration}",
+    "elapsed": "for {hours}h{minutes}",
+    "elapsedDays": "for {days}d {hours}h{minutes}",
     "updateBtn": "Update",
     "fuelBtn": "Refuel",
     "fuelTitle": "Refueling",
