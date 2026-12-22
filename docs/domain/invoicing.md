@@ -227,6 +227,10 @@ son statut ne se réécrivent.
   (`updateInvoicePaymentValidator` : `paidAt`, `paymentMethod` — rien d'autre
   n'est lu). Une correction de montant passe par un **avoir**, pas par une
   réécriture.
+- L'**anonymisation du client** respecte ce verrou (#1235) : elle remplace
+  `client_name` sur les factures en brouillon et les devis non convertis
+  seulement. Un devis converti garde le nom : la conversion est la seule trace
+  de son acceptation.
 
 **Invariant `paid_at is not null ⇔ status = 'paid'`.** Avant #717, `update` ne
 touchait jamais `paid_at` : une facture repassée en brouillon gardait sa date de

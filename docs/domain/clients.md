@@ -168,6 +168,12 @@ Un client anonymisé est **gelé** : `ClientService.update` lève
 fiche masque l'édition/anonymisation + affiche un badge « Anonymisé ».
 Capacité `clients.anonymize` **admin-only** (`ClientPolicy.anonymize`).
 
+**Devis et factures (#1235).** Le nom de remplacement est aussi écrit sur
+`invoices.client_name` pour les factures en brouillon et les devis jamais
+convertis, quel que soit leur statut. Factures émises, avoirs et devis convertis
+gardent le nom : voir `docs/domain/invoicing.md`, « Verrouillage d'une facture
+émise ». Les notes et les lignes, en texte libre, ne sont pas modifiées.
+
 ### Export (portabilité)
 
 `GET /clients/:id/export` → `ClientService.exportData` renvoie un JSON en pièce
