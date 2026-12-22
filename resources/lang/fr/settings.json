@@ -630,6 +630,7 @@
       "online_payments_disconnect": "Compte Stripe déconnecté",
       "invoice_paid_online": "Facture réglée en ligne",
       "invoice_create": "Facture ou devis créé",
+      "invoice_update": "Facture ou devis modifié",
       "invoice_send": "Facture ou devis envoyé",
       "invoice_delete": "Facture ou devis supprimé",
       "invoice_converted": "Devis converti en facture",

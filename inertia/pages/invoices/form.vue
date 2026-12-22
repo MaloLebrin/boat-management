@@ -11,6 +11,7 @@ import InvoiceTotalsPreview from '~/components/invoices/InvoiceTotalsPreview.vue
 import { useT } from '~/composables/use_t'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { computeInvoiceTotals } from '#shared/helpers/invoice_totals'
+import { isInvoiceFormStatus } from '#shared/helpers/invoice_lifecycle'
 import type {
   InvoiceDetail,
   InvoiceKind,
@@ -62,7 +63,8 @@ function submit() {
     kind: kind.value,
     clientId: clientId.value,
     reservationId: reservationId.value,
-    status: status.value,
+    // Statut hors formulaire (devis déjà envoyé) : non soumis, donc conservé (#1182).
+    status: isInvoiceFormStatus(status.value) ? status.value : undefined,
     issuedAt: issuedAt.value,
     dueAt: dueAt.value || null,
     taxRate: Number(taxRate.value),

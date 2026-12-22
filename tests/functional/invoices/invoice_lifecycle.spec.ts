@@ -158,7 +158,8 @@ test.group('Invoice lifecycle (functional)', (group) => {
     await client.post(`/invoices/${invoice.id}/pay`).loginAs(user).redirects(0)
     await invoice.refresh()
     const firstPaidAt = invoice.paidAt!.toISO()
-    const firstUpdatedAt = invoice.updatedAt?.toISO()
+    assert.isNotNull(invoice.updatedAt)
+    const firstUpdatedAt = invoice.updatedAt!.toISO()
 
     // Double clic, onglet resté ouvert, appel direct : le serveur refuse.
     const response = await client.post(`/invoices/${invoice.id}/pay`).loginAs(user).redirects(0)
@@ -168,7 +169,7 @@ test.group('Invoice lifecycle (functional)', (group) => {
     await invoice.refresh()
     assert.equal(invoice.status, 'paid')
     assert.equal(invoice.paidAt!.toISO(), firstPaidAt)
-    assert.equal(invoice.updatedAt?.toISO(), firstUpdatedAt)
+    assert.equal(invoice.updatedAt!.toISO(), firstUpdatedAt)
     assert.lengthOf(
       events.all().filter(({ event }) => event === InvoicePaid),
       1
@@ -201,6 +202,43 @@ test.group('Invoice lifecycle (functional)', (group) => {
     await invoice.refresh()
     assert.equal(invoice.paidAt!.toISODate(), '2026-01-10')
     events.assertNotEmitted(InvoicePaid)
+  })
+
+  test('two simultaneous « mark paid » : one wins, the other is refused, one event (#1183)', async ({
+    assert,
+    cleanup,
+  }) => {
+    const events = emitter.fake()
+    cleanup(() => emitter.restore())
+
+    const user = await createEnterpriseAdminUser()
+    const created = await createDocument(user.organizationId!, {
+      kind: 'invoice',
+      number: 'FAC-000003',
+      status: 'sent',
+    })
+    // Deux requêtes = deux instances chargées avant toute écriture, toutes deux `sent`.
+    const first = await Invoice.findOrFail(created.id)
+    const second = await Invoice.findOrFail(created.id)
+    const service = await app.container.make(InvoiceService)
+
+    const results = await Promise.allSettled([
+      service.markAsPaid(first, undefined, user.id),
+      service.markAsPaid(second, undefined, user.id),
+    ])
+
+    assert.lengthOf(
+      results.filter((r) => r.status === 'fulfilled'),
+      1
+    )
+    const rejected = results.filter((r): r is PromiseRejectedResult => r.status === 'rejected')
+    assert.lengthOf(rejected, 1)
+    assert.instanceOf(rejected[0].reason, InvoiceAlreadyPaidError)
+    assert.lengthOf(
+      events.all().filter(({ event }) => event === InvoicePaid),
+      1
+    )
+    assert.lengthOf(await AuditLog.query().where('action', 'invoice.mark_paid'), 1)
   })
 
   test('refuses to mark a quote as paid', async ({ client, assert }) => {

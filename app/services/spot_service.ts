@@ -12,6 +12,38 @@ import { SpotHasActiveBookingError } from '#exceptions/marina_errors'
 import { MARINA_STAY_ACTIVE_STATUSES } from '#shared/constants/marina'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
+
+/**
+ * Vrai si une escale attendue ou en cours, ou un contrat actif, tient une des
+ * places visées (#891, #1181). `marina_stays` et `mooring_contracts` cascadent
+ * sur `port_id` comme sur `spot_id` : supprimer la place, son ponton, son
+ * mouillage ou son port effacerait ces réservations sans prévenir.
+ * L'historique (escales closes, contrats résiliés) suit la cascade, lui.
+ */
+export async function hasActiveMarinaBooking(
+  trx: TransactionClientContract,
+  column: 'portId' | 'spotId',
+  ids: number[]
+): Promise<boolean> {
+  if (ids.length === 0) return false
+
+  const activeStay = await MarinaStay.query()
+    .useTransaction(trx)
+    .whereIn(column, ids)
+    .whereIn('status', [...MARINA_STAY_ACTIVE_STATUSES])
+    .select('id')
+    .first()
+  if (activeStay) return true
+
+  const activeContract = await MooringContract.query()
+    .useTransaction(trx)
+    .whereIn(column, ids)
+    .where('status', 'active')
+    .select('id')
+    .first()
+  return activeContract !== null
+}
 
 @inject()
 export default class SpotService {
@@ -117,6 +149,9 @@ export default class SpotService {
    */
   async delete(spot: Spot) {
     await db.transaction(async (trx) => {
+      // Verrou (#1181) : une escale, un contrat ou une affectation créés en
+      // parallèle référencent la place et attendent notre fin.
+      await Spot.query().useTransaction(trx).where('id', spot.id).forUpdate().select('id')
       const occupant = await Boat.query()
         .useTransaction(trx)
         .where('spotId', spot.id)
@@ -126,21 +161,10 @@ export default class SpotService {
       if (occupant) throw new SpotHasBoatError(occupant.name)
 
       // Une escale attendue ou en cours, un contrat actif : la place est
-      // promise à quelqu'un (#891). La cascade effacerait la réservation sans
-      // prévenir — l'historique (escales closes, contrats résiliés) suit, lui.
-      const activeStay = await MarinaStay.query()
-        .useTransaction(trx)
-        .where('spotId', spot.id)
-        .whereIn('status', [...MARINA_STAY_ACTIVE_STATUSES])
-        .select('id')
-        .first()
-      const activeContract = await MooringContract.query()
-        .useTransaction(trx)
-        .where('spotId', spot.id)
-        .where('status', 'active')
-        .select('id')
-        .first()
-      if (activeStay || activeContract) throw new SpotHasActiveBookingError()
+      // promise à quelqu'un (#891).
+      if (await hasActiveMarinaBooking(trx, 'spotId', [spot.id])) {
+        throw new SpotHasActiveBookingError()
+      }
 
       await spot.useTransaction(trx).delete()
     })

@@ -28,6 +28,12 @@ function handleDelete() {
     notify(t('ports.pontoons.hasBoats'))
     return
   }
+  // Escale attendue ou en cours, contrat actif sur une place : le serveur
+  // refuse la suppression (#1181), on le dit avant la confirmation.
+  if (props.pontoon.spots.some((s) => s.hasActiveBooking)) {
+    notify(t('ports.pontoons.hasActiveBooking'))
+    return
+  }
   confirmDelete(
     t('ports.pontoons.deleteConfirm'),
     `/ports/${props.portId}/pontoons/${props.pontoon.id}`

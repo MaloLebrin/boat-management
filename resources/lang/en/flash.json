@@ -304,6 +304,8 @@
     "paid": "Invoice marked as paid.",
     "cannotMarkPaid": "This document cannot be marked as paid.",
     "alreadyPaid": "This invoice has already been paid.",
+    "markedSent": "Document marked as sent.",
+    "cannotMarkSent": "Only a draft can be marked as sent.",
     "quoteFromReservation": "Quote created from the reservation.",
     "locked": "This invoice has been issued: it can no longer be edited. Only its payment can be corrected.",
     "paymentUpdated": "Payment updated.",
@@ -483,17 +485,20 @@
   },
   "ports": {
     "hasBoats": "Cannot delete this port: boats are assigned to it.",
+    "hasActiveBooking": "Cannot delete this port: an active stay or mooring contract holds one of its berths.",
     "unavailableForPrivateProfile": "Port mapping is not available for a private owner account."
   },
   "pontoons": {
-    "hasBoats": "Cannot delete this pontoon: boats are assigned to it."
+    "hasBoats": "Cannot delete this pontoon: boats are assigned to it.",
+    "hasActiveBooking": "Cannot delete this pontoon: an active stay or mooring contract holds one of its berths."
   },
   "spots": {
     "hasBoat": "Cannot delete this berth: {name} is moored there. Free it first.",
     "hasActiveBooking": "Cannot delete this berth: an active stay or contract holds it."
   },
   "mouillages": {
-    "hasBoats": "Cannot delete this mooring: boats are assigned to it."
+    "hasBoats": "Cannot delete this mooring: boats are assigned to it.",
+    "hasActiveBooking": "Cannot delete this mooring: an active stay or mooring contract holds one of its berths."
   },
   "push": {
     "subscriptionNotFound": "This device is no longer registered."

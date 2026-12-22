@@ -1,6 +1,6 @@
 import vine from '@vinejs/vine'
 import { SUPPORTED_CURRENCIES } from '#shared/types/currency'
-import { INVOICE_PAYMENT_METHODS } from '#shared/helpers/invoice_lifecycle'
+import { INVOICE_FORM_STATUSES, INVOICE_PAYMENT_METHODS } from '#shared/helpers/invoice_lifecycle'
 import { INVOICE_REMINDER_TEXT_MAX_LENGTH } from '#shared/constants/invoice_reminders'
 
 const invoiceLineSchema = vine.object({
@@ -14,7 +14,8 @@ export const createInvoiceValidator = vine.compile(
     kind: vine.enum(['quote', 'invoice'] as const),
     clientId: vine.number().positive().nullable().optional(),
     reservationId: vine.number().positive().nullable().optional(),
-    status: vine.enum(['draft', 'sent', 'paid', 'overdue', 'cancelled'] as const).optional(),
+    // Ni `sent`, ni `paid`, ni `overdue` : ils ont leur propre chemin (#1182).
+    status: vine.enum(INVOICE_FORM_STATUSES).optional(),
     issuedAt: vine.date({ formats: ['YYYY-MM-DD'] }),
     dueAt: vine
       .date({ formats: ['YYYY-MM-DD'] })
@@ -32,7 +33,8 @@ export const updateInvoiceValidator = vine.compile(
     kind: vine.enum(['quote', 'invoice'] as const),
     clientId: vine.number().positive().nullable().optional(),
     reservationId: vine.number().positive().nullable().optional(),
-    status: vine.enum(['draft', 'sent', 'paid', 'overdue', 'cancelled'] as const).optional(),
+    // Ni `sent`, ni `paid`, ni `overdue` : ils ont leur propre chemin (#1182).
+    status: vine.enum(INVOICE_FORM_STATUSES).optional(),
     issuedAt: vine.date({ formats: ['YYYY-MM-DD'] }),
     dueAt: vine
       .date({ formats: ['YYYY-MM-DD'] })

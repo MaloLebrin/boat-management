@@ -23,6 +23,7 @@ export function makeSpotRow(overrides: Partial<SpotRow> = {}): SpotRow {
     annualRate: null,
     notes: null,
     stayGuestName: null,
+    hasActiveBooking: false,
     ...overrides,
   }
 }

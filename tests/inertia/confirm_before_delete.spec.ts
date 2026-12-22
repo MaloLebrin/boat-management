@@ -197,8 +197,8 @@ describe('NavigationLogEntryList', () => {
 })
 
 /** Poste occupé ou libre — le pré-contrôle des deux cartes de port. */
-function spot(boat: unknown): SpotRow {
-  return { id: 1, name: 'A1', positionX: null, positionY: null, boat } as SpotRow
+function spot(boat: unknown, hasActiveBooking = false): SpotRow {
+  return { id: 1, name: 'A1', positionX: null, positionY: null, boat, hasActiveBooking } as SpotRow
 }
 
 describe('PontoonCard', () => {
@@ -219,6 +219,15 @@ describe('PontoonCard', () => {
     await clickButton(mountCard([spot({ id: 1, name: 'Pen Duick' })]), 'ports.pontoons.delete')
 
     expect(alertCalls).toEqual(['ports.pontoons.hasBoats'])
+    expect(confirmCalls).toEqual([])
+    expect(routerSpies.delete).not.toHaveBeenCalled()
+  })
+
+  test('un ponton dont une place est réservée (escale, contrat) alerte, sans confirmation (#1181)', async () => {
+    stubDialogs(true)
+    await clickButton(mountCard([spot(null, true)]), 'ports.pontoons.delete')
+
+    expect(alertCalls).toEqual(['ports.pontoons.hasActiveBooking'])
     expect(confirmCalls).toEqual([])
     expect(routerSpies.delete).not.toHaveBeenCalled()
   })
@@ -257,6 +266,15 @@ describe('MouillageCard', () => {
     await clickButton(mountCard([spot({ id: 1, name: 'Pen Duick' })]), 'ports.mouillages.delete')
 
     expect(alertCalls).toEqual(['ports.mouillages.hasBoats'])
+    expect(confirmCalls).toEqual([])
+    expect(routerSpies.delete).not.toHaveBeenCalled()
+  })
+
+  test('un mouillage dont une place est réservée (escale, contrat) alerte, sans confirmation (#1181)', async () => {
+    stubDialogs(true)
+    await clickButton(mountCard([spot(null, true)]), 'ports.mouillages.delete')
+
+    expect(alertCalls).toEqual(['ports.mouillages.hasActiveBooking'])
     expect(confirmCalls).toEqual([])
     expect(routerSpies.delete).not.toHaveBeenCalled()
   })

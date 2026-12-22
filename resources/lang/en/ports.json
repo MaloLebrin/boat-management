@@ -40,6 +40,7 @@
     "occupied": "Occupied",
     "free": "Free",
     "hasBoat": "This berth is occupied by {name}. Free it before deleting.",
+    "hasActiveBooking": "An expected or ongoing stay, or an active mooring contract, holds this berth. Close, cancel or terminate them before deleting it.",
     "occupiedBy": "Occupied by {name}",
     "assign": "Assign a boat",
     "assignTitle": "Assign a boat — Berth {name}",
@@ -93,6 +94,7 @@
   "delete": "Delete port",
   "deleteConfirm": "Delete this port?",
   "hasBoats": "This port has boats assigned. Move them before deleting.",
+  "hasActiveBooking": "An expected or ongoing stay, or an active mooring contract, holds a berth in this port. Close, cancel or terminate them before deleting.",
   "backToList": "← Ports",
   "fields": {
     "name": "Port name",
@@ -110,6 +112,7 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this pontoon?",
     "hasBoats": "This pontoon has boats assigned. Move them before deleting.",
+    "hasActiveBooking": "An expected or ongoing stay, or an active mooring contract, holds a berth on this pontoon. Close, cancel or terminate them before deleting.",
     "fields": {
       "name": "Pontoon name",
       "description": "Description"
@@ -123,6 +126,7 @@
     "delete": "Delete",
     "deleteConfirm": "Delete this anchorage?",
     "hasBoats": "This anchorage has boats assigned. Move them before deleting.",
+    "hasActiveBooking": "An expected or ongoing stay, or an active mooring contract, holds a berth in this anchorage. Close, cancel or terminate them before deleting.",
     "fields": {
       "name": "Anchorage name",
       "description": "Description"

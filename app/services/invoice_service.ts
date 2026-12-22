@@ -4,6 +4,7 @@ import {
   QuoteAlreadyConvertedError,
   CannotMarkPaidError,
   InvoiceAlreadyPaidError,
+  CannotMarkSentError,
   InvoiceLockedError,
   CannotEditPaymentError,
   CreditNoteDeleteError,
@@ -29,6 +30,7 @@ import {
 import type {
   InvoiceListFilters,
   InvoicePaymentMethod,
+  InvoiceFormStatus,
   InvoiceKind,
   InvoiceStatus,
   InvoiceSortField,
@@ -55,7 +57,8 @@ interface ServiceCreateInvoicePayload {
   kind: InvoiceKind
   clientId?: number | null
   reservationId?: number | null
-  status?: InvoiceStatus
+  // Jamais `sent`, `paid` ni `overdue` (#1182) : `markSent` / `markAsPaid`.
+  status?: InvoiceFormStatus
   issuedAt: Date | string | DateTime
   dueAt?: Date | string | DateTime | null
   taxRate: number
@@ -407,11 +410,27 @@ export default class InvoiceService {
    * une pièce comptable sortie du brouillon ne se réécrit pas — ni ses montants,
    * ni sa date d'émission, ni son statut. Seul son paiement reste modifiable,
    * via `updatePayment`.
+   *
+   * Le statut, lui, ne sort pas du brouillon par ici (#1182) : le formulaire ne
+   * pose que `draft` ou `cancelled`, et l'omettre garde le statut courant (un
+   * devis déjà envoyé le reste). Envoi et paiement passent par `markSent` /
+   * `markAsPaid`, qui posent `paidAt`, dispatchent leur événement et journalisent.
    */
-  async update(invoice: Invoice, payload: ServiceUpdateInvoicePayload): Promise<Invoice> {
+  async update(
+    invoice: Invoice,
+    payload: ServiceUpdateInvoicePayload,
+    actorUserId?: number | null
+  ): Promise<Invoice> {
     if (!canEditInvoice(invoice)) throw new InvoiceLockedError(invoice.id)
 
-    return db.transaction(async (trx) => {
+    const previousStatus = invoice.status
+    let changed = false
+
+    const updated = await db.transaction(async (trx) => {
+      // Empreinte avant écriture : l'audit n'écrit `invoice.update` que si le
+      // document a réellement changé (#1182).
+      const before = await this.#editFingerprint(trx, invoice)
+
       // Compute totals
       const totals = computeInvoiceTotals(payload.lines, payload.taxRate)
 
@@ -435,8 +454,8 @@ export default class InvoiceService {
       invoice.clientName = clientName
       invoice.status = payload.status ?? invoice.status
       // `paid_at` suit le statut, toujours : un document qui n'est pas payé ne
-      // porte aucune date de paiement, et un document qui bascule en `paid` par
-      // le formulaire est horodaté (#717).
+      // porte aucune date de paiement (#717). Un document déjà `paid` (devis
+      // ancien) garde la sienne — le formulaire ne pose plus `paid` (#1182).
       if (invoice.status === 'paid') {
         invoice.paidAt = invoice.paidAt ?? DateTime.now()
       } else {
@@ -471,8 +490,18 @@ export default class InvoiceService {
       await invoice.load('lines')
       await invoice.load('client')
 
+      changed = (await this.#editFingerprint(trx, invoice)) !== before
       return invoice
     })
+
+    if (!changed) return updated
+    await this.#logInvoiceAction(
+      updated,
+      'invoice.update',
+      actorUserId,
+      previousStatus === updated.status ? undefined : { previousStatus, status: updated.status }
+    )
+    return updated
   }
 
   /**
@@ -658,24 +687,43 @@ export default class InvoiceService {
    * neither cancelled nor fully credited (#877) can be marked paid. An invoice
    * already paid is refused (#1183) : `paidAt` keeps its date and `InvoicePaid`
    * is not dispatched a second time.
+   *
+   * Les gardes lisent la ligne verrouillée (`FOR UPDATE`), pas l'instance reçue :
+   * deux requêtes simultanées (deux onglets, appel rejoué) se sérialisent, la
+   * seconde voit `paid` et échoue. L'audit et l'événement suivent le commit, une
+   * seule fois.
    */
   async markAsPaid(
     invoice: Invoice,
     paidAt?: DateTime,
     actorUserId?: number | null
   ): Promise<Invoice> {
-    if (
-      invoice.kind !== 'invoice' ||
-      invoice.status === 'cancelled' ||
-      invoice.status === 'credited'
-    ) {
-      throw new CannotMarkPaidError()
-    }
-    if (invoice.status === 'paid') throw new InvoiceAlreadyPaidError()
+    const paid = await db.transaction(async (trx) => {
+      const locked = await Invoice.query({ client: trx })
+        .where('id', invoice.id)
+        .forUpdate()
+        .firstOrFail()
 
-    invoice.status = 'paid'
-    invoice.paidAt = paidAt ?? DateTime.now()
-    await invoice.save()
+      if (
+        locked.kind !== 'invoice' ||
+        locked.status === 'cancelled' ||
+        locked.status === 'credited'
+      ) {
+        throw new CannotMarkPaidError()
+      }
+      if (locked.status === 'paid') throw new InvoiceAlreadyPaidError()
+
+      locked.status = 'paid'
+      locked.paidAt = paidAt ?? DateTime.now()
+      await locked.save()
+      return locked
+    })
+
+    // L'instance de l'appelant reflète la ligne écrite, sans rester « sale ».
+    invoice.status = paid.status
+    invoice.paidAt = paid.paidAt
+    invoice.updatedAt = paid.updatedAt
+    invoice.$hydrateOriginals()
     await this.#logInvoiceAction(invoice, 'invoice.mark_paid', actorUserId)
     // Prévient l'équipe (#888) — l'auteur, s'il est connu, est exclu.
     await InvoicePaid.dispatch(
@@ -690,13 +738,17 @@ export default class InvoiceService {
    * Passage brouillon → envoyé (#856). L'e-mail reste enfilé par le contrôleur ;
    * ici seul le statut et le journal d'audit.
    */
-  async markSent(invoice: Invoice, actorUserId?: number | null): Promise<Invoice> {
+  async markSent(
+    invoice: Invoice,
+    actorUserId?: number | null,
+    metadata?: Record<string, unknown>
+  ): Promise<Invoice> {
     const transitioned = invoice.status === 'draft'
     if (transitioned) {
       invoice.status = 'sent'
       await invoice.save()
     }
-    await this.#logInvoiceAction(invoice, 'invoice.send', actorUserId)
+    await this.#logInvoiceAction(invoice, 'invoice.send', actorUserId, metadata)
     // Une facture adressée à un propriétaire arrive dans son portail (#890).
     if (transitioned && invoice.kind === 'invoice') {
       await InvoiceSent.dispatch(
@@ -706,6 +758,20 @@ export default class InvoiceService {
       )
     }
     return invoice
+  }
+
+  /**
+   * « Marquer comme envoyée » (#1182) : la pièce a été remise hors de
+   * l'application (en main propre, par courrier…). Même transition que l'envoi
+   * par e-mail — `InvoiceSent`, audit `invoice.send` marqué `manual` — sans
+   * e-mail. Réservé à un brouillon : sinon `markSent` journaliserait un envoi
+   * qui ne change rien.
+   */
+  async markSentManually(invoice: Invoice, actorUserId?: number | null): Promise<Invoice> {
+    if (invoice.kind === 'credit_note' || invoice.status !== 'draft') {
+      throw new CannotMarkSentError()
+    }
+    return this.markSent(invoice, actorUserId, { manual: true })
   }
 
   /**
@@ -784,6 +850,29 @@ export default class InvoiceService {
         invoice.status = 'overdue'
         return invoice
       })
+  }
+
+  /**
+   * Ce que le formulaire peut changer sur un document, normalisé (montants en
+   * nombres, dates en `YYYY-MM-DD`, lignes dans l'ordre) : deux empreintes
+   * égales = enregistrement sans effet, rien à journaliser (#1182).
+   */
+  async #editFingerprint(trx: TransactionClientContract, invoice: Invoice): Promise<string> {
+    const lines = await InvoiceLine.query({ client: trx })
+      .where('invoiceId', invoice.id)
+      .orderBy('position')
+      .select('label', 'quantity', 'unitPrice')
+    return JSON.stringify({
+      clientId: invoice.clientId,
+      reservationId: invoice.reservationId,
+      status: invoice.status,
+      issuedAt: invoice.issuedAt?.toISODate() ?? null,
+      dueAt: invoice.dueAt?.toISODate() ?? null,
+      taxRate: Number(invoice.taxRate),
+      currency: invoice.currency,
+      notes: invoice.notes,
+      lines: lines.map((line) => [line.label, Number(line.quantity), Number(line.unitPrice)]),
+    })
   }
 
   /**

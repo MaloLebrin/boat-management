@@ -304,6 +304,8 @@
     "paid": "Facture marquée comme payée.",
     "cannotMarkPaid": "Ce document ne peut pas être marqué comme payé.",
     "alreadyPaid": "Cette facture a déjà été payée.",
+    "markedSent": "Document marqué comme envoyé.",
+    "cannotMarkSent": "Seul un brouillon peut être marqué comme envoyé.",
     "quoteFromReservation": "Devis créé depuis la réservation.",
     "locked": "Cette facture est émise : elle n'est plus modifiable. Seul son paiement peut être corrigé.",
     "paymentUpdated": "Paiement mis à jour.",
@@ -483,17 +485,20 @@
   },
   "ports": {
     "hasBoats": "Impossible de supprimer ce port : des bateaux y sont assignés.",
+    "hasActiveBooking": "Impossible de supprimer ce port : une escale ou un contrat d'amarrage actif réserve une de ses places.",
     "unavailableForPrivateProfile": "La cartographie de port n'est pas disponible pour un compte particulier."
   },
   "pontoons": {
-    "hasBoats": "Impossible de supprimer ce ponton : des bateaux y sont assignés."
+    "hasBoats": "Impossible de supprimer ce ponton : des bateaux y sont assignés.",
+    "hasActiveBooking": "Impossible de supprimer ce ponton : une escale ou un contrat d'amarrage actif réserve une de ses places."
   },
   "spots": {
     "hasBoat": "Impossible de supprimer cette place : {name} y est amarré. Libérez-la d'abord.",
     "hasActiveBooking": "Impossible de supprimer cette place : une escale ou un contrat actif la réserve."
   },
   "mouillages": {
-    "hasBoats": "Impossible de supprimer ce mouillage : des bateaux y sont assignés."
+    "hasBoats": "Impossible de supprimer ce mouillage : des bateaux y sont assignés.",
+    "hasActiveBooking": "Impossible de supprimer ce mouillage : une escale ou un contrat d'amarrage actif réserve une de ses places."
   },
   "push": {
     "subscriptionNotFound": "Cet appareil n'est plus enregistré."
