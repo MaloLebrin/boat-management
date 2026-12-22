@@ -44,6 +44,6 @@ describe.each([
     const w = mount(AppHeaderMobileDrawer, { props: { isOpen: true, locale, isAuthed: true } })
 
     expect(w.get('a[href="/dashboard"]').text()).toBe(dashboard)
-    expect(w.get('[data-testid="locale-switch"]').text()).toBe(otherLocale)
+    expect(w.get('[data-testid="locale-switch-drawer"]').text()).toBe(otherLocale)
   })
 })

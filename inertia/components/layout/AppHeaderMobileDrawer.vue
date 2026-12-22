@@ -152,7 +152,7 @@ watch(
       <div class="border-t border-bone px-4 py-4 space-y-3">
         <button
           type="button"
-          data-testid="locale-switch"
+          data-testid="locale-switch-drawer"
           class="inline-flex h-9 w-full items-center justify-center rounded-(--radius-control) px-3 text-sm font-medium text-fg-muted transition-colors duration-(--motion-fast) hover:bg-paper hover:text-fg"
           @click="emit('switchLocale')"
         >
