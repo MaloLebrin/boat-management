@@ -24,11 +24,9 @@ const mockForm = vi.hoisted(() => ({
   clearErrors: vi.fn(),
 }))
 
-const pageErrors = vi.hoisted(() => ({}) as Record<string, string>)
-
 vi.mock('@inertiajs/vue3', () => ({
   useForm: (initial: object) => Object.assign(mockForm, initial),
-  usePage: () => ({ props: { appT: {}, locale: 'fr', errors: pageErrors } }),
+  usePage: () => ({ props: { appT: {}, locale: 'fr' } }),
 }))
 
 vi.mock('@adonisjs/inertia/vue', () => ({
@@ -86,7 +84,7 @@ const formProps = {
   ctaSubtitle: 'Plan Starter gratuit à vie',
   ctaButton: 'Créer mon organisation',
   sent: false,
-  previousInput: null,
+  refusal: null,
 }
 
 describe('ContactFormSection', () => {
@@ -145,23 +143,24 @@ describe('ContactFormSection', () => {
   })
 
   test('restores the input and errors of a refused native submission (#1246)', () => {
-    pageErrors.message = 'Message trop court'
     const wrapper = mount(ContactFormSection, {
       props: {
         ...formProps,
-        previousInput: {
-          subject: 'pricing' as const,
-          firstName: 'Marc',
-          lastName: '',
-          email: 'marc@marina-bleue.fr',
-          organization: '',
-          fleetSize: '20+' as const,
-          message: 'court',
-          consent: false,
+        refusal: {
+          errors: { message: 'Message trop court' },
+          input: {
+            subject: 'pricing' as const,
+            firstName: 'Marc',
+            lastName: '',
+            email: 'marc@marina-bleue.fr',
+            organization: '',
+            fleetSize: '20+' as const,
+            message: 'court',
+            consent: false,
+          },
         },
       },
     })
-    delete pageErrors.message
 
     expect(wrapper.text()).toContain('Message trop court')
     expect(wrapper.find<HTMLInputElement>('#contact-first-name').element.value).toBe('Marc')

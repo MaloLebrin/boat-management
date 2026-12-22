@@ -7,7 +7,7 @@ import ContactPillGroup from './ContactPillGroup.vue'
 import { useContactForm } from '~/composables/use_contact_form'
 import { useSharedProps } from '~/composables/use_shared_props'
 import { marketingPath, toAppLocale } from '#shared/helpers/locale_path'
-import type { ContactFormInput, ContactSubjectOption } from '#shared/types/contact'
+import type { ContactFormRefusal, ContactSubjectOption } from '#shared/types/contact'
 
 interface SidebarContact {
   icon: string
@@ -50,7 +50,7 @@ const props = defineProps<{
   ctaSubtitle: string
   ctaButton: string
   sent: boolean
-  previousInput: ContactFormInput | null
+  refusal: ContactFormRefusal | null
 }>()
 
 const shared = useSharedProps()

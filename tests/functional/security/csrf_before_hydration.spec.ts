@@ -126,7 +126,7 @@ test.group("CSRF — formulaire soumis avant l'hydratation (#1197)", () => {
     const { output, secret } = await renderPage('marketing/contact', {
       t: content.contactPage(i18nManager.locale('fr')),
       contactSent: false,
-      contactInput: null,
+      contactRefusal: null,
     })
     const form = nativeForm(String(output), '/contact#contact-form')
     assert.include(form, 'method="post"')

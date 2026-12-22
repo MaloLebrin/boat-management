@@ -70,7 +70,7 @@ test.group('Contact form (functional)', (group) => {
       .form({ ...validPayload, email: 'not-an-email' })
       .redirects(0)
 
-    response.assertStatus(302)
+    response.assertStatus(422)
     assert.lengthOf(await ContactMessage.all(), 0)
   })
 
@@ -80,7 +80,7 @@ test.group('Contact form (functional)', (group) => {
       .form({ ...validPayload, consent: false })
       .redirects(0)
 
-    response.assertStatus(302)
+    response.assertStatus(422)
     assert.lengthOf(await ContactMessage.all(), 0)
   })
 
@@ -90,7 +90,7 @@ test.group('Contact form (functional)', (group) => {
       .form({ ...validPayload, subject: 'anything' })
       .redirects(0)
 
-    response.assertStatus(302)
+    response.assertStatus(422)
     assert.lengthOf(await ContactMessage.all(), 0)
   })
 
@@ -100,7 +100,32 @@ test.group('Contact form (functional)', (group) => {
       .form({ ...validPayload, message: 'court' })
       .redirects(0)
 
+    response.assertStatus(422)
+    assert.lengthOf(await ContactMessage.all(), 0)
+  })
+
+  test('a refused Inertia submission still redirects back (#1246)', async ({ client }) => {
+    const response = await client
+      .post('/contact')
+      .form({ ...validPayload, email: 'not-an-email' })
+      .withInertia()
+      .redirects(0)
+
     response.assertStatus(302)
+  })
+
+  test('a refused native submission gives back a long message, without the session cookie (#1246)', async ({
+    client,
+    assert,
+  }) => {
+    const message = 'Une question détaillée. '.repeat(250)
+    const response = await client
+      .post('/contact')
+      .form({ ...validPayload, message, consent: 'on' })
+      .redirects(0)
+
+    response.assertStatus(422)
+    assert.include(response.text(), message.trim())
     assert.lengthOf(await ContactMessage.all(), 0)
   })
 

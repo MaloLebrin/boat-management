@@ -1,6 +1,6 @@
 {
   "contactSent": false,
-  "contactInput": null,
+  "contactRefusal": null,
   "t": {
     "meta": {
       "title": "Contact",

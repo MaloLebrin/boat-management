@@ -11,7 +11,7 @@ import ContactFormSection from '~/components/marketing/contact/ContactFormSectio
 import ContactOfficesSection from '~/components/marketing/contact/ContactOfficesSection.vue'
 import ContactFaqSection from '~/components/marketing/contact/ContactFaqSection.vue'
 
-import type { ContactFormInput, ContactSubjectOption } from '#shared/types/contact'
+import type { ContactFormRefusal, ContactSubjectOption } from '#shared/types/contact'
 import { marketingPath } from '#shared/helpers/locale_path'
 
 interface Channel {
@@ -46,8 +46,8 @@ interface FaqItem {
 interface PageProps {
   /** Vrai juste après un POST /contact réussi (flash), #450. */
   contactSent: boolean
-  /** Saisie d'un envoi natif refusé, à réafficher avec ses erreurs (#1246). */
-  contactInput: ContactFormInput | null
+  /** Envoi natif refusé : saisie à réafficher avec ses erreurs (#1246). */
+  contactRefusal: ContactFormRefusal | null
   t: {
     meta: { title: string; description: string }
     contact: {
@@ -105,7 +105,7 @@ interface PageProps {
 const props = defineProps<PageProps>()
 const t = props.t
 const contactSent = props.contactSent
-const contactInput = props.contactInput
+const contactRefusal = props.contactRefusal
 
 const page = usePage<{ locale?: 'en' | 'fr' }>()
 const locale = computed<'en' | 'fr'>(() => (page.props.locale ?? 'en') as 'en' | 'fr')
@@ -127,7 +127,7 @@ const canonicalHref = computed(() => marketingPath('contact', locale.value))
 
   <ContactHeroSection v-bind="t.contact.hero" />
   <ContactChannelsSection :items="t.contact.channels" />
-  <ContactFormSection v-bind="t.contact.form" :sent="contactSent" :previous-input="contactInput" />
+  <ContactFormSection v-bind="t.contact.form" :sent="contactSent" :refusal="contactRefusal" />
   <ContactOfficesSection v-bind="t.contact.offices" />
   <ContactFaqSection v-bind="t.contact.faq" />
 </template>

@@ -1,5 +1,5 @@
 import { test } from '@japa/runner'
-import { toContactFormInput } from '#transformers/contact_transformer'
+import { toContactFormInput, toContactFormRefusal } from '#transformers/contact_transformer'
 
 test.group('toContactFormInput (#1246)', () => {
   test('rend la saisie d’un envoi natif', ({ assert }) => {
@@ -12,7 +12,7 @@ test.group('toContactFormInput (#1246)', () => {
         fleetSize: '20+',
         message: 'court',
         consent: 'on',
-        inputErrorsBag: { email: ['invalide'] },
+        _csrf: 'jeton',
       }),
       {
         subject: 'pricing',
@@ -39,5 +39,14 @@ test.group('toContactFormInput (#1246)', () => {
     assert.equal(input.firstName, '')
     assert.equal(input.message, '')
     assert.isFalse(input.consent)
+  })
+
+  test('ne garde que la première erreur de chaque champ', ({ assert }) => {
+    const { errors } = toContactFormRefusal({}, [
+      { field: 'email', message: 'obligatoire' },
+      { field: 'email', message: 'invalide' },
+      { field: 'message', message: 'trop court' },
+    ])
+    assert.deepEqual(errors, { email: 'obligatoire', message: 'trop court' })
   })
 })

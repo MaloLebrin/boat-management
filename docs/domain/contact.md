@@ -13,7 +13,7 @@ Avant #450 la page était entièrement décorative : « Envoyer » était un `<a
 ```
 GET /fr/contact | /en/contact | /contact   (public, pas d'auth)
   → MarketingController#contact
-    → prop `t` (marketing.contact2.*) + props `contactSent` et `contactInput` (flash)
+    → prop `t` (marketing.contact2.*) + prop `contactSent` (flash)
   → POST /contact                          (contactThrottle : 5 envois / 10 min / IP)
     → ContactMessagesController#store
       → contactMessageValidator (VineJS)
@@ -124,7 +124,7 @@ Référence : `inertia/components/marketing/contact/`
 
 - `ContactFormSection.vue` — `useContactForm` : `useForm` + `form.post('/contact', { preserveScroll: true })`. Chaque champ a son `v-model`, son `id`/`for`, son `autocomplete` et son erreur affichée dessous ; le bouton est un `type="submit"` désactivé pendant l'envoi.
 - Le panneau de confirmation remplace le formulaire après `onSuccess`, **et** au rendu serveur quand la prop `contactSent` est vraie (flash relu par `MarketingController#contact`) — il survit donc à un rechargement complet.
-- **Envoi natif (#1246)** : avant l'hydratation, ou sans JavaScript, le navigateur poste lui-même le formulaire. Il porte donc `method="post"`, `action="/contact#contact-form"`, `<CsrfField />` et un `name` par champ du validateur. Après un refus, la prop `contactInput` (`toContactFormInput`, relu du flash) rend la saisie et `useContactForm` reprend les erreurs partagées. La section n'a pas la classe `.reveal`, qui la masquerait tant que Vue n'a pas pris la main.
+- **Envoi natif (#1246)** : avant l'hydratation, ou sans JavaScript, le navigateur poste lui-même le formulaire. Il porte donc `method="post"`, `action="/contact#contact-form"`, `<CsrfField />` et un `name` par champ du validateur. Un refus natif n'est pas redirigé : `ContactMessagesController#store` rend la page en 422 avec la prop `contactRefusal` (saisie et erreurs, `toContactFormRefusal`). Un message de 5000 caractères ne tiendrait pas dans le cookie de session. Un refus Inertia redirige toujours. À l'hydratation, `useContactForm` reprend ce qui est déjà tapé dans le HTML du serveur. La section n'a pas la classe `.reveal`, qui la masquerait tant que Vue n'a pas pris la main.
 - `ContactFormSidebar.vue` (contacts `tel:`/`mailto:` + carte CTA navy) et `ContactPillGroup.vue` (pastilles sujet et taille de flotte, de vrais boutons radio) et l'état du formulaire (`composables/use_contact_form.ts`) sont extraits pour tenir la limite de 250 lignes par composant.
 - `ContactChannelsSection.vue` — chaque carte porte un `href` et un `kind` fournis par le contrôleur : `anchor` (`#contact-form`), `internal` (`<Link>` vers `/signup`), `external` (`mailto:`).
 
@@ -143,5 +143,5 @@ En test, `.env.test` fixe `contact-test@fleetai.fr` pour que les assertions sur 
 ## Tests
 
 - `tests/functional/contact.spec.ts` (8) — stockage des champs, envoi des deux emails aux bonnes adresses, et rejet sans écriture pour : email invalide, consentement absent, sujet inconnu, message trop court. Un envoi sans organisation ni taille de flotte passe.
-- `tests/browser/contact_without_javascript.spec.ts` (3) — envoi réussi et envoi refusé dans un navigateur sans JavaScript, puis envoi normal (#1246).
+- `tests/browser/contact_without_javascript.spec.ts` (4) — envoi réussi et refusé sans JavaScript, saisie conservée à l'hydratation, envoi normal (#1246).
 - `tests/inertia/contact_form_section.spec.ts` — la soumission appelle `/contact`, le bouton est un `submit` et non une ancre, les erreurs s'affichent, le panneau de confirmation remplace le formulaire, chaque carte CTA est un lien.
