@@ -3,6 +3,7 @@ import {
   NotAQuoteError,
   QuoteAlreadyConvertedError,
   CannotMarkPaidError,
+  InvoiceAlreadyPaidError,
   CannotMarkSentError,
   InvoiceLockedError,
   CannotEditPaymentError,
@@ -683,24 +684,46 @@ export default class InvoiceService {
 
   /**
    * Marks an invoice as paid, stamping `paidAt`. Only real invoices that are
-   * neither cancelled nor fully credited (#877) can be marked paid.
+   * neither cancelled nor fully credited (#877) can be marked paid. An invoice
+   * already paid is refused (#1183) : `paidAt` keeps its date and `InvoicePaid`
+   * is not dispatched a second time.
+   *
+   * Les gardes lisent la ligne verrouillée (`FOR UPDATE`), pas l'instance reçue :
+   * deux requêtes simultanées (deux onglets, appel rejoué) se sérialisent, la
+   * seconde voit `paid` et échoue. L'audit et l'événement suivent le commit, une
+   * seule fois.
    */
   async markAsPaid(
     invoice: Invoice,
     paidAt?: DateTime,
     actorUserId?: number | null
   ): Promise<Invoice> {
-    if (
-      invoice.kind !== 'invoice' ||
-      invoice.status === 'cancelled' ||
-      invoice.status === 'credited'
-    ) {
-      throw new CannotMarkPaidError()
-    }
+    const paid = await db.transaction(async (trx) => {
+      const locked = await Invoice.query({ client: trx })
+        .where('id', invoice.id)
+        .forUpdate()
+        .firstOrFail()
 
-    invoice.status = 'paid'
-    invoice.paidAt = paidAt ?? DateTime.now()
-    await invoice.save()
+      if (
+        locked.kind !== 'invoice' ||
+        locked.status === 'cancelled' ||
+        locked.status === 'credited'
+      ) {
+        throw new CannotMarkPaidError()
+      }
+      if (locked.status === 'paid') throw new InvoiceAlreadyPaidError()
+
+      locked.status = 'paid'
+      locked.paidAt = paidAt ?? DateTime.now()
+      await locked.save()
+      return locked
+    })
+
+    // L'instance de l'appelant reflète la ligne écrite, sans rester « sale ».
+    invoice.status = paid.status
+    invoice.paidAt = paid.paidAt
+    invoice.updatedAt = paid.updatedAt
+    invoice.$hydrateOriginals()
     await this.#logInvoiceAction(invoice, 'invoice.mark_paid', actorUserId)
     // Prévient l'équipe (#888) — l'auteur, s'il est connu, est exclu.
     await InvoicePaid.dispatch(

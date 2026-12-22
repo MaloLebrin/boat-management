@@ -1,0 +1,12 @@
+# 2026-12-21 — Factures en lecture seule : plus d'action d'écriture sur la fiche ni sur l'état vide (#1184)
+
+Quand le module CRM & Facturation est résilié, `InvoicesController` sert les factures en lecture seule (`readOnly: true`, #332). La fiche `invoices/show.vue` n'appliquait pourtant ce drapeau qu'aux blocs « Avoirs » et « Relances ». Le clic sur une action restée visible tombait sur `requireModulePlan({ feature: 'invoices' })` et renvoyait vers `/settings/billing` sans explication.
+
+- **Correctif — fiche (`inertia/pages/invoices/show.vue`).** Les actions « Envoyer par e-mail » (`POST /invoices/:id/send`), « Marquer comme envoyée » (`POST /invoices/:id/mark-sent`, #1182), « Convertir en facture » (`POST /invoices/:id/convert`) et « Marquer comme payée » (`POST /invoices/:id/pay`) sont masquées en lecture seule. C'est aussi le cas du lien « Modifier » (`GET /invoices/:id/edit`) et du bloc de correction du paiement (`PATCH /invoices/:id/payment`) : leurs routes sont dans le même groupe protégé, et la liste masquait déjà « Modifier ». Le téléchargement du PDF reste proposé. La mention « facture figée » ne change pas. Le bouton « Supprimer » est lui aussi gardé côté page, même si le serveur envoyait `canDelete: true` (défense en profondeur : `canDelete` tient déjà compte du module).
+- **Correctif — liste (`inertia/pages/invoices/index.vue`).** En lecture seule, l'état vide n'affiche plus le bouton « Nouvelle facture » (`/invoices/new`), comme le bouton de l'en-tête.
+- **Tests.** `tests/inertia/invoices_read_only.spec.ts` (32 tests) :
+  - en lecture seule, pour chacune des 18 combinaisons type × statut (devis, facture, avoir × brouillon, envoyée, payée, en retard, annulée, avoirée), la fiche ne propose **que** le PDF : la liste exacte des boutons est vérifiée, donc une action ajoutée plus tard sans garde fait échouer la spec ; ni lien « Modifier », ni bloc paiement, ni « Supprimer » même avec `canDelete: true` ;
+  - les blocs « Avoirs » et « Relances » reçoivent `readOnly` ; l'avis « facture figée » reste affiché ;
+  - chaque assertion négative a son pendant avec le module actif (boutons présents, bloc paiement rendu, `readOnly` absent = fiche modifiable), et chaque action poste vers sa route (`/send`, `/pay`, `/mark-sent`, `/convert`) ;
+  - liste : en lecture seule, ni « Nouvelle facture » (en-tête et état vide) ni « Modifier » sur les lignes, avis de lecture seule affiché ; avec le module actif, l'état vide mène à `/invoices/new`.
+  - En neutralisant la garde `writable`, 19 tests échouent.

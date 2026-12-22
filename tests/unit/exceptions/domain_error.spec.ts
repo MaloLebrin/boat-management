@@ -5,6 +5,7 @@ import { DomainError, DOMAIN_ERROR_STATUS } from '#exceptions/domain_error'
 import {
   CannotEditPaymentError,
   CannotMarkPaidError,
+  InvoiceAlreadyPaidError,
   CreditNoteDeleteError,
   InvoiceLockedError,
   InvoiceNotFoundError,
@@ -180,6 +181,12 @@ test.group('Erreurs du domaine factures (#1061)', () => {
       error: new CannotMarkPaidError(),
       kind: 'conflict',
       flashKey: 'flash.invoices.cannotMarkPaid',
+      redirectTo: undefined,
+    },
+    {
+      error: new InvoiceAlreadyPaidError(),
+      kind: 'conflict',
+      flashKey: 'flash.invoices.alreadyPaid',
       redirectTo: undefined,
     },
     {

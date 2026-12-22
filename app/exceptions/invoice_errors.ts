@@ -44,6 +44,17 @@ export class CannotMarkPaidError extends DomainError {
 }
 
 /**
+ * Raised when marking paid an invoice that already is (#1183) : double clic,
+ * onglet resté ouvert ou appel direct. Rien n'est réécrit — ni `paidAt`, ni le
+ * journal, ni la notification `InvoicePaid`.
+ */
+export class InvoiceAlreadyPaidError extends DomainError {
+  name = 'InvoiceAlreadyPaidError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.invoices.alreadyPaid'
+}
+
+/**
  * « Marquer comme envoyée » (#1182) : seul un brouillon s'émet sans e-mail. Un
  * avoir naît émis ; une pièce déjà envoyée, payée ou annulée ne se réémet pas.
  */

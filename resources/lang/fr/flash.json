@@ -303,6 +303,7 @@
     "alreadyConverted": "Ce devis a déjà été converti en facture.",
     "paid": "Facture marquée comme payée.",
     "cannotMarkPaid": "Ce document ne peut pas être marqué comme payé.",
+    "alreadyPaid": "Cette facture a déjà été payée.",
     "markedSent": "Document marqué comme envoyé.",
     "cannotMarkSent": "Seul un brouillon peut être marqué comme envoyé.",
     "quoteFromReservation": "Devis créé depuis la réservation.",
