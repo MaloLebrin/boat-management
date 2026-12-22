@@ -12,12 +12,14 @@ import ClientDocuments from '~/components/clients/ClientDocuments.vue'
 import ClientStatusBadge from '~/components/clients/ClientStatusBadge.vue'
 import ReservationStatusBadge from '~/components/reservations/ReservationStatusBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { ClientShowProps } from '../../../shared/types/client'
 
 const props = defineProps<ClientShowProps>()
 
 const { t } = useT()
+const { formatCurrency } = useNumberFormat()
 const { formatDate } = useDateFormat()
 
 const isAnonymizeModalOpen = ref(false)
@@ -172,7 +174,11 @@ function anonymize() {
                 <ReservationStatusBadge :status="row.status" />
               </td>
               <td class="py-2 text-right font-medium text-fg">
-                {{ row.totalPrice ? `${row.totalPrice} €` : '—' }}
+                {{
+                  row.totalPrice
+                    ? formatCurrency(Number(row.totalPrice), { currency: row.currency })
+                    : '—'
+                }}
               </td>
             </tr>
           </tbody>

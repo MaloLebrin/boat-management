@@ -52,6 +52,10 @@ Colonne `organizations.currency` (string(3), défaut `EUR`, migration
   - de même pour un tarif de bateau (`BoatPricingService.upsert`) ;
   - le devis né d'une réservation (`createQuoteFromReservation`) reprend la devise du tarif du
     bateau, sinon celle de l'organisation.
+- **Réservations** (#1191) : `boat_reservations` n'a pas de colonne devise. `BoatReservationRow`
+  porte `currency`, résolue par `BoatPricingService.currencyByBoat()` selon la même règle que le
+  devis (tarif du bateau, sinon organisation). Les listes, la fiche client, le paiement et la
+  caution l'affichent. Changer la devise du tarif change donc celle des réservations passées.
   - Côté formulaires, `invoices/form.vue` et `BoatShowTabPricing.vue` présélectionnent la devise
     de l'organisation.
 - **Snapshot** : changer la devise de l'organisation ne réécrit rien. Une facture émise garde sa

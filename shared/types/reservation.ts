@@ -84,6 +84,8 @@ export interface BoatReservationRow {
   clientPhone: string | null
   notes: string | null
   totalPrice: string | null
+  /** Devise des montants de la réservation : celle du tarif du bateau, sinon de l'organisation (#1191). */
+  currency: string
   /** Paiement (#875) — montants en chaînes décimales, comme `totalPrice`. */
   depositAmount: string | null
   depositPaidAt: string | null

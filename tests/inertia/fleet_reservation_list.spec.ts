@@ -43,6 +43,7 @@ const row: BoatReservationRow = {
   clientPhone: null,
   notes: null,
   totalPrice: '900',
+  currency: 'EUR',
   ...UNPAID_RESERVATION_FIELDS,
   createdAt: '2026-05-01T00:00:00.000Z',
   linkedInvoices: [],
@@ -120,11 +121,19 @@ describe('FleetReservationList', () => {
     expect(wrapper.text()).toContain('2026-06-07')
   })
 
+  test('formats the price in the reservation currency (#1191)', () => {
+    const wrapper = mount(FleetReservationList, {
+      props: { reservations: [{ ...row, currency: 'USD' }], boats, selectedBoatId: null },
+    })
+    expect(wrapper.text()).toContain('$900.00')
+    expect(wrapper.text()).not.toContain('€')
+  })
+
   test('shows price with euro sign', () => {
     const wrapper = mount(FleetReservationList, {
       props: { reservations: [row], boats, selectedBoatId: null },
     })
-    expect(wrapper.text()).toContain('900 €')
+    expect(wrapper.text()).toContain('€900.00')
   })
 
   test('shows dash when price is null', () => {

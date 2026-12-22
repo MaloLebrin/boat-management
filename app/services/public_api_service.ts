@@ -1,3 +1,5 @@
+import { inject } from '@adonisjs/core'
+import BoatPricingService from '#services/boat_pricing_service'
 import Boat from '#models/boat'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import BoatReservation from '#models/boat_reservation'
@@ -197,7 +199,10 @@ function paginate<Row extends { id: number }, Dto>(
  * l'organisation du jeton : un id d'une autre organisation répond 404, comme
  * un id inexistant.
  */
+@inject()
 export default class PublicApiService {
+  constructor(private boatPricingService: BoatPricingService) {}
+
   async listBoats(org: Organization, params: ApiV1PageParams): Promise<ApiV1Page<ApiV1Boat>> {
     const query = Boat.query().select(BOAT_COLUMNS).where('organizationId', org.id)
     if (params.cursor) query.where('id', '>', params.cursor)
@@ -248,7 +253,11 @@ export default class PublicApiService {
     ).preload('boat', (q) => q.select(['id', 'name']))
     if (params.cursor) query.where('boat_reservations.id', '>', params.cursor)
     const rows = await query.orderBy('boat_reservations.id', 'asc').limit(params.limit + 1)
-    return paginate(rows, params, (r) => toBoatReservationRow(r, r.boat.name))
+    const currencyOf = await this.boatPricingService.currencyByBoat(
+      org.id,
+      rows.map((r) => r.boatId)
+    )
+    return paginate(rows, params, (r) => toBoatReservationRow(r, r.boat.name, currencyOf(r.boatId)))
   }
 
   async listInvoices(org: Organization, params: ApiV1PageParams): Promise<ApiV1Page<InvoiceRow>> {

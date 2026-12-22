@@ -174,10 +174,11 @@ export default class BoatReservationsController {
         reservations.map((r) => r.id)
       )
 
+    const currencyOf = await this.boatPricingService.currencyByBoat(boat.organizationId, [boat.id])
     return inertia.render('boats/reservations', {
       boat: { id: boat.id, name: boat.name },
       reservations: reservations.map((r) =>
-        toBoatReservationRow(r, boat.name, linksByReservation.get(r.id) ?? [])
+        toBoatReservationRow(r, boat.name, currencyOf(boat.id), linksByReservation.get(r.id) ?? [])
       ),
       canManage,
       canCreateQuote,

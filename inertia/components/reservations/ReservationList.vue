@@ -13,6 +13,7 @@ import ReservationStatusBadge from '~/components/reservations/ReservationStatusB
 import ReservationTypeBadge from '~/components/reservations/ReservationTypeBadge.vue'
 import ReservationSourceBadge from '~/components/reservations/ReservationSourceBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { BoatPricingRow } from '#shared/types/boat_pricing'
 import type { PricingSeasonRow } from '#shared/types/pricing_season'
@@ -30,6 +31,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { formatCurrency } = useNumberFormat()
 const { formatDate } = useDateFormat()
 
 const editingReservation = ref<BoatReservationRow | null>(null)
@@ -132,7 +134,11 @@ const paymentReservation = computed(
               <ReservationTypeBadge :type="row.type" />
             </td>
             <td class="px-4 py-3 text-right font-medium text-fg">
-              {{ row.totalPrice ? `${row.totalPrice} €` : '—' }}
+              {{
+                row.totalPrice
+                  ? formatCurrency(Number(row.totalPrice), { currency: row.currency })
+                  : '—'
+              }}
             </td>
             <td class="px-4 py-3">
               <ReservationPaymentBadge :reservation="row" />

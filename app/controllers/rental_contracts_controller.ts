@@ -4,6 +4,7 @@ import {
   RentalContractNoClientEmailError,
   RentalContractNotFoundError,
 } from '#exceptions/rental_contract_errors'
+import BoatPricingService from '#services/boat_pricing_service'
 import RentalContractService from '#services/rental_contract_service'
 import RentalContractPdfService from '#services/rental_contract_pdf_service'
 import EmailQueueService from '#services/email_queue_service'
@@ -29,7 +30,8 @@ export default class RentalContractsController {
     private emailQueueService: EmailQueueService,
     private organizationService: OrganizationService,
     private mediaService: MediaService,
-    private cloudinaryService: CloudinaryService
+    private cloudinaryService: CloudinaryService,
+    private boatPricingService: BoatPricingService
   ) {}
 
   async show({ inertia, params, auth, bouncer, response }: HttpContext) {
@@ -50,9 +52,10 @@ export default class RentalContractsController {
       bouncer.with(RentalContractPolicy).allows('delete', reservation),
     ])
 
+    const currencyOf = await this.boatPricingService.currencyByBoat(boat.organizationId, [boat.id])
     return inertia.render('boats/reservation_contract', {
       boat: { id: boat.id, name: boat.name },
-      reservation: toBoatReservationRow(reservation, boat.name),
+      reservation: toBoatReservationRow(reservation, boat.name, currencyOf(boat.id)),
       contract: contract ? toRentalContractRow(contract, boat) : null,
       canEdit,
       canDelete,

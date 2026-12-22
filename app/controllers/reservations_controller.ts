@@ -3,6 +3,7 @@ import BoatReservationService from '#services/boat_reservation_service'
 import InvoiceService from '#services/invoice_service'
 import PlanningService from '#services/planning_service'
 import QuotaService from '#services/quota_service'
+import BoatPricingService from '#services/boat_pricing_service'
 import CalendarFeedService from '#services/calendar_feed_service'
 import ExternalCalendarService from '#services/external_calendar_service'
 import {
@@ -13,6 +14,7 @@ import BoatPolicy from '#policies/boat_policy'
 import InvoicePolicy from '#policies/invoice_policy'
 import MaintenancePolicy from '#policies/maintenance_policy'
 import { boatOwnerPortalRedirect } from '#utils/staff_route_guard'
+import { DEFAULT_CURRENCY } from '#shared/types/currency'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import type { InvoiceLink } from '#shared/types/invoice'
@@ -32,7 +34,8 @@ export default class ReservationsController {
     private planningService: PlanningService,
     private calendarFeedService: CalendarFeedService,
     private externalCalendarService: ExternalCalendarService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private boatPricingService: BoatPricingService
   ) {}
 
   async index({ inertia, auth, request, bouncer, response, impersonation }: HttpContext) {
@@ -81,8 +84,21 @@ export default class ReservationsController {
           )
         : new Map<number, InvoiceLink[]>()
 
+    const currencyOf =
+      user.organizationId !== null
+        ? await this.boatPricingService.currencyByBoat(
+            user.organizationId,
+            reservations.map((r) => r.boatId)
+          )
+        : () => DEFAULT_CURRENCY
+
     const rows = reservations.map((r) =>
-      toBoatReservationRow(r, r.boat?.name ?? '', linksByReservation.get(r.id) ?? [])
+      toBoatReservationRow(
+        r,
+        r.boat?.name ?? '',
+        currencyOf(r.boatId),
+        linksByReservation.get(r.id) ?? []
+      )
     )
 
     // Le calendrier liste toute la flotte (filtre bateau appliqué), pas seulement

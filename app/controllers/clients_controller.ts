@@ -1,3 +1,4 @@
+import BoatPricingService from '#services/boat_pricing_service'
 import OrganizationService from '#services/organization_service'
 import ClientService from '#services/client_service'
 import { ClientAlreadyAnonymizedError, ClientNotFoundError } from '#exceptions/client_errors'
@@ -24,7 +25,8 @@ export default class ClientsController {
     private reservationService: BoatReservationService,
     private quotaService: QuotaService,
     private mediaService: MediaService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private boatPricingService: BoatPricingService
   ) {}
 
   /**
@@ -108,10 +110,16 @@ export default class ClientsController {
     try {
       const client = await this.clientService.getForOrganizationOrFail(org, Number(params.id))
       const reservations = await this.reservationService.listForClient(org.id, client.id)
+      const currencyOf = await this.boatPricingService.currencyByBoat(
+        org.id,
+        reservations.map((r) => r.boatId)
+      )
       const documents = await this.mediaService.listForEntity('client', client.id)
       const props: ClientShowProps = {
         client: toClientRow(client),
-        reservations: reservations.map((r) => toBoatReservationRow(r, r.boat?.name ?? '')),
+        reservations: reservations.map((r) =>
+          toBoatReservationRow(r, r.boat?.name ?? '', currencyOf(r.boatId))
+        ),
         documents: documents.map(toMediaRow),
         canManage,
         canAnonymize,

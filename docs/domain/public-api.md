@@ -39,7 +39,7 @@ Routes (`start/routes/settings.ts`, groupe `auth()`) :
 - Controllers : `app/controllers/api_v1/*` — `response.json(page, true)` pose l'`ETag` et répond 304 sur `If-None-Match`.
 - Chaque requête filtre par `organization_id` ; un bateau d'une autre organisation lève `ApiResourceNotFoundError` (404 JSON par le handler).
 - Pagination : curseur base64url de l'id, tri croissant, `limit` ≤ 100. Curseur illisible : `ApiInvalidCursorError` (422).
-- Colonnes explicites pour chaque ressource (`BOAT_COLUMNS`, `MAINTENANCE_TASK_COLUMNS`, `RESERVATION_COLUMNS`, `INVOICE_COLUMNS`, `CLIENT_COLUMNS`). Réservations : bateaux à la corbeille exclus (`whereBoatAlive`).
+- Colonnes explicites pour chaque ressource (`BOAT_COLUMNS`, `MAINTENANCE_TASK_COLUMNS`, `RESERVATION_COLUMNS`, `INVOICE_COLUMNS`, `CLIENT_COLUMNS`). Réservations : bateaux à la corbeille exclus (`whereBoatAlive`) ; `currency` donne la devise des montants (#1191).
 
 ## Tests
 
