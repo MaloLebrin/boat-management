@@ -58,6 +58,8 @@ export interface FakeCloudinaryOptions {
    * pendant un nettoyage (#859). L'appel n'est pas enregistré.
    */
   failDeleteFor?: string[]
+  /** Fait échouer `deleteFolder` (panne Cloudinary, #1236). L'appel n'est pas enregistré. */
+  failDeleteFolder?: boolean
   /**
    * Réponse de `fetchThumbnail` (vignette d'une photo pour un PDF, #889). Par
    * défaut `null` : la photo est omise, comme quand Cloudinary ne répond pas.
@@ -166,6 +168,7 @@ export function swapFakeCloudinary(options: FakeCloudinaryOptions = {}): FakeClo
           state.deletedFiles.push({ publicId, resourceType })
         },
         deleteFolder: async (folder: string) => {
+          if (options.failDeleteFolder) throw new Error('Cloudinary folder delete failed')
           state.deletedFolders.push(folder)
         },
         downloadAsBuffer: async (

@@ -215,17 +215,40 @@ export default class MediaService {
     return media.kind
   }
 
+  /**
+   * Supprime tous les médias d'une entité : Cloudinary, puis lignes et quota.
+   *
+   * Renvoie `false` si Cloudinary a échoué alors que des médias existent : leurs
+   * lignes et le quota sont gardés (#1236). Une entité supprimée ensuite les
+   * laisse à la réconciliation (#859) ; un appelant qui **garde** l'entité doit
+   * traiter ce `false`, rien d'autre ne les reprendrait.
+   */
   async deleteAllForEntity(
     entityType: MediaEntityType,
     entityId: number,
     folderPath: string,
     org: Organization | null
-  ): Promise<void> {
+  ): Promise<boolean> {
     if (org === null) {
       logger.warn(
         { entityType, entityId },
         'MediaService.deleteAllForEntity called without org — storage quota not decremented'
       )
+    }
+
+    try {
+      await this.cloudinary.deleteFolder(folderPath)
+    } catch (err) {
+      logger.warn(
+        { entityType, entityId, folderPath, err },
+        'MediaService.deleteAllForEntity: Cloudinary deletion failed — media rows kept'
+      )
+      const kept = await Media.query()
+        .where('entityType', entityType)
+        .where('entityId', entityId)
+        .select('id')
+        .first()
+      return kept === null
     }
 
     const totalBytes = await db.transaction(async (trx) => {
@@ -241,21 +264,10 @@ export default class MediaService {
       return bytes
     })
 
-    try {
-      await this.cloudinary.deleteFolder(folderPath)
-    } catch (err) {
-      // Folder may not exist if no files were ever uploaded. Any other Cloudinary error (e.g.
-      // transient 5xx) is logged at warn level so it doesn't silently corrupt the quota counter —
-      // files would remain on Cloudinary while quota was already decremented above.
-      logger.warn(
-        { folderPath, err },
-        'MediaService.deleteAllForEntity: Cloudinary deleteFolder failed'
-      )
-    }
-
     if (org !== null && totalBytes > 0) {
       await this.quotaService.updateStorageUsed(org, -totalBytes)
     }
+    return true
   }
 
   async reorder(mediaIds: number[]): Promise<void> {

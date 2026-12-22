@@ -1,4 +1,8 @@
-import { ClientAlreadyAnonymizedError, ClientNotFoundError } from '#exceptions/client_errors'
+import {
+  ClientAlreadyAnonymizedError,
+  ClientDocumentsDeletionError,
+  ClientNotFoundError,
+} from '#exceptions/client_errors'
 import Client from '#models/client'
 import BoatReservation from '#models/boat_reservation'
 import { toClientRow } from '#transformers/client_transformer'
@@ -209,13 +213,15 @@ export default class ClientService {
   async anonymize(org: Organization, client: Client): Promise<Client> {
     if (client.anonymizedAt !== null) return client
 
-    // External cleanup first (Cloudinary + storage quota).
-    await this.mediaService.deleteAllForEntity(
+    // External cleanup first (Cloudinary + storage quota): nothing is written if
+    // the documents are still online, so the admin can retry (#1236).
+    const documentsDeleted = await this.mediaService.deleteAllForEntity(
       'client',
       client.id,
       CloudinaryFolders.clientDocuments(org.slug, client.id),
       org
     )
+    if (!documentsDeleted) throw new ClientDocumentsDeletionError()
 
     await db.transaction(async (trx) => {
       client.useTransaction(trx)

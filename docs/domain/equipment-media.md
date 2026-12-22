@@ -120,10 +120,19 @@ renoncer au contrôle pré-upload.
 
 ## Nettoyage Cloudinary
 
-`deleteAllForEntity(entityType, entityId, folder, org)` supprime les lignes `media`, purge le dossier
-Cloudinary et décrémente le quota. **Le `folder` passé doit être le dossier parent de l'entité**
+`deleteAllForEntity(entityType, entityId, folder, org)` purge le dossier Cloudinary, puis supprime les
+lignes `media` et décrémente le quota. **Le `folder` passé doit être le dossier parent de l'entité**
 (`parts/:partId`), pas un sous-dossier (`parts/:partId/documents`) — sinon le sous-dossier `photos/`
 survit à la suppression.
+
+Depuis #1236 :
+
+- `CloudinaryService.deleteFolder` supprime les images **et** les fichiers `raw` (PDF), et termine le
+  préfixe par `/` : Cloudinary compare du texte, `boats/1` viserait sinon aussi `boats/10`.
+- Si Cloudinary échoue, les lignes `media` et le quota sont **gardés** et la méthode renvoie `false`. Quand
+  l'entité est ensuite supprimée, la réconciliation ci-dessous reprend ces lignes orphelines.
+- L'anonymisation d'un client (`ClientService.anonymize`) garde l'entité, donc rien ne la reprendrait :
+  elle est refusée (`ClientDocumentsDeletionError`, flash) et se relance.
 
 Appelé par : `boat_engine_service.delete` (moteur + ses pièces), `boat_engine_part_service.delete`,
 `boat_sail_service.delete`, `boat_rig_service.delete`, `boat_generic_equipment_service.delete`,
@@ -157,8 +166,8 @@ node ace media:reconcile --dry-run   # rapport seul : orphelins par type, écart
 node ace media:reconcile             # corrige
 ```
 
-Pas encore couverts : les fichiers présents sur Cloudinary **sans** ligne `media` (une ligne supprimée
-alors que l'appel Cloudinary avait échoué) — il faudra lister les ressources par préfixe d'organisation ;
+Pas encore couverts : les fichiers présents sur Cloudinary **sans** ligne `media` (avant #1236, les PDF
+de toute entité supprimée et des clients anonymisés, et tout échec Cloudinary) — il faudra lister les ressources par préfixe d'organisation ;
 et la suppression en deux temps (`pending_deletion` puis purge par la queue) proposée par l'issue.
 
 Un nouveau porteur de médias ajoute son entrée dans `OWNER_TABLES` et `ORGANIZATION_OF` : le `Record` sur

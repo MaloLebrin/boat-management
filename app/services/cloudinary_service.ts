@@ -298,9 +298,30 @@ export class CloudinaryService {
     await cloudinary.uploader.destroy(publicId, { resource_type: resourceType })
   }
 
+  /**
+   * Supprime tous les fichiers d'un dossier, puis le dossier (#1236).
+   *
+   * - Le préfixe Cloudinary est **textuel** : sans `/` final, `boats/1`
+   *   viserait aussi `boats/10`.
+   * - L'API ne vise qu'un type à la fois, `image` par défaut : les documents,
+   *   envoyés en `raw`, demandent leur propre appel.
+   *
+   * Lève si la suppression des fichiers échoue. Un dossier vide qui subsiste,
+   * ou qui n'a jamais existé, est sans conséquence.
+   */
   async deleteFolder(folderPath: string): Promise<void> {
-    await cloudinary.api.delete_resources_by_prefix(folderPath)
-    await cloudinary.api.delete_folder(folderPath)
+    const prefix = `${folderPath.replace(/\/+$/, '')}/`
+    for (const resourceType of ['image', 'raw'] as const) {
+      await cloudinary.api.delete_resources_by_prefix(prefix, { resource_type: resourceType })
+    }
+    try {
+      await cloudinary.api.delete_folder(folderPath)
+    } catch (error) {
+      logger.info(
+        { folderPath, err: error },
+        'Cloudinary folder not removed (missing or not empty)'
+      )
+    }
   }
 
   private async upload(
