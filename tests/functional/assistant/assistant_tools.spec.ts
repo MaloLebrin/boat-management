@@ -110,14 +110,21 @@ test.group('Assistant FleetAi — registre d’outils (functional)', (group) => 
     assert.include(names, 'list_commercial')
   })
 
-  test('un mechanic n’obtient que la maintenance et l’aide produit', async ({ assert }) => {
+  // #1220 : le mechanic lit la facturation (`subscription.view`), pas les autres domaines.
+  test('un mechanic n’obtient que la maintenance, l’aide produit et le statut de l’organisation', async ({
+    assert,
+  }) => {
     const admin = await createAdminUser()
     const mechanic = await createMechanicUser(admin.organizationId!)
     const service = await makeService()
 
     const definitions = await service.definitionsFor(mechanic)
     const names = definitions.map((d) => d.name)
-    assert.sameMembers(names, ['list_maintenance', 'search_product_help'])
+    assert.sameMembers(names, [
+      'list_maintenance',
+      'search_product_help',
+      'get_organization_status',
+    ])
   })
 
   test('run re-vérifie la garde : un mechanic qui appelle l’outil factures est refusé', async ({

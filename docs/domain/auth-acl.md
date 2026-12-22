@@ -765,6 +765,15 @@ Suite de #845. Les pages moteur à l'échelle de la flotte vérifiaient `mainten
 - `GET /settings/members` et `/settings/org` répondaient 403 au `boat_owner` depuis #761 ; il est désormais renvoyé sur son portail, avant même `viewMembers`. Le `mechanic` y garde son 403.
 - Tests : `tests/functional/settings/boat_owner_settings_access.spec.ts`.
 
+### Facturation en lecture du mechanic (#1220)
+
+La page `/settings/billing` est ouverte au `mechanic` par `accessOrganizationSettings` (ci-dessus), mais `SettingsShell` n'en affichait l'onglet qu'à `subscription.view`, que le rôle n'avait pas : la page n'était joignable qu'en tapant l'URL. Option retenue (#843) : **le mechanic lit la facturation**.
+
+- `MECHANIC_CAPABILITIES` porte `subscription.view`, **jamais** `subscription.manage`. La capability reste la seule règle de l'onglet, plutôt qu'un test de rôle ajouté dans `SettingsShell` : front, policy `SubscriptionPolicy.view` et copilote lisent la même table.
+- Effets : l'onglet « Facturation » apparaît ; l'outil `get_organization_status` du copilote (plan, quotas, consommation — les données de la page) lui est ouvert. Rien d'autre ne lit `subscription.view` (navigation, CTA, audiences de notification lisent `subscription.manage`).
+- Aucune écriture : checkout, portail Stripe, modules, add-on, paiement en ligne, relances et réglages comptables restent derrière `manageBilling` (`subscription.manage`), et la page rend leurs CTA masqués (`canManage: false`).
+- Tests : `tests/functional/settings/mechanic_billing_access.spec.ts`, `tests/functional/billing/billing_authorization.spec.ts` (refus route par route), `tests/inertia/settings_shell.spec.ts`.
+
 ## Back-office plateforme et feature flags (#1104)
 
 **« Admin plateforme » n'est pas « admin d'organisation »** : `users.is_platform_admin` ouvre `/admin/*`, sans lien avec le rôle `admin` des organisations (un admin d'organisation y reçoit un 404). Le champ n'est posé que par `node ace admin:grant <email> [--revoke]` (refuse les comptes démo et anonymisés), n'est jamais sérialisé ni dans un validateur, et repasse à `false` à l'anonymisation. 2FA obligatoire des admins plateforme : hors périmètre.

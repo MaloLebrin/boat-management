@@ -191,6 +191,11 @@ const MECHANIC_CAPABILITIES: Capability[] = [
   'maintenance.view',
   'maintenance.create',
   'maintenance.edit',
+  // Facturation en lecture (#843, #1220) : le mechanic, rôle interne, ouvre
+  // `/settings/billing` (`accessOrganizationSettings`) ; la capability aligne
+  // l'onglet des réglages et l'outil `get_organization_status` du copilote sur
+  // cette règle. Aucune écriture : `subscription.manage` reste à l'admin.
+  'subscription.view',
 ]
 
 // Accès self-service en lecture seule au portail dédié /owner/boats/:id, scopé par

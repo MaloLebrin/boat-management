@@ -19,6 +19,7 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 
 import { usePage } from '@inertiajs/vue3'
 import SettingsShell from '../../inertia/components/settings/SettingsShell.vue'
+import { ROLE_PERMISSIONS } from '../../shared/types/permissions'
 import type { Capability } from '../../shared/types/permissions'
 import type { OrgRole } from '../../shared/types/organization'
 
@@ -149,4 +150,16 @@ test('mechanic : Import et Exports restent visibles sur un plan qui exporte', ()
   const w = mountShell(['maintenance.view'], '/settings/me', 'pro', [], 'mechanic')
   expect(w.text()).toContain('settings.sections.import')
   expect(w.text()).toContain('settings.sections.exports')
+})
+
+// #1220 — le backend ouvre `/settings/billing` au mechanic (`STAFF_ROLES`,
+// lecture seule, #843) : l'onglet suit, avec les vraies capabilities du rôle.
+test('mechanic : l’onglet Facturation est visible, comme la page côté serveur', () => {
+  const w = mountShell([...ROLE_PERMISSIONS.mechanic], '/settings/me', 'pro', [], 'mechanic')
+  expect(w.text()).toContain('settings.sections.billing')
+})
+
+test('boat_owner : pas d’onglet Facturation', () => {
+  const w = mountShell([...ROLE_PERMISSIONS.boat_owner], '/settings/me', 'pro', [], 'boat_owner')
+  expect(w.text()).not.toContain('settings.sections.billing')
 })

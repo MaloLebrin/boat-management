@@ -118,9 +118,15 @@ test.group('Permissions taxonomy (unit)', () => {
     assert.equal(declared.size, ROLE_PERMISSIONS.admin.size)
   })
 
-  test('mechanic only has maintenance capabilities (view/create/edit)', ({ assert }) => {
+  // Maintenance + facturation en lecture (#1220) : jamais `subscription.manage`.
+  test('mechanic only has maintenance capabilities and read-only billing', ({ assert }) => {
     const mechanicCaps = ROLE_PERMISSIONS.mechanic
-    const expected: Capability[] = ['maintenance.view', 'maintenance.create', 'maintenance.edit']
+    const expected: Capability[] = [
+      'maintenance.view',
+      'maintenance.create',
+      'maintenance.edit',
+      'subscription.view',
+    ]
 
     assert.equal(mechanicCaps.size, expected.length)
     for (const cap of expected) {
@@ -129,6 +135,7 @@ test.group('Permissions taxonomy (unit)', () => {
     assert.isFalse(mechanicCaps.has('maintenance.delete'))
     assert.isFalse(mechanicCaps.has('boats.view'))
     assert.isFalse(mechanicCaps.has('invoices.view'))
+    assert.isFalse(mechanicCaps.has('subscription.manage'))
   })
 
   test('boat_owner has zero capabilities (self-service portal scopes by ownership, not by capability)', ({
