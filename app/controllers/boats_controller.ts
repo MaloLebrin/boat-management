@@ -98,7 +98,8 @@ export default class BoatsController {
       brands,
       catalogModels: catalog.models,
       catalogBrandId: catalog.brandId,
-      countryOptions: countryOptions(i18n.locale),
+      // Paresseuse : inutile au rechargement partiel de `catalogModels`.
+      countryOptions: () => countryOptions(i18n.locale),
     })
   }
 
@@ -233,7 +234,8 @@ export default class BoatsController {
       brands,
       catalogModels: catalog.models,
       catalogBrandId: catalog.brandId,
-      countryOptions: countryOptions(i18n.locale),
+      // Paresseuse : inutile au rechargement partiel de `catalogModels`.
+      countryOptions: () => countryOptions(i18n.locale),
       owners: owners.map((owner) => ({
         id: owner.id,
         fullName: owner.fullName,

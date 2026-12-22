@@ -54,8 +54,11 @@ const PINNED_COUNT = 11
  * `NL` n'a aucun sens pour qui lit « Allemagne », « Royaume-Uni », « Pays-Bas ».
  */
 export function countryOptions(locale?: string | null): CountryOption[] {
-  const toOption = (code: string) => ({ value: code, label: countryName(code, locale) })
-  const collator = new Intl.Collator(resolveLocaleTag(locale))
+  const tag = resolveLocaleTag(locale)
+  // Une seule instance pour les 249 codes : `countryName()` en crée une par appel.
+  const names = new Intl.DisplayNames([tag], { type: 'region' })
+  const collator = new Intl.Collator(tag)
+  const toOption = (code: string) => ({ value: code, label: names.of(code) ?? code })
 
   return [
     ...COUNTRY_CODES.slice(0, PINNED_COUNT).map(toOption),
