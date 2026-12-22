@@ -58,9 +58,9 @@
       "draftM": "Tirant d'eau max (m)",
       "kind": "Type de place",
       "status": "Statut",
-      "dailyRate": "Tarif nuitée (€)",
-      "monthlyRate": "Tarif mensuel (€)",
-      "annualRate": "Tarif annuel (€)",
+      "dailyRate": "Tarif nuitée ({currency})",
+      "monthlyRate": "Tarif mensuel ({currency})",
+      "annualRate": "Tarif annuel ({currency})",
       "notes": "Notes internes"
     },
     "deleteConfirm": "Supprimer cette place ?",
@@ -198,13 +198,13 @@
         "noClient": "Aucun",
         "arrival": "Arrivée",
         "departure": "Départ",
-        "nightlyRate": "Tarif nuitée (€)",
+        "nightlyRate": "Tarif nuitée ({currency})",
         "nightlyRateHint": "Vide : tarif nuitée de la place.",
         "services": "Services consommés",
         "addService": "Ajouter un service",
         "serviceLabel": "Service (électricité, eau…)",
         "serviceQty": "Qté",
-        "servicePrice": "Prix unitaire (€)",
+        "servicePrice": "Prix unitaire ({currency})",
         "removeService": "Retirer ce service",
         "notes": "Notes"
       }
@@ -242,7 +242,7 @@
         "startsOn": "Début",
         "endsOn": "Fin (facultatif)",
         "periodicity": "Périodicité",
-        "amount": "Montant par échéance (€ HT)",
+        "amount": "Montant par échéance ({currency} HT)",
         "notes": "Notes",
         "hint": "Une facture brouillon est générée automatiquement à chaque échéance."
       }

@@ -5,6 +5,7 @@ import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCombobox, { type ComboboxOption } from '~/components/base/BaseCombobox.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { PortNameOption } from '#shared/types/port'
 
@@ -15,6 +16,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const portSuggestions = computed<ComboboxOption[]>(() =>
   (props.portOptions ?? []).map((port) => ({ value: String(port.id), label: port.name }))
@@ -71,7 +73,7 @@ function submit() {
         type="number"
         step="0.01"
         min="0"
-        :label="t('budget.portStay.cost')"
+        :label="t('budget.portStay.cost', { currency: organizationCurrency })"
         :error="form.errors.cost"
       />
       <div class="sm:col-span-2">

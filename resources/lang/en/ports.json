@@ -58,9 +58,9 @@
       "draftM": "Max draft (m)",
       "kind": "Berth type",
       "status": "Status",
-      "dailyRate": "Nightly rate (€)",
-      "monthlyRate": "Monthly rate (€)",
-      "annualRate": "Annual rate (€)",
+      "dailyRate": "Nightly rate ({currency})",
+      "monthlyRate": "Monthly rate ({currency})",
+      "annualRate": "Annual rate ({currency})",
       "notes": "Internal notes"
     },
     "deleteConfirm": "Delete this spot?",
@@ -198,13 +198,13 @@
         "noClient": "None",
         "arrival": "Arrival",
         "departure": "Departure",
-        "nightlyRate": "Nightly rate (€)",
+        "nightlyRate": "Nightly rate ({currency})",
         "nightlyRateHint": "Empty: the berth's nightly rate.",
         "services": "Services used",
         "addService": "Add a service",
         "serviceLabel": "Service (power, water…)",
         "serviceQty": "Qty",
-        "servicePrice": "Unit price (€)",
+        "servicePrice": "Unit price ({currency})",
         "removeService": "Remove this service",
         "notes": "Notes"
       }
@@ -242,7 +242,7 @@
         "startsOn": "Start",
         "endsOn": "End (optional)",
         "periodicity": "Periodicity",
-        "amount": "Amount per period (€ excl. VAT)",
+        "amount": "Amount per period ({currency} excl. VAT)",
         "notes": "Notes",
         "hint": "A draft invoice is generated automatically on each due date."
       }

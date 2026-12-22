@@ -7,6 +7,7 @@ import { useBoatOptions } from '~/composables/use_boat_options'
 import { useEquipmentCatalog } from '~/composables/use_equipment_catalog'
 import { useGenericEquipmentFormDraft } from '~/composables/use_generic_equipment_form_draft'
 import { isGenericEquipmentCategory, type GenericEquipmentCategory } from '#shared/types/boat'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { BoatShowGenericEquipment } from '~/types/boat_show'
 
@@ -27,6 +28,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const { genericEquipmentStatusOptions, genericEquipmentCategoryOptions } = useBoatOptions()
 // Catalogue d'équipements (#577) : lu dans les props de la page, pas passé de
 // main en main — ce formulaire est monté depuis plusieurs écrans sous la fiche
@@ -151,7 +153,7 @@ const catalogCategory = computed<GenericEquipmentCategory | null>(() =>
       <BaseInput
         id="purchasePrice"
         name="purchasePrice"
-        :label="t('equipment.purchasePrice.label')"
+        :label="t('equipment.purchasePrice.label', { currency: organizationCurrency })"
         type="number"
         step="0.01"
         min="0"

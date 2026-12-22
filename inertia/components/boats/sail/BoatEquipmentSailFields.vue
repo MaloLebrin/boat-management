@@ -4,6 +4,7 @@ import BaseCombobox, { type ComboboxOption } from '~/components/base/BaseCombobo
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useSailLofts } from '~/composables/use_sail_lofts'
@@ -30,6 +31,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const { sailTypeOptions, sailMaterialOptions } = useBoatOptions()
 const { lofts, catalogLoftId } = useSailLofts()
 
@@ -208,7 +210,7 @@ watch(
     <BaseInput
       id="purchasePrice"
       name="purchasePrice"
-      :label="t('equipment.purchasePrice.label')"
+      :label="t('equipment.purchasePrice.label', { currency: organizationCurrency })"
       type="number"
       step="0.01"
       min="0"

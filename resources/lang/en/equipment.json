@@ -11,7 +11,7 @@
     "placeholder": "Observations, remarks, history..."
   },
   "purchasePrice": {
-    "label": "Purchase price (EUR)"
+    "label": "Purchase price ({currency})"
   },
   "purchasedAt": {
     "label": "Purchase date"

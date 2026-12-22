@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { expect, test, vi } from 'vitest'
 
 vi.mock('~/composables/use_t', () => ({ useT: () => ({ t: (key: string) => key }) }))
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props: {} }) }))
 vi.mock('~/components/base/BaseModal.vue', () => ({
   default: {
     props: ['open', 'title'],

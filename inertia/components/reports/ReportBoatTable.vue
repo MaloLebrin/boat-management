@@ -12,7 +12,7 @@ defineProps<{
 }>()
 
 const { t } = useT()
-const { formatCurrency, formatNumber } = useNumberFormat()
+const { formatCurrency, formatNumber, organizationCurrency } = useNumberFormat()
 
 function money(value: number | null): string {
   return value === null ? '—' : formatCurrency(value)
@@ -36,7 +36,7 @@ function money(value: number | null): string {
               <th class="px-3 py-2 text-right font-medium">{{ t('reports.table.margin') }}</th>
               <th class="px-3 py-2 text-right font-medium">{{ t('reports.table.occupancy') }}</th>
               <th class="px-3 py-2 text-right font-medium">
-                {{ t('reports.table.costPerRentalDay') }}
+                {{ t('reports.table.costPerRentalDay', { currency: organizationCurrency }) }}
               </th>
             </template>
             <th v-if="invoicingEnabled" class="px-3 py-2 text-right font-medium">
@@ -44,7 +44,7 @@ function money(value: number | null): string {
             </th>
             <th class="px-3 py-2 text-right font-medium">{{ t('reports.table.engineHours') }}</th>
             <th class="px-5 py-2 text-right font-medium">
-              {{ t('reports.table.costPerEngineHour') }}
+              {{ t('reports.table.costPerEngineHour', { currency: organizationCurrency }) }}
             </th>
           </tr>
         </thead>

@@ -10,6 +10,8 @@ vi.mock('~/composables/use_t', () => ({
   useT: () => ({ t: (key: string) => key }),
 }))
 
+vi.mock('@inertiajs/vue3', () => ({ usePage: () => ({ props: {} }) }))
+
 vi.mock('~/composables/use_sail_lofts', () => ({
   useSailLofts: () => ({
     lofts: computed(() => lofts.value),

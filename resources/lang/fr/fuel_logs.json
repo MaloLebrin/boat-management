@@ -9,8 +9,8 @@
   "fields": {
     "fueledAt": "Date",
     "quantityLiters": "Quantité (L)",
-    "pricePerLiter": "Prix/L (€, optionnel)",
-    "totalCost": "Coût total (€, optionnel)",
+    "pricePerLiter": "Prix/L ({currency}, optionnel)",
+    "totalCost": "Coût total ({currency}, optionnel)",
     "engineHoursAtFueling": "Heures moteur au plein (optionnel)",
     "boatEngineId": "Moteur (optionnel)",
     "supplier": "Fournisseur (optionnel)",

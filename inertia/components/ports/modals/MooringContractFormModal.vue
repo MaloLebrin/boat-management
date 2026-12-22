@@ -7,6 +7,7 @@ import BaseModal from '~/components/base/BaseModal.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import type { PortSpotOption } from '~/composables/use_marina'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { todayDateInputValue } from '~/utils/local_datetime'
 import { MOORING_CONTRACT_PERIODICITIES } from '../../../../shared/constants/marina'
@@ -27,6 +28,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const form = useForm({
   spotId: '' as number | '',
@@ -143,7 +145,7 @@ function submit() {
           type="number"
           step="0.01"
           min="0"
-          :label="t('ports.harbour.contracts.form.amount')"
+          :label="t('ports.harbour.contracts.form.amount', { currency: organizationCurrency })"
           :error="form.errors.amount"
           required
         />

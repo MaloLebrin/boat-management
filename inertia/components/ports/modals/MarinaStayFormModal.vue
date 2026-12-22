@@ -9,6 +9,7 @@ import BaseSegmentedControl from '~/components/base/BaseSegmentedControl.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import type { PortSpotOption } from '~/composables/use_marina'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { todayDateInputValue } from '~/utils/local_datetime'
 import type { ClientOption } from '../../../../shared/types/client'
@@ -29,6 +30,7 @@ const props = defineProps<{
 const emit = defineEmits<{ 'update:open': [value: boolean] }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 
 const form = useForm({
   guest: 'visitor' as 'visitor' | 'fleet',
@@ -171,7 +173,7 @@ function submit() {
           type="number"
           step="0.01"
           min="0"
-          :label="t('ports.harbour.stays.form.nightlyRate')"
+          :label="t('ports.harbour.stays.form.nightlyRate', { currency: organizationCurrency })"
           :hint="t('ports.harbour.stays.form.nightlyRateHint')"
           :error="form.errors.nightlyRate"
         />
@@ -207,7 +209,7 @@ function submit() {
             type="number"
             step="0.01"
             min="0"
-            :label="t('ports.harbour.stays.form.servicePrice')"
+            :label="t('ports.harbour.stays.form.servicePrice', { currency: organizationCurrency })"
           />
           <BaseButton
             type="button"

@@ -8,6 +8,7 @@ import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import { useNetworkStatus } from '~/composables/use_network_status'
 import { useOfflineQueue } from '~/composables/use_offline_queue'
 import { CREATE_FUEL_LOG_ACTION } from '#shared/constants/offline_queue'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { engineKindLabel, engineSerialSuffix, engineStrokeSuffix } from '~/utils/boat_enum_labels'
@@ -24,6 +25,7 @@ const emit = defineEmits<{
 }>()
 
 const { t } = useT()
+const { organizationCurrency } = useNumberFormat()
 const { engineFuelOptions } = useBoatOptions()
 const { isOnline } = useNetworkStatus()
 const { enqueue } = useOfflineQueue()
@@ -124,7 +126,7 @@ function handleSubmit() {
           name="pricePerLiter"
           step="0.0001"
           min="0"
-          :label="t('fuel_logs.fields.pricePerLiter')"
+          :label="t('fuel_logs.fields.pricePerLiter', { currency: organizationCurrency })"
           :error="form.errors.pricePerLiter"
           @update:model-value="form.pricePerLiter = $event !== '' ? Number($event) : null"
         />
@@ -136,7 +138,7 @@ function handleSubmit() {
           name="totalCost"
           step="0.01"
           min="0"
-          :label="t('fuel_logs.fields.totalCost')"
+          :label="t('fuel_logs.fields.totalCost', { currency: organizationCurrency })"
           :error="form.errors.totalCost"
           @update:model-value="form.totalCost = $event !== '' ? Number($event) : null"
         />
