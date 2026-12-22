@@ -62,63 +62,6 @@ test.group('Organization members (functional)', (group) => {
     response.assertHeader('location', '/login')
   })
 
-  test('POST /organization/members adds existing user and redirects back', async ({
-    client,
-    assert,
-  }) => {
-    const admin = await createAdminUser()
-    const newMember = await UserFactory.create()
-
-    const response = await client
-      .post('/organization/members')
-      .loginAs(admin)
-      .form({ email: newMember.email, role: 'member' })
-      .redirects(0)
-
-    const membership = await OrganizationMembership.query()
-      .where('userId', newMember.id)
-      .where('organizationId', admin.organizationId!)
-      .first()
-    assert.isNotNull(membership)
-    response.assertStatus(302)
-  })
-
-  test('POST /organization/members flashes an i18n error when user not found', async ({
-    client,
-  }) => {
-    const admin = await createAdminUser()
-
-    const response = await client
-      .post('/organization/members')
-      .loginAs(admin)
-      .form({ email: 'nobody@example.com', role: 'member' })
-      .redirects(0)
-
-    response.assertStatus(302)
-    response.assertFlashMessage('error', 'No account is associated with this email address.')
-  })
-
-  test('POST /organization/members flashes an i18n error when already a member', async ({
-    client,
-  }) => {
-    const admin = await createAdminUser()
-    const existing = await UserFactory.create()
-    await OrganizationMembership.create({
-      userId: existing.id,
-      organizationId: admin.organizationId!,
-      role: 'member',
-    })
-
-    const response = await client
-      .post('/organization/members')
-      .loginAs(admin)
-      .form({ email: existing.email, role: 'member' })
-      .redirects(0)
-
-    response.assertStatus(302)
-    response.assertFlashMessage('error', 'This user is already a member of the organisation.')
-  })
-
   test('PUT /organization/members/:id flashes an i18n error when demoting the last admin', async ({
     client,
   }) => {
@@ -160,20 +103,6 @@ test.group('Organization members (functional)', (group) => {
       'error',
       'You cannot remove or demote the last administrator of the organisation.'
     )
-  })
-
-  test('POST /organization/members is forbidden for non-admin', async ({ client }) => {
-    const user = await UserFactory.with('organization').create()
-    const newMember = await UserFactory.create()
-
-    const response = await client
-      .post('/organization/members')
-      .loginAs(user)
-      .form({ email: newMember.email, role: 'member' })
-      .header('Accept', 'application/json')
-      .redirects(0)
-
-    response.assertStatus(403)
   })
 
   test('PUT /organization/members/:id updates role and redirects back', async ({

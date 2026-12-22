@@ -1,0 +1,11 @@
+# 2026-12-22 — « Ajouter un membre » passe par une invitation (#1186)
+
+L'écran `/organization/members` rattachait directement à l'organisation tout compte FleetAi trouvé par e-mail (`POST /organization/members` → `OrganizationMemberService.addMember`), sans invitation ni acceptation. Un `boat_owner` ajouté ainsi n'avait aucune ligne `boat_owners` et arrivait sur un portail vide.
+
+- **Cause.** Deux chemins d'ajout coexistaient : l'invitation (jeton, expiration, acceptation, `boatIds` → `joinOrganization`) et un rattachement direct, sans consentement ni bateaux.
+- **Correctif.** Le rattachement direct disparaît : route `POST /organization/members` (`organization.members.store`), `OrganizationMembersController.store`, `OrganizationMemberService.addMember`, `UserNotFoundError` et les clés `flash.members.userNotFound` / `alreadyMember`. La page `/organization/members` réutilise le formulaire d'invitation des réglages (`SettingsMembersInviteForm`, nouvelle prop `dismissible`) : `POST /organization/invitations`, avec e-mail confirmé exigé, quota, e-mail d'invitation et audit `invitation.send`. Que le compte existe ou non, l'appartenance ne naît qu'à l'acceptation. Le controller envoie désormais `boatOptions` à la page.
+- **Rôle `boat_owner`.** `inviteMemberValidator` exige au moins un bateau pour ce rôle (`boatIds` obligatoire et non vide), avec une erreur sous le sélecteur, traduite (`validator.messages.boatIds.*`, en/fr). Avant, le refus arrivait en toast, après la validation.
+- **Convention.** `members.vue` importe ses types de `shared/types/organization.ts` (`OrganizationMembersPageProps`, `InvitationBoatOption`) au lieu de les redéclarer.
+- **Texte.** Explication sous le titre du formulaire : `organization.members.invite.hint` (en/fr). Les clés devenues inutiles (`invite.email`, `emailPlaceholder`, `role`, `submit`) sont retirées.
+- **Cliquet.** `MAX_CATCHES` passe de 271 à 270 (un `catch` de moins dans `OrganizationMembersController`).
+- **Tests.** `tests/functional/organization/member_add_requires_invitation.spec.ts` (aucune appartenance sans acceptation, `boat_owner` sans bateau refusé, bateaux servis à la page), `tests/inertia/organization_members_page.spec.ts`, cas ajoutés à `settings_members_invite_form.spec.ts`.

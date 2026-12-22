@@ -22,8 +22,11 @@ import { fileURLToPath } from 'node:url'
 const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 const CONTROLLERS_DIR = join(ROOT, 'app/controllers')
 
-/** Plafond relevé après la migration du domaine `invoices`. */
-const MAX_CATCHES = 271
+/**
+ * Plafond relevé après la migration du domaine `invoices`, abaissé par la
+ * suppression de l'ajout direct de membre (#1186).
+ */
+const MAX_CATCHES = 270
 
 /** `catch (error) {`, `catch {` et `.catch(` — pas le mot dans un commentaire. */
 const CATCH = /\bcatch\s*[({]/g

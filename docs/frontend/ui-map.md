@@ -514,6 +514,13 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - Composants réutilisables dans `inertia/components/tags/` : `TagBadge`, `TagColorPicker`, `TagInput` et `TagList` (pastilles d'un objet, liens facultatifs via `hrefFor`, #1163). La valeur de `TagInput` est un `string[]` de noms ; il gère l'autocomplétion et la création à la volée. Voir `docs/domain/tags.md`.
 - Clés : `settings.tags.*`, `common.tags.*`. Tests : `tests/inertia/settings_tags_tab.spec.ts`, `tag_input.spec.ts`, `tag_badge.spec.ts`.
 
+### Organisation — membres (`/organization/members`, #1186)
+
+- Page : `inertia/pages/organization/members.vue`, props `OrganizationMembersPageProps` (`shared/types/organization.ts` : `members`, `canManageMembers`, `boatOptions`), servies par `OrganizationMembersController.index`. La page ne redéclare plus ses types.
+- Sous `canManageMembers`, l'ajout réutilise `components/settings/tabs/SettingsMembersInviteForm.vue` avec `:dismissible="false"` (toujours affiché, sans « Annuler ») : il poste `POST /organization/invitations`, avec le sélecteur de bateaux d'un `boat_owner` (`form.errors.boatIds` sous les cases). Titre `organization.members.invite.title`, explication `organization.members.invite.hint`. Aucun ajout direct : l'invité rejoint en acceptant.
+- Tableau des membres inchangé (changement de rôle `router.put`, retrait `router.delete`).
+- Tests : `tests/inertia/organization_members_page.spec.ts`, `settings_members_invite_form.spec.ts` ; fonctionnel `tests/functional/organization/member_add_requires_invitation.spec.ts`.
+
 ### Settings — organisation (`/settings/org`, #761)
 
 - Page : `inertia/pages/settings/org.vue` → `components/settings/tabs/SettingsOrgTab.vue` (prop `organization` : `OrganizationSettingsData` — `id`, `name`, `currency`, servie par `SettingsController.org`).

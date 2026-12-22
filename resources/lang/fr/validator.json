@@ -13,6 +13,8 @@
     "range": "Le champ {field} doit être compris entre {min} et {max}.",
     "date": "Le champ {field} doit être une date valide.",
     "mastHeightM.required": "Indiquez la hauteur du mât : elle est obligatoire pour un voilier.",
+    "boatIds.required": "Sélectionnez au moins un bateau pour un propriétaire.",
+    "boatIds.array.minLength": "Sélectionnez au moins un bateau pour un propriétaire.",
     "date.afterOrSameAs": "Le champ {field} doit être une date postérieure ou égale à {otherField}.",
     "positive": "Le champ {field} doit être un nombre positif.",
     "withoutDecimals": "Le champ {field} doit être un nombre entier.",

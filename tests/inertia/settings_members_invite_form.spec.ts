@@ -80,4 +80,33 @@ describe('SettingsMembersInviteForm', () => {
       expect(wrapper.find('[data-testid="invite-single-boat"]').exists()).toBe(false)
     })
   })
+
+  describe('ajout par invitation (#1186)', () => {
+    test('posts to the invitation route, never to a direct membership route', async () => {
+      mockForm.role = 'member'
+      mockForm.post.mockClear()
+      const wrapper = mount(SettingsMembersInviteForm, { props: { boatOptions } })
+
+      await wrapper.find('form').trigger('submit')
+
+      expect(mockForm.post).toHaveBeenCalledTimes(1)
+      expect(mockForm.post.mock.calls[0]![0]).toBe('/organization/invitations')
+    })
+
+    test('shows the cancel button by default (Settings)', () => {
+      mockForm.role = 'member'
+      const wrapper = mount(SettingsMembersInviteForm, { props: { boatOptions } })
+
+      expect(wrapper.findAll('button[type="button"]')).toHaveLength(1)
+    })
+
+    test('hides the cancel button when not dismissible (/organization/members)', () => {
+      mockForm.role = 'member'
+      const wrapper = mount(SettingsMembersInviteForm, {
+        props: { boatOptions, dismissible: false },
+      })
+
+      expect(wrapper.findAll('button[type="button"]')).toHaveLength(0)
+    })
+  })
 })

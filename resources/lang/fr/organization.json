@@ -3,10 +3,7 @@
     "title": "Membres de l'équipe",
     "invite": {
       "title": "Inviter un membre",
-      "email": "Adresse email",
-      "emailPlaceholder": "collègue@exemple.com",
-      "role": "Rôle",
-      "submit": "Inviter"
+      "hint": "La personne reçoit un e-mail et rejoint l'organisation une fois l'invitation acceptée. Un propriétaire doit avoir au moins un bateau."
     },
     "table": {
       "member": "Membre",

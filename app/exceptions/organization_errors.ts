@@ -21,13 +21,6 @@ export class AlreadyMemberError extends Error {
   }
 }
 
-export class UserNotFoundError extends Error {
-  constructor() {
-    super('No user found with this email address')
-    this.name = 'UserNotFoundError'
-  }
-}
-
 export class LastAdminError extends Error {
   constructor() {
     super('Cannot remove or demote the last admin of an organization')

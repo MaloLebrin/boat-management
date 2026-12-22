@@ -91,6 +91,19 @@ export interface OrganizationMemberData {
   twoFactorEnabled: boolean
 }
 
+/** Bateau proposé dans le sélecteur d'une invitation `boat_owner` (#1186). */
+export interface InvitationBoatOption {
+  id: number
+  name: string
+}
+
+/** Props de `inertia/pages/organization/members.vue` (#1186). */
+export interface OrganizationMembersPageProps {
+  members: OrganizationMemberData[]
+  canManageMembers: boolean
+  boatOptions: InvitationBoatOption[]
+}
+
 export interface OrganizationInvitationData {
   id: number
   email: string

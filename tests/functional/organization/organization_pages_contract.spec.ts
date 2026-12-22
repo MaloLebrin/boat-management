@@ -4,6 +4,7 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatMaintenanceEventFactory } from '#database/factories/boat_maintenance_event_factory'
 import { createAdminUser, createBoatOwnerUser } from '#tests/functional/helpers'
 import { assertPageContract } from '#tests/support/inertia_page'
+import type { OrganizationMembersPageProps } from '#shared/types/organization'
 
 /**
  * Contrat des pages d'organisation et du portail propriétaire (#689).
@@ -24,8 +25,27 @@ test.group('Organization pages contract (functional)', (group) => {
     assertPageContract(
       assert,
       await client.get('/organization/members').loginAs(user).withInertia(),
-      'organization/members'
+      'organization/members',
+      // Props déclarées par un type nommé (`OrganizationMembersPageProps`, #1186),
+      // que le controller tient par `satisfies` : le test suivant les épingle.
+      { derive: false }
     )
+  })
+
+  test('GET /organization/members sends every OrganizationMembersPageProps key', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const response = await client.get('/organization/members').loginAs(user).withInertia()
+
+    const props = response.inertiaProps as Record<string, unknown>
+    const required: (keyof OrganizationMembersPageProps)[] = [
+      'members',
+      'canManageMembers',
+      'boatOptions',
+    ]
+    for (const key of required) assert.property(props, key)
   })
 
   test('GET /crew renders organization/crew', async ({ client, assert }) => {

@@ -48,7 +48,11 @@ export default class OrganizationInvitationsController {
     await bouncer.with(OrganizationPolicy).authorize('manageMembers')
 
     try {
-      const payload = await request.validateUsing(inviteMemberValidator)
+      // Messages de `resources/lang/*/validator.json` : l'erreur « au moins un
+      // bateau » d'un `boat_owner` s'affiche sous le sélecteur, traduite (#1186).
+      const payload = await request.validateUsing(inviteMemberValidator, {
+        messagesProvider: i18n.createMessagesProvider('validator'),
+      })
 
       await this.organizationService.loadForUser(user)
       await this.quotaService.assertCanAddMember(user.organization)
