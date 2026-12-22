@@ -7,5 +7,5 @@ L'anonymisation RGPD écrivait « Client anonymisé » en français sur la fiche
 - **Pourquoi à l'écriture.** Une organisation n'a pas de locale propre, et le nom est recopié ou lu brut à une quarantaine d'endroits (instantanés de factures, FEC, CSV, iCal, API publique, recherche et tri SQL). Un marqueur traduit à l'affichage ressortirait tel quel au premier lecteur oublié.
 - **RGPD inchangé.** Mêmes données effacées, documents supprimés, fiche gelée, opération idempotente.
 - **Clients déjà anonymisés.** Ils gardent « Client anonymisé », y compris dans une organisation anglophone : aucune reprise de données, la langue voulue n'étant enregistrée nulle part.
-- **Aide de l'assistant.** La fiche `clients-gdpr` précise ce que l'anonymisation ne modifie pas : les devis et factures existants et les états des lieux signés conservent le nom du client.
+- **Aide de l'assistant.** La fiche `clients-gdpr` précise ce que l'anonymisation ne modifie pas : les factures émises et les états des lieux signés conservent le nom du client.
 - **Tests.** `tests/functional/clients/client_anonymize.spec.ts` : fiche, réservation et devis, en anglais et en français ; repli sur la langue de la requête quand l'admin n'en a pas enregistré.
