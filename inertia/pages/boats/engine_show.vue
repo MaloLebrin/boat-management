@@ -21,6 +21,7 @@ import { globalChecklistForFamily } from '#shared/helpers/diagnostic'
 import { resolveEngineFamily } from '#shared/helpers/engine_family'
 import { isSparePartsEligibleEngine } from '#shared/helpers/spare_parts'
 import type { InventoryItemOption } from '#shared/types/inventory'
+import { useDateFormat } from '~/composables/use_date_format'
 import { useTabDeepLink } from '~/composables/use_tab_deep_link'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle, engineFuelLabel } from '~/utils/boat_enum_labels'
@@ -30,6 +31,7 @@ import type { MaintenanceTaskPermissions, TaskEquipmentSource } from '#shared/ty
 import { equipmentStatusVariant } from '~/utils/status_variants'
 
 const { t } = useT()
+const { formatYear } = useDateFormat()
 
 const props = defineProps<{
   boat: { id: number; name: string }
@@ -214,10 +216,6 @@ const tabs = computed(() => {
 const totalParts = computed(() => {
   return props.maintenanceEvents.reduce((sum, e) => sum + e.parts.length, 0)
 })
-
-function formatYear(iso: string): string {
-  return new Date(iso).getFullYear().toString()
-}
 </script>
 
 <template>
