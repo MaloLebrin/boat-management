@@ -61,50 +61,89 @@ export function parseDisplayDate(value: string | Date): Date {
   return new Date(year, month - 1, day)
 }
 
+/** An ISO timestamp carrying its offset (`…Z`, `…+02:00`): a real instant, unlike a wall-clock. */
+const ISO_INSTANT = /^\d{4}-\d{2}-\d{2}T.*(?:Z|[+-]\d{2}:?\d{2})$/
+
+/** Whether a string's rendering depends on the time zone it is displayed in. */
+export function isIsoInstant(value: string): boolean {
+  return ISO_INSTANT.test(value)
+}
+
+/** `timeZone` defaults to the runtime's; only pass it for a real instant. */
 function render(
   value: string | Date,
   locale: string | null | undefined,
-  options: Intl.DateTimeFormatOptions
+  options: Intl.DateTimeFormatOptions,
+  timeZone?: string
 ): string {
   const date = parseDisplayDate(value)
   if (Number.isNaN(date.getTime())) return EMPTY_DATE
-  return new Intl.DateTimeFormat(resolveLocaleTag(locale), options).format(date)
+  return new Intl.DateTimeFormat(resolveLocaleTag(locale), { ...options, timeZone }).format(date)
 }
 
 /** Default style for tables and lists — `15/07/2026` (fr) · `07/15/2026` (en). */
-export function formatDate(value: string | Date, locale?: string | null): string {
-  return render(value, locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
+export function formatDate(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { day: '2-digit', month: '2-digit', year: 'numeric' }, timeZone)
 }
 
 /** Headings and single-value cards — `15 juillet 2026` (fr) · `July 15, 2026` (en). */
-export function formatDateLong(value: string | Date, locale?: string | null): string {
-  return render(value, locale, { day: 'numeric', month: 'long', year: 'numeric' })
+export function formatDateLong(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { day: 'numeric', month: 'long', year: 'numeric' }, timeZone)
 }
 
 /** Compact ranges where the year is implied — `15 juil.` (fr) · `Jul 15` (en). */
-export function formatDayMonth(value: string | Date, locale?: string | null): string {
-  return render(value, locale, { day: 'numeric', month: 'short' })
+export function formatDayMonth(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { day: 'numeric', month: 'short' }, timeZone)
 }
 
 /** Month navigation and timeline groups — `juillet 2026` (fr) · `July 2026` (en). */
-export function formatMonthYear(value: string | Date, locale?: string | null): string {
-  return render(value, locale, { month: 'long', year: 'numeric' })
+export function formatMonthYear(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { month: 'long', year: 'numeric' }, timeZone)
 }
 
 /** Timestamps — `15/07/2026 15:14` (fr) · `07/15/2026, 03:14 PM` (en). Seconds are never shown. */
-export function formatDateTime(value: string | Date, locale?: string | null): string {
-  return render(value, locale, {
-    day: '2-digit',
-    month: '2-digit',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
+export function formatDateTime(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(
+    value,
+    locale,
+    {
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    },
+    timeZone
+  )
 }
 
 /** Time of day alone — `15:14` (fr) · `03:14 PM` (en). */
-export function formatTime(value: string | Date, locale?: string | null): string {
-  return render(value, locale, { hour: '2-digit', minute: '2-digit' })
+export function formatTime(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  return render(value, locale, { hour: '2-digit', minute: '2-digit' }, timeZone)
 }
 
 /**
@@ -115,9 +154,13 @@ export function formatTime(value: string | Date, locale?: string | null): string
  * French `mer. 15`. The point of this module is that a date looks the same
  * everywhere, so the weekday leads in both locales.
  */
-export function formatWeekdayDay(value: string | Date, locale?: string | null): string {
-  const weekday = render(value, locale, { weekday: 'short' })
-  const day = render(value, locale, { day: 'numeric' })
+export function formatWeekdayDay(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  const weekday = render(value, locale, { weekday: 'short' }, timeZone)
+  const day = render(value, locale, { day: 'numeric' }, timeZone)
   return `${weekday} ${day}`
 }
 
@@ -126,7 +169,11 @@ export function formatWeekdayDay(value: string | Date, locale?: string | null): 
  * `Intl` lowercases French weekday abbreviations and adds a trailing dot
  * (`lun.`), hence the manual capitalisation and the 3-character cap.
  */
-export function formatWeekdayShort(value: string | Date, locale?: string | null): string {
-  const label = render(value, locale, { weekday: 'short' })
+export function formatWeekdayShort(
+  value: string | Date,
+  locale?: string | null,
+  timeZone?: string
+): string {
+  const label = render(value, locale, { weekday: 'short' }, timeZone)
   return label.charAt(0).toUpperCase() + label.slice(1, 3)
 }

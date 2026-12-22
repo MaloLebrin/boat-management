@@ -65,13 +65,13 @@ const summary = computed(() => summarize(points.value))
       {{ t(`instruments.forecast.error.${error}`) }}
     </BaseAlert>
     <BaseAlert v-if="snapshot && stale" variant="warning" data-testid="forecast-stale">
-      {{ t('instruments.forecast.stale', { date: formatDateTime(new Date(snapshot.fetchedAt)) }) }}
+      {{ t('instruments.forecast.stale', { date: formatDateTime(snapshot.fetchedAt) }) }}
     </BaseAlert>
     <p v-if="snapshot && !stale" class="text-xs text-fg-subtle" data-testid="forecast-source">
       {{
         t('instruments.forecast.source', {
           provider: snapshot.providerName,
-          date: formatDateTime(new Date(snapshot.fetchedAt)),
+          date: formatDateTime(snapshot.fetchedAt),
         })
       }}
     </p>

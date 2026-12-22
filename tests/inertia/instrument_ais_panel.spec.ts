@@ -9,7 +9,7 @@ vi.mock('~/composables/use_t', () => ({
 }))
 
 vi.mock('~/composables/use_date_format', () => ({
-  useDateFormat: () => ({ formatTime: (v: Date) => `t:${v.toISOString()}` }),
+  useDateFormat: () => ({ formatTime: (v: string) => `t:${new Date(v).toISOString()}` }),
 }))
 
 vi.mock('~/components/boats/show/tabs/instruments/InstrumentAisMap.vue', () => ({

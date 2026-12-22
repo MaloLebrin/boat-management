@@ -48,7 +48,7 @@ const detail = computed(() => {
   <BaseAlert :variant="variant" :title="title" data-testid="instrument-banner">
     <p v-if="detail">{{ detail }}</p>
     <p v-if="lastDeltaAt !== null">
-      {{ t('instruments.banner.lastDelta', { date: formatDateTime(new Date(lastDeltaAt)) }) }}
+      {{ t('instruments.banner.lastDelta', { date: formatDateTime(lastDeltaAt) }) }}
     </p>
     <p v-else-if="lastSeenAt">
       {{ t('instruments.banner.lastSeen', { date: formatDateTime(lastSeenAt) }) }}

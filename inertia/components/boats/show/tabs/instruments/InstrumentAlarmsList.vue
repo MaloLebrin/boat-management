@@ -69,7 +69,7 @@ function variant(state: string): 'danger' | 'warning' | 'info' {
         <span class="min-w-0 flex-1 text-sm text-fg">
           {{ alarm.message ?? alarm.instance }}
         </span>
-        <span class="text-xs text-fg-subtle">{{ formatDateTime(new Date(alarm.at)) }}</span>
+        <span class="text-xs text-fg-subtle">{{ formatDateTime(alarm.at) }}</span>
       </li>
     </ul>
   </section>

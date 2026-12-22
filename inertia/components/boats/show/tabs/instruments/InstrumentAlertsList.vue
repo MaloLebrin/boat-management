@@ -47,7 +47,7 @@ function valueText(alert: DisplayInstrumentAlert): string | null {
         </div>
         <BaseBadge v-if="alert.local" variant="info">{{ t('instruments.alerts.local') }}</BaseBadge>
         <span class="text-xs text-fg-subtle">
-          {{ t('instruments.alerts.openedAt', { date: formatDateTime(new Date(alert.openedAt)) }) }}
+          {{ t('instruments.alerts.openedAt', { date: formatDateTime(alert.openedAt) }) }}
         </span>
       </li>
     </ul>

@@ -65,7 +65,7 @@ function cpa(target: AisTarget): string {
 }
 
 function seen(target: AisTarget): string {
-  return formatTime(new Date(target.seenAt))
+  return formatTime(target.seenAt)
 }
 </script>
 
