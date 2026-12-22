@@ -3,6 +3,7 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import BaseEmptyState from '~/components/base/BaseEmptyState.vue'
 import InvoiceStatusBadge from '~/components/invoices/InvoiceStatusBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { InvoiceRow } from '../../../shared/types/invoice'
 
@@ -12,6 +13,7 @@ defineProps<{
 
 const { t } = useT()
 const { formatDate } = useDateFormat()
+const { formatCurrency } = useNumberFormat()
 </script>
 
 <template>
@@ -25,7 +27,9 @@ const { formatDate } = useDateFormat()
           <p class="text-xs text-fg-muted">{{ formatDate(invoice.issuedAt) }}</p>
         </div>
         <div class="flex items-center gap-3">
-          <span class="text-sm font-medium text-fg">{{ invoice.total.toFixed(2) }} €</span>
+          <span class="text-sm font-medium text-fg">{{
+            formatCurrency(invoice.total, { currency: invoice.currency })
+          }}</span>
           <InvoiceStatusBadge :status="invoice.status" :kind="invoice.kind" />
         </div>
       </div>

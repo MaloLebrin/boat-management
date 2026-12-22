@@ -199,3 +199,13 @@ test('the maintenance history is still one tab away', async () => {
 
   expect(wrapper.text()).toContain('Antifouling')
 })
+
+test('the invoices tab renders each total in the currency of its invoice (#1227)', async () => {
+  const wrapper = mount(OwnerBoatsShow, {
+    props: { ...props, invoices: [{ ...invoices[0], total: 1234.5, currency: 'GBP' }] },
+  })
+  await openTab(wrapper, 'owner.boats.show.tabs.invoices')
+
+  expect(wrapper.text()).toContain('£1,234.50')
+  expect(wrapper.text()).not.toContain('€')
+})

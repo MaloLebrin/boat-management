@@ -11,8 +11,10 @@ vi.mock('@inertiajs/vue3', () => ({
         'boats.options.engineKind.inboard': 'In-bord',
         'boats.options.strokeTypeShort.4_stroke': '4T',
         'fuel_logs.count': '{count} plein(s)',
+        'fuel_logs.perLiter': '{price}/L',
       },
       locale: 'fr',
+      organizationCurrency: 'CHF',
     },
   }),
 }))
@@ -77,5 +79,23 @@ describe('BoatShowTabFuelLogs', () => {
     })
 
     expect(wrapper.text()).not.toContain('In-bord')
+  })
+
+  test.each([
+    { amounts: { totalCost: 92.5 }, expected: '92,50 CHF' },
+    { amounts: { pricePerLiter: 1.8505 }, expected: '1,8505 CHF/L' },
+  ])('renders $expected in the organization currency (#1227)', ({ amounts, expected }) => {
+    const wrapper = mount(BoatShowTabFuelLogs, {
+      props: {
+        boat,
+        fuelLogs: [{ ...fuelLogs[0], ...amounts }] as any,
+        canManage: true,
+        canDelete: false,
+      },
+    })
+
+    // `Intl` sépare le montant de la devise par une espace insécable.
+    expect(wrapper.text().replace(/\s/g, ' ')).toContain(expected)
+    expect(wrapper.text()).not.toContain('€')
   })
 })

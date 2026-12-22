@@ -4,6 +4,7 @@ import BaseButton from '~/components/base/BaseButton.vue'
 import BoatHistoryWindowBar from '~/components/boats/show/BoatHistoryWindowBar.vue'
 import BoatFuelLogForm from '~/components/boats/show/tabs/BoatFuelLogForm.vue'
 import { useBoatHistoryWindow } from '~/composables/use_boat_history_window'
+import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import {
   engineFuelLabel,
@@ -22,6 +23,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { formatCurrency } = useNumberFormat()
 
 const showForm = ref(false)
 
@@ -90,10 +92,14 @@ function deleteFuelLog(logId: number) {
                 >{{ log.quantityLiters.toFixed(1) }} L</span
               >
               <span v-if="log.totalCost !== null" class="text-sm text-fg-muted">
-                {{ log.totalCost.toFixed(2) }} €
+                {{ formatCurrency(log.totalCost) }}
               </span>
               <span v-else-if="log.pricePerLiter !== null" class="text-sm text-fg-muted">
-                {{ log.pricePerLiter.toFixed(4) }} €/L
+                {{
+                  t('fuel_logs.perLiter', {
+                    price: formatCurrency(log.pricePerLiter, { fractionDigits: 4 }),
+                  })
+                }}
               </span>
             </div>
 
