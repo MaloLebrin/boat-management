@@ -37,14 +37,18 @@ const deletion = useDeleteConfirmation({
 const sendingEmail = ref(false)
 const busy = ref(false)
 
+// Module résilié (#1184) : la fiche reste consultable, mais aucune action
+// d'écriture — les routes visées sont derrière `requireModulePlan`.
+const writable = computed(() => !props.readOnly)
 // A quote that has not been converted yet can be turned into an invoice.
 const canConvert = computed(
-  () => props.invoice.kind === 'quote' && props.invoice.convertedInvoice === null
+  () => writable.value && props.invoice.kind === 'quote' && props.invoice.convertedInvoice === null
 )
 // A real invoice that is neither paid, cancelled nor fully credited can be
 // marked as paid.
 const canMarkPaid = computed(
   () =>
+    writable.value &&
     props.invoice.kind === 'invoice' &&
     props.invoice.status !== 'paid' &&
     props.invoice.status !== 'cancelled' &&
@@ -53,11 +57,12 @@ const canMarkPaid = computed(
 // Un brouillon remis hors de l'application s'émet sans e-mail (#1182) : le
 // formulaire, lui, ne pose plus `sent`.
 const canMarkSent = computed(
-  () => props.invoice.kind !== 'credit_note' && props.invoice.status === 'draft'
+  () => writable.value && props.invoice.kind !== 'credit_note' && props.invoice.status === 'draft'
 )
 // Un avoir, et une facture qui en porte, ne se suppriment pas (#877).
 const deletable = computed(
   () =>
+    writable.value &&
     props.canDelete &&
     props.invoice.kind !== 'credit_note' &&
     props.invoice.creditNotes.length === 0
@@ -68,8 +73,10 @@ const showCreditNotes = computed(
 )
 // Une facture émise est figée (#717) : plus de bouton « Modifier », mais un bloc
 // dédié pour corriger son paiement.
+// Pas de `writable` ici : `!canEdit` affiche aussi l'avis « facture figée »,
+// qui doit rester en lecture seule. Le bouton, lui, est gardé (#1184).
 const canEdit = computed(() => canEditInvoice(props.invoice))
-const canEditPayment = computed(() => canEditInvoicePayment(props.invoice))
+const canEditPayment = computed(() => writable.value && canEditInvoicePayment(props.invoice))
 
 const pendingFlags = { busy, sendingEmail }
 
@@ -151,6 +158,7 @@ function postAction(
         </a>
         <!-- eslint-enable vue/no-restricted-v-bind -->
         <BaseButton
+          v-if="writable"
           variant="secondary"
           size="sm"
           type="button"
@@ -189,7 +197,7 @@ function postAction(
         >
           {{ t('invoices.actions.markPaid') }}
         </BaseButton>
-        <Link v-if="canEdit" :href="`/invoices/${invoice.id}/edit`">
+        <Link v-if="writable && canEdit" :href="`/invoices/${invoice.id}/edit`">
           <BaseButton variant="secondary" size="sm" type="button">
             {{ t('invoices.edit') }}
           </BaseButton>

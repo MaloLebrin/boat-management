@@ -146,7 +146,7 @@ function formatTotal(invoice: InvoiceRow): string {
       <BaseEmptyState
         :title="t('invoices.empty.title')"
         :description="t('invoices.empty.description')"
-        :action-label="t('invoices.add')"
+        :action-label="readOnly ? undefined : t('invoices.add')"
         @action="router.visit('/invoices/new')"
       />
     </div>
