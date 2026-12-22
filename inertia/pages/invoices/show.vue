@@ -62,6 +62,7 @@ const canMarkSent = computed(
 // Un avoir, et une facture qui en porte, ne se suppriment pas (#877).
 const deletable = computed(
   () =>
+    writable.value &&
     props.canDelete &&
     props.invoice.kind !== 'credit_note' &&
     props.invoice.creditNotes.length === 0
@@ -72,6 +73,8 @@ const showCreditNotes = computed(
 )
 // Une facture émise est figée (#717) : plus de bouton « Modifier », mais un bloc
 // dédié pour corriger son paiement.
+// Pas de `writable` ici : `!canEdit` affiche aussi l'avis « facture figée »,
+// qui doit rester en lecture seule. Le bouton, lui, est gardé (#1184).
 const canEdit = computed(() => canEditInvoice(props.invoice))
 const canEditPayment = computed(() => writable.value && canEditInvoicePayment(props.invoice))
 
