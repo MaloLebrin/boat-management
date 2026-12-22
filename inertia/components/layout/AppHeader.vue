@@ -128,15 +128,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
       <div class="flex items-center gap-2">
         <button
           type="button"
+          data-testid="locale-switch"
           class="inline-flex h-9 items-center justify-center rounded-(--radius-control) px-2 text-sm font-medium text-fg-muted transition-colors duration-(--motion-fast) hover:bg-paper hover:text-fg xl:px-3"
           @click="switchLocale"
         >
-          {{ locale === 'en' ? 'FR' : 'EN' }}
+          {{ t('nav.otherLocale') }}
         </button>
         <ThemeToggle class="hidden sm:inline-flex" />
         <template v-if="isAuthed">
-          <Link href="/dashboard">
-            <BaseButton size="sm">Dashboard</BaseButton>
+          <!-- Sous 360 px, « Tableau de bord » ne tient pas : le drawer porte le même lien. -->
+          <Link href="/dashboard" class="hidden min-[360px]:inline-flex">
+            <BaseButton size="sm" class="whitespace-nowrap">{{ t('nav.dashboard') }}</BaseButton>
           </Link>
         </template>
         <template v-else>

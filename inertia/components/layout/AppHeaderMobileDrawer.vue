@@ -152,17 +152,18 @@ watch(
       <div class="border-t border-bone px-4 py-4 space-y-3">
         <button
           type="button"
+          data-testid="locale-switch"
           class="inline-flex h-9 w-full items-center justify-center rounded-(--radius-control) px-3 text-sm font-medium text-fg-muted transition-colors duration-(--motion-fast) hover:bg-paper hover:text-fg"
           @click="emit('switchLocale')"
         >
-          {{ locale === 'en' ? 'FR' : 'EN' }}
+          {{ t('nav.otherLocale') }}
         </button>
         <div class="flex justify-center">
           <ThemeSwitcher />
         </div>
         <template v-if="isAuthed">
           <Link href="/dashboard" class="block" @click="emit('close')">
-            <BaseButton size="sm" class="w-full">Dashboard</BaseButton>
+            <BaseButton size="sm" class="w-full">{{ t('nav.dashboard') }}</BaseButton>
           </Link>
         </template>
         <template v-else>
