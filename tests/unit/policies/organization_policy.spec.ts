@@ -1,5 +1,8 @@
+import { test } from '@japa/runner'
 import { testPolicyMatrix } from '#tests/support/policy_matrix'
 import OrganizationPolicy from '#policies/organization_policy'
+import type User from '#models/user'
+import type { OrgRole } from '#shared/types/organization'
 
 /**
  * Organisation : la frontière admin/membre la plus large du produit — lecture
@@ -78,3 +81,37 @@ testPolicyMatrix('OrganizationPolicy (unit)', () => new OrganizationPolicy(), [
     deniedRoles: ['member', 'mechanic', 'boat_owner'],
   },
 ])
+
+/**
+ * Onglets organisation des réglages (#1188) : la frontière est le **rôle**, pas
+ * une capability — la matrice ci-dessus ne s'applique donc pas. Les trois rôles
+ * internes passent (le mechanic garde la facturation, #843), le client externe
+ * et le compte sans organisation sont refusés.
+ */
+function userWithRole(organizationId: number | null, role: OrgRole | null): User {
+  return {
+    organizationId,
+    async getEffectiveRoleInOrg(orgId: number) {
+      return orgId === organizationId ? role : null
+    },
+  } as unknown as User
+}
+
+test.group('OrganizationPolicy.accessOrganizationSettings (unit, #1188)', () => {
+  for (const role of ['admin', 'member', 'mechanic'] as const) {
+    test(`accessOrganizationSettings is granted to ${role}`, async ({ assert }) => {
+      const policy = new OrganizationPolicy()
+      assert.isTrue(await policy.accessOrganizationSettings(userWithRole(1, role)))
+    })
+  }
+
+  test('accessOrganizationSettings is denied to boat_owner', async ({ assert }) => {
+    const policy = new OrganizationPolicy()
+    assert.isFalse(await policy.accessOrganizationSettings(userWithRole(1, 'boat_owner')))
+  })
+
+  test('accessOrganizationSettings is denied without organization', async ({ assert }) => {
+    const policy = new OrganizationPolicy()
+    assert.isFalse(await policy.accessOrganizationSettings(userWithRole(null, null)))
+  })
+})
