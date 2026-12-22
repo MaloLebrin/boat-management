@@ -3,6 +3,7 @@ import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
 import QuotaService from '#services/quota_service'
 import SimulatorLeadService from '#services/simulator_lead_service'
+import { toContactFormInput } from '#transformers/contact_transformer'
 import MarketingContentService from '#services/marketing_content_service'
 
 @inject()
@@ -38,6 +39,11 @@ export default class MarketingController {
       // Rendu après le POST /contact : le panneau de confirmation survit ainsi
       // à un rechargement complet, sans dépendre de l'état client (#450).
       contactSent: Boolean(session.flashMessages.get('contactMessageSent')),
+      // Envoi refusé avant l'hydratation (#1246) : la page est rendue à neuf,
+      // la saisie revient donc du flash.
+      contactInput: session.flashMessages.has('inputErrorsBag')
+        ? toContactFormInput(session.flashMessages.all())
+        : null,
     })
   }
 

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useForm, usePage } from '@inertiajs/vue3'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCheckbox from '~/components/base/BaseCheckbox.vue'
@@ -40,7 +40,14 @@ const form = useForm({
   locale: '',
 })
 
-const canSubmit = computed(() => props.selection !== null && !form.processing)
+// Avant l'hydratation, le navigateur enverrait un GET vide et la demande serait
+// perdue (#1246). Le calendrier ne marche pas sans JavaScript : on attend Vue.
+const isHydrated = ref(false)
+onMounted(() => {
+  isHydrated.value = true
+})
+
+const canSubmit = computed(() => isHydrated.value && props.selection !== null && !form.processing)
 
 function submit() {
   if (!props.selection) return

@@ -1,12 +1,13 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
-import { useForm, usePage } from '@inertiajs/vue3'
+import { computed } from 'vue'
+import CsrfField from '~/components/auth/CsrfField.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import ContactFormSidebar from './ContactFormSidebar.vue'
 import ContactPillGroup from './ContactPillGroup.vue'
-import { useScrollReveal } from '~/composables/use_scroll_reveal'
-import { marketingPath } from '#shared/helpers/locale_path'
-import type { ContactSubject, ContactSubjectOption } from '../../../../shared/types/contact'
+import { useContactForm } from '~/composables/use_contact_form'
+import { useSharedProps } from '~/composables/use_shared_props'
+import { marketingPath, toAppLocale } from '#shared/helpers/locale_path'
+import type { ContactFormInput, ContactSubjectOption } from '#shared/types/contact'
 
 interface SidebarContact {
   icon: string
@@ -49,29 +50,14 @@ const props = defineProps<{
   ctaSubtitle: string
   ctaButton: string
   sent: boolean
+  previousInput: ContactFormInput | null
 }>()
 
-const page = usePage<{ locale?: 'en' | 'fr' }>()
-const locale = computed<'en' | 'fr'>(() => (page.props.locale ?? 'en') as 'en' | 'fr')
-const privacyHref = computed(() => marketingPath('privacy', locale.value))
+const shared = useSharedProps()
+const privacyHref = computed(() => marketingPath('privacy', toAppLocale(shared.value.locale)))
 
-const { isVisible } = useScrollReveal()
+const { form, hasErrors, isSent, submit, writeAnother } = useContactForm(props)
 
-const isSent = ref(props.sent)
-
-const form = useForm({
-  subject: (props.subjects[0]?.value ?? 'demo') as ContactSubject,
-  firstName: '',
-  lastName: '',
-  email: '',
-  organization: '',
-  fleetSize: props.fleetSizes[1] ?? props.fleetSizes[0] ?? '',
-  message: '',
-  consent: true,
-  locale: locale.value,
-})
-
-const hasErrors = computed(() => Object.keys(form.errors).length > 0)
 const fleetSizeOptions = computed(() =>
   props.fleetSizes.map((size) => ({ value: size, label: size }))
 )
@@ -83,30 +69,11 @@ const labelClass = 'mb-1.5 block text-xs font-semibold uppercase tracking-widest
 function borderClass(error?: string) {
   return error ? 'border-danger' : 'border-bone'
 }
-
-function submit() {
-  form.post(props.action, {
-    preserveScroll: true,
-    onSuccess: () => {
-      isSent.value = true
-      form.reset('firstName', 'lastName', 'email', 'organization', 'message')
-    },
-  })
-}
-
-function writeAnother() {
-  isSent.value = false
-  form.clearErrors()
-}
 </script>
 
 <template>
-  <section
-    :id="anchorId"
-    ref="el"
-    class="reveal scroll-mt-24 bg-paper px-6 py-20 lg:px-8"
-    :class="{ visible: isVisible }"
-  >
+  <!-- Pas de `.reveal` ici : il masque la section tant que Vue n'a pas pris la main (#1246). -->
+  <section :id="anchorId" class="scroll-mt-24 bg-paper px-6 py-20 lg:px-8">
     <div class="mx-auto max-w-7xl">
       <div class="grid gap-12 lg:grid-cols-[1.4fr_1fr]">
         <!-- Form card -->
@@ -124,16 +91,30 @@ function writeAnother() {
             </BaseButton>
           </div>
 
-          <form v-else class="mt-8 space-y-5" @submit.prevent="submit">
+          <!-- `method`, `action` et `name` servent à l'envoi natif, avant l'hydratation
+               (#1246) ; l'ancre ramène à la confirmation ou aux erreurs. -->
+          <form
+            v-else
+            method="post"
+            :action="`${action}#${anchorId}`"
+            class="mt-8 space-y-5"
+            @submit.prevent="submit"
+          >
+            <CsrfField />
+            <input type="hidden" name="locale" :value="form.locale" />
             <!-- Subject pills -->
             <div>
-              <p class="mb-3 text-xs font-semibold uppercase tracking-widest text-fg-subtle">
+              <p
+                id="contact-subject-label"
+                class="mb-3 text-xs font-semibold uppercase tracking-widest text-fg-subtle"
+              >
                 {{ subjectLabel }}
               </p>
               <ContactPillGroup
-                :model-value="form.subject"
+                v-model="form.subject"
+                name="subject"
+                labelledby="contact-subject-label"
                 :options="subjects"
-                @update:model-value="form.subject = $event as ContactSubject"
               />
               <p v-if="form.errors.subject" class="mt-2 text-xs text-danger">
                 {{ form.errors.subject }}
@@ -147,6 +128,7 @@ function writeAnother() {
                 <input
                   id="contact-first-name"
                   v-model="form.firstName"
+                  name="firstName"
                   type="text"
                   autocomplete="given-name"
                   :placeholder="firstNamePlaceholder"
@@ -161,6 +143,7 @@ function writeAnother() {
                 <input
                   id="contact-last-name"
                   v-model="form.lastName"
+                  name="lastName"
                   type="text"
                   autocomplete="family-name"
                   :placeholder="lastNamePlaceholder"
@@ -178,6 +161,7 @@ function writeAnother() {
               <input
                 id="contact-email"
                 v-model="form.email"
+                name="email"
                 type="email"
                 autocomplete="email"
                 :placeholder="emailPlaceholder"
@@ -195,6 +179,7 @@ function writeAnother() {
                 <input
                   id="contact-org"
                   v-model="form.organization"
+                  name="organization"
                   type="text"
                   autocomplete="organization"
                   :placeholder="orgPlaceholder"
@@ -202,9 +187,11 @@ function writeAnother() {
                 />
               </div>
               <div>
-                <p :class="labelClass">{{ fleetSizeLabel }}</p>
+                <p id="contact-fleet-size-label" :class="labelClass">{{ fleetSizeLabel }}</p>
                 <ContactPillGroup
                   v-model="form.fleetSize"
+                  name="fleetSize"
+                  labelledby="contact-fleet-size-label"
                   layout="row"
                   :options="fleetSizeOptions"
                 />
@@ -217,6 +204,7 @@ function writeAnother() {
               <textarea
                 id="contact-message"
                 v-model="form.message"
+                name="message"
                 :placeholder="messagePlaceholder"
                 rows="5"
                 :class="['resize-y', inputClass, borderClass(form.errors.message)]"
@@ -229,7 +217,12 @@ function writeAnother() {
             <!-- Privacy -->
             <div>
               <label class="flex items-start gap-3 text-xs leading-relaxed text-fg-subtle">
-                <input v-model="form.consent" type="checkbox" class="mt-0.5 accent-navy-900" />
+                <input
+                  v-model="form.consent"
+                  name="consent"
+                  type="checkbox"
+                  class="mt-0.5 accent-navy-900"
+                />
                 <span>
                   {{ privacyText }}
                   <!-- eslint-disable vue/no-restricted-v-bind -- nouvel onglet : préserve le formulaire, <Link> ignore target -->

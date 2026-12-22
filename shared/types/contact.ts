@@ -52,3 +52,19 @@ export interface ContactSubjectOption {
   value: ContactSubject
   label: string
 }
+
+/**
+ * Saisie rendue à la page après un envoi refusé (#1246). Sert au POST natif,
+ * envoyé avant l'hydratation : le navigateur recharge la page et l'état Vue
+ * est perdu. Un choix hors catalogue vaut `null`, la page reprend son défaut.
+ */
+export interface ContactFormInput {
+  subject: ContactSubject | null
+  firstName: string
+  lastName: string
+  email: string
+  organization: string
+  fleetSize: ContactFleetSize | null
+  message: string
+  consent: boolean
+}

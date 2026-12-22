@@ -4,35 +4,42 @@ interface PillOption {
   label: string
 }
 
+/**
+ * Pastilles à choix unique. De vrais boutons radio, et un état coché porté par
+ * le CSS : le choix se voit et s'envoie même sans JavaScript (#1246).
+ */
 withDefaults(
   defineProps<{
-    modelValue: string
+    name: string
+    /** `id` du libellé visible du groupe. */
+    labelledby: string
     options: PillOption[]
     layout?: 'wrap' | 'row'
   }>(),
   { layout: 'wrap' }
 )
 
-defineEmits<{ (e: 'update:modelValue', value: string): void }>()
+const model = defineModel<string>({ required: true })
 </script>
 
 <template>
-  <div :class="layout === 'row' ? 'flex gap-2' : 'flex flex-wrap gap-2'">
-    <button
+  <div
+    role="radiogroup"
+    :aria-labelledby="labelledby"
+    :class="layout === 'row' ? 'flex gap-2' : 'flex flex-wrap gap-2'"
+  >
+    <label
       v-for="option in options"
       :key="option.value"
-      type="button"
-      :aria-pressed="modelValue === option.value"
       :class="[
-        'border font-medium transition-colors',
-        layout === 'row' ? 'flex-1 rounded-xl py-3 text-sm' : 'rounded-lg px-3 py-1.5 text-sm',
-        modelValue === option.value
-          ? 'border-brand bg-cream font-semibold text-fg'
-          : 'border-bone bg-surface-elevated text-fg-muted hover:bg-cream/50',
+        'relative cursor-pointer border border-bone bg-surface-elevated text-center text-sm font-medium text-fg-muted transition-colors',
+        'not-has-checked:hover:bg-cream/50 has-checked:border-brand has-checked:bg-cream has-checked:font-semibold has-checked:text-fg',
+        'has-focus-visible:ring-2 has-focus-visible:ring-brand/30',
+        layout === 'row' ? 'flex-1 rounded-xl py-3' : 'rounded-lg px-3 py-1.5',
       ]"
-      @click="$emit('update:modelValue', option.value)"
     >
+      <input v-model="model" type="radio" :name="name" :value="option.value" class="sr-only" />
       {{ option.label }}
-    </button>
+    </label>
   </div>
 </template>
