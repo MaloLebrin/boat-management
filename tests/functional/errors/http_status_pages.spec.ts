@@ -19,6 +19,9 @@ async function clearThrottle(fragment: string) {
   await db.from('rate_limits').where('key', 'like', `%${fragment}%`).delete()
 }
 
+/** Un envoi natif refusé reçoit la page en 422, sans redirection (#1246). */
+const CONTACT_REFUSED = 422
+
 async function exhaust(
   client: {
     post: (url: string) => {
@@ -28,11 +31,12 @@ async function exhaust(
     }
   },
   url: string,
-  times: number
+  times: number,
+  status = 302
 ) {
   for (let index = 0; index < times; index += 1) {
     const passing = await client.post(url).form({}).redirects(0)
-    passing.assertStatus(302)
+    passing.assertStatus(status)
   }
 }
 
@@ -97,7 +101,7 @@ test.group('429 — trop de requêtes (#864)', (group) => {
     assert,
     client,
   }) => {
-    await exhaust(client, '/contact', CONTACT_LIMIT)
+    await exhaust(client, '/contact', CONTACT_LIMIT, CONTACT_REFUSED)
 
     const response = await client.post('/contact').form({}).withInertia().redirects(0)
 
@@ -126,7 +130,7 @@ test.group('429 — trop de requêtes (#864)', (group) => {
   })
 
   test('a JSON client keeps the limiter payload', async ({ assert, client }) => {
-    await exhaust(client, '/contact', CONTACT_LIMIT)
+    await exhaust(client, '/contact', CONTACT_LIMIT, CONTACT_REFUSED)
 
     const response = await client.post('/contact').json({}).redirects(0)
 
