@@ -13,7 +13,18 @@ function requireChannel(ctx: HttpContext, next: NextFn) {
   return next()
 }
 
+/**
+ * Transmit lève une exception (500) sans `uid` et prendrait un tableau ou un
+ * objet pour identifiant du flux (#1245). La route est ouverte aux anonymes.
+ */
+function requireUid(ctx: HttpContext, next: NextFn) {
+  const uid: unknown = ctx.request.input('uid')
+  if (typeof uid !== 'string' || uid.trim() === '') return ctx.response.badRequest()
+  return next()
+}
+
 transmit.registerRoutes((route) => {
+  if (route.getPattern() === '__transmit/events') route.use(requireUid)
   if (route.getPattern() === '__transmit/subscribe') route.use(requireChannel)
 })
 
