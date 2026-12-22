@@ -114,8 +114,8 @@ export default class OrganizationDeletionService {
       await this.stripeService.cancelSubscriptionNow(subscription.stripeSubscriptionId)
     }
 
-    // Fichiers d'abord, ligne par ligne : `deleteFolder` ne vise que les
-    // images, un PDF y survivrait.
+    // Fichiers d'abord, ligne par ligne : un échec n'arrête pas les suivants,
+    // et `deleteFolder` ramasse ensuite ce qui n'a pas de ligne `media`.
     const media = await Media.query()
       .select('id', 'cloudinaryPublicId', 'kind', 'format')
       .where('organizationId', org.id)

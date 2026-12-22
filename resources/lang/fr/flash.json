@@ -289,7 +289,8 @@
     "documentsAddFailed": "Aucun document n'a pu être ajouté.",
     "documentDeleted": "Document supprimé.",
     "anonymized": "Client anonymisé.",
-    "alreadyAnonymized": "Ce client est déjà anonymisé."
+    "alreadyAnonymized": "Ce client est déjà anonymisé.",
+    "documentsDeletionFailed": "Les documents du client n'ont pas pu être supprimés : il n'a pas été anonymisé. Réessayez dans quelques minutes."
   },
   "invoices": {
     "created": "Facture créée.",
