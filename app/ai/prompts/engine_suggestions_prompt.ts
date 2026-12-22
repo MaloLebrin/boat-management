@@ -139,7 +139,7 @@ export function buildEngineSuggestionsUserMessage(
   if (locale === 'en') {
     return `Analyze this boat engine and generate specific maintenance suggestions:
 
-Engine: ${engine.kind} ${engine.brand ?? ''} ${engine.model ?? ''}${strokeSuffix} (${engine.fuel ?? l.unknownFuel}${engine.powerHp !== null ? `, ${engine.powerHp}hp` : ''}${engine.manufacturedAt ? `, manufactured ${engine.manufacturedAt}` : ''})
+Engine: ${engine.kind} ${engine.brand ?? ''} ${engine.model ?? ''}${strokeSuffix} (${engine.fuel ?? l.unknownFuel}${engine.powerHp !== null ? `, ${engine.powerHp}hp` : ''}${engine.manufacturedAt ? `, installed on ${engine.manufacturedAt}` : ''})
 Status: ${engine.status}, Hours: ${hoursInfo}
 
 Parts:
@@ -157,7 +157,7 @@ ${catalogList}`
 
   return `Analyse ce moteur de bateau et génère des suggestions de maintenance spécifiques :
 
-Moteur : ${engine.kind} ${engine.brand ?? ''} ${engine.model ?? ''}${strokeSuffix} (${engine.fuel ?? l.unknownFuel}${engine.powerHp !== null ? `, ${engine.powerHp}ch` : ''}${engine.manufacturedAt ? `, fabriqué le ${engine.manufacturedAt}` : ''})
+Moteur : ${engine.kind} ${engine.brand ?? ''} ${engine.model ?? ''}${strokeSuffix} (${engine.fuel ?? l.unknownFuel}${engine.powerHp !== null ? `, ${engine.powerHp}ch` : ''}${engine.manufacturedAt ? `, installé le ${engine.manufacturedAt}` : ''})
 Statut : ${engine.status}, Heures : ${hoursInfo}
 
 Pièces :

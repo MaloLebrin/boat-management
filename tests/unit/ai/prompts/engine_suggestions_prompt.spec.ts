@@ -134,6 +134,16 @@ test.group('engine_suggestions_prompt — user message', () => {
     assert.notInclude(noStrokeMsg, '4T')
   })
 
+  test('the engine date is an installation date, not a manufacturing one (#1251)', ({ assert }) => {
+    const en = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
+    assert.include(en, '100hp, installed on 2019-03-01')
+    assert.notInclude(en, 'manufactured')
+
+    const fr = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr')
+    assert.include(fr, '100ch, installé le 2019-03-01')
+    assert.notInclude(fr, 'fabriqué')
+  })
+
   test('closed tasks are excluded from the open-tasks section', ({ assert }) => {
     const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
 
