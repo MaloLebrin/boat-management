@@ -1,7 +1,21 @@
 import type { HttpContext } from '@adonisjs/core/http'
+import type { NextFn } from '@adonisjs/core/types/http'
 import transmit from '@adonisjs/transmit/services/main'
 
-transmit.registerRoutes()
+/**
+ * Transmit passe `channel` tel quel à l'autorisation, qui plante (500) sur tout
+ * ce qui n'est pas une chaîne (#1198). Même réponse que pour un canal refusé :
+ * 400. La garde est posée sur la route, donc après Shield et l'authentification.
+ */
+function requireChannel(ctx: HttpContext, next: NextFn) {
+  const channel: unknown = ctx.request.input('channel')
+  if (typeof channel !== 'string' || channel.trim() === '') return ctx.response.badRequest()
+  return next()
+}
+
+transmit.registerRoutes((route) => {
+  if (route.getPattern() === '__transmit/subscribe') route.use(requireChannel)
+})
 
 transmit.authorize<{ userId: string }>(
   'notifications/:userId',
