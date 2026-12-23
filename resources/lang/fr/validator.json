@@ -36,6 +36,9 @@
     "positive": "Le champ {field} doit être un nombre positif.",
     "withoutDecimals": "Le champ {field} doit être un nombre entier.",
     "accepted": "Le champ {field} doit être accepté.",
+    "purchasePrice": {
+      "decimal": "Le champ {field} doit comporter au plus 2 décimales."
+    },
     "acceptTerms": {
       "required": "Vous devez accepter les CGU et la politique de confidentialité pour créer un compte.",
       "accepted": "Vous devez accepter les CGU et la politique de confidentialité pour créer un compte."

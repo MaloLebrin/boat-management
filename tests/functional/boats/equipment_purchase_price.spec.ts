@@ -378,4 +378,37 @@ test.group('Sail purchase fields validation (functional)', (group) => {
     assert.isNull(stored.purchasePrice)
     assert.isNull(stored.purchasedAt)
   })
+
+  test('PUT sail with whitespace-only purchase fields clears them', async ({ client, assert }) => {
+    const { user, boat, sail } = await seedSail()
+
+    const response = await client
+      .put(`/boats/${boat.id}/sails/${sail.id}`)
+      .form({ sailType: 'genoa', purchasePrice: '   ', purchasedAt: '   ' })
+      .loginAs(user)
+      .redirects(0)
+
+    response.assertStatus(302)
+    const stored = await BoatSail.findOrFail(sail.id)
+    assert.isNull(stored.purchasePrice)
+    assert.isNull(stored.purchasedAt)
+  })
+
+  test('PUT sail explains the decimal limit — {locale}')
+    .with([
+      { locale: 'fr', message: "Le champ prix d'achat doit comporter au plus 2 décimales." },
+      { locale: 'en', message: 'The purchase price must have at most 2 decimal places.' },
+    ])
+    .run(async ({ client, assert }, { locale, message }) => {
+      const { user, boat, sail } = await seedSail()
+
+      const response = await client
+        .put(`/boats/${boat.id}/sails/${sail.id}`)
+        .header('Accept-Language', locale)
+        .form({ sailType: 'genoa', purchasePrice: '3.145' })
+        .loginAs(user)
+        .redirects(0)
+
+      assert.deepEqual(inertiaErrors(response).purchasePrice, [message])
+    })
 })

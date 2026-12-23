@@ -36,6 +36,9 @@
     "positive": "The {field} must be a positive number.",
     "withoutDecimals": "The {field} must be a whole number.",
     "accepted": "The {field} field must be accepted.",
+    "purchasePrice": {
+      "decimal": "The {field} must have at most 2 decimal places."
+    },
     "acceptTerms": {
       "required": "You must accept the terms and the privacy policy to create an account.",
       "accepted": "You must accept the terms and the privacy policy to create an account."

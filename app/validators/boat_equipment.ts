@@ -4,6 +4,7 @@ import { engineFuels, engineKinds, rigTypes, sailTypes } from '#validators/boat'
 import { ENGINE_FAMILIES } from '#shared/types/engine_catalog'
 import { tagNames } from '#validators/tag'
 import { SAIL_MATERIALS } from '#shared/types/boat'
+import { PURCHASE_PRICE_MAX } from '#shared/constants/purchase_price'
 import type { BoatEnginePayload, BoatRigPayload, BoatSailPayload } from '#shared/types/boat'
 
 export const equipmentStatuses = [
@@ -99,8 +100,13 @@ export type BoatEngineFormBody = {
  */
 const sailMaterialChoices = [...SAIL_MATERIALS, '', '__none__'] as string[]
 
-/** Plus grande valeur que tient `boat_sails.purchase_price`, `decimal(10, 2)`. */
-const SAIL_PURCHASE_PRICE_MAX = 99_999_999.99
+/**
+ * Champ vide → `null`. Le bodyparser ne convertit que `''` : sans cela,
+ * `vine.number()` lirait une saisie faite d'espaces comme un prix de 0.
+ */
+function blankToNull(value: unknown): unknown {
+  return typeof value === 'string' && value.trim() === '' ? null : value
+}
 
 const sailPayload = vine.object({
   sailType: vine.enum(sailTypes),
@@ -113,13 +119,15 @@ const sailPayload = vine.object({
   // `null` (champ vidé) efface la valeur ; absent, il la laisse inchangée.
   purchasePrice: vine
     .number()
+    .parse(blankToNull)
     .min(0)
-    .max(SAIL_PURCHASE_PRICE_MAX)
+    .max(PURCHASE_PRICE_MAX)
     .decimal([0, 2])
     .nullable()
     .optional(),
   purchasedAt: vine
     .date({ formats: ['YYYY-MM-DD'] })
+    .parse(blankToNull)
     .nullable()
     .optional(),
   sailmaker: vine.string().trim().maxLength(160).optional(),
