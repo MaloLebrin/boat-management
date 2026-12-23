@@ -2,10 +2,13 @@ import { test } from '@japa/runner'
 import { truncateDb } from '#tests/utils/db'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
+import { BoatSailFactory } from '#database/factories/boat_sail_factory'
 import { createAdminUser } from '#tests/functional/helpers'
 import BoatSafetyEquipment from '#models/boat_safety_equipment'
 import BoatGenericEquipment from '#models/boat_generic_equipment'
 import BoatEnginePart from '#models/boat_engine_part'
+import BoatSail from '#models/boat_sail'
+import { DateTime } from 'luxon'
 
 test.group('Equipment purchasePrice validation (functional)', (group) => {
   group.each.setup(() => truncateDb())
@@ -158,5 +161,85 @@ test.group('Equipment purchasePrice validation (functional)', (group) => {
     const parts = await BoatEnginePart.query().where('boat_engine_id', engine.id)
     assert.lengthOf(parts, 1)
     assert.equal(Number.parseFloat(parts[0].purchasePrice!), 35)
+  })
+})
+
+test.group('Sail purchase fields on the edit form (functional)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  test('GET sail edit provides purchasePrice as a number and purchasedAt as an ISO date', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const sail = await BoatSailFactory.merge({
+      boatId: boat.id,
+      purchasePrice: '2450.50',
+      purchasedAt: DateTime.fromISO('2024-03-15'),
+    }).create()
+
+    const response = await client
+      .get(`/boats/${boat.id}/sails/${sail.id}/edit`)
+      .loginAs(user)
+      .withInertia()
+
+    response.assertStatus(200)
+    const { sail: props } = response.body().props
+    assert.strictEqual(props.purchasePrice, 2450.5)
+    assert.strictEqual(props.purchasedAt, '2024-03-15')
+  })
+
+  test('GET sail edit provides null for a sail without purchase data', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const sail = await BoatSailFactory.merge({ boatId: boat.id }).create()
+
+    const response = await client
+      .get(`/boats/${boat.id}/sails/${sail.id}/edit`)
+      .loginAs(user)
+      .withInertia()
+
+    response.assertStatus(200)
+    const { sail: props } = response.body().props
+    assert.isNull(props.purchasePrice)
+    assert.isNull(props.purchasedAt)
+  })
+
+  test('saving the edit form as served keeps the purchase data', async ({ client, assert }) => {
+    const user = await createAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const sail = await BoatSailFactory.merge({
+      boatId: boat.id,
+      purchasePrice: '2450.50',
+      purchasedAt: DateTime.fromISO('2024-03-15'),
+    }).create()
+
+    const page = await client
+      .get(`/boats/${boat.id}/sails/${sail.id}/edit`)
+      .loginAs(user)
+      .withInertia()
+    const { sail: props } = page.body().props
+
+    // Comme `BoatEquipmentSailFields.vue` : une valeur absente part en chaîne vide.
+    const response = await client
+      .put(`/boats/${boat.id}/sails/${sail.id}`)
+      .form({
+        sailType: props.sailType,
+        notes: 'Révisée',
+        purchasePrice: String(props.purchasePrice ?? ''),
+        purchasedAt: props.purchasedAt ?? '',
+      })
+      .loginAs(user)
+      .redirects(0)
+
+    response.assertStatus(302)
+    const updated = await BoatSail.findOrFail(sail.id)
+    assert.equal(updated.notes, 'Révisée')
+    assert.equal(Number(updated.purchasePrice), 2450.5)
+    assert.equal(updated.purchasedAt?.toISODate(), '2024-03-15')
   })
 })

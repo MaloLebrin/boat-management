@@ -79,6 +79,8 @@ export default class BoatSailsController {
         notes: sail.notes,
         sailmaker: sail.sailmaker,
         sailLoftId: sail.sailLoftId,
+        purchasePrice: sail.purchasePrice ? Number.parseFloat(sail.purchasePrice) : null,
+        purchasedAt: sail.purchasedAt ? sail.purchasedAt.toISODate() : null,
       },
       ...(await this.sailLoftService.formProps(sail)),
     })
