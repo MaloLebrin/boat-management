@@ -139,6 +139,7 @@ function makeHarness(options: Options = {}) {
     instrumentAlertRuleService: { listForBoat: stub('alertRules', ['rule']) },
     batteryService: { list: stub('batteries', []) },
     tankService: { list: stub('tanks', []) },
+    objectTagService: { options: stub('tagOptions', []) },
   }
 
   // Les faux sont rangés par **nom** de paramètre du constructeur : un
@@ -251,6 +252,7 @@ test.group('BoatShowPageService (unit)', () => {
       'boatDocuments',
       'equipmentActions',
       'aiSuggestions',
+      'tagOptions',
       'navigationLogs',
       'navigationLogsWindow',
       'fuelLogs',
@@ -317,6 +319,7 @@ test.group('BoatShowPageService (unit)', () => {
         'boatDocuments',
         'equipmentActions',
         'aiSuggestions',
+        'tagOptions',
       ],
       navigation: [
         'navigationLogs',

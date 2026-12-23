@@ -11,6 +11,7 @@ import EnginePartModal from '~/components/engines/show/EnginePartModal.vue'
 import EnginePartShowTabDocuments from '~/components/engines/parts/show/tabs/EnginePartShowTabDocuments.vue'
 import EnginePartShowTabInfo from '~/components/engines/parts/show/tabs/EnginePartShowTabInfo.vue'
 import EnginePartShowTabPhotos from '~/components/engines/parts/show/tabs/EnginePartShowTabPhotos.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useTabDeepLink } from '~/composables/use_tab_deep_link'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle } from '~/utils/boat_enum_labels'
@@ -83,6 +84,7 @@ function engineTitle(): string {
             <p v-if="part.reference">{{ part.reference }}</p>
             <p v-if="part.supplier">{{ part.supplier }}</p>
           </div>
+          <TagList :tags="part.tags" class="mt-3" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 justify-end">

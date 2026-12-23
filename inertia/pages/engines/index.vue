@@ -15,6 +15,7 @@ import type {
   EngineListSummary,
   EnginesPaginated,
 } from '#shared/types/engine'
+import type { TagSummary } from '#shared/types/tag'
 import { useT } from '~/composables/use_t'
 
 const { t } = useT()
@@ -23,6 +24,7 @@ const props = defineProps<{
   engines: EnginesPaginated
   filters: EngineListFilters
   boatOptions: EngineListBoatOption[]
+  tagOptions: TagSummary[]
   summary: EngineListSummary
 }>()
 
@@ -49,6 +51,7 @@ function navigate(next: EngineListFilters) {
       kind: next.kind || undefined,
       status: next.status || undefined,
       family: next.family || undefined,
+      tag: next.tag || undefined,
       sort: next.sort,
       direction: next.direction,
       page: next.page,
@@ -66,6 +69,7 @@ function reset() {
     kind: '',
     status: '',
     family: '',
+    tag: 0,
     page: 1,
   })
 }
@@ -89,6 +93,7 @@ function reset() {
       :total="engines.meta.total"
       :is-loading="isLoading"
       :boat-options="boatOptions"
+      :tag-options="tagOptions"
       @update:view-mode="(v) => (viewMode = v)"
       @update:filters="navigate"
       @reset="reset"

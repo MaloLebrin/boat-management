@@ -24,11 +24,9 @@ export default class EnginesController {
     // n'ouvre aucun accès que `/boats/:id` n'accordait pas déjà.
     await bouncer.with(BoatPolicy).authorize('view')
 
-    const { engines, filters, boatOptions, summary } = await this.engineListService.listForUser(
-      user,
-      request.qs()
-    )
+    const { engines, filters, boatOptions, tagOptions, summary } =
+      await this.engineListService.listForUser(user, request.qs())
 
-    return inertia.render('engines/index', { engines, filters, boatOptions, summary })
+    return inertia.render('engines/index', { engines, filters, boatOptions, tagOptions, summary })
   }
 }

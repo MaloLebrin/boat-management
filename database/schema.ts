@@ -235,6 +235,45 @@ export class AuditLogSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class AuthAccessTokenSchema extends BaseModel {
+  static $columns = [
+    'abilities',
+    'createdAt',
+    'createdByUserId',
+    'expiresAt',
+    'hash',
+    'id',
+    'lastUsedAt',
+    'name',
+    'tokenableId',
+    'type',
+    'updatedAt',
+  ] as const
+  $columns = AuthAccessTokenSchema.$columns
+  @column()
+  declare abilities: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare createdByUserId: number | null
+  @column.dateTime()
+  declare expiresAt: DateTime | null
+  @column()
+  declare hash: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column.dateTime()
+  declare lastUsedAt: DateTime | null
+  @column()
+  declare name: string | null
+  @column()
+  declare tokenableId: number
+  @column()
+  declare type: string
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class BoatAisSightingSchema extends BaseModel {
   static $columns = [
     'boatId',
@@ -3602,6 +3641,7 @@ export class PendingImportSchema extends BaseModel {
     'boatId',
     'createdAt',
     'id',
+    'organizationId',
     'queuedAt',
     'rows',
     'status',
@@ -3611,11 +3651,13 @@ export class PendingImportSchema extends BaseModel {
   ] as const
   $columns = PendingImportSchema.$columns
   @column()
-  declare boatId: number
+  declare boatId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
   @column({ isPrimary: true })
   declare id: number
+  @column()
+  declare organizationId: number | null
   @column.dateTime()
   declare queuedAt: DateTime | null
   @column()
@@ -4036,8 +4078,8 @@ export class QueueScheduleSchema extends BaseModel {
     'toDate',
   ] as const
   $columns = QueueScheduleSchema.$columns
-  @column()
-  declare createdAt: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
   @column()
   declare cronExpression: string | null
   @column()
@@ -4396,6 +4438,57 @@ export class SupplierSchema extends BaseModel {
   declare organizationId: number
   @column()
   declare phone: string | null
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime | null
+}
+
+export class TaggingSchema extends BaseModel {
+  static $columns = [
+    'boatEngineId',
+    'boatEnginePartId',
+    'createdAt',
+    'id',
+    'inventoryItemId',
+    'tagId',
+  ] as const
+  $columns = TaggingSchema.$columns
+  @column()
+  declare boatEngineId: number | null
+  @column()
+  declare boatEnginePartId: number | null
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare inventoryItemId: number | null
+  @column()
+  declare tagId: number
+}
+
+export class TagSchema extends BaseModel {
+  static $columns = [
+    'color',
+    'createdAt',
+    'id',
+    'name',
+    'normalizedName',
+    'organizationId',
+    'updatedAt',
+  ] as const
+  $columns = TagSchema.$columns
+  @column()
+  declare color: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare name: string
+  @column()
+  declare normalizedName: string
+  @column()
+  declare organizationId: number
   @column.dateTime({ autoCreate: true, autoUpdate: true })
   declare updatedAt: DateTime | null
 }

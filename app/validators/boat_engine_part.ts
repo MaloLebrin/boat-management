@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { tagNames } from '#validators/tag'
 import { PART_WEAR_STATES } from '#shared/types/boat'
 
 function positiveIntOrNull() {
@@ -43,6 +44,8 @@ const partFields = {
     .nullable()
     .optional()
     .transform((s) => (s === null || s === '' ? null : Number.parseInt(s, 10))),
+  // Tags (#1255) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 }
 
 export const createEnginePartValidator = vine.create(vine.object(partFields))

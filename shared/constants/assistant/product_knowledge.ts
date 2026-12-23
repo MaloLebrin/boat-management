@@ -1329,12 +1329,12 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
   {
     id: 'tags',
     title: {
-      en: 'Tags on inventory items',
-      fr: 'Tags sur les articles d’inventaire',
+      en: 'Tags on inventory items, engines and engine parts',
+      fr: 'Tags sur les articles d’inventaire, les moteurs et les pièces moteur',
     },
     body: {
-      en: 'Tags group objects freely, beyond their fixed fields: for example "winterizing", "to order", "under warranty" or "training boat". Each organization has one shared catalogue, managed under Settings → Tags: rename, recolor or delete a tag (deleting removes it from every object; only admins can delete). On an inventory item form, type a tag name: a known tag is suggested regardless of case and accents, an unknown name creates the tag. Tags show in the inventory list and on the item page; click one, or use the Tag filter, to list the items that carry it. The inventory search also matches tag names. Engines, parts and equipment will follow.',
-      fr: 'Les tags regroupent librement des objets, au-delà de leurs champs fixes : par exemple « hivernage », « à commander », « sous garantie » ou « bateau école ». Chaque organisation a un seul catalogue partagé, géré dans Réglages → Tags : renommer, recolorer ou supprimer un tag (la suppression le retire de tous les objets ; seul un admin supprime). Sur la fiche d’un article d’inventaire, tapez un nom de tag : un tag connu est proposé sans tenir compte de la casse ni des accents, un nom inconnu crée le tag. Les tags s’affichent dans la liste et sur la fiche ; cliquez-en un, ou utilisez le filtre Tag, pour lister les articles qui le portent. La recherche de l’inventaire trouve aussi les noms de tag. Moteurs, pièces et équipements suivront.',
+      en: 'Tags group objects freely, beyond their fixed fields: for example "winterizing", "to order", "under warranty" or "training boat". Each organization has one shared catalogue, managed under Settings → Tags: rename, recolor or delete a tag (deleting removes it from every object; only admins can delete). On the form of an inventory item, an engine or an engine part, type a tag name: a known tag is suggested regardless of case and accents, an unknown name creates the tag. Tags show in the lists and on each page. In the inventory and in the Engines list, click a tag or use the Tag filter to list what carries it; the search of both lists also matches tag names. Engine parts are filtered by tag in the Parts tab of their engine. Other equipment will follow.',
+      fr: 'Les tags regroupent librement des objets, par exemple « hivernage », « à commander » ou « sous garantie ». Chaque organisation a un seul catalogue partagé, géré dans Réglages → Tags : renommer, recolorer ou supprimer un tag (la suppression le retire de tous les objets ; seul un admin supprime). Dans le formulaire d’un article d’inventaire, d’un moteur ou d’une pièce moteur, tapez un nom de tag : un tag connu est proposé, un nom inconnu crée le tag. Dans l’inventaire et dans la liste Moteurs, cliquez sur un tag ou utilisez le filtre Tag pour lister ce qui le porte ; la recherche de ces deux listes trouve aussi les noms de tag. Les pièces moteur se filtrent par tag dans l’onglet Pièces de leur moteur. Les autres équipements suivront.',
     },
     keywords: [
       'tag',
@@ -1346,6 +1346,8 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
       'regrouper',
       'filtrer par tag',
       'catalogue de tags',
+      'moteur',
+      'piece moteur',
       'inventaire',
     ],
     navTarget: 'settings.tags',

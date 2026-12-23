@@ -1,9 +1,11 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
+import BaseSelect from '~/components/base/BaseSelect.vue'
 import EnginePartModal from '~/components/engines/show/EnginePartModal.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { InventoryItemOption } from '#shared/types/inventory'
@@ -29,6 +31,25 @@ const props = defineProps<{
 
 const { t } = useT()
 const { formatNumber } = useNumberFormat()
+
+// Filtre par tag (#1255), sur les pièces déjà chargées : seuls les tags portés
+// par une pièce de ce moteur sont proposés.
+const tagFilter = ref<string | number>('')
+const tagFilterOptions = computed(() => {
+  const tags = new Map(props.parts.flatMap((part) => part.tags).map((tag) => [tag.id, tag.name]))
+  return [...tags]
+    .map(([value, label]) => ({ value, label }))
+    .sort((a, b) => a.label.localeCompare(b.label))
+})
+// Un tag retiré de sa dernière pièce n'est plus proposé : la liste redevient complète.
+const activeTagId = computed(
+  () => tagFilterOptions.value.find((option) => option.value === Number(tagFilter.value))?.value
+)
+const visibleParts = computed(() =>
+  activeTagId.value === undefined
+    ? props.parts
+    : props.parts.filter((part) => part.tags.some((tag) => tag.id === activeTagId.value))
+)
 
 const isModalOpen = ref(false)
 const editingPart = ref<BoatShowEnginePart | null>(null)
@@ -61,6 +82,18 @@ function deletePart(partId: number) {
       </BaseButton>
     </div>
 
+    <BaseSelect
+      v-if="tagFilterOptions.length > 0"
+      id="engine-parts-tag-filter"
+      class="w-full sm:w-48"
+      :model-value="activeTagId ?? ''"
+      :label="t('common.tags.filter')"
+      :options="tagFilterOptions"
+      :placeholder="t('common.tags.all')"
+      allow-empty
+      @update:model-value="tagFilter = $event"
+    />
+
     <div v-if="parts.length === 0" class="rounded-lg border border-dashed border-border p-8">
       <p class="text-center text-fg-muted">{{ t('boats.engineShow.parts.empty') }}</p>
     </div>
@@ -80,13 +113,14 @@ function deletePart(partId: number) {
           </tr>
         </thead>
         <tbody class="divide-y divide-border">
-          <tr v-for="part in parts" :key="part.id" class="hover:bg-surface-muted/30">
+          <tr v-for="part in visibleParts" :key="part.id" class="hover:bg-surface-muted/30">
             <td class="px-4 py-3">
               <div>
                 <span class="font-medium text-fg">{{ part.designation }}</span>
                 <p v-if="part.notes" class="mt-0.5 text-xs text-fg-muted line-clamp-1">
                   {{ part.notes }}
                 </p>
+                <TagList :tags="part.tags" class="mt-1" />
               </div>
             </td>
             <td class="px-4 py-3 text-fg-muted">{{ part.reference ?? '-' }}</td>

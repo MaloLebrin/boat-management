@@ -2,6 +2,10 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import DashboardFleetActivityService from '#services/dashboard_fleet_activity_service'
 import EngineListService from '#services/engine_list_service'
+import FeatureFlagService from '#services/feature_flag_service'
+import ObjectTagService from '#services/object_tag_service'
+import PlatformAdminActionService from '#services/platform_admin_action_service'
+import TagService from '#services/tag_service'
 import { UserFactory } from '#database/factories/user_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
@@ -14,7 +18,9 @@ import BoatTrashService from '#services/boat_trash_service'
 import app from '@adonisjs/core/services/app'
 
 function service() {
-  return new DashboardFleetActivityService(new EngineListService())
+  const flags = new FeatureFlagService(new PlatformAdminActionService())
+  const objectTags = new ObjectTagService(new TagService(), flags)
+  return new DashboardFleetActivityService(new EngineListService(objectTags))
 }
 
 test.group('DashboardFleetActivityService (#832)', () => {

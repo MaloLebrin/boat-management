@@ -33,6 +33,7 @@ function engine(overrides: Partial<EngineListItem> = {}): EngineListItem {
     status: 'operational',
     powerHp: 150,
     hours: 320,
+    tags: [],
     updatedAt: '2026-08-01T00:00:00.000Z',
     ...overrides,
   }
@@ -90,4 +91,13 @@ test('renders the status badge with the same tone as the boat page', () => {
     'warning',
     'neutral',
   ])
+})
+
+test('affiche les tags du moteur, chacun vers la liste filtrée (#1255)', () => {
+  const tags = [{ id: 4, name: 'Hivernage', color: 'mint' as const }]
+  const w = mount(EngineTable, { props: { engines: [engine({ tags })] } })
+
+  const pill = w.get('[data-testid="tag-list"] a')
+  expect(pill.text()).toBe('Hivernage')
+  expect(pill.attributes('href')).toBe('/engines?tag=4')
 })

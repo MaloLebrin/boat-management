@@ -22,6 +22,11 @@ export type SettingsTagsProps = {
   limit: number
 }
 
+/** Catalogue servi à une page dont un formulaire porte un champ de tags. */
+export type TagOptionsProps = {
+  tagOptions: TagSummary[]
+}
+
 /** Saisie d'un tag (création ou modification depuis le catalogue). */
 export interface TagPayload {
   name: string

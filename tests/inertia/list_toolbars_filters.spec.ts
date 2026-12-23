@@ -198,13 +198,14 @@ describe('emitting toolbars', () => {
       kind: '',
       status: '',
       family: '',
+      tag: 0,
       sort: 'recent',
       direction: 'desc',
       page: 2,
       perPage: 20,
     }
     const wrapper = mountWithStubs(EngineListToolbar, {
-      props: { filters, viewMode: 'table', total: 0, boatOptions: [] },
+      props: { filters, viewMode: 'table', total: 0, boatOptions: [], tagOptions: [] },
       stubs: { BaseTabs: { template: '<div />' } },
     })
 

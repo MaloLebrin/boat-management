@@ -1,4 +1,5 @@
 import type { EngineFamily } from '#shared/types/engine_catalog'
+import type { TagSummary } from '#shared/types/tag'
 
 /**
  * Inventaire moteur transverse (#598) — la liste des moteurs de la flotte,
@@ -23,6 +24,8 @@ export type EngineListQuery = {
   kind?: string
   status?: string
   family?: string
+  /** Tag du catalogue (#1255) — `0` signifie « tous ». */
+  tag?: number
   sort?: EngineListSort
   direction?: EngineListDirection
   page?: number
@@ -47,6 +50,7 @@ export type EngineListItem = {
   status: string
   powerHp: number | null
   hours: number | null
+  tags: TagSummary[]
   updatedAt: string | null
 }
 
@@ -101,5 +105,7 @@ export type EngineListResult = {
   engines: EnginesPaginated
   filters: EngineListFilters
   boatOptions: EngineListBoatOption[]
+  /** Catalogue de tags, vide quand le flag `tags` est coupé (#1255). */
+  tagOptions: TagSummary[]
   summary: EngineListSummary
 }

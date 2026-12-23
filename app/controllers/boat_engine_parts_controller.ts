@@ -5,6 +5,7 @@ import BoatEquipmentService from '#services/boat_equipment_service'
 import { BoatEquipmentNotFoundError } from '#exceptions/boat_errors'
 import { InventoryItemNotFoundError } from '#exceptions/inventory_errors'
 import MediaService from '#services/media_service'
+import ObjectTagService from '#services/object_tag_service'
 import { MediaNotFoundError } from '#exceptions/media_errors'
 import OrganizationService from '#services/organization_service'
 import { CloudinaryFolders, CloudinaryService } from '#services/cloudinary_service'
@@ -24,7 +25,8 @@ export default class BoatEnginePartsController {
     private equipmentService: BoatEquipmentService,
     private mediaService: MediaService,
     private organizationService: OrganizationService,
-    private cloudinaryService: CloudinaryService
+    private cloudinaryService: CloudinaryService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async show({ inertia, request, response, auth, params, bouncer }: HttpContext) {
@@ -44,11 +46,13 @@ export default class BoatEnginePartsController {
     const part = await this.equipmentService.findEnginePart(engineId, partId)
     if (!part) return response.redirect(`/boats/${boat.id}/engines/${engineId}?tab=parts`)
 
-    const [canManage, canReportIncident, media] = await Promise.all([
+    const [canManage, canReportIncident, media, tags] = await Promise.all([
       bouncer.with(BoatPolicy).allows('edit', boat),
       bouncer.with(IncidentPolicy).allows('create', boat),
       this.mediaService.listForEntity('boat_engine_part', partId),
+      this.objectTagService.tagsFor(boat.organizationId, 'boatEnginePart', [partId]),
     ])
+    const tagOptions = canManage ? await this.objectTagService.options(boat.organizationId) : []
 
     return inertia.render('boats/engine_part_show', {
       boat: { id: boat.id, name: boat.name },
@@ -84,7 +88,9 @@ export default class BoatEnginePartsController {
           : null,
         documents: media.filter((m) => m.kind === 'document').map(toMediaRow),
         photos: media.filter((m) => m.kind === 'photo').map(toMediaRow),
+        tags: tags.get(partId) ?? [],
       },
+      tagOptions,
       canManage,
       canReportIncident,
     })
@@ -96,7 +102,9 @@ export default class BoatEnginePartsController {
     if (!loaded) return
     const { user, boat } = loaded
     await bouncer.with(BoatPolicy).authorize('edit', boat)
-    const payload = await request.validateUsing(createEnginePartValidator)
+    const body = await request.validateUsing(createEnginePartValidator)
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
+    const payload = { ...body, tags }
     try {
       await this.equipmentService.createEnginePart(user, boat, Number(params.engineId), payload)
     } catch (error) {
@@ -123,7 +131,9 @@ export default class BoatEnginePartsController {
     if (!loaded) return
     const { user, boat } = loaded
     await bouncer.with(BoatPolicy).authorize('edit', boat)
-    const payload = await request.validateUsing(updateEnginePartValidator)
+    const body = await request.validateUsing(updateEnginePartValidator)
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
+    const payload = { ...body, tags }
     try {
       await this.equipmentService.updateEnginePart(
         user,
