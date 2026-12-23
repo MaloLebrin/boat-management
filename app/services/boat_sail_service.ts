@@ -7,6 +7,7 @@ import { CloudinaryFolders } from '#services/cloudinary_service'
 import MediaService from '#services/media_service'
 import type { BoatSailPayload } from '#shared/types/boat'
 import { assertBoatInUserOrg, toDateOrNull } from '#utils/boat_utils'
+import { DEFAULT_EQUIPMENT_STATUS } from '#validators/boat_equipment'
 import { inject } from '@adonisjs/core'
 
 export type { BoatSailPayload }
@@ -21,7 +22,7 @@ export default class BoatSailService {
     return await BoatSail.create({
       boatId: boat.id,
       sailType: payload.sailType,
-      status: payload.status ?? 'operational',
+      status: payload.status ?? DEFAULT_EQUIPMENT_STATUS,
       manufacturedAt: toDateOrNull(payload.manufacturedAt),
       areaM2: payload.areaM2 ?? null,
       material: payload.material ?? null,

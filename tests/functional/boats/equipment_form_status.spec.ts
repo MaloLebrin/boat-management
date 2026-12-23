@@ -22,6 +22,7 @@ const EQUIPMENTS = [
     model: BoatEngine,
     createRequest: (boatId: number) => ({ method: 'post', url: `/boats/${boatId}/engines` }),
     updateUrl: (boatId: number, id: number) => `/boats/${boatId}/engines/${id}`,
+    prop: 'engine',
     seed: (boatId: number) =>
       BoatEngineFactory.merge({ boatId, status: 'in_maintenance' }).create(),
   },
@@ -31,6 +32,7 @@ const EQUIPMENTS = [
     model: BoatSail,
     createRequest: (boatId: number) => ({ method: 'post', url: `/boats/${boatId}/sails` }),
     updateUrl: (boatId: number, id: number) => `/boats/${boatId}/sails/${id}`,
+    prop: 'sail',
     seed: (boatId: number) => BoatSailFactory.merge({ boatId, status: 'in_maintenance' }).create(),
   },
   {
@@ -40,6 +42,7 @@ const EQUIPMENTS = [
     // Un seul gréement par bateau : la même route crée et modifie.
     createRequest: (boatId: number) => ({ method: 'put', url: `/boats/${boatId}/rig` }),
     updateUrl: (boatId: number) => `/boats/${boatId}/rig`,
+    prop: 'rig',
     seed: (boatId: number) => BoatRigFactory.merge({ boatId, status: 'in_maintenance' }).create(),
   },
 ] as const
@@ -112,6 +115,22 @@ for (const equipment of EQUIPMENTS) {
       response.assertStatus(302)
       const updated = await equipment.model.findOrFail(id)
       assert.equal(updated.status, 'in_maintenance')
+    })
+
+    // Sans cette prop, le formulaire retomberait sur « operational » et
+    // l'enregistrement remettrait l'équipement en service.
+    test('la page de modification reçoit le statut actuel', async ({ client, assert }) => {
+      const { user, boat } = await setup()
+      const { id } = await equipment.seed(boat.id)
+
+      const response = await client
+        .get(`${equipment.updateUrl(boat.id, id)}/edit`)
+        .loginAs(user)
+        .withInertia()
+
+      response.assertStatus(200)
+      const props = response.inertiaProps as Record<string, { status: string }>
+      assert.equal(props[equipment.prop].status, 'in_maintenance')
     })
   })
 }

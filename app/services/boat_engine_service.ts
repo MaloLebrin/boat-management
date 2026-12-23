@@ -12,6 +12,7 @@ import MediaService from '#services/media_service'
 import { engineFamilyFromSignals } from '#shared/helpers/engine_family'
 import type { BoatEnginePayload } from '#shared/types/boat'
 import { assertBoatInUserOrg, toDateOrNull } from '#utils/boat_utils'
+import { DEFAULT_EQUIPMENT_STATUS } from '#validators/boat_equipment'
 import { inject } from '@adonisjs/core'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
@@ -53,7 +54,7 @@ export default class BoatEngineService {
     return await BoatEngine.create({
       boatId: boat.id,
       kind: payload.kind,
-      status: payload.status ?? 'operational',
+      status: payload.status ?? DEFAULT_EQUIPMENT_STATUS,
       fuel: payload.fuel ?? null,
       strokeType: payload.strokeType ?? null,
       family: this.resolveFamily(payload),

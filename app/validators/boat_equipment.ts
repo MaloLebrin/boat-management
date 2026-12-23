@@ -12,6 +12,9 @@ export const equipmentStatuses = [
 ] as const
 export type EquipmentStatus = (typeof equipmentStatuses)[number]
 
+/** Statut d'un équipement créé sans statut (#1256) — même valeur que le défaut en base. */
+export const DEFAULT_EQUIPMENT_STATUS: EquipmentStatus = 'operational'
+
 const fuelChoices = [...engineFuels, '', '__none__'] as string[]
 
 export const engineStrokeTypes = ['2_stroke', '4_stroke'] as const
