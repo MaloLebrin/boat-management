@@ -3,15 +3,15 @@ import { Link } from '@adonisjs/inertia/vue'
 import { Form } from '@adonisjs/inertia/vue'
 import { Head } from '@inertiajs/vue3'
 import BoatEquipmentSailFields from '~/components/boats/sail/BoatEquipmentSailFields.vue'
-import type { BoatEquipmentSailFieldsModel } from '~/components/boats/sail/BoatEquipmentSailFields.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import { useT } from '~/composables/use_t'
+import type { BoatSailFormRow } from '#shared/types/boat_show'
 
 defineProps<{
   boat: { id: number; name: string }
-  sail: BoatEquipmentSailFieldsModel & { id: number }
+  sail: BoatSailFormRow
 }>()
 
 const { t } = useT()

@@ -1,6 +1,7 @@
 import BoatPolicy from '#policies/boat_policy'
 import IncidentPolicy from '#policies/incident_policy'
 import { toMediaRow } from '#transformers/media_row_transformer'
+import { toBoatSailFormRow } from '#transformers/boat_sail_transformer'
 import { toMaintenanceTaskRows } from '#transformers/boat_transformer'
 import { toTaskEquipmentSource } from '#transformers/maintenance_transformer'
 import { maintenanceTaskPermissions } from '#utils/maintenance_task_permissions'
@@ -68,20 +69,7 @@ export default class BoatSailsController {
 
     return inertia.render('boats/sail_edit', {
       boat: { id: boat.id, name: boat.name },
-      sail: {
-        id: sail.id,
-        sailType: sail.sailType,
-        manufacturedAt: sail.manufacturedAt ? sail.manufacturedAt.toISODate() : null,
-        areaM2: sail.areaM2,
-        material: sail.material,
-        reefPoints: sail.reefPoints,
-        status: sail.status,
-        notes: sail.notes,
-        sailmaker: sail.sailmaker,
-        sailLoftId: sail.sailLoftId,
-        purchasePrice: sail.purchasePrice ? Number.parseFloat(sail.purchasePrice) : null,
-        purchasedAt: sail.purchasedAt ? sail.purchasedAt.toISODate() : null,
-      },
+      sail: toBoatSailFormRow(sail),
       ...(await this.sailLoftService.formProps(sail)),
     })
   }

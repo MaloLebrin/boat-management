@@ -181,6 +181,17 @@ export type BoatSailDetail = BoatShowSail & {
   photos: MediaRow[]
 }
 
+/**
+ * Voile servie au formulaire d'édition (`boats/sail_edit`). Un champ que le
+ * formulaire renvoie doit y figurer : sinon il s'affiche vide, et
+ * l'enregistrement efface la valeur en base.
+ */
+export type BoatSailFormRow = BoatShowSail & {
+  notes: string | null
+  purchasePrice: number | null
+  purchasedAt: string | null
+}
+
 export type BoatRigDetail = BoatShowRig & {
   notes: string | null
   photos: MediaRow[]
