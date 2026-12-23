@@ -282,7 +282,8 @@ Source : [`scripts/deploy.sh`](../../scripts/deploy.sh). Dans l'ordre, chaque
 
 1. **Valide le SHA** (40 caractères hexadécimaux, rien d'autre) et prend un
    verrou : jamais deux déploiements simultanés, CI ou manuel.
-2. **Récupère les fichiers de la stack au même SHA** depuis le dépôt public,
+2. **Récupère les fichiers de la stack au même SHA** par l'API GitHub (avec le
+   token de `.github_token`, étape 2 quater ci-dessous, si le dépôt est privé),
    dans un dossier temporaire : `docker-compose.prod.yml`, `Caddyfile`,
    `docker/backup/hooks/10-verify-dump`, `scripts/db_restore.sh`. Une
    modification du compose arrive donc en production avec l'image qui va avec.
@@ -370,6 +371,23 @@ cette machine : Caddy désactivé (`profiles: ["standalone"]`) quand un proxy
 partagé tourne à côté, réseau externe de ce proxy, limites de ressources. Ne pas
 y figer ce que le dépôt fait évoluer (commande du `migrator`, volumes, image) :
 la surcharge masquerait les mises à jour.
+
+**2 quater. Accès aux fichiers si le dépôt est privé** — sans token, GitHub
+répond 404 et le déploiement s'arrête au téléchargement de
+`docker-compose.prod.yml`, avant d'avoir touché à la version en service. Créer
+un token **fine-grained** (GitHub → Settings → Developer settings →
+Fine-grained tokens) limité au dépôt `boat-management`, avec la seule
+permission _Contents: Read-only_, et noter sa date d'expiration. Il ne remplace
+pas celui de l'étape 2 bis, que ghcr exige au format classic. Le déposer dans
+un fichier lisible par root seul :
+
+```bash
+sudo install -o root -g root -m 0600 /dev/null /opt/stacks/fleetai/.github_token
+read -rs TOKEN && echo "$TOKEN" | sudo tee /opt/stacks/fleetai/.github_token >/dev/null; unset TOKEN
+```
+
+À son expiration, le déploiement échoue au téléchargement (`401`) : refaire la
+seconde commande avec un nouveau token. Dépôt public : ne pas créer le fichier.
 
 **3. sudo limité au script** — `sudo visudo -f /etc/sudoers.d/fleetai-deploy` :
 
