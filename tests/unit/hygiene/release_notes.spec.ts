@@ -42,6 +42,7 @@ const {
     repoUrl: string
     previousTag: string | null
     nextTag: string
+    locale?: 'fr' | 'en'
   }) => string
 }
 
@@ -99,6 +100,12 @@ test.group('release notes — titres des fiches changelog', () => {
 
   test('sans titre de niveau 1, null', ({ assert }) => {
     assert.isNull(changelogTitle('## Sous-titre\ntexte'))
+  })
+
+  test('un titre réduit à la date laisse la place au premier sous-titre', ({ assert }) => {
+    assert.equal(changelogTitle('# 2026-12-09\n\n## CI : minutes\n'), 'CI : minutes')
+    assert.equal(changelogTitle('# 2026-12-09\ntexte'), '2026-12-09')
+    assert.equal(changelogTitle('# 2026-12-23 : thèmes'), 'thèmes')
   })
 })
 
@@ -175,6 +182,20 @@ test.group('release notes — document complet', () => {
       nextTag: 'v1.0.1',
     })
     assert.include(notes, '_Aucun changement._')
+  })
+
+  test('notes en anglais', ({ assert }) => {
+    const notes = buildReleaseNotes({
+      commits: ['fix: typo', 'feat(web): themes'],
+      changelogs: [{ path: 'docs/changelog/a.md', title: 'A' }],
+      repoUrl: REPO,
+      previousTag: 'v1.0.0',
+      nextTag: 'v1.1.0',
+      locale: 'en',
+    })
+    for (const text of ['## ✨ New features', '## 🐛 Fixes', '## 📚 Details', '**Compare**: [']) {
+      assert.include(notes, text)
+    }
   })
 })
 

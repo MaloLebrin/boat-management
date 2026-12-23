@@ -227,22 +227,31 @@ Un push sur `main` dont la CI passe publie l'image
 `ghcr.io/malolebrin/boat-management:<sha>` (job `build-push` de
 `.github/workflows/docker.yml`), **sans la mettre en ligne**. La mise en
 production se déclenche en poussant un tag `v*` sur un commit de `main`, avec
-`scripts/release.sh` :
+`scripts/release.mjs` :
 
 ```bash
-pnpm release fix     # v1.4.0 → v1.4.1
-pnpm release feat    # v1.4.0 → v1.5.0
-pnpm release major   # v1.4.0 → v2.0.0
+pnpm release fix               # v1.4.0 → v1.4.1 (ou patch)
+pnpm release feat              # v1.4.0 → v1.5.0 (ou minor)
+pnpm release major             # v1.4.0 → v2.0.0
+pnpm release 1.6.0             # un numéro précis
+pnpm release fix --commit <sha>  # un autre commit de main que le dernier
+pnpm release fix --dry-run     # affiche la version et les notes, ne crée rien
 ```
 
-Le script exige un arbre propre et `HEAD` = `origin/main`. Il calcule la version
-depuis le dernier tag `vX.Y.Z` présent **sur `origin`** (les tags locaux et les
-pré-versions comme `v1.2.3-rc.1` sont ignorés ; v0.0.0 s'il n'y en a aucun), refuse s'il n'y a aucun
-commit depuis, et affiche les commits inclus avant de demander confirmation
-(`--yes` pour la sauter), avec un aperçu des notes de la Release. Il pousse
-ensuite le tag annoté, puis crée la Release GitHub (`gh` connecté requis). Si la
-Release échoue, le tag est déjà poussé : le script affiche les commandes à
-relancer.
+Le script se lance depuis n'importe quelle branche : il ne tague que des commits
+déjà sur `origin/main` et signale les commits locaux qui ne partent pas. Il
+calcule la version depuis le dernier tag `vX.Y.Z` présent **sur `origin`** (les
+tags locaux et les pré-versions comme `v1.2.3-rc.1` sont ignorés ; v0.0.0 s'il
+n'y en a aucun), refuse s'il n'y a aucun commit depuis, et affiche un aperçu des
+notes de la Release avant de demander confirmation (`--yes` pour la sauter). Il
+pousse ensuite le tag annoté, puis crée la Release GitHub (`gh` connecté requis).
+Si le push échoue, le tag local est retiré. Si la Release échoue, le tag est déjà
+poussé : le script affiche la commande à relancer.
+
+`scripts/release.mjs` et `scripts/release_notes.mjs` sont **communs à plusieurs
+dépôts** : ils ne contiennent rien de propre à celui-ci. Les réglages (langue des
+notes, workflow à suivre, effet du tag, contrôles) sont dans
+`scripts/release_config.mjs`.
 
 Les notes viennent de `scripts/release_notes.mjs` (#1137), pas de
 `--generate-notes` : les PR n'ont pas de labels, on classe donc les commits
