@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { equipmentDate } from '#validators/boat_equipment'
 import { GENERIC_EQUIPMENT_CATEGORIES } from '#shared/types/boat'
 
 const genericEquipmentPayload = vine.object({
@@ -17,7 +18,7 @@ const genericEquipmentPayload = vine.object({
   status: vine.enum(['ok', 'to_check', 'to_replace']).optional(),
   notes: vine.string().trim().maxLength(5000).nullable().optional(),
   purchasePrice: vine.number().positive().decimal([0, 2]).nullable().optional(),
-  purchasedAt: vine.string().trim().optional(),
+  purchasedAt: equipmentDate(),
 })
 
 export const createGenericEquipmentValidator = vine.create(genericEquipmentPayload)

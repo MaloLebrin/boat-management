@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { equipmentDate } from '#validators/boat_equipment'
 import { tagNames } from '#validators/tag'
 import { PART_WEAR_STATES } from '#shared/types/boat'
 
@@ -33,7 +34,7 @@ const partFields = {
   notes: vine.string().trim().maxLength(2000).nullable().optional(),
   wearState: vine.enum(PART_WEAR_STATES).optional(),
   purchasePrice: vine.number().positive().decimal([0, 2]).nullable().optional(),
-  purchasedAt: vine.string().trim().optional(),
+  purchasedAt: equipmentDate(),
   // Article du stock central (#892) : absent = inchangé, vide = délier (le
   // body parser convertit déjà `''` en `null`). Le formulaire poste des
   // chaînes (`<Form>`), d'où la conversion à la main.
