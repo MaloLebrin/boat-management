@@ -9,6 +9,7 @@ import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useSailLofts } from '~/composables/use_sail_lofts'
 import { SAIL_TYPE_OPTIONS } from '#shared/constants/boats/boat_form_options'
+import { PURCHASE_PRICE_MAX } from '#shared/constants/purchase_price'
 import type { BoatSailFormRow } from '#shared/types/boat_show'
 
 const props = defineProps<{
@@ -96,8 +97,10 @@ function syncFromProps() {
   selectedLoftId.value = s?.sailLoftId ?? catalogLoftId.value
 }
 
+// On compare le contenu, pas la référence : après une erreur de validation,
+// Inertia renvoie la même voile dans un nouvel objet, et la saisie doit rester.
 watch(
-  () => props.sail,
+  () => JSON.stringify(props.sail),
   () => syncFromProps(),
   { immediate: true }
 )
@@ -200,6 +203,7 @@ watch(
       type="number"
       step="0.01"
       min="0"
+      :max="PURCHASE_PRICE_MAX"
       v-model="purchasePrice"
       :errors="errors"
     />

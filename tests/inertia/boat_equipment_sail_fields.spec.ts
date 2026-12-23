@@ -120,3 +120,46 @@ test('une voile existante préremplit voilerie, rattachement et matériau', asyn
     'laminate'
   )
 })
+
+const STORED_SAIL: BoatSailFormRow = {
+  id: 7,
+  sailType: 'main',
+  manufacturedAt: null,
+  areaM2: null,
+  material: null,
+  reefPoints: null,
+  status: 'operational',
+  notes: 'Avant',
+  purchasePrice: 800,
+  purchasedAt: '2023-05-10',
+  sailmaker: null,
+  sailLoftId: null,
+}
+
+function fieldValue(wrapper: ReturnType<typeof mountFields>, name: string) {
+  return (wrapper.find(`[name="${name}"]`).element as HTMLInputElement).value
+}
+
+test('une erreur de validation garde la saisie en cours', async () => {
+  const wrapper = mountFields({ sail: STORED_SAIL })
+  await wrapper.find('[name="notes"]').setValue('Après')
+  await wrapper.find('[name="purchasePrice"]').setValue('100000000')
+
+  // Inertia renvoie la même voile dans un nouvel objet après la redirection.
+  await wrapper.setProps({ sail: { ...STORED_SAIL }, errors: { purchasePrice: 'Trop grand' } })
+
+  expect(fieldValue(wrapper, 'notes')).toBe('Après')
+  expect(fieldValue(wrapper, 'purchasePrice')).toBe('100000000')
+})
+
+test('une voile dont le contenu a changé resynchronise le formulaire', async () => {
+  const wrapper = mountFields({ sail: STORED_SAIL })
+  await wrapper.setProps({ sail: { ...STORED_SAIL, purchasePrice: 950 } })
+  expect(fieldValue(wrapper, 'purchasePrice')).toBe('950')
+})
+
+test("le prix d'achat est borné comme côté serveur", () => {
+  const input = mountFields().find('input[name="purchasePrice"]')
+  expect(input.attributes('min')).toBe('0')
+  expect(input.attributes('max')).toBe('99999999.99')
+})
