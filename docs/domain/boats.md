@@ -437,6 +437,10 @@ modèles** : une voile est un produit sur mesure, le référentiel s'arrête à 
   du spécifique au générique) ; une valeur non mappable passe à `other` **avec recopie de la
   saisie d'origine dans `notes`** — rien n'est perdu. L'affichage traduit les slugs et replie sur
   la valeur brute (`sailMaterialLabel`).
+- **Prix et date d'achat** : `purchasePrice` va de 0 à 99 999 999,99 avec deux décimales au plus
+  (`decimal(10, 2)`), `purchasedAt` est au format `YYYY-MM-DD`. Sur
+  `PUT /boats/:boatId/sails/:sailId`, un champ vide efface la valeur, un champ absent la laisse
+  inchangée. Le formulaire d'édition reçoit `BoatSailFormRow` (`toBoatSailFormRow`).
 - Seeder `sail_loft_seeder.ts` idempotent (`updateOrCreate` sur slug, jamais de `delete`),
   branché sur le déploiement à côté des trois autres catalogues.
 
