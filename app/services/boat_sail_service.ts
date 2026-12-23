@@ -6,7 +6,7 @@ import type User from '#models/user'
 import { CloudinaryFolders } from '#services/cloudinary_service'
 import MediaService from '#services/media_service'
 import type { BoatSailPayload } from '#shared/types/boat'
-import { assertBoatInUserOrg, toDateOrNull } from '#utils/boat_utils'
+import { assertBoatInUserOrg, toDateOrNull, toDecimalStringOrNull } from '#utils/boat_utils'
 import { DEFAULT_EQUIPMENT_STATUS } from '#validators/boat_equipment'
 import { inject } from '@adonisjs/core'
 
@@ -28,7 +28,7 @@ export default class BoatSailService {
       material: payload.material ?? null,
       reefPoints: payload.reefPoints ?? null,
       notes: payload.notes ?? null,
-      purchasePrice: payload.purchasePrice ?? null,
+      purchasePrice: toDecimalStringOrNull(payload.purchasePrice),
       purchasedAt: toDateOrNull(payload.purchasedAt),
       sailmaker: payload.sailmaker ?? null,
       sailLoftId: payload.sailLoftId ?? null,
@@ -48,8 +48,13 @@ export default class BoatSailService {
     sail.material = payload.material ?? null
     sail.reefPoints = payload.reefPoints ?? null
     sail.notes = payload.notes ?? null
-    sail.purchasePrice = payload.purchasePrice ?? null
-    sail.purchasedAt = toDateOrNull(payload.purchasedAt)
+    // Champ absent de la requête : la donnée d'achat enregistrée est conservée.
+    if (payload.purchasePrice !== undefined) {
+      sail.purchasePrice = toDecimalStringOrNull(payload.purchasePrice)
+    }
+    if (payload.purchasedAt !== undefined) {
+      sail.purchasedAt = toDateOrNull(payload.purchasedAt)
+    }
     sail.sailmaker = payload.sailmaker ?? null
     sail.sailLoftId = payload.sailLoftId ?? null
 

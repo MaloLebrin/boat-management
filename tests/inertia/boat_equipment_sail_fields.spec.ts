@@ -21,7 +21,7 @@ vi.mock('~/composables/use_sail_lofts', () => ({
 
 import BaseCombobox from '../../inertia/components/base/BaseCombobox.vue'
 import BoatEquipmentSailFields from '../../inertia/components/boats/sail/BoatEquipmentSailFields.vue'
-import type { BoatEquipmentSailFieldsModel } from '../../inertia/components/boats/sail/BoatEquipmentSailFields.vue'
+import type { BoatSailFormRow } from '../../shared/types/boat_show'
 import { SAIL_MATERIALS } from '../../shared/types/boat'
 
 const LOFTS: SailLoftOption[] = [
@@ -95,7 +95,7 @@ test('retenir une voilerie pose le rattachement, la retaper le relâche', async 
 })
 
 test('une voile existante préremplit voilerie, rattachement et matériau', async () => {
-  const sail: BoatEquipmentSailFieldsModel = {
+  const sail: BoatSailFormRow = {
     id: 7,
     sailType: 'genoa',
     manufacturedAt: null,

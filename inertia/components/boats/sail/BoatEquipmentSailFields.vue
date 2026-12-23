@@ -9,25 +9,11 @@ import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useSailLofts } from '~/composables/use_sail_lofts'
 import { SAIL_TYPE_OPTIONS } from '#shared/constants/boats/boat_form_options'
-
-export type BoatEquipmentSailFieldsModel = {
-  id?: number
-  sailType: string
-  manufacturedAt: string | null
-  areaM2: number | null
-  material: string | null
-  reefPoints: number | null
-  status: 'operational' | 'in_maintenance' | 'out_of_service' | 'retired'
-  notes: string | null
-  purchasePrice: number | null
-  purchasedAt: string | null
-  sailmaker?: string | null
-  sailLoftId?: number | null
-}
+import type { BoatSailFormRow } from '#shared/types/boat_show'
 
 const props = defineProps<{
   errors: Record<string, string | string[] | undefined>
-  sail?: BoatEquipmentSailFieldsModel | null
+  sail?: BoatSailFormRow | null
 }>()
 
 const { t } = useT()

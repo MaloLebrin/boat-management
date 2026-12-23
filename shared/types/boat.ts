@@ -95,7 +95,9 @@ export type BoatSailPayload = {
   reefPoints?: number | null
   status?: string | null
   notes?: string | null
-  purchasePrice?: string | null
+  /** À la modification, `undefined` laisse la valeur inchangée et `null` l'efface. */
+  purchasePrice?: number | null
+  /** Même règle que `purchasePrice`. */
   purchasedAt?: Date | string | DateTime | null
   /** Voilerie en texte libre (#578) — source de vérité, jamais contrainte par le catalogue. */
   sailmaker?: string | null

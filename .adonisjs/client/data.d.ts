@@ -19,6 +19,7 @@ import type BoatInspectionTransformer from '#transformers/boat_inspection_transf
 import type BoatOwnerTransformer from '#transformers/boat_owner_transformer'
 import type BoatPricingTransformer from '#transformers/boat_pricing_transformer'
 import type BoatReservationTransformer from '#transformers/boat_reservation_transformer'
+import type BoatSailTransformer from '#transformers/boat_sail_transformer'
 import type BoatStatusTransformer from '#transformers/boat_status_transformer'
 import type BoatTransformer from '#transformers/boat_transformer'
 import type BudgetTransformer from '#transformers/budget_transformer'
@@ -104,6 +105,10 @@ export namespace Data {
   export type BoatReservation = InferData<BoatReservationTransformer>
   export namespace BoatReservation {
     export type Variants = InferVariants<BoatReservationTransformer>
+  }
+  export type BoatSail = InferData<BoatSailTransformer>
+  export namespace BoatSail {
+    export type Variants = InferVariants<BoatSailTransformer>
   }
   export type BoatStatus = InferData<BoatStatusTransformer>
   export namespace BoatStatus {
