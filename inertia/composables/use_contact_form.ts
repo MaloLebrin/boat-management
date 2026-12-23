@@ -1,7 +1,7 @@
 import { useForm } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { useSharedProps } from '~/composables/use_shared_props'
-import { isHydrating } from '~/utils/hydration'
+import { draftText, readTypedDraft } from '~/utils/typed_draft'
 import type {
   ContactFormInput,
   ContactFormRefusal,
@@ -26,25 +26,18 @@ type ContactDraft = Omit<ContactFormInput, 'subject' | 'fleetSize'> & {
   fleetSize: string | null
 }
 
-/**
- * Ce que le visiteur a déjà tapé dans le HTML du serveur (#1246). `v-model`
- * remet chaque champ à la valeur de l'état au montage : sans cette lecture,
- * l'hydratation effacerait la saisie.
- */
-function readTypedDraft(anchorId: string): ContactDraft | null {
-  if (!isHydrating.value) return null
-  const element = document.getElementById(anchorId)?.querySelector('form')
-  if (!element) return null
-  const data = new FormData(element)
-  const text = (name: string) => String(data.get(name) ?? '')
+/** Saisie faite dans le HTML du serveur, avant l'hydratation (#1246). */
+function readContactDraft(anchorId: string): ContactDraft | null {
+  const data = readTypedDraft(`#${anchorId} form`)
+  if (!data) return null
   return {
-    subject: text('subject') || null,
-    firstName: text('firstName'),
-    lastName: text('lastName'),
-    email: text('email'),
-    organization: text('organization'),
-    fleetSize: text('fleetSize') || null,
-    message: text('message'),
+    subject: draftText(data, 'subject') || null,
+    firstName: draftText(data, 'firstName'),
+    lastName: draftText(data, 'lastName'),
+    email: draftText(data, 'email'),
+    organization: draftText(data, 'organization'),
+    fleetSize: draftText(data, 'fleetSize') || null,
+    message: draftText(data, 'message'),
     consent: data.has('consent'),
   }
 }
@@ -52,7 +45,7 @@ function readTypedDraft(anchorId: string): ContactDraft | null {
 /** État du formulaire de contact public. */
 export function useContactForm(options: ContactFormOptions) {
   const shared = useSharedProps()
-  const draft = readTypedDraft(options.anchorId) ?? options.refusal?.input
+  const draft = readContactDraft(options.anchorId) ?? options.refusal?.input
   const isSent = ref(options.sent)
 
   const form = useForm({

@@ -6,6 +6,7 @@ import BaseCheckbox from '~/components/base/BaseCheckbox.vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import { useT } from '~/composables/use_t'
+import { draftText, readTypedDraft } from '~/utils/typed_draft'
 import {
   PUBLIC_BOOKING_MESSAGE_MAX,
   PUBLIC_BOOKING_REQUEST_RETENTION_DAYS,
@@ -40,6 +41,18 @@ const form = useForm({
   locale: '',
 })
 
+// Reprend ce qui a été tapé avant l'hydratation (#1252). Après `useForm`, pour
+// que `reset()` rende toujours un formulaire vide.
+const draft = readTypedDraft('#public-booking-form')
+if (draft) {
+  form.name = draftText(draft, 'name')
+  form.email = draftText(draft, 'email')
+  form.phone = draftText(draft, 'phone')
+  form.message = draftText(draft, 'message')
+  form.website = draftText(draft, 'website')
+  form.consent = draft.has('consent')
+}
+
 // Avant l'hydratation, le navigateur enverrait un GET vide et la demande serait
 // perdue (#1246). Le calendrier ne marche pas sans JavaScript : on attend Vue.
 const isHydrated = ref(false)
@@ -62,9 +75,15 @@ function submit() {
 </script>
 
 <template>
-  <form class="space-y-4" data-testid="public-booking-form" @submit.prevent="submit">
+  <form
+    id="public-booking-form"
+    class="space-y-4"
+    data-testid="public-booking-form"
+    @submit.prevent="submit"
+  >
     <BaseInput
       id="booking-name"
+      name="name"
       v-model="form.name"
       :label="t('public.booking.form.name')"
       autocomplete="name"
@@ -74,6 +93,7 @@ function submit() {
     <div class="grid gap-4 sm:grid-cols-2">
       <BaseInput
         id="booking-email"
+        name="email"
         v-model="form.email"
         type="email"
         :label="t('public.booking.form.email')"
@@ -83,6 +103,7 @@ function submit() {
       />
       <BaseInput
         id="booking-phone"
+        name="phone"
         v-model="form.phone"
         type="tel"
         :label="t('public.booking.form.phone')"
@@ -92,6 +113,7 @@ function submit() {
     </div>
     <BaseTextarea
       id="booking-message"
+      name="message"
       v-model="form.message"
       :label="t('public.booking.form.message')"
       :placeholder="t('public.booking.form.messagePlaceholder')"
@@ -103,6 +125,7 @@ function submit() {
       <label for="booking-website">{{ t('public.booking.form.honeypot') }}</label>
       <input
         id="booking-website"
+        name="website"
         v-model="form.website"
         type="text"
         tabindex="-1"
@@ -112,6 +135,7 @@ function submit() {
 
     <BaseCheckbox
       id="booking-consent"
+      name="consent"
       v-model="form.consent"
       :label="
         t('public.booking.form.consent', {
