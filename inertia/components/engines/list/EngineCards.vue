@@ -2,6 +2,7 @@
 import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
+import TagList from '~/components/tags/TagList.vue'
 import type { EngineListItem } from '#shared/types/engine'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle, engineKindLabel } from '~/utils/boat_enum_labels'
@@ -55,6 +56,9 @@ defineProps<{
             }}
           </span>
         </div>
+
+        <!-- Sans lien : la carte entière en est déjà un. -->
+        <TagList :tags="engine.tags" class="mt-3" />
       </BaseCard>
     </Link>
   </div>

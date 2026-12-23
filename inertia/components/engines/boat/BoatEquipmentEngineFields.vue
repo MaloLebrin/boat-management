@@ -3,6 +3,7 @@ import { computed, ref, watch } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BoatEngineIdentityFields from '~/components/engines/boat/BoatEngineIdentityFields.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useEngineCatalog } from '~/composables/use_engine_catalog'
@@ -13,6 +14,7 @@ import {
   engineFamilyFromCatalogModel,
 } from '#shared/helpers/engine_family'
 import type { EngineModelOption } from '#shared/types/engine_catalog'
+import type { TagSummary } from '#shared/types/tag'
 
 export type BoatEquipmentEngineFieldsModel = {
   id?: number
@@ -32,6 +34,7 @@ export type BoatEquipmentEngineFieldsModel = {
   /** `<id>` Signal K du moteur (#991), `null` = heures saisies à la main. */
   instrumentKey?: string | null
   status: 'operational' | 'in_maintenance' | 'out_of_service' | 'retired'
+  tags?: TagSummary[]
 }
 
 const props = defineProps<{
@@ -70,6 +73,12 @@ const serialNumber = ref('')
 const manufacturedAt = ref('')
 const powerHp = ref('')
 const status = ref('')
+// Noms de tags (#1255), en JSON : le brouillon ne range que des chaînes.
+const tagsDraft = ref('[]')
+const tags = computed<string[]>({
+  get: () => JSON.parse(tagsDraft.value),
+  set: (names) => (tagsDraft.value = JSON.stringify(names)),
+})
 
 function syncFromProps() {
   const e = props.engine
@@ -86,6 +95,7 @@ function syncFromProps() {
   manufacturedAt.value = e?.manufacturedAt ? e.manufacturedAt.slice(0, 10) : ''
   powerHp.value = e?.powerHp === null || e?.powerHp === undefined ? '' : String(e.powerHp)
   status.value = e?.status ?? 'operational'
+  tags.value = (e?.tags ?? []).map((tag) => tag.name)
 }
 
 useEngineFormDraft(
@@ -103,6 +113,7 @@ useEngineFormDraft(
     manufacturedAt,
     powerHp,
     status,
+    tags: tagsDraft,
   },
   syncFromProps
 )
@@ -261,6 +272,8 @@ function applyCatalogModel(catalogModel: EngineModelOption) {
       v-model="status"
       :errors="errors"
     />
+
+    <TagFormField id="engine-tags" v-model="tags" class="col-span-2" :errors="errors" />
 
     <div
       v-if="isEditMode"

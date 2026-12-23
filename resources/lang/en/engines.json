@@ -21,7 +21,7 @@
   },
   "list": {
     "search": "Search",
-    "searchPlaceholder": "Brand, model, serial number or boat…",
+    "searchPlaceholder": "Brand, model, serial number, boat or tag…",
     "boat": "Boat",
     "kind": "Type",
     "status": "Status",

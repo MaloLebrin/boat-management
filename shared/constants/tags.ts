@@ -23,4 +23,6 @@ export const TAGS_PER_OBJECT_LIMIT = 20
  */
 export const TAGGABLE_COLUMNS = {
   inventoryItem: 'inventory_item_id',
+  boatEngine: 'boat_engine_id',
+  boatEnginePart: 'boat_engine_part_id',
 } as const

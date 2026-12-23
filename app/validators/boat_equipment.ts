@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { engineFuels, engineKinds, rigTypes, sailTypes } from '#validators/boat'
 import { ENGINE_FAMILIES } from '#shared/types/engine_catalog'
+import { tagNames } from '#validators/tag'
 import { SAIL_MATERIALS } from '#shared/types/boat'
 import type { BoatEnginePayload, BoatRigPayload, BoatSailPayload } from '#shared/types/boat'
 
@@ -52,6 +53,8 @@ const enginePayload = vine.object({
     .regex(INSTRUMENT_KEY_PATTERN)
     .optional(),
   status: vine.enum(equipmentStatuses).optional(),
+  // Tags (#1255) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 })
 
 export const storeBoatEngineValidator = vine.create(enginePayload)
@@ -72,6 +75,7 @@ export type BoatEngineFormBody = {
   installHours?: string
   instrumentKey?: string
   status?: string
+  tags?: string[] | null
 }
 
 /**

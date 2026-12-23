@@ -1,6 +1,6 @@
 # Tags des objets de la flotte
 
-Épopée #1156. Socle livré par #1157, articles d'inventaire par #1163.
+Épopée #1156. Socle livré par #1157, articles d'inventaire par #1163, moteurs et pièces moteur par #1255.
 
 Un tag regroupe librement des objets de la flotte, par exemple « hivernage », « à commander » ou « sous garantie ». Les objets taggables sont les objets physiques et dénombrables : articles d'inventaire, moteurs, pièces moteur, équipements génériques, voiles, batteries, équipements de sécurité, réservoirs, gréement et appareils d'instruments. Chaque type est branché par un lot de l'épopée.
 
@@ -48,6 +48,7 @@ L'écran liste les tags avec le nombre d'objets qui les portent, propose la cré
 - `TagColorPicker` : le choix de la palette.
 - `TagInput` : le champ de tags d'une fiche. Sa valeur est une **liste de noms** (`string[]`), liée telle quelle à un `useForm`. Il propose l'autocomplétion sur le catalogue (passé en `options`), sans tenir compte de la casse ni des accents, et la création à la volée (« Créer “xxx” »). Entrée ou la virgule valident la saisie ; Retour arrière dans un champ vide retire le dernier tag. Le serveur résout les noms par `findOrCreateByNames`.
 
+- `TagFormField` : le même champ pour un formulaire `<Form>` (`TagInput` lui-même n'a pas de champ nommé). Il pose les champs cachés `tags[]`, ou un `tags` vide quand il n'y a plus de tag, lit le catalogue par `useTagOptions()` (prop de page `tagOptions`) et disparaît quand le flag est coupé.
 - `TagList` : les pastilles d'un objet ; avec `hrefFor`, chaque pastille est un `<Link>` vers la liste filtrée.
 
 ## Entités taggables
@@ -55,6 +56,8 @@ L'écran liste les tags avec le nombre d'objets qui les portent, propose la cré
 | Entité                                   | Colonne de `taggings` | Lot   |
 | ---------------------------------------- | --------------------- | ----- |
 | Article d'inventaire (`inventory_items`) | `inventory_item_id`   | #1163 |
+| Moteur (`boat_engines`)                  | `boat_engine_id`      | #1255 |
+| Pièce moteur (`boat_engine_parts`)       | `boat_engine_part_id` | #1255 |
 
 La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste toutes ces colonnes ; l'unicité `(tag_id, <colonne>)` empêche de poser deux fois un tag sur un objet.
 
@@ -65,12 +68,22 @@ La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste tout
 - **Fiche** : `item.tags` et `tagOptions` pour le formulaire.
 - Supprimer un article supprime ses liens (cascade).
 
+### Moteurs et pièces moteur (#1255)
+
+- **Droit** : celui de modifier le bateau (`BoatPolicy.edit`), comme le reste de la fiche.
+- **Saisie** : `tags` facultatif dans les validateurs moteur et pièce (`tagNames()`, `app/validators/tag.ts`). Absent, les tags ne changent pas ; une chaîne vide (`null` après le body parser) ou une liste vide les retire. `BoatEngineService` et `BoatEnginePartService` appellent `syncTags` dans leur transaction.
+- **Inventaire moteur** : `GET /engines?tag=<id>` filtre la liste (`0` ou un tag hors catalogue : tous). La recherche `q` trouve aussi un moteur par le nom d'un de ses tags. Les tags de ses pièces ne comptent pas.
+- **Pièces** : elles n'ont pas de liste transverse. L'onglet « Pièces » de la fiche moteur les filtre par tag, dans le navigateur.
+- **Fiche bateau** : `tagOptions` y est une prop différée (groupe `maintenance`), pour le formulaire d'ajout d'un moteur ; la carte « Moteurs » n'affiche pas les tags.
+- Supprimer un moteur supprime ses liens et ceux de ses pièces (cascade).
+
 ## Feature flag
 
 Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur d'urgence du back-office. Coupé :
 
 - l'écran et ses routes répondent 404 en lecture et flash `flash.featureFlags.unavailable` en écriture, et l'entrée « Tags » disparaît de la navigation Réglages (elle demande aussi `tags.view`) ;
 - l'inventaire n'envoie ni pastilles ni catalogue, ignore `?tag=` et ne cherche plus dans les noms de tag ;
-- le serveur ignore les `tags` envoyés à l'écriture d'un article, et le formulaire n'affiche ni n'envoie le champ.
+- le serveur ignore les `tags` envoyés à l'écriture d'un article, et le formulaire n'affiche ni n'envoie le champ ;
+- même règle pour les moteurs et les pièces, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `accept`), que les lots suivants réutilisent.
 
 L'entrée `tags` de la base de connaissance du copilote (`product_knowledge.ts`) décrit la fonction, avec la cible de navigation `settings.tags`.

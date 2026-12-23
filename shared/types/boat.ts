@@ -83,6 +83,8 @@ export type BoatEnginePayload = {
    */
   instrumentKey?: string | null
   status?: string | null
+  /** Noms de tags (#1255) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 export type BoatSailPayload = {
@@ -147,6 +149,8 @@ export type BoatEnginePartPayload = {
   purchasedAt?: Date | string | DateTime | null
   /** Article du stock central (#892) : `undefined` = inchangé, `null` = délier. */
   inventoryItemId?: number | null
+  /** Noms de tags (#1255) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 export type LowStockPartRow = {

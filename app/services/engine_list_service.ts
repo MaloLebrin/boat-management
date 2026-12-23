@@ -1,5 +1,6 @@
 import Boat from '#models/boat'
 import BoatEngine from '#models/boat_engine'
+import ObjectTagService from '#services/object_tag_service'
 import { toEngineListItem } from '#transformers/engine_list_transformer'
 import {
   clampInt,
@@ -21,6 +22,10 @@ import { ENGINE_FAMILIES } from '#shared/types/engine_catalog'
 import { equipmentStatuses } from '#validators/boat_equipment'
 import { engineKinds } from '#validators/boat'
 import type User from '#models/user'
+import { normalizeTagName } from '#shared/helpers/tag'
+import type { TagSummary } from '#shared/types/tag'
+import { inject } from '@adonisjs/core'
+import db from '@adonisjs/lucid/services/db'
 
 const EMPTY_SUMMARY: EngineListSummary = {
   total: 0,
@@ -40,7 +45,10 @@ const EMPTY_SUMMARY: EngineListSummary = {
  * requête moteur avec `whereIn('boatId', …)`. Le nom du bateau est ensuite
  * rapproché en mémoire, sans `preload` par ligne paginée.
  */
+@inject()
 export default class EngineListService {
+  constructor(private objectTagService: ObjectTagService) {}
+
   normalizeQuery(raw: Record<string, unknown>): EngineListFilters {
     const q = toTrimmedStringOrUndefined(raw.q) ?? ''
 
@@ -49,6 +57,8 @@ export default class EngineListService {
     const kind = normalizeEnum(raw.kind, engineKinds, '')
     const status = normalizeEnum(raw.status, equipmentStatuses, '')
     const family = normalizeEnum(raw.family, ENGINE_FAMILIES, '')
+    // Même règle que `boatId` : revalidé contre le catalogue avant la requête.
+    const tag = Math.max(0, toIntegerOrUndefined(raw.tag) ?? 0)
 
     // `0` = tous les bateaux ; la valeur est de toute façon revalidée contre
     // les bateaux de l'organisation avant d'atteindre la requête.
@@ -64,7 +74,7 @@ export default class EngineListService {
     const page = clampInt(toIntegerOrUndefined(raw.page) ?? 1, 1, 10_000)
     const perPage = clampInt(toIntegerOrUndefined(raw.perPage) ?? 20, 5, 100)
 
-    return { q, boatId, kind, status, family, sort, direction, page, perPage }
+    return { q, boatId, kind, status, family, tag, sort, direction, page, perPage }
   }
 
   /** Bateaux de l'organisation, triés par nom — options du filtre « bateau ». */
@@ -79,7 +89,13 @@ export default class EngineListService {
 
   async listForUser(user: User, rawQuery: Record<string, unknown>): Promise<EngineListResult> {
     const filters = this.normalizeQuery(rawQuery)
-    const boatOptions = await this.boatOptionsForUser(user)
+    const [boatOptions, tagOptions] = await Promise.all([
+      this.boatOptionsForUser(user),
+      user.organizationId === null ? [] : this.objectTagService.options(user.organizationId),
+    ])
+    // Un tag hors du catalogue (supprimé, d'une autre organisation, flag coupé)
+    // n'est pas un filtre : la liste reste complète.
+    if (!tagOptions.some((option) => option.id === filters.tag)) filters.tag = 0
 
     const emptyResult: EngineListResult = {
       engines: {
@@ -88,6 +104,7 @@ export default class EngineListService {
       },
       filters,
       boatOptions,
+      tagOptions,
       summary: EMPTY_SUMMARY,
     }
 
@@ -130,6 +147,12 @@ export default class EngineListService {
         .filter((boat) => boat.name.toLowerCase().includes(filters.q.toLowerCase()))
         .map((boat) => boat.id)
         .filter((id) => scopedBoatIds.includes(id))
+      // Idem pour les tags (#1255), sur le catalogue déjà chargé — casse et
+      // accents ignorés. Une saisie sans lettre ni chiffre se normalise à vide.
+      const tagNeedle = normalizeTagName(filters.q)
+      const matchingTagIds = tagOptions
+        .filter((tag) => tagNeedle !== '' && normalizeTagName(tag.name).includes(tagNeedle))
+        .map((tag) => tag.id)
 
       query.where((sub) => {
         sub
@@ -137,12 +160,14 @@ export default class EngineListService {
           .orWhereILike('model', needle)
           .orWhereILike('serialNumber', needle)
         if (matchingBoatIds.length > 0) sub.orWhereIn('boatId', matchingBoatIds)
+        if (matchingTagIds.length > 0) sub.orWhereExists(this.taggedWith(matchingTagIds))
       })
     }
 
     if (filters.kind) query.where('kind', filters.kind)
     if (filters.status) query.where('status', filters.status)
     if (filters.family) query.where('family', filters.family)
+    if (filters.tag) query.whereExists(this.taggedWith([filters.tag]))
 
     if (filters.sort === 'brand') {
       query.orderBy('brand', filters.direction).orderBy('model', filters.direction)
@@ -159,16 +184,35 @@ export default class EngineListService {
     const paginator = await query.paginate(filters.page, filters.perPage)
     const serialized = paginator.serialize()
 
-    const data = ((serialized.data as EngineSerializedRow[]) ?? []).map((row) =>
-      toEngineListItem(row, boatNames.get(Number(row.boatId)) ?? '')
+    const rows = (serialized.data as EngineSerializedRow[]) ?? []
+    // Catalogue vide (flag coupé compris) : aucun moteur ne peut être tagué.
+    const tags =
+      tagOptions.length > 0
+        ? await this.objectTagService.tagsFor(
+            user.organizationId!,
+            'boatEngine',
+            rows.map((row) => Number(row.id))
+          )
+        : new Map<number, TagSummary[]>()
+    const data = rows.map((row) =>
+      toEngineListItem(row, boatNames.get(Number(row.boatId)) ?? '', tags.get(Number(row.id)))
     )
 
     return {
       engines: { data, meta: serialized.meta },
       filters,
       boatOptions,
+      tagOptions,
       summary: await this.summaryForBoats(scopedBoatIds),
     }
+  }
+
+  /** Sous-requête : les liens du moteur courant vers l'un de ces tags. */
+  private taggedWith(tagIds: number[]) {
+    return db
+      .from('taggings')
+      .whereColumn('taggings.boat_engine_id', 'boat_engines.id')
+      .whereIn('taggings.tag_id', tagIds)
   }
 
   /**

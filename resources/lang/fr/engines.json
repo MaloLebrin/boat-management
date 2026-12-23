@@ -21,7 +21,7 @@
   },
   "list": {
     "search": "Rechercher",
-    "searchPlaceholder": "Marque, modèle, n° de série ou bateau…",
+    "searchPlaceholder": "Marque, modèle, n° de série, bateau ou tag…",
     "boat": "Bateau",
     "kind": "Type",
     "status": "Statut",
