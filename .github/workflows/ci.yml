@@ -64,7 +64,11 @@ jobs:
           node-version: 24
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      # `vue-tsc` dépasse les 2 Go de tas que Node s'accorde par défaut sur ce
+      # runner : sans cette limite relevée, le job tombe en « heap out of memory ».
       - run: pnpm typecheck
+        env:
+          NODE_OPTIONS: --max-old-space-size=4096
 
   build:
     if: ${{ github.event.pull_request.draft != true }}
