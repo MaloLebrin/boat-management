@@ -53,6 +53,7 @@ export default class BoatEngineService {
     return await BoatEngine.create({
       boatId: boat.id,
       kind: payload.kind,
+      status: payload.status ?? 'operational',
       fuel: payload.fuel ?? null,
       strokeType: payload.strokeType ?? null,
       family: this.resolveFamily(payload),
@@ -108,6 +109,7 @@ export default class BoatEngineService {
     // install baseline is fixed once at creation, and the running total only
     // moves via incrementHours() or a navigation log closure.
     engine.kind = payload.kind
+    if (payload.status) engine.status = payload.status
     engine.fuel = payload.fuel ?? null
     engine.strokeType = payload.strokeType ?? null
     engine.family = this.resolveFamily(payload)

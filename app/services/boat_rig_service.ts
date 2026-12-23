@@ -25,6 +25,7 @@ export default class BoatRigService {
 
     if (rig) {
       rig.rigType = payload.rigType
+      if (payload.status) rig.status = payload.status
       rig.manufacturedAt = toDateOrNull(payload.manufacturedAt)
       rig.mastCount = payload.mastCount ?? null
       rig.spreaders = payload.spreaders ?? null
@@ -34,6 +35,7 @@ export default class BoatRigService {
       rig = await BoatRig.create({
         boatId: boat.id,
         rigType: payload.rigType,
+        status: payload.status ?? 'operational',
         manufacturedAt: toDateOrNull(payload.manufacturedAt),
         mastCount: payload.mastCount ?? null,
         spreaders: payload.spreaders ?? null,

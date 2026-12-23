@@ -21,6 +21,7 @@ export default class BoatSailService {
     return await BoatSail.create({
       boatId: boat.id,
       sailType: payload.sailType,
+      status: payload.status ?? 'operational',
       manufacturedAt: toDateOrNull(payload.manufacturedAt),
       areaM2: payload.areaM2 ?? null,
       material: payload.material ?? null,
@@ -40,6 +41,7 @@ export default class BoatSailService {
     if (!sail) throw new BoatEquipmentNotFoundError()
 
     sail.sailType = payload.sailType
+    if (payload.status) sail.status = payload.status
     sail.manufacturedAt = toDateOrNull(payload.manufacturedAt)
     sail.areaM2 = payload.areaM2 ?? null
     sail.material = payload.material ?? null

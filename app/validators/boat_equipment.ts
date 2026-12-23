@@ -193,7 +193,12 @@ function emptyToNull(s: string | undefined): string | null {
   return t === '' ? null : t
 }
 
-/** Normalize validated form fields to service payload (HTML sends strings). */
+/**
+ * Normalize validated form fields to service payload (HTML sends strings).
+ *
+ * Un `status` absent reste `undefined` (#1256) : le service met la valeur par
+ * défaut à la création et laisse le statut inchangé à la modification.
+ */
 export function equipmentBodyToEnginePayload(body: BoatEngineFormBody): BoatEnginePayload {
   const fuel =
     body.fuel === undefined || body.fuel === '' || body.fuel === '__none__' ? null : body.fuel
@@ -220,7 +225,7 @@ export function equipmentBodyToEnginePayload(body: BoatEngineFormBody): BoatEngi
     powerHp: parseOptionalPositiveFloat(body.powerHp),
     installHours: parseOptionalNonNegativeInt(body.installHours),
     instrumentKey: emptyToNull(body.instrumentKey),
-    status: (body.status ?? 'operational') as EquipmentStatus,
+    status: body.status as EquipmentStatus | undefined,
   }
 }
 
@@ -236,7 +241,7 @@ export function equipmentBodyToSailPayload(body: BoatSailFormBody): BoatSailPayl
     areaM2: parseOptionalPositiveFloat(body.areaM2),
     material,
     reefPoints: parseOptionalNonNegativeInt(body.reefPoints),
-    status: (body.status ?? 'operational') as EquipmentStatus,
+    status: body.status as EquipmentStatus | undefined,
     notes: emptyToNull(body.notes),
     purchasePrice: emptyToNull(body.purchasePrice),
     purchasedAt: emptyToNull(body.purchasedAt),
@@ -251,7 +256,7 @@ export function equipmentBodyToRigPayload(body: BoatRigFormBody): BoatRigPayload
     manufacturedAt: emptyToNull(body.manufacturedAt),
     mastCount: parseOptionalNonNegativeInt(body.mastCount),
     spreaders: parseOptionalNonNegativeInt(body.spreaders),
-    status: (body.status ?? 'operational') as EquipmentStatus,
+    status: body.status as EquipmentStatus | undefined,
     notes: emptyToNull(body.notes),
   }
 }
