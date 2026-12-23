@@ -2,6 +2,7 @@ import { mount } from '@vue/test-utils'
 import { test, expect, vi } from 'vitest'
 import EngineListToolbar from '../../inertia/components/engines/list/EngineListToolbar.vue'
 import type { EngineListFilters } from '../../shared/types/engine'
+import type { TagSummary } from '../../shared/types/tag'
 
 vi.mock('~/composables/use_t', () => ({
   useT: () => ({
@@ -36,6 +37,7 @@ const baseFilters: EngineListFilters = {
   kind: '',
   status: '',
   family: '',
+  tag: 0,
   sort: 'recent',
   direction: 'desc',
   page: 1,
@@ -47,7 +49,8 @@ function mountToolbar(
   boatOptions = [
     { id: 1, name: 'Alizé' },
     { id: 2, name: 'Bora' },
-  ]
+  ],
+  tagOptions: TagSummary[] = []
 ) {
   return mount(EngineListToolbar, {
     props: {
@@ -55,6 +58,7 @@ function mountToolbar(
       viewMode: 'table' as const,
       total: 3,
       boatOptions,
+      tagOptions,
     },
   })
 }
@@ -85,6 +89,7 @@ test('hides the reset button until a filter is active', async () => {
   expect(mountToolbar({ boatId: 2 }).find('button').exists()).toBe(true)
   expect(mountToolbar({ q: 'yamaha' }).find('button').exists()).toBe(true)
   expect(mountToolbar({ status: 'retired' }).find('button').exists()).toBe(true)
+  expect(mountToolbar({ tag: 4 }).find('button').exists()).toBe(true)
 })
 
 test('emits the reset event when the clear button is clicked', async () => {
@@ -93,4 +98,14 @@ test('emits the reset event when the clear button is clicked', async () => {
   await w.get('button').trigger('click')
 
   expect(w.emitted('reset')).toHaveLength(1)
+})
+
+test('propose le filtre par tag seulement si le catalogue en contient (#1255)', () => {
+  const hasTagFilter = (w: ReturnType<typeof mountToolbar>) =>
+    w.findAll('select').some((s) => s.attributes('aria-label') === 'common.tags.filter')
+
+  expect(hasTagFilter(mountToolbar())).toBe(false)
+  expect(
+    hasTagFilter(mountToolbar({}, undefined, [{ id: 4, name: 'Hivernage', color: 'mint' }]))
+  ).toBe(true)
 })

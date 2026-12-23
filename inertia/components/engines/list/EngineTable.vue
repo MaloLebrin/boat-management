@@ -2,7 +2,9 @@
 import { Link } from '@adonisjs/inertia/vue'
 import { computed } from 'vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
+import TagList from '~/components/tags/TagList.vue'
 import type { EngineListItem } from '#shared/types/engine'
+import type { TagSummary } from '#shared/types/tag'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle, engineKindLabel } from '~/utils/boat_enum_labels'
 import { equipmentStatusVariant } from '~/utils/status_variants'
@@ -12,6 +14,8 @@ const { t } = useT()
 const props = defineProps<{
   engines: EngineListItem[]
 }>()
+
+const tagHref = (tag: TagSummary) => `/engines?tag=${tag.id}`
 
 // Colonnes masquées quand aucune ligne affichée ne renseigne la donnée, pour
 // éviter une colonne entièrement remplie de « — » (même règle que BoatTable).
@@ -55,6 +59,7 @@ const showHours = computed(() => props.engines.some((engine) => engine.hours !==
             >
               {{ engineDisplayTitle(t, engine) }}
             </Link>
+            <TagList :tags="engine.tags" :href-for="tagHref" class="mt-1" />
           </td>
           <td class="px-4 py-3">
             <Link :href="`/boats/${engine.boatId}`" class="text-fg-muted hover:underline">

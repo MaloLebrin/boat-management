@@ -211,6 +211,8 @@
   },
   "tags": {
     "label": "Tags",
+    "filter": "Tag",
+    "all": "All tags",
     "placeholder": "Add a tag…",
     "full": "Limit of {max} tags reached",
     "create": "Create “{name}”",

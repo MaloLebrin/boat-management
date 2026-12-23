@@ -134,7 +134,11 @@ describe.each(ZONES)('1er janvier affiché dans le fuseau %s (#1199)', (zone) =>
   })
 
   test('en-tête de la fiche moteur : « Installé en 2026 »', () => {
-    const wrapper = mount(EngineShow, { props: enginePageProps as never, shallow: true })
+    const wrapper = mount(EngineShow, {
+      props: enginePageProps as never,
+      shallow: true,
+      global: { stubs: { EngineShowHeaderMeta: false } },
+    })
     expect(wrapper.find('header').text()).toContain('Installé en 2026')
     wrapper.unmount()
   })

@@ -37,7 +37,7 @@ export const COMPOSABLE_FILES = ['inertia/composables/**/*.ts']
  */
 export const VUE_MAX_LINES_EXCEPTIONS = {
   'inertia/components/boats/show/BoatShowTabContent.vue': 254,
-  'inertia/pages/boats/engine_show.vue': 339,
+  'inertia/pages/boats/engine_show.vue': 297,
   'inertia/pages/design_system.vue': 570,
   'inertia/pages/marketing/home.vue': 428,
   'inertia/pages/marketing/simulator.vue': 283,

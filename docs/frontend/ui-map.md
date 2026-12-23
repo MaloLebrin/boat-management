@@ -201,6 +201,7 @@ Référence: `inertia/app.ts`.
 Chaque page charge ses photos via `mediaService.listForEntity(<entityType>, id)` et rend
 `MediaPhotoGallery` dans l'onglet `photos` (`?tab=photos` synchronisé dans l'URL).
 
+- tags (#1255) : pastilles dans `EngineShowHeaderMeta.vue` (en-tête de la fiche moteur), `EngineShowTabParts.vue` (avec un filtre par tag) et `engine_part_show` ; saisie par `TagFormField.vue` dans `BoatEquipmentEngineFields.vue` et `EnginePartModal.vue`
 - engines: `inertia/pages/boats/engine_show.vue` (onglets `overview | specs | maintenance | notes | parts | photos | documents`)
 - engine parts: `inertia/pages/boats/engine_part_show.vue` (`info | photos | documents`)
 - sails: `inertia/pages/boats/sail_show.vue` (GET `/boats/:boatId/sails/:sailId`)
@@ -213,7 +214,8 @@ Les cartes de l'onglet Équipement exposent un lien « voir le détail » vers c
 ### Engines (inventaire transverse, #598)
 
 - `engines/index`: `inertia/pages/engines/index.vue` (GET `/engines`)
-  - props: `engines` (paginé), `filters`, `boatOptions`, `summary`
+  - props: `engines` (paginé), `filters`, `boatOptions`, `tagOptions`, `summary`
+  - tags (#1255) : pastilles dans `EngineTable` (vers `/engines?tag=<id>`) et `EngineCards`, filtre dans `EngineListToolbar`
   - backend: `EnginesController.index` → `EngineListService.listForUser`
   - sous-composants (`inertia/components/engines/list/`) : `EngineSummary` (4 tuiles de flotte),
     `EngineListToolbar` (recherche + filtres bateau/type/motorisation/statut + tri + bascule

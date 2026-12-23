@@ -1,5 +1,6 @@
 import InventoryPolicy from '#policies/inventory_policy'
 import InventoryService from '#services/inventory_service'
+import ObjectTagService from '#services/object_tag_service'
 import QuotaService from '#services/quota_service'
 import BoatPolicy from '#policies/boat_policy'
 import IncidentPolicy from '#policies/incident_policy'
@@ -59,7 +60,8 @@ export default class BoatEnginesController {
     private engineCatalogService: EngineCatalogService,
     private aiAnalysisService: AiAnalysisService,
     private inventoryService: InventoryService,
-    private quotaService: QuotaService
+    private quotaService: QuotaService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async storeEngine({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
@@ -71,12 +73,12 @@ export default class BoatEnginesController {
     await bouncer.with(BoatPolicy).authorize('edit', boat)
 
     const body = (await request.validateUsing(storeBoatEngineValidator)) as BoatEngineFormBody
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
     try {
-      await this.equipmentService.createEngine(
-        loaded.user,
-        boat,
-        equipmentBodyToEnginePayload(body)
-      )
+      await this.equipmentService.createEngine(loaded.user, boat, {
+        ...equipmentBodyToEnginePayload(body),
+        tags,
+      })
     } catch (error) {
       if (error instanceof BoatEngineInstrumentKeyTakenError) {
         session.flash('error', i18n.t('flash.engine.instrumentKeyTaken'))
@@ -113,10 +115,11 @@ export default class BoatEnginesController {
       return
     }
 
-    const catalog = await this.engineCatalogService.formProps(
-      request.qs().engineBrandId,
-      engine.brand
-    )
+    const [catalog, tags, tagOptions] = await Promise.all([
+      this.engineCatalogService.formProps(request.qs().engineBrandId, engine.brand),
+      this.objectTagService.tagsFor(boat.organizationId, 'boatEngine', [engine.id]),
+      this.objectTagService.options(boat.organizationId),
+    ])
 
     return inertia.render('boats/engine_edit', {
       boat: { id: boat.id, name: boat.name },
@@ -136,7 +139,9 @@ export default class BoatEnginesController {
         installHours: engine.installHours,
         instrumentKey: engine.instrumentKey,
         status: engine.status,
+        tags: tags.get(engine.id) ?? [],
       },
+      tagOptions,
       ...catalog,
     })
   }
@@ -150,15 +155,14 @@ export default class BoatEnginesController {
     await bouncer.with(BoatPolicy).authorize('edit', boat)
 
     const body = (await request.validateUsing(updateBoatEngineValidator)) as BoatEngineFormBody
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
     const engineId = Number(params.engineId)
 
     try {
-      await this.equipmentService.updateEngine(
-        loaded.user,
-        boat,
-        engineId,
-        equipmentBodyToEnginePayload(body)
-      )
+      await this.equipmentService.updateEngine(loaded.user, boat, engineId, {
+        ...equipmentBodyToEnginePayload(body),
+        tags,
+      })
     } catch (error) {
       if (error instanceof BoatEquipmentNotFoundError) {
         session.flash('error', i18n.t('flash.engine.notFound'))
@@ -246,6 +250,16 @@ export default class BoatEnginesController {
       maintenanceTaskPermissions(bouncer, boat),
     ])
 
+    const [engineTags, partTags, tagOptions] = await Promise.all([
+      this.objectTagService.tagsFor(boat.organizationId, 'boatEngine', [engineId]),
+      this.objectTagService.tagsFor(
+        boat.organizationId,
+        'boatEnginePart',
+        engineParts.map((part) => part.id)
+      ),
+      canManage ? this.objectTagService.options(boat.organizationId) : [],
+    ])
+
     return inertia.render('boats/engine_show', {
       boat: { id: boat.id, name: boat.name },
       initialTab: initialTabParam(request),
@@ -289,8 +303,11 @@ export default class BoatEnginesController {
                 unit: p.inventoryItem.unit,
               }
             : null,
+          tags: partTags.get(p.id) ?? [],
         })),
+        tags: engineTags.get(engine.id) ?? [],
       },
+      tagOptions,
       inventoryOptions,
       maintenanceEvents: maintenanceEvents.map((ev) => ({
         id: ev.id,

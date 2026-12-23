@@ -6,12 +6,14 @@ import type User from '#models/user'
 import { CloudinaryFolders } from '#services/cloudinary_service'
 import InventoryService from '#services/inventory_service'
 import MediaService from '#services/media_service'
+import TagService from '#services/tag_service'
 import { LOW_STOCK_CAP } from '#shared/constants/dashboard_widgets'
 import type { BoatEnginePartPayload, PartWearState } from '#shared/types/boat'
 import type { DashboardLowStockParts } from '#shared/types/dashboard'
 import { assertBoatInUserOrg, toDateOrNull, toDecimalStringOrNull } from '#utils/boat_utils'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export type { BoatEnginePartPayload }
 
@@ -19,8 +21,21 @@ export type { BoatEnginePartPayload }
 export default class BoatEnginePartService {
   constructor(
     private mediaService: MediaService,
-    private inventoryService: InventoryService
+    private inventoryService: InventoryService,
+    private tagService: TagService
   ) {}
+
+  /** Remplace les tags de la pièce (#1255) ; `undefined` les laisse inchangés. */
+  private async syncTags(
+    boat: Boat,
+    part: BoatEnginePart,
+    names: string[] | undefined,
+    trx: TransactionClientContract
+  ) {
+    if (names === undefined) return
+    const target = { entity: 'boatEnginePart', id: part.id } as const
+    await this.tagService.syncTags(boat.organizationId, target, names, trx)
+  }
 
   async listForEngine(engineId: number) {
     return await BoatEnginePart.query()
@@ -143,7 +158,7 @@ export default class BoatEnginePartService {
       payload.inventoryItemId ?? null
     )
 
-    return await BoatEnginePart.create({
+    const attributes = {
       inventoryItemId: payload.inventoryItemId ?? null,
       boatEngineId: engineId,
       designation: payload.designation,
@@ -155,6 +170,12 @@ export default class BoatEnginePartService {
       wearState: payload.wearState ?? null,
       purchasePrice: toDecimalStringOrNull(payload.purchasePrice),
       purchasedAt: toDateOrNull(payload.purchasedAt),
+    }
+
+    return db.transaction(async (trx) => {
+      const part = await BoatEnginePart.create(attributes, { client: trx })
+      await this.syncTags(boat, part, payload.tags, trx)
+      return part
     })
   }
 
@@ -190,8 +211,12 @@ export default class BoatEnginePartService {
       part.inventoryItemId = payload.inventoryItemId
     }
 
-    await part.save()
-    return part
+    return db.transaction(async (trx) => {
+      part.useTransaction(trx)
+      await part.save()
+      await this.syncTags(boat, part, payload.tags, trx)
+      return part
+    })
   }
 
   async delete(user: User, boat: Boat, engineId: number, partId: number, org?: Organization) {

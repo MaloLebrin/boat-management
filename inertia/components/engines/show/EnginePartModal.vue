@@ -6,6 +6,7 @@ import BaseInput from '~/components/base/BaseInput.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import type { BoatShowEnginePart } from '~/types/boat_show'
@@ -37,6 +38,7 @@ const wearState = ref('')
 const purchasePrice = ref('')
 const purchasedAt = ref('')
 const inventoryItemId = ref('')
+const tags = ref<string[]>([])
 
 const inventorySelectOptions = computed(() => [
   { value: '', label: t('boats.engineShow.parts.inventoryNone') },
@@ -74,6 +76,7 @@ const wearStateOptions = computed(() => [
 watch(
   () => props.open,
   (isOpen) => {
+    if (isOpen) tags.value = (props.editingPart?.tags ?? []).map((tag) => tag.name)
     if (isOpen && props.editingPart) {
       designation.value = props.editingPart.designation
       reference.value = props.editingPart.reference ?? ''
@@ -190,6 +193,8 @@ function close() {
         v-model="wearState"
         :errors="errors"
       />
+
+      <TagFormField id="part-tags" v-model="tags" :errors="errors" />
 
       <BaseTextarea
         id="part-notes"

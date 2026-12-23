@@ -9,17 +9,23 @@ import type Organization from '#models/organization'
 import type User from '#models/user'
 import { CloudinaryFolders } from '#services/cloudinary_service'
 import MediaService from '#services/media_service'
+import TagService from '#services/tag_service'
 import { engineFamilyFromSignals } from '#shared/helpers/engine_family'
 import type { BoatEnginePayload } from '#shared/types/boat'
 import { assertBoatInUserOrg, toDateOrNull } from '#utils/boat_utils'
+import { DEFAULT_EQUIPMENT_STATUS } from '#validators/boat_equipment'
 import { inject } from '@adonisjs/core'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export type { BoatEnginePayload }
 
 @inject()
 export default class BoatEngineService {
-  constructor(private mediaService: MediaService) {}
+  constructor(
+    private mediaService: MediaService,
+    private tagService: TagService
+  ) {}
 
   /**
    * Famille de motorisation (#574) : celle saisie, sinon la meilleure
@@ -50,9 +56,10 @@ export default class BoatEngineService {
     const instrumentKey = payload.instrumentKey ?? null
     await this.assertInstrumentKeyFree(boat.id, instrumentKey)
 
-    return await BoatEngine.create({
+    const attributes = {
       boatId: boat.id,
       kind: payload.kind,
+      status: payload.status ?? DEFAULT_EQUIPMENT_STATUS,
       fuel: payload.fuel ?? null,
       strokeType: payload.strokeType ?? null,
       family: this.resolveFamily(payload),
@@ -70,7 +77,25 @@ export default class BoatEngineService {
       hours: payload.installHours ?? null,
       installHours: payload.installHours ?? null,
       instrumentKey,
+    }
+
+    return db.transaction(async (trx) => {
+      const engine = await BoatEngine.create(attributes, { client: trx })
+      await this.syncTags(boat, engine, payload.tags, trx)
+      return engine
     })
+  }
+
+  /** Remplace les tags du moteur (#1255) ; `undefined` les laisse inchangés. */
+  private async syncTags(
+    boat: Boat,
+    engine: BoatEngine,
+    names: string[] | undefined,
+    trx: TransactionClientContract
+  ) {
+    if (names === undefined) return
+    const target = { entity: 'boatEngine', id: engine.id } as const
+    await this.tagService.syncTags(boat.organizationId, target, names, trx)
   }
 
   /**
@@ -108,6 +133,7 @@ export default class BoatEngineService {
     // install baseline is fixed once at creation, and the running total only
     // moves via incrementHours() or a navigation log closure.
     engine.kind = payload.kind
+    if (payload.status) engine.status = payload.status
     engine.fuel = payload.fuel ?? null
     engine.strokeType = payload.strokeType ?? null
     engine.family = this.resolveFamily(payload)
@@ -118,8 +144,12 @@ export default class BoatEngineService {
     engine.manufacturedAt = toDateOrNull(payload.manufacturedAt)
     engine.powerHp = payload.powerHp ?? null
 
-    await engine.save()
-    return engine
+    return db.transaction(async (trx) => {
+      engine.useTransaction(trx)
+      await engine.save()
+      await this.syncTags(boat, engine, payload.tags, trx)
+      return engine
+    })
   }
 
   async delete(user: User, boat: Boat, engineId: number, org?: Organization) {

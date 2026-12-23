@@ -3,6 +3,7 @@ import type { InstrumentMappingProposal } from '#shared/types/instruments'
 import type { BoatPositionHistoryKind, GenericEquipmentCategory } from '#shared/types/boat'
 import type { BoatPricingRow } from '#shared/types/boat_pricing'
 import type { BoatCategory } from '#shared/types/boat_catalog'
+import type { TagSummary } from '#shared/types/tag'
 import type { SafetyComplianceReport } from '#shared/types/safety'
 import type { EquipmentActionType, EquipmentReferenceType } from '#shared/types/equipment_action'
 import type { MaintenanceTaskWorkOrder, SheetType } from '#shared/types/maintenance'
@@ -104,6 +105,8 @@ export type BoatShowEnginePart = {
     minQuantity: number | null
     unit: InventoryUnit
   } | null
+  /** Tags de la pièce (#1255), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 export type BoatShowEngine = {
@@ -127,6 +130,8 @@ export type BoatShowEngine = {
   documents: MediaRow[]
   photos: MediaRow[]
   parts: BoatShowEnginePart[]
+  /** Tags du moteur (#1255), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 /**

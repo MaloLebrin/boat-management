@@ -20,6 +20,14 @@ export default class Tagging extends BaseModel {
   @column()
   declare inventoryItemId: number | null
 
+  /** Moteur tagué (#1255). */
+  @column()
+  declare boatEngineId: number | null
+
+  /** Pièce moteur taguée (#1255). */
+  @column()
+  declare boatEnginePartId: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

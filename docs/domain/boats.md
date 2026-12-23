@@ -349,6 +349,14 @@ détachées — voir `docs/domain/spare-parts.md`.
   4 temps (cas dominant, et les deux familles hors-bord partagent presque toute la nomenclature),
   un in-bord diesel est classé ligne d'arbre (la variante saildrive n'est pas devinable).
 
+### Statut d'un moteur, d'une voile, d'un gréement (#1256)
+
+`status` vaut `operational` (défaut), `in_maintenance`, `out_of_service` ou `retired`
+(`equipmentStatuses`, `app/validators/boat_equipment.ts`). Les formulaires d'ajout et de
+modification l'enregistrent. Un `status` absent de la requête donne `operational` à la création et
+laisse le statut inchangé à la modification. Pour un moteur, le sélecteur de la fiche
+(`PATCH /boats/:boatId/engines/:engineId/status`) ne change que ce champ.
+
 ### Catalogue de marques et modèles moteurs (#573)
 
 Référence : `app/services/engine_catalog_service.ts`, corpus dans `database/data/engine_catalog/`

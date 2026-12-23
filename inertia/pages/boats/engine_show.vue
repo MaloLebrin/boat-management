@@ -1,14 +1,14 @@
 <script setup lang="ts">
-import { Head, router } from '@inertiajs/vue3'
+import { Head } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseBreadcrumb from '~/components/base/BaseBreadcrumb.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
-import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTabs from '~/components/base/BaseTabs.vue'
 import EquipmentIncidentAction from '~/components/boats/incidents/EquipmentIncidentAction.vue'
 import EngineMaintenanceEventModal from '~/components/engines/show/EngineMaintenanceEventModal.vue'
+import EngineShowHeaderMeta from '~/components/engines/show/EngineShowHeaderMeta.vue'
 import EngineShowTabDiagnostic from '~/components/engines/show/tabs/EngineShowTabDiagnostic.vue'
 import EngineShowTabDocuments from '~/components/engines/show/tabs/EngineShowTabDocuments.vue'
 import EngineShowTabMaintenance from '~/components/engines/show/tabs/EngineShowTabMaintenance.vue'
@@ -21,17 +21,14 @@ import { globalChecklistForFamily } from '#shared/helpers/diagnostic'
 import { resolveEngineFamily } from '#shared/helpers/engine_family'
 import { isSparePartsEligibleEngine } from '#shared/helpers/spare_parts'
 import type { InventoryItemOption } from '#shared/types/inventory'
-import { useDateFormat } from '~/composables/use_date_format'
 import { useTabDeepLink } from '~/composables/use_tab_deep_link'
 import { useT } from '~/composables/use_t'
-import { engineDisplayTitle, engineFuelLabel } from '~/utils/boat_enum_labels'
+import { engineDisplayTitle } from '~/utils/boat_enum_labels'
 import type { AiSuggestion } from '#shared/types/ai'
 import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 import type { MaintenanceTaskPermissions, TaskEquipmentSource } from '#shared/types/maintenance'
-import { equipmentStatusVariant } from '~/utils/status_variants'
 
 const { t } = useT()
-const { formatYear } = useDateFormat()
 
 const props = defineProps<{
   boat: { id: number; name: string }
@@ -78,23 +75,6 @@ const tab = useTabDeepLink<TabKey>({
   defaultTab: 'overview',
   initialTabParam: props.initialTab,
 })
-
-const statusOptions = computed(() => [
-  { value: 'operational', label: t('equipment.status.operational') },
-  { value: 'in_maintenance', label: t('equipment.status.in_maintenance') },
-  { value: 'out_of_service', label: t('equipment.status.out_of_service') },
-  { value: 'retired', label: t('equipment.status.retired') },
-])
-
-// `BaseSelect` émet `string | number` : les statuts sont des chaînes, on
-// normalise avant l'envoi.
-function changeStatus(newStatus: string | number) {
-  router.patch(
-    `/boats/${props.boat.id}/engines/${props.engine.id}/status`,
-    { status: String(newStatus) },
-    { preserveScroll: true }
-  )
-}
 
 const openTasks = computed(() => props.maintenanceTasks.filter((t) => t.status === 'open'))
 
@@ -243,33 +223,7 @@ const totalParts = computed(() => {
               t('boats.engineShow.maintenanceRequired')
             }}</BaseBadge>
           </div>
-          <div class="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm text-fg-muted">
-            <p v-if="engine.fuel">{{ engineFuelLabel(t, engine.fuel) }}</p>
-            <p v-if="engine.powerHp">{{ engine.powerHp }} {{ t('boats.engines.powerUnit') }}</p>
-            <p v-if="engine.manufacturedAt">
-              {{
-                t('boats.engineShow.installedIn', {
-                  year: formatYear(engine.manufacturedAt),
-                })
-              }}
-            </p>
-          </div>
-          <div class="mt-3">
-            <BaseSelect
-              v-if="canManage"
-              id="engine-status"
-              name="status"
-              :label="t('equipment.status.label')"
-              :options="statusOptions"
-              :model-value="engine.status"
-              :errors="{}"
-              class="w-48"
-              @update:model-value="changeStatus"
-            />
-            <BaseBadge v-else :variant="equipmentStatusVariant(engine.status)">
-              {{ t(`equipment.status.${engine.status}`) }}
-            </BaseBadge>
-          </div>
+          <EngineShowHeaderMeta :boat-id="boat.id" :engine="engine" :can-manage="canManage" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 justify-end">

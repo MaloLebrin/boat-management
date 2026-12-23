@@ -10,6 +10,7 @@ import type {
   EngineListFilters,
   EngineListSort,
 } from '#shared/types/engine'
+import type { TagSummary } from '#shared/types/tag'
 import { useT } from '~/composables/use_t'
 import { useListFilters } from '~/composables/use_list_filters'
 import { useBoatOptions } from '~/composables/use_boat_options'
@@ -23,6 +24,8 @@ const props = defineProps<{
   total: number
   isLoading?: boolean
   boatOptions: EngineListBoatOption[]
+  /** Vide quand le flag `tags` est coupé : le filtre par tag disparaît (#1255). */
+  tagOptions: readonly TagSummary[]
 }>()
 
 const emit = defineEmits<{
@@ -51,6 +54,10 @@ const boatSelectOptions = computed(() =>
   props.boatOptions.map((boat) => ({ label: boat.name, value: String(boat.id) }))
 )
 
+const tagSelectOptions = computed(() =>
+  props.tagOptions.map((tag) => ({ label: tag.name, value: String(tag.id) }))
+)
+
 // Statuts d'équipement (`equipmentStatuses` côté validateur) : mêmes libellés
 // que les formulaires moteur de la fiche bateau.
 const statusOptions = computed(() => [
@@ -71,7 +78,8 @@ const hasActiveFilters = computed(
     props.filters.boatId > 0 ||
     Boolean(props.filters.kind) ||
     Boolean(props.filters.status) ||
-    Boolean(props.filters.family)
+    Boolean(props.filters.family) ||
+    props.filters.tag > 0
 )
 </script>
 
@@ -121,6 +129,15 @@ const hasActiveFilters = computed(
           :model-value="filters.status"
           :options="statusOptions"
           @update:model-value="(v) => update({ status: String(v || ''), page: 1 })"
+        />
+        <BaseSelect
+          v-if="tagSelectOptions.length > 0"
+          :label="t('common.tags.filter')"
+          allow-empty
+          :placeholder="t('common.all')"
+          :model-value="filters.tag ? String(filters.tag) : ''"
+          :options="tagSelectOptions"
+          @update:model-value="(v) => update({ tag: Number(v || 0), page: 1 })"
         />
       </div>
     </div>

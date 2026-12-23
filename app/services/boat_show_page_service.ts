@@ -28,6 +28,7 @@ import { proposeInstrumentMapping } from '#services/instrument_mapping_service'
 import InstrumentSourceService from '#services/instrument_source_service'
 import MediaService from '#services/media_service'
 import NavigationLogService from '#services/navigation_log_service'
+import ObjectTagService from '#services/object_tag_service'
 import PortService from '#services/port_service'
 import QuotaService from '#services/quota_service'
 import SailLoftService from '#services/sail_loft_service'
@@ -137,7 +138,8 @@ export default class BoatShowPageService {
     private instrumentAlertService: InstrumentAlertService,
     private instrumentAlertRuleService: InstrumentAlertRuleService,
     private batteryService: BoatBatteryService,
-    private tankService: BoatTankService
+    private tankService: BoatTankService,
+    private objectTagService: ObjectTagService
   ) {}
 
   /**
@@ -410,6 +412,12 @@ export default class BoatShowPageService {
           )
           return latest ? (JSON.parse(latest.responseText) as AiSuggestion[]) : []
         }),
+        'maintenance'
+      ),
+      // Catalogue de tags (#1255) du formulaire moteur, ouvert à la demande :
+      // il n'alourdit pas la réponse initiale.
+      tagOptions: inertia.defer(
+        deferJson(() => this.objectTagService.options(boat.organizationId)),
         'maintenance'
       ),
     }
