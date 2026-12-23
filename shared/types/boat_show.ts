@@ -45,6 +45,11 @@ export type EquipmentActionPrefill = {
  */
 export type BoatComponentStatus = 'operational' | 'in_maintenance' | 'out_of_service' | 'retired'
 
+/**
+ * Équipement servi à la fiche bateau, qui préremplit aussi le formulaire
+ * d'édition. Un champ que le formulaire renvoie doit y figurer : sinon il
+ * s'affiche vide, et l'enregistrement efface la valeur en base.
+ */
 export type BoatShowSafetyEquipment = {
   id: number
   equipmentType: string
@@ -52,8 +57,11 @@ export type BoatShowSafetyEquipment = {
   expiryDate: string | null
   status: 'ok' | 'to_check' | 'expired'
   notes: string | null
+  purchasePrice: number | null
+  purchasedAt: string | null
 }
 
+/** Même règle que `BoatShowSafetyEquipment` pour les champs du formulaire. */
 export type BoatShowGenericEquipment = {
   id: number
   category: GenericEquipmentCategory
@@ -65,6 +73,8 @@ export type BoatShowGenericEquipment = {
   quantity: number | null
   status: 'ok' | 'to_check' | 'to_replace'
   notes: string | null
+  purchasePrice: number | null
+  purchasedAt: string | null
 }
 
 export type MediaRow = {
@@ -203,14 +213,10 @@ export type BoatRigDetail = BoatShowRig & {
 }
 
 export type BoatGenericEquipmentDetail = BoatShowGenericEquipment & {
-  purchasePrice: number | null
-  purchasedAt: string | null
   photos: MediaRow[]
 }
 
 export type BoatSafetyEquipmentDetail = BoatShowSafetyEquipment & {
-  purchasePrice: number | null
-  purchasedAt: string | null
   photos: MediaRow[]
 }
 

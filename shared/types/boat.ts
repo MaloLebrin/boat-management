@@ -171,7 +171,9 @@ export type BoatSafetyEquipmentPayload = {
   expiryDate?: Date | string | DateTime | null
   status?: string | null
   notes?: string | null
+  /** À la modification, `undefined` laisse la valeur inchangée et `null` l'efface. */
   purchasePrice?: number | null
+  /** Même règle que `purchasePrice`. */
   purchasedAt?: Date | string | DateTime | null
 }
 
@@ -215,7 +217,9 @@ export type BoatGenericEquipmentPayload = {
   quantity?: number | null
   status?: string | null
   notes?: string | null
+  /** À la modification, `undefined` laisse la valeur inchangée et `null` l'efface. */
   purchasePrice?: number | null
+  /** Même règle que `purchasePrice`. */
   purchasedAt?: Date | string | DateTime | null
 }
 

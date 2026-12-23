@@ -54,8 +54,8 @@ function syncFromProps() {
     item?.quantity === null || item?.quantity === undefined ? '' : String(item.quantity)
   status.value = item?.status ?? 'ok'
   notes.value = item?.notes ?? ''
-  purchasePrice.value = ''
-  purchasedAt.value = ''
+  purchasePrice.value = String(item?.purchasePrice ?? '')
+  purchasedAt.value = item?.purchasedAt ?? ''
   category.value = item?.category ?? props.initialCategory ?? 'navigation'
 }
 
