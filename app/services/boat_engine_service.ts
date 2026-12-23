@@ -13,6 +13,7 @@ import TagService from '#services/tag_service'
 import { engineFamilyFromSignals } from '#shared/helpers/engine_family'
 import type { BoatEnginePayload } from '#shared/types/boat'
 import { assertBoatInUserOrg, toDateOrNull } from '#utils/boat_utils'
+import { DEFAULT_EQUIPMENT_STATUS } from '#validators/boat_equipment'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
@@ -58,6 +59,7 @@ export default class BoatEngineService {
     const attributes = {
       boatId: boat.id,
       kind: payload.kind,
+      status: payload.status ?? DEFAULT_EQUIPMENT_STATUS,
       fuel: payload.fuel ?? null,
       strokeType: payload.strokeType ?? null,
       family: this.resolveFamily(payload),
@@ -131,6 +133,7 @@ export default class BoatEngineService {
     // install baseline is fixed once at creation, and the running total only
     // moves via incrementHours() or a navigation log closure.
     engine.kind = payload.kind
+    if (payload.status) engine.status = payload.status
     engine.fuel = payload.fuel ?? null
     engine.strokeType = payload.strokeType ?? null
     engine.family = this.resolveFamily(payload)
