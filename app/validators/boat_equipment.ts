@@ -187,6 +187,16 @@ function parseOptionalId(raw: string | undefined): number | null {
   return n
 }
 
+/**
+ * Statut saisi, ou `undefined` s'il est absent : jamais de valeur par défaut
+ * ici. Un `update()` sans `status` doit laisser le statut en place (un moteur
+ * « En maintenance » ne repasse pas en service) ; le défaut `operational` ne
+ * s'applique qu'à la création, dans le service.
+ */
+function equipmentStatusOrUndefined(raw: string | undefined): EquipmentStatus | undefined {
+  return raw === undefined ? undefined : (raw as EquipmentStatus)
+}
+
 function emptyToNull(s: string | undefined): string | null {
   if (s === undefined) return null
   const t = s.trim()
@@ -220,7 +230,7 @@ export function equipmentBodyToEnginePayload(body: BoatEngineFormBody): BoatEngi
     powerHp: parseOptionalPositiveFloat(body.powerHp),
     installHours: parseOptionalNonNegativeInt(body.installHours),
     instrumentKey: emptyToNull(body.instrumentKey),
-    status: (body.status ?? 'operational') as EquipmentStatus,
+    status: equipmentStatusOrUndefined(body.status),
   }
 }
 
@@ -236,7 +246,7 @@ export function equipmentBodyToSailPayload(body: BoatSailFormBody): BoatSailPayl
     areaM2: parseOptionalPositiveFloat(body.areaM2),
     material,
     reefPoints: parseOptionalNonNegativeInt(body.reefPoints),
-    status: (body.status ?? 'operational') as EquipmentStatus,
+    status: equipmentStatusOrUndefined(body.status),
     notes: emptyToNull(body.notes),
     purchasePrice: emptyToNull(body.purchasePrice),
     purchasedAt: emptyToNull(body.purchasedAt),
@@ -251,7 +261,7 @@ export function equipmentBodyToRigPayload(body: BoatRigFormBody): BoatRigPayload
     manufacturedAt: emptyToNull(body.manufacturedAt),
     mastCount: parseOptionalNonNegativeInt(body.mastCount),
     spreaders: parseOptionalNonNegativeInt(body.spreaders),
-    status: (body.status ?? 'operational') as EquipmentStatus,
+    status: equipmentStatusOrUndefined(body.status),
     notes: emptyToNull(body.notes),
   }
 }

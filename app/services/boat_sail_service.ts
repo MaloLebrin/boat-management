@@ -30,6 +30,7 @@ export default class BoatSailService {
       purchasedAt: toDateOrNull(payload.purchasedAt),
       sailmaker: payload.sailmaker ?? null,
       sailLoftId: payload.sailLoftId ?? null,
+      status: payload.status ?? 'operational',
     })
   }
 
@@ -49,6 +50,8 @@ export default class BoatSailService {
     sail.purchasedAt = toDateOrNull(payload.purchasedAt)
     sail.sailmaker = payload.sailmaker ?? null
     sail.sailLoftId = payload.sailLoftId ?? null
+    // Statut absent du formulaire : on garde la valeur en place.
+    if (payload.status) sail.status = payload.status
 
     await sail.save()
     return sail

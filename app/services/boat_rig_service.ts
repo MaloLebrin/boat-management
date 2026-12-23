@@ -29,6 +29,8 @@ export default class BoatRigService {
       rig.mastCount = payload.mastCount ?? null
       rig.spreaders = payload.spreaders ?? null
       rig.notes = payload.notes ?? null
+      // Statut absent du formulaire : on garde la valeur en place.
+      if (payload.status) rig.status = payload.status
       await rig.save()
     } else {
       rig = await BoatRig.create({
@@ -38,6 +40,7 @@ export default class BoatRigService {
         mastCount: payload.mastCount ?? null,
         spreaders: payload.spreaders ?? null,
         notes: payload.notes ?? null,
+        status: payload.status ?? 'operational',
       })
     }
 

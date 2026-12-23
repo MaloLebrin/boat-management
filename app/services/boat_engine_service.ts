@@ -70,6 +70,7 @@ export default class BoatEngineService {
       hours: payload.installHours ?? null,
       installHours: payload.installHours ?? null,
       instrumentKey,
+      status: payload.status ?? 'operational',
     })
   }
 
@@ -117,6 +118,8 @@ export default class BoatEngineService {
     engine.serialNumber = payload.serialNumber ?? null
     engine.manufacturedAt = toDateOrNull(payload.manufacturedAt)
     engine.powerHp = payload.powerHp ?? null
+    // Statut absent du formulaire : on garde la valeur en place.
+    if (payload.status) engine.status = payload.status
 
     await engine.save()
     return engine
