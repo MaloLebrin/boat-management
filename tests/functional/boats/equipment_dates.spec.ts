@@ -3,6 +3,7 @@ import { truncateDb } from '#tests/utils/db'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { createAdminUser } from '#tests/functional/helpers'
+import { inertiaErrors } from '#tests/support/validation'
 import type Boat from '#models/boat'
 import BoatEngine from '#models/boat_engine'
 import BoatEnginePart from '#models/boat_engine_part'
@@ -144,6 +145,21 @@ test.group('Equipment dates validation (functional)', (group) => {
       }
       assert.lengthOf(await c.rows(boat, engineId), 0)
     })
+
+  test('the error names the field in French', async ({ client, assert }) => {
+    const { user, boat } = await seed()
+
+    const response = await client
+      .put(`/boats/${boat.id}/rig`)
+      .header('Accept-Language', 'fr')
+      .form({ rigType: 'sloop', manufacturedAt: 'nimporte' })
+      .loginAs(user)
+      .redirects(0)
+
+    assert.deepEqual(inertiaErrors(response).manufacturedAt, [
+      'Le champ date de fabrication doit être une date valide.',
+    ])
+  })
 
   test('{name}: a valid date is stored, an invalid one keeps it, an empty one clears it')
     .with(CASES)

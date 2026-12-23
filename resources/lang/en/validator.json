@@ -54,6 +54,7 @@
     "dueEngineHoursNotAboveCurrent": "Must be greater than the engine's current hours ({current} h)."
   },
   "fields": {
+    "manufacturedAt": "manufacturing date",
     "firstName": "first name",
     "lastName": "last name",
     "email": "email",
