@@ -158,6 +158,9 @@ noms de route `boat_equipment.*` hérités de l'ancien controller unique sont fi
     - Service: `BoatService.upsertRig`
   - `DELETE /boats/:boatId/rig` → `destroyRig`
     - Service: `BoatService.deleteRig`
+- **Dates** : `equipmentDate()` (`app/validators/boat_equipment.ts`) exige une date réelle au format
+  `YYYY-MM-DD`. Elle valide `manufacturedAt` (moteur, voile, gréement) et `purchasedAt` (équipement
+  générique, équipement de sécurité, pièce moteur). Un champ vide ou absent efface la date.
 
 ### Budget
 

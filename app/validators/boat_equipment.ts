@@ -14,6 +14,17 @@ export const equipmentStatuses = [
 ] as const
 export type EquipmentStatus = (typeof equipmentStatuses)[number]
 
+/**
+ * Date d'un équipement, saisie dans un `<input type="date">`. Une date invalide
+ * doit être refusée ici : la base la rejetterait par une erreur 500.
+ */
+export function equipmentDate() {
+  return vine
+    .date({ formats: ['YYYY-MM-DD'] })
+    .nullable()
+    .optional()
+}
+
 /** Statut d'un équipement créé sans statut (#1256) — même valeur que le défaut en base. */
 export const DEFAULT_EQUIPMENT_STATUS: EquipmentStatus = 'operational'
 
@@ -47,7 +58,7 @@ const enginePayload = vine.object({
   // saisie — `brand` et `model` restent la source de vérité.
   engineModelId: vine.string().trim().optional(),
   serialNumber: vine.string().trim().maxLength(120).optional(),
-  manufacturedAt: vine.string().trim().optional(),
+  manufacturedAt: equipmentDate(),
   powerHp: vine.string().trim().optional(),
   installHours: vine.string().trim().optional(),
   instrumentKey: vine
@@ -74,7 +85,7 @@ export type BoatEngineFormBody = {
   model?: string
   engineModelId?: string
   serialNumber?: string
-  manufacturedAt?: string
+  manufacturedAt?: DateTime | null
   powerHp?: string
   installHours?: string
   instrumentKey?: string
@@ -93,7 +104,7 @@ const SAIL_PURCHASE_PRICE_MAX = 99_999_999.99
 
 const sailPayload = vine.object({
   sailType: vine.enum(sailTypes),
-  manufacturedAt: vine.string().trim().optional(),
+  manufacturedAt: equipmentDate(),
   areaM2: vine.string().trim().optional(),
   material: vine.string().trim().in(sailMaterialChoices).optional(),
   reefPoints: vine.string().trim().optional(),
@@ -125,7 +136,7 @@ export const updateBoatSailValidator = vine.create(sailPayload)
 
 export type BoatSailFormBody = {
   sailType: string
-  manufacturedAt?: string
+  manufacturedAt?: DateTime | null
   areaM2?: string
   material?: string
   reefPoints?: string
@@ -139,7 +150,7 @@ export type BoatSailFormBody = {
 
 const rigPayload = vine.object({
   rigType: vine.enum(rigTypes),
-  manufacturedAt: vine.string().trim().optional(),
+  manufacturedAt: equipmentDate(),
   mastCount: vine.string().trim().optional(),
   spreaders: vine.string().trim().optional(),
   status: vine.enum(equipmentStatuses).optional(),
@@ -175,7 +186,7 @@ export const updateEngineInstrumentKeyValidator = vine.create(
 
 export type BoatRigFormBody = {
   rigType: string
-  manufacturedAt?: string
+  manufacturedAt?: DateTime | null
   mastCount?: string
   spreaders?: string
   status?: string
@@ -242,7 +253,7 @@ export function equipmentBodyToEnginePayload(body: BoatEngineFormBody): BoatEngi
     model: emptyToNull(body.model),
     engineModelId: parseOptionalId(body.engineModelId),
     serialNumber: emptyToNull(body.serialNumber),
-    manufacturedAt: emptyToNull(body.manufacturedAt),
+    manufacturedAt: body.manufacturedAt ?? null,
     powerHp: parseOptionalPositiveFloat(body.powerHp),
     installHours: parseOptionalNonNegativeInt(body.installHours),
     instrumentKey: emptyToNull(body.instrumentKey),
@@ -258,7 +269,7 @@ export function equipmentBodyToSailPayload(body: BoatSailFormBody): BoatSailPayl
 
   return {
     sailType: body.sailType,
-    manufacturedAt: emptyToNull(body.manufacturedAt),
+    manufacturedAt: body.manufacturedAt ?? null,
     areaM2: parseOptionalPositiveFloat(body.areaM2),
     material,
     reefPoints: parseOptionalNonNegativeInt(body.reefPoints),
@@ -274,7 +285,7 @@ export function equipmentBodyToSailPayload(body: BoatSailFormBody): BoatSailPayl
 export function equipmentBodyToRigPayload(body: BoatRigFormBody): BoatRigPayload {
   return {
     rigType: body.rigType,
-    manufacturedAt: emptyToNull(body.manufacturedAt),
+    manufacturedAt: body.manufacturedAt ?? null,
     mastCount: parseOptionalNonNegativeInt(body.mastCount),
     spreaders: parseOptionalNonNegativeInt(body.spreaders),
     status: body.status as EquipmentStatus | undefined,
