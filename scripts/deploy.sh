@@ -27,6 +27,9 @@ COMPOSE_FILE="docker-compose.prod.yml"
 # dépôt, aussi bien pour la validation et le pull que pour la relance.
 LOCAL_OVERRIDE="docker-compose.vps.yml"
 HEALTH_TIMEOUT_S="${HEALTH_TIMEOUT_S:-180}"
+# Token GitHub en lecture seule (Contents: read), nécessaire quand le dépôt est
+# privé. Fichier propriété de root, mode 0600 — voir docs/dev/runbook.md, § 7.
+GITHUB_TOKEN_FILE=".github_token"
 
 # Fichiers versionnés que la stack monte ou lit : repris du dépôt au SHA
 # déployé, pour qu'une modification du compose arrive en production avec
@@ -73,14 +76,29 @@ on_error() {
 }
 trap 'on_error $LINENO' ERR
 
-# 1. Fichiers de la stack au SHA demandé (dépôt public).
+# 1. Fichiers de la stack au SHA demandé, par l'API GitHub : elle accepte un
+# token limité à ce dépôt. Sans fichier de token, l'appel est anonyme et ne
+# marche que si le dépôt est public (GitHub répond 404 sur un dépôt privé).
+github_token=""
+if [ -f "$GITHUB_TOKEN_FILE" ]; then
+  github_token="$(tr -d '[:space:]' <"$GITHUB_TOKEN_FILE")"
+  [[ "$github_token" =~ ^[A-Za-z0-9_]+$ ]] || fail "$STACK_DIR/$GITHUB_TOKEN_FILE vide ou invalide"
+fi
+# En-têtes passés à curl par un descripteur (`-H @fichier`), jamais en
+# argument : la ligne de commande est lisible par tous dans `ps`.
+github_headers() {
+  echo "Accept: application/vnd.github.raw+json"
+  echo "X-GitHub-Api-Version: 2022-11-28"
+  if [ -n "$github_token" ]; then echo "Authorization: Bearer $github_token"; fi
+}
 log "Récupération des fichiers de la stack ($SHA)"
 tmp="$(mktemp -d)"
 trap 'rm -rf "$tmp"' EXIT
 for f in "${SYNCED_FILES[@]}"; do
   mkdir -p "$tmp/$(dirname "$f")"
-  curl -fsSL --retry 3 -o "$tmp/$f" "https://raw.githubusercontent.com/$REPO/$SHA/$f" ||
-    fail "téléchargement de $f impossible"
+  curl -fsSL --retry 3 -H @<(github_headers) -o "$tmp/$f" \
+    "https://api.github.com/repos/$REPO/contents/$f?ref=$SHA" ||
+    fail "téléchargement de $f impossible — dépôt privé : vérifier $STACK_DIR/$GITHUB_TOKEN_FILE (absent, expiré ou sans accès au dépôt)"
 done
 compose_new config -q ||
   fail "$COMPOSE_FILE invalide au SHA $SHA"
