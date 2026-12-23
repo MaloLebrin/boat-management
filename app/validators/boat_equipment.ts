@@ -80,6 +80,9 @@ export type BoatEngineFormBody = {
  */
 const sailMaterialChoices = [...SAIL_MATERIALS, '', '__none__'] as string[]
 
+/** Plus grande valeur que tient `boat_sails.purchase_price`, `decimal(10, 2)`. */
+const SAIL_PURCHASE_PRICE_MAX = 99_999_999.99
+
 const sailPayload = vine.object({
   sailType: vine.enum(sailTypes),
   manufacturedAt: vine.string().trim().optional(),
@@ -88,8 +91,18 @@ const sailPayload = vine.object({
   reefPoints: vine.string().trim().optional(),
   status: vine.enum(equipmentStatuses).optional(),
   notes: vine.string().trim().maxLength(5000).optional(),
-  purchasePrice: vine.string().trim().optional(),
-  purchasedAt: vine.string().trim().optional(),
+  // `null` (champ vidé) efface la valeur ; absent, il la laisse inchangée.
+  purchasePrice: vine
+    .number()
+    .min(0)
+    .max(SAIL_PURCHASE_PRICE_MAX)
+    .decimal([0, 2])
+    .nullable()
+    .optional(),
+  purchasedAt: vine
+    .date({ formats: ['YYYY-MM-DD'] })
+    .nullable()
+    .optional(),
   sailmaker: vine.string().trim().maxLength(160).optional(),
   // Rattachement au référentiel des voileries (#578), posé par la combobox du
   // formulaire. Volontairement une simple chaîne : le champ est masqué, une
@@ -110,8 +123,8 @@ export type BoatSailFormBody = {
   reefPoints?: string
   status?: string
   notes?: string
-  purchasePrice?: string
-  purchasedAt?: string
+  purchasePrice?: number | null
+  purchasedAt?: Date | null
   sailmaker?: string
   sailLoftId?: string
 }
@@ -238,8 +251,8 @@ export function equipmentBodyToSailPayload(body: BoatSailFormBody): BoatSailPayl
     reefPoints: parseOptionalNonNegativeInt(body.reefPoints),
     status: (body.status ?? 'operational') as EquipmentStatus,
     notes: emptyToNull(body.notes),
-    purchasePrice: emptyToNull(body.purchasePrice),
-    purchasedAt: emptyToNull(body.purchasedAt),
+    purchasePrice: body.purchasePrice,
+    purchasedAt: body.purchasedAt,
     sailmaker: emptyToNull(body.sailmaker),
     sailLoftId: parseOptionalId(body.sailLoftId),
   }

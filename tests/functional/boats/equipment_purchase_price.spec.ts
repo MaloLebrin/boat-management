@@ -243,3 +243,112 @@ test.group('Sail purchase fields on the edit form (functional)', (group) => {
     assert.equal(updated.purchasedAt?.toISODate(), '2024-03-15')
   })
 })
+
+test.group('Sail purchase fields validation (functional)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  async function seedSail() {
+    const user = await createAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const sail = await BoatSailFactory.merge({
+      boatId: boat.id,
+      purchasePrice: '2450.50',
+      purchasedAt: DateTime.fromISO('2024-03-15'),
+    }).create()
+    return { user, boat, sail }
+  }
+
+  const invalidFields: { field: string; value: string }[] = [
+    { field: 'purchasePrice', value: 'abc' },
+    { field: 'purchasePrice', value: '-5' },
+    { field: 'purchasePrice', value: '3.145' },
+    // Une unité au-dessus de ce que tient `decimal(10, 2)`.
+    { field: 'purchasePrice', value: '100000000' },
+    { field: 'purchasedAt', value: 'nimporte' },
+    { field: 'purchasedAt', value: '2024-02-31' },
+  ]
+
+  test('PUT sail rejects {field} = {value} and keeps the stored data')
+    .with(invalidFields)
+    .run(async ({ client, assert }, { field, value }) => {
+      const { user, boat, sail } = await seedSail()
+
+      const response = await client
+        .put(`/boats/${boat.id}/sails/${sail.id}`)
+        .form({ sailType: 'genoa', [field]: value })
+        .loginAs(user)
+        .redirects(0)
+
+      response.assertStatus(302)
+      assert.property(response.flashMessage('inputErrorsBag'), field)
+      const stored = await BoatSail.findOrFail(sail.id)
+      assert.equal(stored.purchasePrice, '2450.50')
+      assert.equal(stored.purchasedAt?.toISODate(), '2024-03-15')
+    })
+
+  test('POST sail rejects {field} = {value}')
+    .with(invalidFields)
+    .run(async ({ client, assert }, { field, value }) => {
+      const user = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+
+      const response = await client
+        .post(`/boats/${boat.id}/sails`)
+        .form({ sailType: 'genoa', [field]: value })
+        .loginAs(user)
+        .redirects(0)
+
+      response.assertStatus(302)
+      assert.property(response.flashMessage('inputErrorsBag'), field)
+      assert.lengthOf(await BoatSail.query().where('boat_id', boat.id), 0)
+    })
+
+  test('POST sail stores a valid price and date — {price}')
+    .with([{ price: '0' }, { price: '1299.9' }, { price: '99999999.99' }])
+    .run(async ({ client, assert }, { price }) => {
+      const user = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+
+      const response = await client
+        .post(`/boats/${boat.id}/sails`)
+        .form({ sailType: 'genoa', purchasePrice: price, purchasedAt: '2024-03-15' })
+        .loginAs(user)
+        .redirects(0)
+
+      response.assertStatus(302)
+      const stored = await BoatSail.findByOrFail('boat_id', boat.id)
+      assert.equal(stored.purchasePrice, Number(price).toFixed(2))
+      assert.equal(stored.purchasedAt?.toISODate(), '2024-03-15')
+    })
+
+  test('PUT sail without the purchase fields leaves them unchanged', async ({ client, assert }) => {
+    const { user, boat, sail } = await seedSail()
+
+    const response = await client
+      .put(`/boats/${boat.id}/sails/${sail.id}`)
+      .form({ sailType: 'genoa' })
+      .loginAs(user)
+      .redirects(0)
+
+    response.assertStatus(302)
+    const stored = await BoatSail.findOrFail(sail.id)
+    assert.equal(stored.sailType, 'genoa')
+    assert.equal(stored.purchasePrice, '2450.50')
+    assert.equal(stored.purchasedAt?.toISODate(), '2024-03-15')
+  })
+
+  test('PUT sail with emptied purchase fields clears them', async ({ client, assert }) => {
+    const { user, boat, sail } = await seedSail()
+
+    const response = await client
+      .put(`/boats/${boat.id}/sails/${sail.id}`)
+      .form({ sailType: 'genoa', purchasePrice: '', purchasedAt: '' })
+      .loginAs(user)
+      .redirects(0)
+
+    response.assertStatus(302)
+    const stored = await BoatSail.findOrFail(sail.id)
+    assert.isNull(stored.purchasePrice)
+    assert.isNull(stored.purchasedAt)
+  })
+})
