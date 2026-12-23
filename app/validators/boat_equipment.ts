@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import type { DateTime } from 'luxon'
 import { engineFuels, engineKinds, rigTypes, sailTypes } from '#validators/boat'
 import { ENGINE_FAMILIES } from '#shared/types/engine_catalog'
 import { tagNames } from '#validators/tag'
@@ -131,7 +132,7 @@ export type BoatSailFormBody = {
   status?: string
   notes?: string
   purchasePrice?: number | null
-  purchasedAt?: Date | null
+  purchasedAt?: DateTime | null
   sailmaker?: string
   sailLoftId?: string
 }

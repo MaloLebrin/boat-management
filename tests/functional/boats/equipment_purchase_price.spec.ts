@@ -4,6 +4,7 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatSailFactory } from '#database/factories/boat_sail_factory'
 import { createAdminUser } from '#tests/functional/helpers'
+import { inertiaErrors } from '#tests/support/validation'
 import BoatSafetyEquipment from '#models/boat_safety_equipment'
 import BoatGenericEquipment from '#models/boat_generic_equipment'
 import BoatEnginePart from '#models/boat_engine_part'
@@ -284,6 +285,32 @@ test.group('Sail purchase fields validation (functional)', (group) => {
       const stored = await BoatSail.findOrFail(sail.id)
       assert.equal(stored.purchasePrice, '2450.50')
       assert.equal(stored.purchasedAt?.toISODate(), '2024-03-15')
+    })
+
+  test('PUT sail names the refused field in French — {field}')
+    .with([
+      {
+        field: 'purchasePrice',
+        value: 'abc',
+        message: "Le champ prix d'achat doit être un nombre.",
+      },
+      {
+        field: 'purchasedAt',
+        value: 'nimporte',
+        message: "Le champ date d'achat doit être une date valide.",
+      },
+    ])
+    .run(async ({ client, assert }, { field, value, message }) => {
+      const { user, boat, sail } = await seedSail()
+
+      const response = await client
+        .put(`/boats/${boat.id}/sails/${sail.id}`)
+        .header('Accept-Language', 'fr')
+        .form({ sailType: 'genoa', [field]: value })
+        .loginAs(user)
+        .redirects(0)
+
+      assert.deepEqual(inertiaErrors(response)[field], [message])
     })
 
   test('POST sail rejects {field} = {value}')
