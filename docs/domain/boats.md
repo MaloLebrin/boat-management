@@ -419,6 +419,10 @@ Webasto` → Isotherm et non Webasto). Renvoie `null` hors catalogue.
 - `formProps(rawBrandId, freeTextBrand)` assemble les props Inertia (`equipmentBrands`,
   `equipmentCatalogBrandId`, `equipmentCatalogModels`), rechargées par
   `router.reload({ only: [...], data: { equipmentBrandId } })` depuis la fiche bateau.
+- **Prix et date d'achat** (équipement générique et de sécurité, `equipmentPurchaseFields`) :
+  `purchasePrice` va de 0 à 99 999 999,99 avec deux décimales au plus (`decimal(10, 2)`),
+  `purchasedAt` est au format `YYYY-MM-DD`. À la modification, un champ vide efface la valeur, un
+  champ absent la laisse inchangée. La fiche bateau les sert pour préremplir le formulaire.
 - Les **groupes électrogènes** ne sont pas dupliqués ici : ils relèvent du catalogue moteur
   (famille `generator`), un groupe se saisit comme un moteur.
 - Seeder `equipment_catalog_seeder.ts` idempotent (`updateOrCreate` sur slug, jamais de `delete`),

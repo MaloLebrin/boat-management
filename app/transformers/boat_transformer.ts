@@ -49,6 +49,7 @@ import type {
   MaintenanceTaskRow,
   MediaRow,
 } from '#shared/types/boat_show'
+import { decimalColumnToNumber } from '#shared/helpers/number_format'
 import { toBoatEquipmentActionRow } from '#transformers/boat_equipment_action_transformer'
 import { toMaintenanceTaskWorkOrder } from '#transformers/maintenance_transformer'
 
@@ -415,6 +416,8 @@ function toSafetyEquipmentItem(item: Boat['safetyEquipment'][number]): BoatShowS
     expiryDate: item.expiryDate ? item.expiryDate.toISODate() : null,
     status: item.status,
     notes: item.notes,
+    purchasePrice: decimalColumnToNumber(item.purchasePrice),
+    purchasedAt: item.purchasedAt?.toISODate() ?? null,
   }
 }
 
@@ -431,6 +434,8 @@ function toGenericEquipmentItem(item: Boat['genericEquipment'][number]): BoatSho
     quantity: item.quantity,
     status: item.status,
     notes: item.notes,
+    purchasePrice: decimalColumnToNumber(item.purchasePrice),
+    purchasedAt: item.purchasedAt?.toISODate() ?? null,
   }
 }
 

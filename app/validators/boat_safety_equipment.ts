@@ -1,6 +1,6 @@
 import vine from '@vinejs/vine'
-import { equipmentDate } from '#validators/boat_equipment'
 import { safetyEquipmentStatuses, safetyEquipmentTypes } from '#validators/boat'
+import { equipmentPurchaseFields } from '#validators/equipment_purchase'
 
 export const createSafetyEquipmentValidator = vine.create(
   vine.object({
@@ -9,8 +9,7 @@ export const createSafetyEquipmentValidator = vine.create(
     expiryDate: vine.date().nullable().optional(),
     status: vine.enum(safetyEquipmentStatuses).optional(),
     notes: vine.string().trim().nullable().optional(),
-    purchasePrice: vine.number().positive().decimal([0, 2]).nullable().optional(),
-    purchasedAt: equipmentDate(),
+    ...equipmentPurchaseFields,
   })
 )
 
@@ -21,7 +20,6 @@ export const updateSafetyEquipmentValidator = vine.create(
     expiryDate: vine.date().nullable().optional(),
     status: vine.enum(safetyEquipmentStatuses).optional(),
     notes: vine.string().trim().nullable().optional(),
-    purchasePrice: vine.number().positive().decimal([0, 2]).nullable().optional(),
-    purchasedAt: equipmentDate(),
+    ...equipmentPurchaseFields,
   })
 )

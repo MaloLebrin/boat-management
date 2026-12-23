@@ -48,8 +48,13 @@ export default class BoatSafetyEquipmentService {
     item.expiryDate = toDateOrNull(payload.expiryDate)
     item.status = (payload.status as 'ok' | 'to_check' | 'expired') ?? item.status
     item.notes = payload.notes ?? null
-    item.purchasePrice = toDecimalStringOrNull(payload.purchasePrice)
-    item.purchasedAt = toDateOrNull(payload.purchasedAt)
+    // Champ absent de la requête : la donnée d'achat enregistrée est conservée.
+    if (payload.purchasePrice !== undefined) {
+      item.purchasePrice = toDecimalStringOrNull(payload.purchasePrice)
+    }
+    if (payload.purchasedAt !== undefined) {
+      item.purchasedAt = toDateOrNull(payload.purchasedAt)
+    }
 
     await item.save()
     return item

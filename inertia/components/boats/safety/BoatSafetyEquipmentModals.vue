@@ -71,6 +71,8 @@ const closeEdit = () => (editingItem.value = null)
         :expiry-date="toDateInputValue(editingItem.expiryDate) ?? ''"
         :status="editingItem.status"
         :notes="editingItem.notes ?? ''"
+        :purchase-price="String(editingItem.purchasePrice ?? '')"
+        :purchased-at="editingItem.purchasedAt ?? ''"
       />
       <div class="flex items-center justify-end gap-2 pt-4">
         <BaseButton variant="ghost" type="button" @click="closeEdit()">
