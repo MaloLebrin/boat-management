@@ -28,8 +28,9 @@ const ROOT = fileURLToPath(new URL('../../../', import.meta.url))
 
 // Spécifieur non littéral : le module est un .mjs sans déclarations de types.
 const generatorUrl = new URL('../../../scripts/ci_test_shards.mjs', import.meta.url).href
-const { buildMatrix } = (await import(generatorUrl)) as {
+const { buildMatrix, buildE2eMatrix } = (await import(generatorUrl)) as {
   buildMatrix: (count?: number) => Shard[]
+  buildE2eMatrix: (count?: number) => Omit<Shard, 'suites'>[]
 }
 
 /**
@@ -38,8 +39,8 @@ const { buildMatrix } = (await import(generatorUrl)) as {
  * angle mort que ce qu'elle surveille (un scan cassé produirait une liste de
  * référence cassée à l'identique, et le test resterait vert).
  */
-function specFilesOnDisk(): string[] {
-  return readdirSync(join(ROOT, 'tests/functional'), { recursive: true, withFileTypes: true })
+function specFilesOnDisk(dir = 'tests/functional'): string[] {
+  return readdirSync(join(ROOT, dir), { recursive: true, withFileTypes: true })
     .filter((entry) => entry.isFile() && entry.name.endsWith('.spec.ts'))
     .map((entry) => relative(ROOT, join(entry.parentPath, entry.name)).split(sep).join('/'))
     .sort()
@@ -112,6 +113,23 @@ test.group('CI shards hygiene (unit)', () => {
     assert.isBelow(Math.max(...sizes) / (specs.length / functionalShards.length), 2)
   })
 
+  test('the e2e shard filters cover every browser spec exactly once (#1268)', ({ assert }) => {
+    const e2eSpecs = specFilesOnDisk('tests/browser')
+    const absolute = e2eSpecs.map((file) => `${ROOT}${file}`)
+    const matched = buildE2eMatrix().map((shard) => japaGrep(absolute, shard.files.split(',')))
+
+    assert.isAbove(e2eSpecs.length, 20)
+    assert.isAbove(Math.min(...matched.map((files) => files.length)), 0)
+    assert.deepEqual(
+      matched
+        .flat()
+        .map((file) => file.replace(ROOT, ''))
+        .sort(),
+      e2eSpecs,
+      'chaque spec navigateur doit tourner dans un shard, et un seul'
+    )
+  })
+
   test('the unit and integration suites run unfiltered', ({ assert }) => {
     const unitShard = matrix.find((shard) => shard.suites === 'unit integration')
 
@@ -124,6 +142,8 @@ test.group('CI shards hygiene (unit)', () => {
 
     assert.include(workflow, 'node scripts/ci_test_shards.mjs')
     assert.include(workflow, 'fromJson(needs.test-backend-matrix.outputs.shards)')
+    assert.include(workflow, 'node scripts/ci_test_shards.mjs --e2e')
+    assert.include(workflow, 'fromJson(needs.test-e2e-matrix.outputs.shards)')
     assert.notMatch(
       workflow,
       /files: "[^"]*\*/,

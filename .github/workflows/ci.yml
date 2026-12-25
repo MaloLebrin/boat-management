@@ -446,7 +446,32 @@ jobs:
           retention-days: 14
           if-no-files-found: ignore
 
-  test-e2e:
+  # Même générateur que `test-backend-matrix` : un spec ajouté dans
+  # `tests/browser/` est shardé sans toucher à ce fichier (#1268).
+  test-e2e-matrix:
+    if: ${{ github.event.pull_request.draft != true }}
+    name: test-e2e (matrice)
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    outputs:
+      shards: ${{ steps.compute.outputs.shards }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - id: compute
+        run: echo "shards=$(node scripts/ci_test_shards.mjs --e2e)" >> "$GITHUB_OUTPUT"
+      - name: Répartition des shards
+        run: node scripts/ci_test_shards.mjs --e2e --explain
+
+  test-e2e-shards:
+    name: 'test-e2e (${{ matrix.shard.name }})'
+    needs: [test-e2e-matrix]
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: ${{ fromJson(needs.test-e2e-matrix.outputs.shards) }}
     timeout-minutes: 25
     # Épinglé sur 24.04 : `ubuntu-latest` est passé à Ubuntu 26.04, où
     # Playwright 1.59 ne distribue pas Chromium (« Playwright does not support
@@ -494,7 +519,7 @@ jobs:
       - name: Install Playwright Chromium
         run: pnpm exec playwright install chromium
       - name: E2E tests (Playwright + Japa browser client)
-        run: pnpm test:e2e
+        run: node ace test browser --files="${{ matrix.shard.files }}"
         env:
           NODE_ENV: test
           TZ: UTC
@@ -522,3 +547,23 @@ jobs:
           SMTP_SECURE: false
           MAIL_FROM_ADDRESS: noreply@fleetai.fr
           MAIL_FROM_NAME: FleetAi
+
+  # Garde le nom du check d'avant le découpage : c'est lui qu'une protection de
+  # branche doit exiger, pas un shard.
+  test-e2e:
+    name: test-e2e
+    timeout-minutes: 5
+    runs-on: ubuntu-latest
+    needs: [test-e2e-matrix, test-e2e-shards]
+    if: ${{ !cancelled() && github.event.pull_request.draft != true }}
+    steps:
+      - name: Check e2e shard results
+        run: |
+          if [ "${{ needs.test-e2e-matrix.result }}" != "success" ]; then
+            echo "Shard matrix generation failed."
+            exit 1
+          fi
+          if [ "${{ needs.test-e2e-shards.result }}" != "success" ]; then
+            echo "One or more test-e2e shards failed."
+            exit 1
+          fi
