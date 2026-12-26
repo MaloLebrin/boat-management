@@ -448,6 +448,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 - `BaseField` donne un `id` à son texte d'aide (`<base>-hint`) et à son message d'erreur (`<base>-error`, toujours `role="alert"`) ; `<base>` est l'`id` du contrôle (`htmlFor`) ou, à défaut, un `useId()` stable entre SSR et hydratation.
 - `BaseInput`, `BaseSelect`, `BaseTextarea`, `BaseCombobox`, `BaseCheckbox`, `BaseToggle` (sur le `role="switch"`) et `BaseRadio` (sur un `role="radiogroup"` nommé par le libellé) posent `aria-describedby` sur le bloc **affiché** (l'erreur remplace l'aide) et `aria-invalid="true"` en cas d'erreur.
+- `BaseSelect` pose `selected` sur l'option choisie, en plus de `value` sur le `<select>` : rendu par le serveur, `value` est sans effet et l'hydratation ne le reprend pas (#1284). Tout nouveau `<select>` hors de ce composant doit faire de même, ou utiliser `v-model`.
 - **Contrôle libre dans un `BaseField`** : récupérer les valeurs par le slot — `<BaseField v-slot="{ describedBy, invalid }" …><input :aria-describedby="describedBy" /></BaseField>`.
 - **`<BaseField :error="…"><BaseInput /></BaseField>`** : rien à faire. Un `BaseField` fournit son contexte à ses descendants (`inertia/utils/field_aria.ts`) et le `BaseField` interne du contrôle `Base*` l'ajoute au sien : le contrôle cite l'aide / l'erreur du champ englobant, passe `aria-invalid` et prend la bordure d'erreur.
 - **Pas d'input visible** (ex. logo de `SettingsBrandingTab`, `<input type="file">` masqué) : poser `describedBy` sur l'élément qui reçoit le focus — ici le bouton.

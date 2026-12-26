@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import BaseField from '~/components/base/BaseField.vue'
 import { selectClass } from '~/utils/form_styles'
-import { computed } from 'vue'
+import { computed, onMounted, useTemplateRef } from 'vue'
 import { getFieldError, nameToErrorKey, type FormErrors } from '~/utils/form_errors'
 import { useT } from '~/composables/use_t'
 
@@ -32,6 +32,28 @@ const props = withDefaults(
   }
 )
 
+/**
+ * Option choisie, écrite dans le HTML : `value` sur un `<select>` rendu par le
+ * serveur est un attribut sans effet, et l'hydratation de Vue ne le reprend pas.
+ * Sans `selected`, le navigateur garde la première option — et l'envoie (#1284).
+ */
+function isSelected(value: OptionValue | ''): boolean {
+  return String(value) === String(props.modelValue ?? '')
+}
+
+const select = useTemplateRef<HTMLSelectElement>('select')
+
+/**
+ * Valeur enregistrée absente des options (ancienne valeur retirée d'une liste) :
+ * aucune option n'est `selected`, le navigateur montre donc la première. On vide
+ * le champ, comme au montage côté client, pour ne pas envoyer cette valeur.
+ */
+onMounted(() => {
+  if (!select.value) return
+  const known = Array.from(select.value.options).some((option) => isSelected(option.value))
+  if (!known) select.value.selectedIndex = -1
+})
+
 defineEmits<{
   (e: 'update:modelValue', value: OptionValue | ''): void
 }>()
@@ -56,6 +78,7 @@ const resolvedError = computed(() => {
     <div class="relative">
       <select
         :id="id"
+        ref="select"
         :name="name"
         :disabled="disabled"
         :required="required"
@@ -76,10 +99,20 @@ const resolvedError = computed(() => {
           )
         "
       >
-        <option v-if="allowEmpty || modelValue === ''" value="" :disabled="!allowEmpty">
+        <option
+          v-if="allowEmpty || modelValue === ''"
+          value=""
+          :disabled="!allowEmpty"
+          :selected="isSelected('')"
+        >
           {{ resolvedPlaceholder }}
         </option>
-        <option v-for="opt in options" :key="String(opt.value)" :value="opt.value">
+        <option
+          v-for="opt in options"
+          :key="String(opt.value)"
+          :value="opt.value"
+          :selected="isSelected(opt.value)"
+        >
           {{ opt.label }}
         </option>
       </select>
