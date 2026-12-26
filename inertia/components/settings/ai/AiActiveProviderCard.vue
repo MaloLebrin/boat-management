@@ -6,9 +6,11 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import { AI_PROVIDERS, AI_PROVIDER_LABELS, type AiProvider } from '#shared/types/ai'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useT } from '~/composables/use_t'
 
 const { t } = useT()
+const { appName } = useAppBrand()
 
 const props = defineProps<{
   aiProvider: AiProvider | null
@@ -51,7 +53,9 @@ function save() {
   <BaseCard>
     <div class="space-y-3">
       <BaseHeading level="3">{{ t('settings.ai.activeProvider.title') }}</BaseHeading>
-      <p class="text-sm text-fg-muted">{{ t('settings.ai.activeProvider.description') }}</p>
+      <p class="text-sm text-fg-muted">
+        {{ t('settings.ai.activeProvider.description', { appName }) }}
+      </p>
       <BaseSelect
         name="aiProvider"
         :label="t('settings.ai.activeProvider.label')"

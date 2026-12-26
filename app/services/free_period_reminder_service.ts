@@ -1,6 +1,5 @@
 import Subscription from '#models/subscription'
 import User from '#models/user'
-import { BrandingService } from '#services/branding_service'
 import EmailQueueService from '#services/email_queue_service'
 import NotificationAudienceService from '#services/notification_audience_service'
 import NotificationPreferenceService from '#services/notification_preference_service'
@@ -42,8 +41,7 @@ export default class FreePeriodReminderService {
     private audience: NotificationAudienceService,
     private notifications: NotificationService,
     private preferences: NotificationPreferenceService,
-    private emailQueue: EmailQueueService,
-    private branding: BrandingService
+    private emailQueue: EmailQueueService
   ) {}
 
   async runDaily(now: DateTime = DateTime.now()): Promise<FreePeriodReminderRunResult> {
@@ -127,7 +125,6 @@ export default class FreePeriodReminderService {
         'id',
         members.map((m) => m.userId)
       )
-    const branding = this.branding.toEmailParams(org)
 
     for (const user of users) {
       const i18n = i18nManager.locale(toAppLocale(user.locale))
@@ -159,7 +156,6 @@ export default class FreePeriodReminderService {
         orgName: org.name,
         subscriptionId: candidate.subscriptionId,
         endsAt: candidate.endsAt,
-        branding,
       })
     }
   }

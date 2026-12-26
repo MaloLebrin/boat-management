@@ -34,6 +34,7 @@ export default class OnPublicBookingRequested {
     if (!reservation) return
 
     const org = reservation.organization
+    const branding = this.brandingService.toEmailParams(org)
     const boatName = reservation.boat.name
     const actionPath = `/boats/${reservation.boatId}/reservations`
 
@@ -65,7 +66,7 @@ export default class OnPublicBookingRequested {
           to: admin.email,
           locale: admin.locale ?? 'fr',
           actionPath,
-          branding: null,
+          branding,
         })
       )
     }
@@ -77,7 +78,7 @@ export default class OnPublicBookingRequested {
           to: reservation.clientEmail,
           locale: reservation.requestLocale ?? 'fr',
           actionPath,
-          branding: this.brandingService.toEmailParams(org),
+          branding,
         })
       )
     }

@@ -9,6 +9,7 @@ import { inject } from '@adonisjs/core'
 import QueueDedupService from '#services/queue_dedup_service'
 import InspectionDocumentService from '#services/inspection_document_service'
 import BoatInspection from '#models/boat_inspection'
+import { BrandingService } from '#services/branding_service'
 import Organization from '#models/organization'
 import env from '#start/env'
 
@@ -62,7 +63,12 @@ export default class SendInspectionEmail extends Job<SendInspectionEmailPayload>
       i18n.t('inspections.email.body', values),
       i18n.t('inspections.email.signature', values),
     ].join('\n\n')
-    const html = await edge.render('emails/inspection', { i18n, ...values })
+    const brandingService = await app.container.make(BrandingService)
+    const html = await edge.render('emails/inspection', {
+      i18n,
+      ...values,
+      branding: brandingService.toEmailParams(org),
+    })
 
     await mail.send((message) => {
       message.to(this.payload.to)

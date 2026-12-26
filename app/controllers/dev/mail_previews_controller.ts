@@ -323,6 +323,7 @@ export default class MailPreviewsController {
           orgName: 'Yacht Club Bordeaux',
           acceptUrl: 'https://fleetai.fr/invitations/accept?token=preview',
           locale: name === 'invitation-owner-fr' ? 'fr' : 'en',
+          branding: null,
         })
         html = rendered.html
         break

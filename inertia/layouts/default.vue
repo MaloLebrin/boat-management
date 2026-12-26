@@ -15,6 +15,7 @@ import OrganizationDeletionBanner from '~/components/layout/OrganizationDeletion
 import MobileBottomNav from '~/components/layout/MobileBottomNav.vue'
 import MobileSidebarDrawer from '~/components/layout/MobileSidebarDrawer.vue'
 import NotificationBell from '~/components/layout/NotificationBell.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useAssistantOffline } from '~/composables/use_assistant_offline'
 import { useAssistantPanel } from '~/composables/use_assistant_panel'
 import { useConnectivity } from '~/composables/use_connectivity'
@@ -34,6 +35,7 @@ const pageKey = usePageTransitionKey()
 const isSidebarOpen = ref(false)
 
 const { t } = useT()
+const { appName, logoUrl } = useAppBrand()
 const { state: connectivity, reachableCount } = useConnectivity()
 const { isOpen: isAssistantOpen } = useAssistantPanel()
 const { isBoatOwner } = usePermissions()
@@ -172,9 +174,13 @@ onBeforeUnmount(() => {
       <header
         class="lg:hidden flex items-center justify-between px-4 py-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] bg-navy-900 border-b border-navy-700"
       >
-        <Link href="/dashboard" class="flex items-center gap-3">
-          <img :src="brandIconUrl" alt="FleetAi" class="h-9 w-9 rounded-lg shadow-md" />
-          <span class="font-display text-sm font-semibold text-white">FleetAi</span>
+        <Link href="/dashboard" class="flex min-w-0 items-center gap-3">
+          <img
+            :src="logoUrl ?? brandIconUrl"
+            :alt="appName"
+            class="h-9 w-9 shrink-0 rounded-lg object-contain shadow-md"
+          />
+          <span class="truncate font-display text-sm font-semibold text-white">{{ appName }}</span>
         </Link>
         <div class="flex items-center gap-1">
           <NotificationBell tone="onDark" />

@@ -3,6 +3,7 @@ import { Link } from '@adonisjs/inertia/vue'
 import { nextTick, ref, watch } from 'vue'
 import AssistantComposer from '~/components/assistant/AssistantComposer.vue'
 import AssistantMessage from '~/components/assistant/AssistantMessage.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useAssistantOffline } from '~/composables/use_assistant_offline'
 import { useAssistantPanel } from '~/composables/use_assistant_panel'
 import { useDateFormat } from '~/composables/use_date_format'
@@ -14,6 +15,7 @@ import { useT } from '~/composables/use_t'
  * surface navy permanente que le panneau (exception CLAUDE.md).
  */
 const { t } = useT()
+const { appName } = useAppBrand()
 const { formatDateTime } = useDateFormat()
 const { canUseAI } = useAssistantPanel()
 const { entries, pendingQuestions, ask, askLater, removePending } = useAssistantOffline()
@@ -45,13 +47,17 @@ watch(
     class="shrink-0 border-b border-navy-700 bg-white/5 px-4 py-2 text-xs text-amber-400"
     data-testid="assistant-offline-banner"
   >
-    {{ t('assistant.offline.banner') }}
+    {{ t('assistant.offline.banner', { appName }) }}
   </div>
 
   <div ref="scrollArea" class="flex-1 overflow-y-auto px-4 py-4">
     <div class="flex flex-col gap-3">
       <p v-if="entries.length === 0" class="text-sm text-navy-200">
-        {{ canUseAI ? t('assistant.offline.intro') : t('assistant.offline.introHelpOnly') }}
+        {{
+          canUseAI
+            ? t('assistant.offline.intro', { appName })
+            : t('assistant.offline.introHelpOnly', { appName })
+        }}
       </p>
 
       <template v-for="entry in entries" :key="entry.id">

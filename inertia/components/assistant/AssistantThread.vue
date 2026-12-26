@@ -2,6 +2,7 @@
 import { nextTick, ref, watch } from 'vue'
 import AssistantActionCard from '~/components/assistant/AssistantActionCard.vue'
 import AssistantMessage from '~/components/assistant/AssistantMessage.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useT } from '~/composables/use_t'
 import type { AssistantConversationProps, AssistantStarterProps } from '#shared/types/assistant'
 
@@ -17,6 +18,7 @@ const props = defineProps<{
 const emit = defineEmits<{ starter: [message: string] }>()
 
 const { t } = useT()
+const { appName } = useAppBrand()
 
 const scrollArea = ref<HTMLElement | null>(null)
 
@@ -71,7 +73,7 @@ watch(
 
       <p v-if="processing" class="flex items-center gap-2 text-sm italic text-navy-200">
         <span class="h-2 w-2 animate-pulse rounded-full bg-lilac-300" aria-hidden="true" />
-        {{ t('assistant.thinking') }}
+        {{ t('assistant.thinking', { appName }) }}
       </p>
 
       <AssistantActionCard

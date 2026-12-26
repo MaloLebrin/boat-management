@@ -238,7 +238,7 @@
     },
     "invoiceReminders": {
       "title": "Relances des factures en retard",
-      "description": "FleetAi écrit à vos clients à votre place quand une facture n'est pas réglée : un e-mail à J+{first}, J+{second} puis J+{third} après l'échéance, facture PDF jointe.",
+      "description": "{appName} écrit à vos clients à votre place quand une facture n'est pas réglée : un e-mail à J+{first}, J+{second} puis J+{third} après l'échéance, facture PDF jointe.",
       "state": {
         "on": "Activées",
         "off": "Désactivées"
@@ -388,11 +388,11 @@
     },
     "apiKeys": {
       "title": "Clés API IA",
-      "description": "Utilisez vos propres clés API (Mistral, Claude, ChatGPT ou Gemini) : la consommation IA du copilote FleetAi est alors facturée sur votre compte chez ce fournisseur et ne compte plus dans le quota mensuel de tokens de votre plan. Les clés sont stockées chiffrées et ne sont jamais réaffichées."
+      "description": "Utilisez vos propres clés API (Mistral, Claude, ChatGPT ou Gemini) : la consommation IA du copilote {appName} est alors facturée sur votre compte chez ce fournisseur et ne compte plus dans le quota mensuel de tokens de votre plan. Les clés sont stockées chiffrées et ne sont jamais réaffichées."
     },
     "activeProvider": {
       "title": "Fournisseur IA actif",
-      "description": "Le copilote FleetAi utilise la clé du fournisseur sélectionné. Seuls les fournisseurs avec une clé enregistrée sont sélectionnables.",
+      "description": "Le copilote {appName} utilise la clé du fournisseur sélectionné. Seuls les fournisseurs avec une clé enregistrée sont sélectionnables.",
       "label": "Fournisseur",
       "appDefault": "Défaut de l’application (Mistral, quota mensuel)",
       "save": "Enregistrer"
@@ -1000,7 +1000,7 @@
   },
   "api": {
     "title": "API publique",
-    "description": "Connectez vos logiciels à FleetAi : chaque jeton donne un accès en lecture aux données de votre organisation sur {prefix}, dans la limite de {limit} requêtes par minute. Envoyez-le dans l'en-tête Authorization: Bearer.",
+    "description": "Connectez vos logiciels à {appName} : chaque jeton donne un accès en lecture aux données de votre organisation sur {prefix}, dans la limite de {limit} requêtes par minute. Envoyez-le dans l'en-tête Authorization: Bearer.",
     "created": {
       "title": "Jeton « {name} » créé",
       "once": "Copiez-le maintenant : il ne sera plus jamais affiché. En cas de perte, révoquez-le et créez-en un autre.",

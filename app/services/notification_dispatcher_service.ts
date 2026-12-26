@@ -1,12 +1,15 @@
 import SendPushNotification from '#jobs/send_push_notification'
 import Notification from '#models/notification'
 import User from '#models/user'
+import Organization from '#models/organization'
+import { BrandingService } from '#services/branding_service'
 import EmailQueueService from '#services/email_queue_service'
 import NotificationPreferenceService from '#services/notification_preference_service'
 import {
   DEFAULT_NOTIFICATION_TIMEZONE,
   NOTIFICATION_DIGEST_HOUR,
   isQuietHour,
+  isSubscriptionNotification,
   isUrgentNotification,
   notificationFamilyOf,
 } from '#shared/constants/notifications'
@@ -14,6 +17,7 @@ import { inject } from '@adonisjs/core'
 import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
 import env from '#start/env'
+import type { BrandingEmailParams } from '#shared/types/branding'
 import { DateTime } from 'luxon'
 
 /** Destinataire d'un canal sortant : les seules colonnes utiles. */
@@ -38,7 +42,10 @@ type Recipient = Pick<
  */
 @inject()
 export default class NotificationDispatcherService {
-  constructor(private preferences: NotificationPreferenceService) {}
+  constructor(
+    private preferences: NotificationPreferenceService,
+    private brandingService: BrandingService
+  ) {}
 
   async recipient(userId: number): Promise<Recipient | null> {
     return User.query()
@@ -98,7 +105,29 @@ export default class NotificationDispatcherService {
       body: notification.body,
       actionUrl: notification.actionUrl,
       unsubscribeUrl: this.unsubscribeUrl(recipient.id, notification.type),
+      branding: await this.brandingOf([notification]),
     })
+  }
+
+  /**
+   * Marque de l'e-mail (#1285) : celle de l'organisation des notifications,
+   * jamais celle de l'organisation active du destinataire. `null` (FleetAi)
+   * quand elles viennent de plusieurs organisations, ou ne parlent que de
+   * l'abonnement.
+   */
+  private async brandingOf(
+    notifications: Pick<Notification, 'organizationId' | 'type'>[]
+  ): Promise<BrandingEmailParams | null> {
+    const organizationIds = new Set(notifications.map((n) => n.organizationId))
+    if (organizationIds.size !== 1) return null
+    if (notifications.every((n) => isSubscriptionNotification(n.type))) return null
+
+    const [organizationId] = organizationIds
+    const organization = await Organization.query()
+      .select('id', 'plan', 'appName', 'primaryColor', 'logoUrl')
+      .where('id', organizationId)
+      .first()
+    return organization ? this.brandingService.toEmailParams(organization) : null
   }
 
   /** Lien de désinscription en un clic de la famille du type (jeton signé). */
@@ -123,7 +152,7 @@ export default class NotificationDispatcherService {
         if (local.hour !== NOTIFICATION_DIGEST_HOUR) continue
 
         const pending = await Notification.query()
-          .select('id', 'title', 'body', 'actionUrl')
+          .select('id', 'organizationId', 'type', 'title', 'body', 'actionUrl')
           .where('userId', userId)
           .where('emailDigestPending', true)
           .orderBy('createdAt', 'asc')
@@ -137,6 +166,7 @@ export default class NotificationDispatcherService {
             locale: recipient.locale,
             date: local.toISODate()!,
             entries: pending.map((n) => ({ title: n.title, body: n.body, actionUrl: n.actionUrl })),
+            branding: await this.brandingOf(pending),
           })
           sent++
         }

@@ -348,8 +348,8 @@
   },
   "email": {
     "greeting": "Hello {name},",
-    "cta": "Open in FleetAi",
-    "digestSubject": "Your FleetAi digest: {count, plural, one {# notification} other {# notifications}}",
+    "cta": "Open in {appName}",
+    "digestSubject": "Your {appName} digest: {count, plural, one {# notification} other {# notifications}}",
     "digestHeading": "{count, plural, one {# notification} other {# notifications}} since your last digest",
     "manage": "Manage my notifications",
     "unsubscribe": "Stop these emails",

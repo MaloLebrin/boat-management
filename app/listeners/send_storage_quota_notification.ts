@@ -1,7 +1,6 @@
 import type StorageThresholdCrossed from '#events/storage_threshold_crossed'
 import EmailQueueService from '#services/email_queue_service'
 import NotificationService from '#services/notification_service'
-import { BrandingService } from '#services/branding_service'
 import OrganizationMembership from '#models/organization_membership'
 import { inject } from '@adonisjs/core'
 import i18nManager from '@adonisjs/i18n/services/main'
@@ -11,7 +10,6 @@ import { DateTime } from 'luxon'
 export default class SendStorageQuotaNotification {
   constructor(
     private emailQueueService: EmailQueueService,
-    private brandingService: BrandingService,
     private notificationService: NotificationService
   ) {}
 
@@ -26,7 +24,6 @@ export default class SendStorageQuotaNotification {
     if (adminMemberships.length === 0) return
 
     const yearMonth = DateTime.now().toFormat('yyyy-MM')
-    const branding = this.brandingService.toEmailParams(org)
 
     await Promise.all(
       adminMemberships.map(async (membership) => {
@@ -39,7 +36,6 @@ export default class SendStorageQuotaNotification {
           percent,
           orgName: org.name,
           correlationSuffix: `${org.id}:${percent}:${yearMonth}`,
-          branding,
         })
 
         await this.notificationService.create({

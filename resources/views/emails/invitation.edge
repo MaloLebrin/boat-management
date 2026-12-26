@@ -1,20 +1,30 @@
-@component('emails/_layout')
+@component('emails/_layout', { branding })
   @slot('content')
     <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">
       You're Invited! / Vous etes invite !
     </h2>
     <p style="margin:0 0 15px;color:#555555;font-size:16px;line-height:1.5;">
       @if(inviterName)
-        {{ inviterName }} has invited you to join <strong>{{ orgName }}</strong>on FleetAi.
+        {{ inviterName }}
+        has invited you to join
+        <strong>{{ orgName }}</strong>
+        {{ `on ${branding?.appName ?? 'FleetAi'}.` }}
       @else
-        A team member has invited you to join <strong>{{ orgName }}</strong>on FleetAi.
+        A team member has invited you to join
+        <strong>{{ orgName }}</strong>
+        {{ `on ${branding?.appName ?? 'FleetAi'}.` }}
       @end
     </p>
     <p style="margin:0 0 25px;color:#555555;font-size:16px;line-height:1.5;">
       @if(inviterName)
-        {{ inviterName }} vous a invite a rejoindre <strong>{{ orgName }}</strong>sur FleetAi.
+        {{ inviterName }}
+        vous a invite a rejoindre
+        <strong>{{ orgName }}</strong>
+        {{ `sur ${branding?.appName ?? 'FleetAi'}.` }}
       @else
-        Un membre de l'equipe vous a invite a rejoindre <strong>{{ orgName }}</strong>sur FleetAi.
+        Un membre de l'equipe vous a invite a rejoindre
+        <strong>{{ orgName }}</strong>
+        {{ `sur ${branding?.appName ?? 'FleetAi'}.` }}
       @end
     </p>
     <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
@@ -25,7 +35,7 @@
             style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;"
           >
             Accept Invitation / Accepter l'invitation
-      </a>
+          </a>
         </td>
       </tr>
     </table>

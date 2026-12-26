@@ -1,7 +1,6 @@
 import type OrganizationModuleDeactivated from '#events/organization_module_deactivated'
 import EmailQueueService from '#services/email_queue_service'
 import NotificationService from '#services/notification_service'
-import { BrandingService } from '#services/branding_service'
 import OrganizationMembership from '#models/organization_membership'
 import { inject } from '@adonisjs/core'
 import i18nManager from '@adonisjs/i18n/services/main'
@@ -10,7 +9,6 @@ import i18nManager from '@adonisjs/i18n/services/main'
 export default class OnOrganizationModuleDeactivated {
   constructor(
     private emailQueueService: EmailQueueService,
-    private brandingService: BrandingService,
     private notificationService: NotificationService
   ) {}
 
@@ -20,7 +18,6 @@ export default class OnOrganizationModuleDeactivated {
       .where('role', 'admin')
       .preload('user')
 
-    const branding = this.brandingService.toEmailParams(event.organization)
     const locale = i18nManager.locale(i18nManager.defaultLocale)
     const moduleName = locale.formatMessage(`notifications.messages.module.names.${event.module}`)
     const params = { module: moduleName }
@@ -34,7 +31,6 @@ export default class OnOrganizationModuleDeactivated {
           orgId: event.organization.id,
           module: event.module,
           moduleName,
-          branding,
         })
 
         await this.notificationService.create({

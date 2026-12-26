@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { Link } from '@adonisjs/inertia/vue'
 import { computed } from 'vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import {
@@ -17,6 +18,7 @@ import {
 const props = defineProps<{ message: AssistantMessageType }>()
 
 const { t } = useT()
+const { appName } = useAppBrand()
 const { formatDate } = useDateFormat()
 
 const card = computed(() => props.message.card ?? null)
@@ -24,7 +26,7 @@ const card = computed(() => props.message.card ?? null)
 /** Badge de source d'une réponse assistant (#642) — clé i18n, jamais du texte modèle. */
 const sourceLabel = computed(() => {
   if (props.message.role !== 'assistant' || props.message.source === undefined) return null
-  return t(`assistant.sources.${props.message.source}`)
+  return t(`assistant.sources.${props.message.source}`, { appName: appName.value })
 })
 
 /** Cible de navigation validée côté serveur (#642) — vocabulaire fermé. */
@@ -63,7 +65,11 @@ const taskCreatedDue = computed(() => {
       ]"
     >
       <p class="mb-1 text-xs font-semibold uppercase tracking-wide opacity-60">
-        {{ message.role === 'user' ? t('assistant.chatYou') : t('assistant.chatAssistant') }}
+        {{
+          message.role === 'user'
+            ? t('assistant.chatYou')
+            : t('assistant.chatAssistant', { appName })
+        }}
       </p>
       <p class="whitespace-pre-line">{{ message.content }}</p>
     </div>

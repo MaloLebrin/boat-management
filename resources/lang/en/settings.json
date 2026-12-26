@@ -238,7 +238,7 @@
     },
     "invoiceReminders": {
       "title": "Overdue invoice reminders",
-      "description": "FleetAi chases unpaid invoices for you: an e-mail {first}, {second} and then {third} days after the due date, with the invoice PDF attached.",
+      "description": "{appName} chases unpaid invoices for you: an e-mail {first}, {second} and then {third} days after the due date, with the invoice PDF attached.",
       "state": {
         "on": "On",
         "off": "Off"
@@ -388,11 +388,11 @@
     },
     "apiKeys": {
       "title": "AI API keys",
-      "description": "Use your own API keys (Mistral, Claude, ChatGPT or Gemini): AI usage from the FleetAi copilot is then billed to your account with that provider and no longer counts against your plan’s monthly token quota. Keys are stored encrypted and never displayed again."
+      "description": "Use your own API keys (Mistral, Claude, ChatGPT or Gemini): AI usage from the {appName} copilot is then billed to your account with that provider and no longer counts against your plan’s monthly token quota. Keys are stored encrypted and never displayed again."
     },
     "activeProvider": {
       "title": "Active AI provider",
-      "description": "The FleetAi copilot uses the key of the selected provider. Only providers with a saved key can be selected.",
+      "description": "The {appName} copilot uses the key of the selected provider. Only providers with a saved key can be selected.",
       "label": "Provider",
       "appDefault": "App default (Mistral, monthly quota)",
       "save": "Save"
@@ -1000,7 +1000,7 @@
   },
   "api": {
     "title": "Public API",
-    "description": "Connect your software to FleetAi: each token grants read access to your organisation's data on {prefix}, up to {limit} requests per minute. Send it in the Authorization: Bearer header.",
+    "description": "Connect your software to {appName}: each token grants read access to your organisation's data on {prefix}, up to {limit} requests per minute. Send it in the Authorization: Bearer header.",
     "created": {
       "title": "Token “{name}” created",
       "once": "Copy it now: it will never be shown again. If you lose it, revoke it and create a new one.",

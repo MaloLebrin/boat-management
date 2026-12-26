@@ -2,7 +2,7 @@
   Résumé quotidien des notifications (#888), envoyé à 8h dans le fuseau du
   destinataire. Textes déjà traduits par `EmailQueueService.sendNotificationDigest`.
 --}}
-@component('emails/_layout')
+@component('emails/_layout', { branding })
   @slot('content')
     <p style="margin:0 0 15px;color:#555555;font-size:16px;line-height:1.5;">{{ greeting }}</p>
     <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">{{ heading }}</h2>

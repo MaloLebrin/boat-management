@@ -31,9 +31,13 @@ interface NamedRecipient {
   name: string | null
 }
 
-/** Marque blanche de l'organisation, quand son plan la permet. */
+/**
+ * E-mail envoyé au nom d'une organisation : `BrandingService.toEmailParams()` de
+ * **cette** organisation, `null` si son plan ne permet pas la marque blanche.
+ * Obligatoire, pour qu'un appelant ne puisse pas l'oublier (#1285).
+ */
 interface Branded {
-  branding?: BrandingEmailParams | null
+  branding: BrandingEmailParams | null
 }
 
 // — Compte et équipe —
@@ -96,7 +100,7 @@ export interface ReminderIncompletePortsEmailParams extends NamedRecipient, Bran
   ports: ReminderPortItem[]
 }
 
-export interface ReminderInactiveLoginEmailParams extends NamedRecipient, Branded {
+export interface ReminderInactiveLoginEmailParams extends NamedRecipient {
   lastLoginAt: string | null
 }
 
@@ -130,20 +134,20 @@ export interface TaskReminderCopy {
 // — Abonnement et quotas —
 
 /** Stockage ou tokens IA : seuil atteint (80 % ou 100 %). */
-export interface QuotaWarningEmailParams extends NamedRecipient, Branded {
+export interface QuotaWarningEmailParams extends NamedRecipient {
   percent: number
   orgName: string
   correlationSuffix: string
 }
 
-export interface PlanDowngradeEmailParams extends NamedRecipient, Branded {
+export interface PlanDowngradeEmailParams extends NamedRecipient {
   orgName: string
   orgId: number
   fromPlan: PlanTier
   toPlan: PlanTier
 }
 
-export interface ModuleDeactivatedEmailParams extends NamedRecipient, Branded {
+export interface ModuleDeactivatedEmailParams extends NamedRecipient {
   orgName: string
   orgId: number
   module: PlanModule
@@ -151,7 +155,7 @@ export interface ModuleDeactivatedEmailParams extends NamedRecipient, Branded {
 }
 
 /** Rappel J-7 de la fin d'une période offerte sans moyen de paiement (#1144). */
-export interface FreePeriodEndingEmailParams extends NamedRecipient, Branded {
+export interface FreePeriodEndingEmailParams extends NamedRecipient {
   locale: string | null
   orgName: string
   subscriptionId: number
@@ -183,7 +187,7 @@ export interface ContactMessageAckEmailParams {
 
 // — Notifications —
 
-export interface NotificationEmailParams extends NamedRecipient {
+export interface NotificationEmailParams extends NamedRecipient, Branded {
   notificationId: number
   locale: string | null
   title: string
@@ -192,7 +196,7 @@ export interface NotificationEmailParams extends NamedRecipient {
   unsubscribeUrl: string | null
 }
 
-export interface NotificationDigestEmailParams extends NamedRecipient {
+export interface NotificationDigestEmailParams extends NamedRecipient, Branded {
   userId: number
   locale: string | null
   date: string

@@ -1,0 +1,13 @@
+{
+  "key": "email:alice@example.com:notification-digest:3:<yyyy-MM-dd>",
+  "jobName": "SendEmail",
+  "queue": "emails",
+  "payload": {
+    "to": "alice@example.com",
+    "subject": "Votre résumé Marina Nord : 1 notification",
+    "text": "Bonjour Alice,\n\n1 notification depuis votre dernier résumé\n\n- Vidange en retard\n  <app-url>/boats/1\n\nGérer mes notifications\n<app-url>/settings/notifications",
+    "html": "<!DOCTYPE html>\n<html lang=\"fr\">\n  <head>\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=device-width, initial-scale=1.0\" />\n    <title>Marina Nord</title>\n  </head>\n  <body style=\"margin:0;padding:0;font-family:Arial,Helvetica,sans-serif;background-color:#f4f4f7;\">\n    <table\n      role=\"presentation\"\n      width=\"100%\"\n      cellspacing=\"0\"\n      cellpadding=\"0\"\n      style=\"max-width:600px;margin:0 auto;background-color:#ffffff;\"\n    >\n      <tr>\n        <td\n          style=\"padding:40px 30px;text-align:center;background-color:#123456;\"\n        >\n            <h1 style=\"margin:0;color:#ffffff;font-size:28px;\">\n              Marina Nord\n            </h1>\n        </td>\n      </tr>\n      <tr>\n        <td style=\"padding:40px 30px;\">    <p style=\"margin:0 0 15px;color:#555555;font-size:16px;line-height:1.5;\">Bonjour Alice,</p>\n    <h2 style=\"margin:0 0 20px;color:#333333;font-size:22px;\">1 notification depuis votre dernier résumé</h2>\n      <div\n        style=\"margin:0 0 15px;padding:12px 15px;border-left:3px solid #1e3a5f;background-color:#f8f9fb;\"\n      >\n          <a\n            href=\"<app-url>/boats/1\"\n            style=\"color:#1e3a5f;font-size:15px;font-weight:bold;text-decoration:none;\"\n          >\n            Vidange en retard\n          </a>\n      </div>\n<p\n  style=\"margin:30px 0 0;padding-top:15px;border-top:1px solid #eeeeee;color:#888888;font-size:12px;line-height:1.5;text-align:center;\"\n>\n  <a href=\"<app-url>/settings/notifications\" style=\"color:#888888;\">Gérer mes notifications</a>\n</p>\n</td>\n      </tr>\n      <tr>\n        <td\n          style=\"padding:20px 30px;text-align:center;background-color:#f4f4f7;color:#888888;font-size:12px;\"\n        >\n          <p style=\"margin:0;\">Marina Nord - Boat Fleet Management</p>\n        </td>\n      </tr>\n    </table>\n  </body>\n</html>\n",
+    "correlationId": "notification-digest:3:<yyyy-MM-dd>",
+    "dedupKey": "email:alice@example.com:notification-digest:3:<yyyy-MM-dd>"
+  }
+}

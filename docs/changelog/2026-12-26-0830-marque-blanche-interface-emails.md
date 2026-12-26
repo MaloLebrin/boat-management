@@ -1,0 +1,12 @@
+# 2026-12-26 — Marque blanche : le nom personnalisé s'affiche dans l'interface et les e-mails (#1285)
+
+Sur le plan Entreprise, le nom d'application saisi dans `/settings/branding` « remplace le nom affiché dans l'interface », selon l'aide du champ. Il n'apparaissait presque nulle part : le titre de l'onglet et la navigation affichaient FleetAi, et l'invitation d'un membre partait avec l'en-tête FleetAi.
+
+- **Cause, interface.** Le suffixe du titre et le nom de la marque étaient écrits en dur (`page_title.ts`, `Logo.vue`, en-tête mobile, assistant). La prop partagée `branding` arrivait bien, mais seul le logo de la sidebar la lisait.
+- **Cause, e-mails.** `@component('emails/_layout')` est isolé : `branding` doit lui être passé explicitement. Quatorze gabarits l'oubliaient, et trois jobs (facture, contrat de location, état des lieux) ne calculaient pas la marque.
+- **Interface.** `useAppBrand()` donne le nom et le logo de l'organisation courante : titre d'onglet (rendu serveur compris), sidebar, tiroir et en-tête mobiles, assistant, quelques textes de réglages. Sans nom personnalisé, ou hors plan Entreprise, « FleetAi » reste affiché. Le site public, les écrans de connexion et le back-office gardent toujours FleetAi.
+- **E-mails.** Ceux qui partent au nom d'une organisation portent sa marque, invitation comprise ; ceux du compte, de la sécurité, de l'abonnement et du contact gardent FleetAi. Le classement complet est dans `docs/domain/notifications.md`. Changements visibles : l'alerte d'une demande de réservation en ligne prend la marque de l'organisation ; le rappel de fin de période offerte repasse à FleetAi, car il concerne l'abonnement. Un résumé de notifications qui mêle plusieurs organisations reste à la marque FleetAi.
+- **Invitation.** Les espaces manquantes autour des noms en gras sont rétablies.
+- **Sécurité.** Le nom personnalisé est échappé dans le HTML des e-mails et dans le `<title>`, qu'Inertia insère tel quel.
+- **Limites.** Le nom d'expéditeur (`MAIL_FROM_NAME`), la couleur des boutons d'e-mail et les couleurs de l'interface ne changent pas.
+- **Tests.** Interface avec et sans personnalisation (`app_brand.spec.ts`, `branding.spec.ts` côté navigateur), marque de la bonne organisation et échappement (`tests/integration/services/email_branding.spec.ts`), et `tests/unit/hygiene/email_branding.spec.ts` : un gabarit non classé, ou un gabarit d'organisation sans `branding`, fait échouer la suite.
