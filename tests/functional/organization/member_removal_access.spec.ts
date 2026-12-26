@@ -1,10 +1,12 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
 import router from '@adonisjs/core/services/router'
 import { truncateDb } from '#tests/utils/db'
 import OrganizationMembership from '#models/organization_membership'
+import OrganizationInvitationService from '#services/organization_invitation_service'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { UserFactory } from '#database/factories/user_factory'
-import { createAdminUser, createMemberUser } from '#tests/functional/helpers'
+import { createAdminUser, createBoatOwnerUser, createMemberUser } from '#tests/functional/helpers'
 import type User from '#models/user'
 import type { ApiClient } from '@japa/api-client'
 
@@ -28,6 +30,11 @@ async function removeMember(client: ApiClient, admin: User, member: User) {
 
 function rolesIn(organizationId: number) {
   return OrganizationMembership.query().where('organizationId', organizationId).orderBy('userId')
+}
+
+async function ownedBoatIds(user: User): Promise<number[]> {
+  const boats = await user.related('ownedBoats').query().orderBy('boats.id')
+  return boats.map((boat) => boat.id)
 }
 
 test.group('Organization members — accès après un retrait (#1283)', (group) => {
@@ -97,6 +104,42 @@ test.group('Organization members — accès après un retrait (#1283)', (group) 
     await removeMember(client, admin, member)
 
     assert.equal(member.organizationId, home)
+  })
+
+  test('un propriétaire retiré perd ses bateaux, et peut être réinvité sur d’autres', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    const owner = await createBoatOwnerUser(admin.organizationId!)
+    const elsewhere = await createAdminUser()
+    const [boat, other, foreign] = [
+      await BoatFactory.merge({ organizationId: admin.organizationId! }).create(),
+      await BoatFactory.merge({ organizationId: admin.organizationId! }).create(),
+      await BoatFactory.merge({ organizationId: elsewhere.organizationId! }).create(),
+    ]
+    await owner.related('ownedBoats').attach([boat.id, foreign.id])
+    const before = await client.get(`/owner/boats/${boat.id}`).loginAs(owner).withInertia()
+    before.assertStatus(200)
+
+    await removeMember(client, admin, owner)
+
+    assert.deepEqual(await ownedBoatIds(owner), [foreign.id])
+    const denied = await client.get(`/owner/boats/${boat.id}`).loginAs(owner).redirects(0)
+    denied.assertStatus(302)
+
+    // Lignes laissées par un retrait d’avant le correctif : l’invitation les remplace.
+    await owner.related('ownedBoats').attach([boat.id, other.id])
+    const invitations = await app.container.make(OrganizationInvitationService)
+    const { plainToken } = await invitations.create(
+      admin.organizationId!,
+      admin.id,
+      owner.email,
+      'boat_owner',
+      [other.id]
+    )
+    await invitations.accept(plainToken, owner.id)
+    assert.deepEqual(await ownedBoatIds(owner), [other.id, foreign.id])
   })
 
   test('un compte sans adhésion est réparé en `member` quand un admin existe', async ({

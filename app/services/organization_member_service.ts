@@ -5,6 +5,7 @@ import Boat from '#models/boat'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import OrganizationMemberRemoved from '#events/organization_member_removed'
 import OrganizationMemberRoleChanged from '#events/organization_member_role_changed'
+import BoatOwnerService from '#services/boat_owner_service'
 import { LastAdminError, MemberNotFoundError } from '#exceptions/organization_errors'
 import type { OrgRole, OrganizationMemberData } from '#shared/types/organization'
 import { ROLE_PERMISSIONS } from '#shared/types/permissions'
@@ -157,7 +158,8 @@ export default class OrganizationMemberService {
   }
 
   /**
-   * Supprime l'adhésion et, si c'était l'organisation active du compte, le
+   * Supprime l'adhésion, les bateaux détenus dans l'organisation (portail
+   * propriétaire) et, si c'était l'organisation active du compte, le
    * bascule sur la plus ancienne des restantes, ou sur aucune. Laisser
    * `users.organization_id` en place gardait l'accès ouvert (#1283). Partagé
    * par le retrait (`removeMember`) et le départ volontaire
@@ -169,6 +171,7 @@ export default class OrganizationMemberService {
     await db.transaction(async (trx) => {
       membership.useTransaction(trx)
       await membership.delete()
+      await BoatOwnerService.revokeInOrganization(user.id, orgId, trx)
       if (user.organizationId !== orgId) return
 
       const next = await OrganizationMembership.query({ client: trx })
