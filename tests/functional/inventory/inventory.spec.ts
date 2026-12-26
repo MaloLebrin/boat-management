@@ -152,6 +152,8 @@ test.group('Inventaire — articles', (group) => {
     assert.equal(audit.entityId, item.id)
   })
 
+  // Le serveur n'était pas en cause dans #1290 : ce cas protège la donnée. Le
+  // libellé figé, lui, est couvert par `tests/inertia/inventory.spec.ts`.
   test('ajout, comptage et suppression renvoient un compteur « stock bas » à jour (#1290)', async ({
     client,
     assert,
