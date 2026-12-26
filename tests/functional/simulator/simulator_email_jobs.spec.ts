@@ -80,11 +80,11 @@ test.group('Simulateur — relances J+3 / J+7 (SendSimulatorNurturingJob)', (gro
     assert.equal(d3.to, lead.email)
     assert.equal(d3.subject, '3 tips to reduce your boat maintenance costs')
     assert.include(d3.html, 'Anticipate small repairs')
-    assert.notInclude(d3.html, 'Anticipez')
+    assert.notInclude(d3.html, 'Anticipe les')
 
-    assert.equal(d7.subject, 'Your boat maintenance estimate — still available')
-    assert.include(plain(d7.text), 'between €1,200 and €3,400 per year')
-    assert.include(plain(d7.html ?? ''), '<strong>€1,200</strong>')
+    assert.equal(d7.subject, 'Your maintenance estimate is still here')
+    assert.include(plain(d7.text), 'Between €1,200 and €3,400 per year')
+    assert.include(plain(d7.html ?? ''), 'between €1,200 and €3,400 per year')
     assert.include(d3.html, 'Track my expenses on FleetAi')
     assert.include(d7.html, 'Create my free account')
     assert.notInclude(d7.html, 'Créer mon compte')
@@ -97,16 +97,13 @@ test.group('Simulateur — relances J+3 / J+7 (SendSimulatorNurturingJob)', (gro
     const { enqueued } = await runNurturing('fr')
 
     const [d3, d7] = enqueued
-    assert.equal(d3.subject, "3 conseils pour réduire les coûts d'entretien de votre bateau")
-    assert.include(d3.html, 'Anticipez les petites réparations')
-    assert.equal(d7.subject, "Votre estimation d'entretien bateau — toujours disponible")
-    assert.include(plain(d7.text), 'entre 1 200 € et 3 400 € par an')
+    assert.equal(d3.subject, "3 conseils pour réduire les coûts d'entretien de ton bateau")
+    assert.include(d3.html, 'Anticipe les petites réparations')
+    assert.equal(d7.subject, "Ton estimation d'entretien est toujours là")
+    assert.include(plain(d7.text), 'Entre 1 200 € et 3 400 € par an')
     assert.include(d3.html, 'Suivre mes dépenses sur FleetAi')
-    assert.include(
-      plain(d7.html ?? ''),
-      'entre <strong>1 200 €</strong> et <strong>3 400 €</strong>'
-    )
-    assert.include(d7.html, 'Vos données ne seront pas partagées.')
+    assert.include(plain(d7.html ?? ''), 'entre 1 200 € et 3 400 € par an')
+    assert.include(d7.html, 'Tes données ne seront pas partagées.')
   })
 })
 
@@ -118,14 +115,14 @@ test.group('Simulateur — rapport (SendSimulatorReportJob)', (group) => {
     const fr = await runReport('fr')
 
     assert.lengthOf(en.enqueued, 1)
-    assert.equal(en.enqueued[0].subject, 'Your boat maintenance report — FleetAi')
-    assert.include(en.enqueued[0].text, 'Your cost estimation report')
+    assert.equal(en.enqueued[0].subject, 'Your boat maintenance estimate — FleetAi')
+    assert.include(en.enqueued[0].text, 'The estimated maintenance of your boat')
     assert.include(en.enqueued[0].html, 'Rigging')
     assert.include(en.enqueued[0].html, 'Estimated total')
     assert.include(en.enqueued[0].html, 'Annual cost')
     assert.match(plain(en.enqueued[0].html ?? ''), /€\d{1,3}(,\d{3})*/)
 
-    assert.equal(fr.enqueued[0].subject, "Votre rapport d'entretien bateau — FleetAi")
+    assert.equal(fr.enqueued[0].subject, "Ton estimation d'entretien bateau — FleetAi")
     assert.include(fr.enqueued[0].html, 'Gréement')
     assert.include(fr.enqueued[0].html, 'Total estimé')
     assert.include(fr.enqueued[0].html, 'Coût annuel')

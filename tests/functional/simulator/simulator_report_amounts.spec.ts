@@ -9,7 +9,7 @@ import { SIMULATOR_WINTERING_ZONES } from '#shared/types/simulator'
 import type { SimulatorBoatInput } from '#shared/types/simulator'
 import { truncateDb } from '#tests/utils/db'
 
-const REPORT_SUBJECT = "Votre rapport d'entretien bateau — FleetAi"
+const REPORT_SUBJECT = "Ton estimation d'entretien bateau — FleetAi"
 const EMAIL = 'skipper@example.com'
 
 /** Les choix du visiteur, tels que la page les passe à `computeSimulatorCosts`. */
@@ -49,12 +49,19 @@ function leadPayload(input: SimulatorBoatInput) {
   }
 }
 
-/** Montants de l'écran, dans l'ordre du tableau : chaque catégorie, puis le total. */
+/**
+ * Montants de l'écran, dans l'ordre de l'e-mail : le total (texte d'aperçu), puis
+ * le tableau, chaque catégorie et de nouveau le total.
+ */
 function screenAmounts(input: SimulatorBoatInput): string[] {
   const { categories, totalMin, totalMax } = computeSimulatorCosts(input)
-  return [...categories.flatMap((cat) => [cat.minCost, cat.maxCost]), totalMin, totalMax].map(
-    (value) => plain(formatCurrency(value, 'fr', { fractionDigits: 0 }))
-  )
+  return [
+    totalMin,
+    totalMax,
+    ...categories.flatMap((cat) => [cat.minCost, cat.maxCost]),
+    totalMin,
+    totalMax,
+  ].map((value) => plain(formatCurrency(value, 'fr', { fractionDigits: 0 })))
 }
 
 /** Les espaces insécables (fines ou non) d'ICU deviennent des espaces simples. */
