@@ -1,6 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
-import { forms, formSpies, resetInertiaMock } from './helpers/inertia_mock'
+import { forms, formSpies, resetInertiaMock, routerSpies } from './helpers/inertia_mock'
 import { computeSimulatorCosts } from '../../shared/simulator_costs'
 import { SIMULATOR_WINTERING_ZONES } from '../../shared/types/simulator'
 import type { SimulatorBoatInput } from '../../shared/types/simulator'
@@ -33,7 +33,7 @@ const baseInput: SimulatorBoatInput = {
   riggingWear: 'to_replace',
 }
 
-/** Les deux formulaires qui postent sur `/simulator/lead`. */
+/** Les deux écrans qui postent sur `/simulator/lead`. */
 const leadForms = [
   {
     name: 'SimulatorCtaCard',
@@ -84,5 +84,59 @@ describe.each(leadForms)('$name — données du lead (#1277)', ({ render }) => {
       riggingWear: 'to_replace',
       winteringZone: 'sea',
     })
+  })
+})
+
+describe.each(leadForms)('$name — incitation au compte (#1312)', ({ render }) => {
+  beforeEach(() => resetInertiaMock({ locale: 'fr' }))
+
+  test('« Créer mon compte » passe le bateau simulé à l’inscription', async () => {
+    const wrapper = render(baseInput)
+    const button = wrapper.findAll('button').find((b) => b.text() === 'simulator.cta_button')
+    await button!.trigger('click')
+
+    expect(routerSpies.post).toHaveBeenCalledWith(
+      '/simulator/session',
+      baseInput,
+      expect.anything()
+    )
+  })
+
+  test('un envoi réussi remonte à la page et remplace le formulaire', async () => {
+    const wrapper = render(baseInput)
+    await wrapper.find('form').trigger('submit')
+    expect(wrapper.emitted('update:emailSubmitted')).toBeUndefined()
+
+    formSpies.post.mock.calls.at(-1)![1].onSuccess()
+    await wrapper.vm.$nextTick()
+
+    expect(wrapper.emitted('update:emailSubmitted')).toEqual([[true]])
+    await wrapper.setProps({ emailSubmitted: true })
+    expect(wrapper.find('form').exists()).toBe(false)
+    expect(wrapper.find('[role="status"]').text()).toBe('simulator.cta_email_success')
+  })
+})
+
+describe('SimulatorCtaCard — avantages du compte (#1312)', () => {
+  const card = (isAuthenticated: boolean) =>
+    mount(SimulatorCtaCard, {
+      props: {
+        input: baseInput,
+        breakdown: computeSimulatorCosts(baseInput),
+        isAuthenticated,
+        canAddBoat: true,
+      },
+    })
+
+  beforeEach(() => resetInertiaMock({ locale: 'fr' }))
+
+  test('un visiteur voit les trois avantages', () => {
+    expect(card(false).findAll('[data-testid="account-benefits"] li')).toHaveLength(3)
+  })
+
+  test('un utilisateur connecté ne les voit pas, ni le formulaire e-mail', () => {
+    const wrapper = card(true)
+    expect(wrapper.find('[data-testid="account-benefits"]').exists()).toBe(false)
+    expect(wrapper.find('form').exists()).toBe(false)
   })
 })

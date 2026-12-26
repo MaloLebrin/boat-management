@@ -1,10 +1,8 @@
 <script setup lang="ts">
-import { ref } from 'vue'
-import { useForm, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { useT } from '~/composables/use_t'
 import BaseModal from '~/components/base/BaseModal.vue'
-import BaseButton from '~/components/base/BaseButton.vue'
-import BaseInput from '~/components/base/BaseInput.vue'
+import SimulatorLeadForm from '~/components/marketing/simulator/SimulatorLeadForm.vue'
 import type { SimulatorBoatInput, SimulatorCostBreakdown } from '../../../../shared/types/simulator'
 
 interface Props {
@@ -15,33 +13,13 @@ interface Props {
 
 const props = defineProps<Props>()
 const emit = defineEmits<{ (e: 'update:open', value: boolean): void }>()
+const emailSubmitted = defineModel<boolean>('emailSubmitted', { default: false })
 
 const { t } = useT()
-const page = usePage<{ locale?: string }>()
 
-const submitted = ref(false)
-
-const form = useForm({
-  email: '',
-  boatType: props.input.boatType,
-  lengthM: props.input.lengthM,
-  hullWear: props.input.hullWear,
-  engineWear: props.input.engineWear,
-  safetyWear: props.input.safetyWear,
-  riggingWear: props.input.riggingWear,
-  winteringZone: props.input.winteringZone,
-  totalMin: props.breakdown.totalMin,
-  totalMax: props.breakdown.totalMax,
-  locale: page.props.locale ?? 'fr',
-})
-
-function submit() {
-  form.post('/simulator/lead', {
-    preserveScroll: true,
-    onSuccess: () => {
-      submitted.value = true
-    },
-  })
+/** Même parcours que le bouton de `SimulatorCtaCard` : le bateau passe par la session. */
+function createAccount() {
+  router.post('/simulator/session', { ...props.input }, { preserveScroll: false })
 }
 </script>
 
@@ -54,30 +32,22 @@ function submit() {
     size="md"
     @update:open="emit('update:open', $event)"
   >
-    <div v-if="submitted" class="py-4 text-center text-sm text-mint-700">
-      {{ t('simulator.cta_email_success') }}
+    <!-- CTA principal : coral intentionnel (hors design system app) -->
+    <button
+      type="button"
+      class="w-full rounded-xl bg-coral-500 px-6 py-4 text-base font-semibold text-white transition-colors hover:bg-coral-600"
+      data-testid="exit-intent-signup"
+      @click="createAccount"
+    >
+      {{ t('simulator.cta_button') }}
+    </button>
+
+    <div class="my-6 flex items-center gap-3">
+      <hr class="flex-1 border-border" />
+      <span class="text-xs text-fg-subtle">{{ t('simulator.cta_or_divider') }}</span>
+      <hr class="flex-1 border-border" />
     </div>
-    <form v-else class="space-y-4" @submit.prevent="submit">
-      <BaseInput
-        type="email"
-        name="email"
-        :placeholder="t('simulator.cta_email_placeholder')"
-        :model-value="form.email"
-        :error="form.errors.email"
-        @update:model-value="form.email = $event"
-      />
-      <BaseButton
-        type="submit"
-        variant="primary"
-        size="md"
-        class="w-full"
-        :disabled="form.processing"
-      >
-        {{ t('simulator.cta_email_button') }}
-      </BaseButton>
-      <p class="text-center text-xs text-fg-subtle">
-        {{ t('simulator.cta_email_rgpd') }}
-      </p>
-    </form>
+
+    <SimulatorLeadForm v-model:submitted="emailSubmitted" :input="input" :breakdown="breakdown" />
   </BaseModal>
 </template>
