@@ -171,6 +171,13 @@ Validator VineJS `simulatorValidator` — valide `SimulatorBoatInput` :
 - `navigationCategory` : `vine.enum(['A', 'B', 'C', 'D'])`
 - `engineWear` / `riggingWear` : `.nullable()` (champs optionnels selon le type)
 
+Référence : `app/validators/simulator_lead.ts` (`POST /simulator/lead`)
+
+- `lengthM` : `vine.number().range([2, 30])`, décimales comprises. Elle est stockée sans arrondi dans
+  `simulator_leads.length_m` (`double precision`, #1276), que PostgreSQL rend en nombre.
+- `totalMin` / `totalMax` : entiers, bornés à la capacité de leurs colonnes `integer`. Le calcul ne
+  rend que des euros entiers ; toute autre valeur est refusée à la validation (#1276).
+
 ---
 
 ## Calcul des coûts
