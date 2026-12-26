@@ -7,6 +7,7 @@ import AssistantOfflinePane from '~/components/assistant/AssistantOfflinePane.vu
 import AssistantPlanEnded from '~/components/assistant/AssistantPlanEnded.vue'
 import AssistantThread from '~/components/assistant/AssistantThread.vue'
 import AssistantUpsell from '~/components/assistant/AssistantUpsell.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useAssistantOffline } from '~/composables/use_assistant_offline'
 import { useAssistantPanel } from '~/composables/use_assistant_panel'
 import { useNumberFormat } from '~/composables/use_number_format'
@@ -24,6 +25,7 @@ import {
  * documentée dans CLAUDE.md, comme la sidebar et `DashboardAiPanel`.
  */
 const { t } = useT()
+const { appName } = useAppBrand()
 const { formatNumber } = useNumberFormat()
 const { conversation, aiUsage, starters, canUseAI, isAwaitingLoad, close, ensureLoaded } =
   useAssistantPanel()
@@ -254,7 +256,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             {{ t('assistant.usage.manage') }}
           </Link>
         </p>
-        <p class="mt-2 text-[11px] leading-snug text-navy-400">{{ t('assistant.disclaimer') }}</p>
+        <p class="mt-2 text-[11px] leading-snug text-navy-400">
+          {{ t('assistant.disclaimer', { appName }) }}
+        </p>
       </div>
     </template>
   </aside>

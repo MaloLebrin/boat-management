@@ -10,7 +10,7 @@ import { pageTitle } from '~/utils/page_title'
 export default function render(page: any) {
   return createInertiaApp({
     page,
-    title: pageTitle,
+    title: (title) => pageTitle(title, page),
     render: renderToString,
     resolve: (name) => {
       return resolvePageComponent(

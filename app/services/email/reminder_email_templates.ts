@@ -2,8 +2,10 @@ import edge from 'edge.js'
 import { DateTime } from 'luxon'
 import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
+import { APP_NAME } from '#shared/constants/brand'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import { formatDateLong } from '#shared/helpers/date_format'
+import type { BrandingEmailParams } from '#shared/types/branding'
 import type {
   RenderedEmail,
   ReminderCrewCertificationExpiryEmailParams,
@@ -22,18 +24,24 @@ import type {
  * seul — la mise en file passe par `EmailQueueService`.
  */
 
+/** Nom signé dans l'objet : celui de l'organisation en marque blanche (#1285). */
+function appNameOf(params: { branding: BrandingEmailParams | null }): string {
+  return params.branding?.appName ?? APP_NAME
+}
+
 export async function renderReminderInactiveAccount(
   params: ReminderInactiveAccountEmailParams
 ): Promise<RenderedEmail> {
   const displayName = params.name ?? params.to
-  const subject = 'Ajoutez votre premier bateau — FleetAi / Add your first boat — FleetAi'
+  const appName = appNameOf(params)
+  const subject = `Ajoutez votre premier bateau — ${appName} / Add your first boat — ${appName}`
   const text = `Bonjour ${displayName},\n\nVotre organisation ${params.orgName} n'a pas encore de bateau enregistre. Ajoutez votre flotte pour profiter de toutes les fonctionnalites.\n\nHello ${displayName},\n\nYour organisation ${params.orgName} has no boats yet. Add your fleet to unlock all features.\n\n${env.get('APP_URL')}/boats`
 
   const html = await edge.render('emails/reminder_inactive_account', {
     displayName,
     orgName: params.orgName,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   const correlationId = `reminder-inactive-account:${params.to}:${params.orgName}`
@@ -44,8 +52,8 @@ export async function renderReminderIncompleteBoats(
   params: ReminderIncompleteBoatsEmailParams
 ): Promise<RenderedEmail> {
   const displayName = params.name ?? params.to
-  const subject =
-    'Des bateaux incomplets dans votre flotte — FleetAi / Incomplete boats in your fleet — FleetAi'
+  const appName = appNameOf(params)
+  const subject = `Des bateaux incomplets dans votre flotte — ${appName} / Incomplete boats in your fleet — ${appName}`
   const boatNames = params.boats.map((b) => b.name).join(', ')
   const text = `Bonjour ${displayName},\n\nLes bateaux suivants manquent d'informations importantes : ${boatNames}.\n\nHello ${displayName},\n\nThe following boats are missing key information: ${boatNames}.\n\n${env.get('APP_URL')}/boats`
 
@@ -53,7 +61,7 @@ export async function renderReminderIncompleteBoats(
     displayName,
     boats: params.boats,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   const correlationId = `reminder-incomplete-boats:${params.to}:${params.boats.map((b) => b.id).join('-')}`
@@ -64,8 +72,8 @@ export async function renderReminderIncompletePorts(
   params: ReminderIncompletePortsEmailParams
 ): Promise<RenderedEmail> {
   const displayName = params.name ?? params.to
-  const subject =
-    'Des ports incomplets dans votre compte — FleetAi / Incomplete ports in your account — FleetAi'
+  const appName = appNameOf(params)
+  const subject = `Des ports incomplets dans votre compte — ${appName} / Incomplete ports in your account — ${appName}`
   const portNames = params.ports.map((p) => p.name).join(', ')
   const text = `Bonjour ${displayName},\n\nLes ports suivants manquent de ville ou de pays : ${portNames}.\n\nHello ${displayName},\n\nThe following ports are missing city or country: ${portNames}.\n\n${env.get('APP_URL')}/ports`
 
@@ -73,13 +81,14 @@ export async function renderReminderIncompletePorts(
     displayName,
     ports: params.ports,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   const correlationId = `reminder-incomplete-ports:${params.to}:${params.ports.map((p) => p.id).join('-')}`
   return { to: params.to, subject, text, html, correlationId }
 }
 
+/** Adressé au compte, sans organisation : garde la marque FleetAi (#1285). */
 export async function renderReminderInactiveLogin(
   params: ReminderInactiveLoginEmailParams
 ): Promise<RenderedEmail> {
@@ -90,7 +99,6 @@ export async function renderReminderInactiveLogin(
   const html = await edge.render('emails/reminder_inactive_login', {
     displayName,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
   })
 
   const correlationId = `reminder-inactive-login:${params.to}`
@@ -114,7 +122,7 @@ async function renderTaskReminder(
     displayName,
     tasks: params.tasks,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   const taskIds = params.tasks.map((t) => t.id).join('-')
@@ -126,7 +134,7 @@ export function renderReminderOverdueTasks(
   params: ReminderTasksEmailParams
 ): Promise<RenderedEmail> {
   return renderTaskReminder(params, {
-    subject: 'Des taches de maintenance en retard — FleetAi / Overdue maintenance tasks — FleetAi',
+    subject: `Des taches de maintenance en retard — ${appNameOf(params)} / Overdue maintenance tasks — ${appNameOf(params)}`,
     frIntro: 'Les taches suivantes sont en retard',
     enIntro: 'The following tasks are overdue',
     view: 'emails/reminder_overdue_tasks',
@@ -138,7 +146,7 @@ export function renderReminderEngineTasks(
   params: ReminderTasksEmailParams
 ): Promise<RenderedEmail> {
   return renderTaskReminder(params, {
-    subject: 'Maintenance moteur a venir — FleetAi / Upcoming engine maintenance — FleetAi',
+    subject: `Maintenance moteur a venir — ${appNameOf(params)} / Upcoming engine maintenance — ${appNameOf(params)}`,
     frIntro: 'Les taches moteur suivantes arrivent a echeance dans 30 jours',
     enIntro: 'The following engine tasks are due within 30 days',
     view: 'emails/reminder_engine_tasks',
@@ -150,7 +158,7 @@ export function renderReminderBoatCheckTasks(
   params: ReminderTasksEmailParams
 ): Promise<RenderedEmail> {
   return renderTaskReminder(params, {
-    subject: 'Inspection bateau a venir — FleetAi / Upcoming boat inspection — FleetAi',
+    subject: `Inspection bateau a venir — ${appNameOf(params)} / Upcoming boat inspection — ${appNameOf(params)}`,
     frIntro: 'Les inspections suivantes arrivent a echeance dans 30 jours',
     enIntro: 'The following boat inspections are due within 30 days',
     view: 'emails/reminder_boat_check_tasks',
@@ -174,7 +182,7 @@ export async function renderReminderDocumentExpiry(
     documents: params.documents,
     daysLabel: params.daysLabel,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   const correlationId = `doc-expiry:${params.to}:${params.daysLabel}:${DateTime.now().toISODate()}`
@@ -214,7 +222,7 @@ export async function renderReminderCrewCertificationExpiry(
     intro,
     rows,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   const ids = params.certifications.map((cert) => cert.certificationId).join(',')

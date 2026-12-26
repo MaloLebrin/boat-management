@@ -3,6 +3,7 @@ import { DateTime } from 'luxon'
 import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
 import { EMAIL_VERIFICATION_TOKEN_TTL_HOURS } from '#shared/constants/email_verification'
+import { APP_NAME } from '#shared/constants/brand'
 import { toAppLocale, type AppLocale } from '#shared/helpers/locale_path'
 import { formatDateLong } from '#shared/helpers/date_format'
 import type {
@@ -207,21 +208,23 @@ export async function renderDeletionScheduled(
 
 /**
  * Invitation à rejoindre une organisation. Avec `locale` (responsable invité
- * depuis le back-office, #1172), l'e-mail part dans cette seule langue ;
- * sans, il reste bilingue.
+ * depuis le back-office, #1172), l'e-mail part dans cette seule langue, au nom
+ * de la plateforme ; sans, il reste bilingue et porte la marque de
+ * l'organisation qui invite (#1285).
  */
 export async function renderInvitation(params: InvitationEmailParams): Promise<RenderedEmail> {
   if (params.locale) return renderLocalizedInvitation(params, params.locale)
 
   const subject = `You've been invited to join ${params.orgName} / Vous avez ete invite a rejoindre ${params.orgName}`
   const inviterDisplay = params.inviterName ?? 'A team member'
-  const text = `${inviterDisplay} has invited you to join ${params.orgName} on FleetAi.\n\nClick here to accept: ${params.acceptUrl}\n\n${inviterDisplay} vous a invite a rejoindre ${params.orgName} sur FleetAi.\n\nCliquez ici pour accepter : ${params.acceptUrl}`
+  const appName = params.branding?.appName ?? APP_NAME
+  const text = `${inviterDisplay} has invited you to join ${params.orgName} on ${appName}.\n\nClick here to accept: ${params.acceptUrl}\n\n${inviterDisplay} vous a invite a rejoindre ${params.orgName} sur ${appName}.\n\nCliquez ici pour accepter : ${params.acceptUrl}`
 
   const html = await edge.render('emails/invitation', {
     inviterName: params.inviterName,
     orgName: params.orgName,
     acceptUrl: params.acceptUrl,
-    branding: params.branding ?? null,
+    branding: params.branding,
   })
 
   return {
@@ -255,7 +258,6 @@ async function renderLocalizedInvitation(
     cta,
     expiry,
     acceptUrl: params.acceptUrl,
-    branding: params.branding ?? null,
   })
 
   return {

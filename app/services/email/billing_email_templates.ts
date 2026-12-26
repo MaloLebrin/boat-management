@@ -16,6 +16,9 @@ import type {
  * Gabarits des e-mails d'abonnement (#1067) : seuils de stockage et de tokens
  * IA, changement de plan, module retiré. Rendu seul — la mise en file passe
  * par `EmailQueueService`.
+ *
+ * L'abonnement lie l'organisation à FleetAi : ces e-mails gardent la marque
+ * FleetAi, même en marque blanche (#1285).
  */
 
 export async function renderStorageQuotaWarning(
@@ -37,7 +40,6 @@ export async function renderStorageQuotaWarning(
     percent: params.percent,
     orgName: params.orgName,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
   })
 
   const correlationId = `storage-quota-warning:${params.correlationSuffix}`
@@ -63,7 +65,6 @@ export async function renderAiTokenQuotaWarning(
     percent: params.percent,
     orgName: params.orgName,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
   })
 
   const correlationId = `ai-token-quota-warning:${params.correlationSuffix}`
@@ -85,7 +86,6 @@ export async function renderPlanDowngrade(
     fromPlan: params.fromPlan,
     toPlan: params.toPlan,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
   })
 
   const yearMonth = DateTime.now().toFormat('yyyy-MM')
@@ -107,7 +107,6 @@ export async function renderModuleDeactivated(
     orgName: params.orgName,
     moduleName: params.moduleName,
     appUrl: env.get('APP_URL'),
-    branding: params.branding ?? null,
   })
 
   const yearMonth = DateTime.now().toFormat('yyyy-MM')
@@ -138,7 +137,6 @@ export async function renderFreePeriodEnding(
   const html = await edge.render('emails/free_period_ending', {
     ...copy,
     billingUrl,
-    branding: params.branding ?? null,
   })
 
   return {

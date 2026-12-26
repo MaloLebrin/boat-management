@@ -8,6 +8,7 @@ import type { JobOptions } from '@adonisjs/queue/types'
 import { inject } from '@adonisjs/core'
 import QueueDedupService from '#services/queue_dedup_service'
 import RentalContractPdfService from '#services/rental_contract_pdf_service'
+import { BrandingService } from '#services/branding_service'
 import RentalContract from '#models/rental_contract'
 import Organization from '#models/organization'
 import env from '#start/env'
@@ -60,11 +61,13 @@ export default class SendRentalContractEmail extends Job<SendRentalContractEmail
       i18n.t('rentalContracts.email.signature', { orgName: org.name }),
     ].join('\n\n')
 
+    const brandingService = await app.container.make(BrandingService)
     const html = await edge.render('emails/rental_contract', {
       i18n,
       boatName,
       orgName: org.name,
       appUrl: env.get('APP_URL'),
+      branding: brandingService.toEmailParams(org),
     })
 
     await mail.send((message) => {

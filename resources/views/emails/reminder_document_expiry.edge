@@ -1,4 +1,4 @@
-@component('emails/_layout')
+@component('emails/_layout', { branding })
   @slot('content')
     <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">Bonjour {{ displayName }},</h2>
     @if(daysLabel === '7')

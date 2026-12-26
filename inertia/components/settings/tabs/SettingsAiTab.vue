@@ -4,12 +4,14 @@ import BaseHeading from '~/components/base/BaseHeading.vue'
 import AiActiveProviderCard from '~/components/settings/ai/AiActiveProviderCard.vue'
 import AiCustomizationCard from '~/components/settings/ai/AiCustomizationCard.vue'
 import AiProviderKeyCard from '~/components/settings/ai/AiProviderKeyCard.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useT } from '~/composables/use_t'
 import { AI_PROVIDERS, type AiProvider } from '#shared/types/ai'
 import { PLAN_LIMITS } from '#shared/types/plan'
 import { useSharedProps } from '~/composables/use_shared_props'
 
 const { t } = useT()
+const { appName } = useAppBrand()
 const shared = useSharedProps()
 
 defineProps<{
@@ -36,7 +38,7 @@ const canCustomizeAI = computed(() => {
     <section class="mb-6 space-y-4">
       <div>
         <BaseHeading level="3" class="mb-1">{{ t('settings.ai.apiKeys.title') }}</BaseHeading>
-        <p class="text-sm text-fg-muted">{{ t('settings.ai.apiKeys.description') }}</p>
+        <p class="text-sm text-fg-muted">{{ t('settings.ai.apiKeys.description', { appName }) }}</p>
       </div>
       <AiProviderKeyCard
         v-for="provider in AI_PROVIDERS"

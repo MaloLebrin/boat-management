@@ -1,17 +1,17 @@
 {
   "subtitle": "AI copilot for your fleet",
-  "open": "Open the FleetAi assistant",
+  "open": "Open the {appName} assistant",
   "close": "Close the assistant",
   "newConversation": "New conversation",
   "intro": "Ask a question about your fleet: urgent maintenance, boat status, scheduling a task, an engine fault or a spare part.",
   "composerPlaceholder": "Ask your question…",
   "composerStart": "Start the conversation",
   "composerSend": "Send",
-  "thinking": "FleetAi is thinking…",
+  "thinking": "{appName} is thinking…",
   "chatYou": "You",
-  "chatAssistant": "FleetAi",
+  "chatAssistant": "{appName}",
   "maxMessages": "This conversation has reached its message limit. Start a new one to continue.",
-  "disclaimer": "FleetAi relies on your fleet data and can make mistakes. Verify before acting.",
+  "disclaimer": "{appName} relies on your fleet data and can make mistakes. Verify before acting.",
   "proposal": {
     "kinds": {
       "create_task": "Maintenance task proposal",
@@ -108,7 +108,7 @@
   "taskDismissed": "Proposal dismissed.",
   "sources": {
     "fleet_data": "Your fleet data",
-    "product": "FleetAi help",
+    "product": "{appName} help",
     "general": "General knowledge"
   },
   "navTargets": {
@@ -177,9 +177,9 @@
     "promptHeader": "Expert notes for this request:"
   },
   "offline": {
-    "banner": "Offline mode — answers limited to cached boat data and FleetAi help. Other questions will be sent once the network is back.",
-    "intro": "No network: I answer from the cached boat data (due items, engine hours, last refueling, open incidents, logbook) and from the built-in FleetAi help. A question that needs the full assistant is kept and asked automatically once the network is back.",
-    "introHelpOnly": "No network: I answer from the cached boat data (due items, engine hours, last refueling, open incidents, logbook) and from the built-in FleetAi help.",
+    "banner": "Offline mode — answers limited to cached boat data and {appName} help. Other questions will be sent once the network is back.",
+    "intro": "No network: I answer from the cached boat data (due items, engine hours, last refueling, open incidents, logbook) and from the built-in {appName} help. A question that needs the full assistant is kept and asked automatically once the network is back.",
+    "introHelpOnly": "No network: I answer from the cached boat data (due items, engine hours, last refueling, open incidents, logbook) and from the built-in {appName} help.",
     "seeAlso": "See also: {titles}",
     "queued": "The built-in help has no answer for this. Your question is kept: it will be asked to the assistant as soon as the network is back, and you will be notified of the answer.",
     "noAnswer": "The built-in help has no answer for this. Try other words, or try again once the network is back.",

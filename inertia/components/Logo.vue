@@ -1,7 +1,11 @@
 <template>
-  <Link href="/dashboard" class="flex items-center gap-3">
-    <div class="flex items-center justify-center w-12 h-12 rounded-xl bg-lilac-50 shadow-md">
+  <Link href="/dashboard" class="flex min-w-0 items-center gap-3">
+    <div
+      class="flex items-center justify-center w-12 h-12 shrink-0 rounded-xl bg-lilac-50 shadow-md"
+    >
+      <img v-if="logoUrl" :src="logoUrl" :alt="appName" class="h-10 w-10 object-contain" />
       <svg
+        v-else
         class="h-10 w-10"
         width="64"
         height="64"
@@ -9,7 +13,7 @@
         fill="none"
         xmlns="http://www.w3.org/2000/svg"
         role="img"
-        aria-label="FleetAi"
+        :aria-label="appName"
       >
         <circle cx="32" cy="32" r="28" stroke="var(--color-fg)" stroke-width="2.6" />
         <g class="compass-needle">
@@ -26,15 +30,22 @@
         />
       </svg>
     </div>
-    <div class="flex flex-col leading-tight">
-      <span class="font-display text-base font-semibold text-white">FleetAi</span>
-      <span class="text-xs font-medium text-navy-200">Fleet intelligence</span>
+    <div class="flex min-w-0 flex-col leading-tight">
+      <span class="font-display text-base font-semibold text-white line-clamp-2 break-words">{{
+        appName
+      }}</span>
+      <span v-if="!hasCustomName" class="text-xs font-medium text-navy-200"
+        >Fleet intelligence</span
+      >
     </div>
   </Link>
 </template>
 
 <script setup lang="ts">
 import { Link } from '@adonisjs/inertia/vue'
+import { useAppBrand } from '~/composables/use_app_brand'
+
+const { appName, logoUrl, hasCustomName } = useAppBrand()
 </script>
 
 <style scoped>

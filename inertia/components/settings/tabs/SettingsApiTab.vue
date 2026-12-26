@@ -6,6 +6,7 @@ import BaseCopyField from '~/components/base/BaseCopyField.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import SettingsApiTokenForm from '~/components/settings/api/SettingsApiTokenForm.vue'
 import SettingsApiTokenList from '~/components/settings/api/SettingsApiTokenList.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useT } from '~/composables/use_t'
 import { API_V1_PREFIX } from '#shared/constants/public_api'
 import type { CreatedApiToken, SettingsApiProps } from '#shared/types/public_api'
@@ -24,6 +25,7 @@ import type { CreatedApiToken, SettingsApiProps } from '#shared/types/public_api
 const props = defineProps<SettingsApiProps>()
 
 const { t } = useT()
+const { appName } = useAppBrand()
 
 const revealed = ref<CreatedApiToken | null>(props.createdToken)
 
@@ -44,6 +46,7 @@ watch(() => props.createdToken, forgetFromHistory)
       <p class="text-sm text-fg-muted">
         {{
           t('settings.api.description', {
+            appName,
             prefix: API_V1_PREFIX,
             limit: String(rateLimitPerMinute),
           })

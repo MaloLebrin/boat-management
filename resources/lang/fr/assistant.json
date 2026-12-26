@@ -1,17 +1,17 @@
 {
   "subtitle": "Copilote IA pour votre flotte",
-  "open": "Ouvrir l’assistant FleetAi",
+  "open": "Ouvrir l’assistant {appName}",
   "close": "Fermer l’assistant",
   "newConversation": "Nouvelle conversation",
   "intro": "Posez une question sur votre flotte : maintenances urgentes, état d’un bateau, planification d’une tâche, panne moteur ou pièce détachée.",
   "composerPlaceholder": "Posez votre question…",
   "composerStart": "Démarrer la conversation",
   "composerSend": "Envoyer",
-  "thinking": "FleetAi réfléchit…",
+  "thinking": "{appName} réfléchit…",
   "chatYou": "Vous",
-  "chatAssistant": "FleetAi",
+  "chatAssistant": "{appName}",
   "maxMessages": "Cette conversation a atteint sa limite de messages. Démarrez-en une nouvelle pour continuer.",
-  "disclaimer": "FleetAi s’appuie sur les données de votre flotte et peut se tromper. Vérifiez avant d’agir.",
+  "disclaimer": "{appName} s’appuie sur les données de votre flotte et peut se tromper. Vérifiez avant d’agir.",
   "proposal": {
     "kinds": {
       "create_task": "Proposition de tâche de maintenance",
@@ -108,7 +108,7 @@
   "taskDismissed": "Proposition refusée.",
   "sources": {
     "fleet_data": "Données de votre flotte",
-    "product": "Aide FleetAi",
+    "product": "Aide {appName}",
     "general": "Connaissance générale"
   },
   "navTargets": {
@@ -177,9 +177,9 @@
     "promptHeader": "Repères d'expert pour cette demande :"
   },
   "offline": {
-    "banner": "Mode hors-ligne — réponses limitées aux données du bateau en cache et à l’aide FleetAi. Les autres questions partiront au retour du réseau.",
-    "intro": "Pas de réseau : je réponds depuis les données du bateau mises en cache (échéances, heures moteur, dernier plein, incidents ouverts, journal de bord) et depuis l’aide FleetAi embarquée. Une question qui demande l’assistant complet est gardée et posée automatiquement au retour du réseau.",
-    "introHelpOnly": "Pas de réseau : je réponds depuis les données du bateau mises en cache (échéances, heures moteur, dernier plein, incidents ouverts, journal de bord) et depuis l’aide FleetAi embarquée.",
+    "banner": "Mode hors-ligne — réponses limitées aux données du bateau en cache et à l’aide {appName}. Les autres questions partiront au retour du réseau.",
+    "intro": "Pas de réseau : je réponds depuis les données du bateau mises en cache (échéances, heures moteur, dernier plein, incidents ouverts, journal de bord) et depuis l’aide {appName} embarquée. Une question qui demande l’assistant complet est gardée et posée automatiquement au retour du réseau.",
+    "introHelpOnly": "Pas de réseau : je réponds depuis les données du bateau mises en cache (échéances, heures moteur, dernier plein, incidents ouverts, journal de bord) et depuis l’aide {appName} embarquée.",
     "seeAlso": "Voir aussi : {titles}",
     "queued": "Je n’ai pas la réponse dans l’aide embarquée. Votre question est gardée : elle sera posée à l’assistant dès le retour du réseau, et vous serez prévenu de la réponse.",
     "noAnswer": "Je n’ai pas la réponse dans l’aide embarquée. Reformulez avec d’autres mots, ou réessayez une fois le réseau revenu.",

@@ -9,6 +9,7 @@ import { inject } from '@adonisjs/core'
 import QueueDedupService from '#services/queue_dedup_service'
 import InvoicePdfService from '#services/invoice_pdf_service'
 import OnlinePaymentService from '#services/online_payment_service'
+import { BrandingService } from '#services/branding_service'
 import Invoice from '#models/invoice'
 import Organization from '#models/organization'
 import env from '#start/env'
@@ -89,6 +90,7 @@ export default class SendInvoiceEmail extends Job<SendInvoiceEmailPayload> {
       .filter(Boolean)
       .join('\n\n')
 
+    const brandingService = await app.container.make(BrandingService)
     const html = await edge.render('emails/invoice', {
       i18n,
       invoiceNumber: invoice.number,
@@ -98,6 +100,7 @@ export default class SendInvoiceEmail extends Job<SendInvoiceEmailPayload> {
       orgName: org.name,
       paymentUrl,
       appUrl: env.get('APP_URL'),
+      branding: brandingService.toEmailParams(org),
     })
 
     await mail.send((message) => {

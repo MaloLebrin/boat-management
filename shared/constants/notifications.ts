@@ -55,6 +55,18 @@ export function notificationFamilyOf(type: NotificationType): NotificationFamily
   return FAMILY_BY_PREFIX[prefix] ?? 'team'
 }
 
+/** Préfixes qui parlent de l'abonnement de l'organisation à la plateforme. */
+const SUBSCRIPTION_PREFIXES: readonly string[] = ['quota', 'plan', 'module']
+
+/**
+ * Notification d'abonnement : son e-mail vient de FleetAi, pas de l'organisation
+ * (#1285). Plus étroit que la famille `billing`, qui contient aussi les factures
+ * de l'organisation à ses clients.
+ */
+export function isSubscriptionNotification(type: NotificationType): boolean {
+  return SUBSCRIPTION_PREFIXES.includes(type.split('.')[0])
+}
+
 export function isNotificationFamily(value: unknown): value is NotificationFamily {
   return typeof value === 'string' && (NOTIFICATION_FAMILIES as readonly string[]).includes(value)
 }

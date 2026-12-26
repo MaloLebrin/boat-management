@@ -441,7 +441,8 @@ confirmée ». Une option publique annulée d'office par une confirmation sur le
 même créneau (`cancelOverlappingOptions`) est traitée comme un refus. Une
 réservation `internal` n'envoie jamais rien à son client. Les quatre e-mails
 partagent le gabarit `resources/views/emails/public_booking.edge` et
-`EmailQueueService.sendPublicBookingEmail`.
+`EmailQueueService.sendPublicBookingEmail`, et portent la marque blanche de
+l'organisation, l'alerte au loueur comprise (#1285).
 
 Le contrat n'est **pas** envoyé automatiquement à la confirmation : il exige
 une fiche client (#275). Le loueur le génère depuis la réservation, comme

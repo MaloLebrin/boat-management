@@ -9,6 +9,7 @@ import NavItem from '~/components/layout/NavItem.vue'
 import NavScrollArea from '~/components/layout/NavScrollArea.vue'
 import PlatformAdminNavItem from '~/components/layout/PlatformAdminNavItem.vue'
 import { useAdminNav } from '~/composables/use_admin_nav'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useNavSections } from '~/composables/use_nav_sections'
 import { useT } from '~/composables/use_t'
 
@@ -30,6 +31,7 @@ const drawerTitleId = 'auth-sidebar-title'
 const closeButtonEl = ref<HTMLButtonElement | null>(null)
 
 const { t } = useT()
+const { appName, logoUrl, hasCustomName } = useAppBrand()
 const { navSections, settingsItem } = useNavSections()
 const { isAdminArea } = useAdminNav()
 
@@ -69,13 +71,21 @@ function close() {
       <div
         class="shrink-0 flex items-center justify-between px-5 py-4 pt-[calc(env(safe-area-inset-top)+1rem)] border-b border-navy-700"
       >
-        <div class="flex items-center gap-3">
-          <img :src="brandIconUrl" alt="FleetAi" class="h-10 w-10 rounded-lg shadow-md" />
-          <div class="flex flex-col leading-tight">
-            <span :id="drawerTitleId" class="font-display text-base font-semibold text-white"
-              >FleetAi</span
+        <div class="flex min-w-0 items-center gap-3">
+          <img
+            :src="logoUrl ?? brandIconUrl"
+            :alt="appName"
+            class="h-10 w-10 shrink-0 rounded-lg object-contain shadow-md"
+          />
+          <div class="flex min-w-0 flex-col leading-tight">
+            <span
+              :id="drawerTitleId"
+              class="font-display text-base font-semibold text-white line-clamp-2 break-words"
+              >{{ appName }}</span
             >
-            <span class="text-xs font-medium text-navy-200">Fleet intelligence</span>
+            <span v-if="!hasCustomName" class="text-xs font-medium text-navy-200"
+              >Fleet intelligence</span
+            >
           </div>
         </div>
         <!-- 36 px visuels, 44 px de zone tactile sur écran tactile (#494) -->

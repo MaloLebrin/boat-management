@@ -6,6 +6,7 @@ import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import BaseToggle from '~/components/base/BaseToggle.vue'
+import { useAppBrand } from '~/composables/use_app_brand'
 import { useT } from '~/composables/use_t'
 import { INVOICE_REMINDER_TEXT_MAX_LENGTH } from '#shared/constants/invoice_reminders'
 import type { InvoiceRemindersSettings } from '#shared/types/invoice_reminder'
@@ -17,6 +18,7 @@ import type { InvoiceRemindersSettings } from '#shared/types/invoice_reminder'
 const props = defineProps<{ settings: InvoiceRemindersSettings }>()
 
 const { t } = useT()
+const { appName } = useAppBrand()
 
 const form = useForm({
   enabled: props.settings.enabled,
@@ -53,7 +55,7 @@ function save() {
       </BaseBadge>
     </div>
     <p class="mt-1 text-sm text-fg-muted">
-      {{ t('settings.billing.invoiceReminders.description', tiers) }}
+      {{ t('settings.billing.invoiceReminders.description', { ...tiers, appName }) }}
     </p>
 
     <p v-if="!settings.available" class="mt-4 text-sm text-fg-muted">

@@ -348,8 +348,8 @@
   },
   "email": {
     "greeting": "Bonjour {name},",
-    "cta": "Ouvrir dans FleetAi",
-    "digestSubject": "Votre résumé FleetAi : {count, plural, one {# notification} other {# notifications}}",
+    "cta": "Ouvrir dans {appName}",
+    "digestSubject": "Votre résumé {appName} : {count, plural, one {# notification} other {# notifications}}",
     "digestHeading": "{count, plural, one {# notification} other {# notifications}} depuis votre dernier résumé",
     "manage": "Gérer mes notifications",
     "unsubscribe": "Ne plus recevoir ces e-mails",

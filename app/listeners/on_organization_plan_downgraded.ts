@@ -1,7 +1,6 @@
 import type OrganizationPlanDowngraded from '#events/organization_plan_downgraded'
 import EmailQueueService from '#services/email_queue_service'
 import NotificationService from '#services/notification_service'
-import { BrandingService } from '#services/branding_service'
 import OrganizationMembership from '#models/organization_membership'
 import { inject } from '@adonisjs/core'
 import i18nManager from '@adonisjs/i18n/services/main'
@@ -10,7 +9,6 @@ import i18nManager from '@adonisjs/i18n/services/main'
 export default class OnOrganizationPlanDowngraded {
   constructor(
     private emailQueueService: EmailQueueService,
-    private brandingService: BrandingService,
     private notificationService: NotificationService
   ) {}
 
@@ -20,7 +18,6 @@ export default class OnOrganizationPlanDowngraded {
       .where('role', 'admin')
       .preload('user')
 
-    const branding = this.brandingService.toEmailParams(event.organization)
     const locale = i18nManager.locale(i18nManager.defaultLocale)
     const params = { fromPlan: event.fromPlan, toPlan: event.toPlan }
 
@@ -33,7 +30,6 @@ export default class OnOrganizationPlanDowngraded {
           orgId: event.organization.id,
           fromPlan: event.fromPlan,
           toPlan: event.toPlan,
-          branding,
         })
 
         await this.notificationService.create({

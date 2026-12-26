@@ -79,8 +79,8 @@ export async function renderContactMessageAck(
 /**
  * Demande de la page publique de réservation (#881) — quatre messages sur
  * un même gabarit : `alert` au loueur, `ack` (accusé de réception),
- * `confirmed` et `declined` au client. Les messages au client portent la
- * marque blanche du loueur quand son plan la permet.
+ * `confirmed` et `declined` au client. Tous portent la marque blanche du
+ * loueur quand son plan la permet (#1285).
  */
 export async function renderPublicBooking(
   params: PublicBookingEmailParams
@@ -150,7 +150,7 @@ export async function renderPublicBooking(
 
   const html = await edge.render('emails/public_booking', {
     i18n,
-    branding: params.kind === 'alert' ? null : params.branding,
+    branding: params.branding,
     heading,
     paragraphs,
     details,

@@ -69,6 +69,13 @@ test.group('E2E · Image de marque', (group) => {
     await page.getByRole('button', { name: 'Save', exact: true }).click()
     await waitForMessage(page, 'Appearance updated.')
 
+    // Le nom remplace FleetAi dans l'interface sans recharger la page (#1285)…
+    await page.waitForFunction(`document.title.endsWith(' - Ponant Manager')`)
+    await page.locator('aside').getByText('Ponant Manager').first().waitFor()
+    // … et dès le HTML du serveur.
+    const response = await page.request.get('/dashboard')
+    assert.match(await response.text(), /<title[^>]*>[^<]* - Ponant Manager<\/title>/)
+
     const organization = await Organization.findOrFail(user.organizationId)
     assert.equal(organization.appName, 'Ponant Manager')
     assert.equal(organization.primaryColor, '#0a7d5c')

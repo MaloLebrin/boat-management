@@ -1,6 +1,7 @@
 import edge from 'edge.js'
 import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
+import { APP_NAME } from '#shared/constants/brand'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import type {
   NotificationDigestEmailParams,
@@ -51,8 +52,9 @@ export async function renderNotification(params: NotificationEmailParams): Promi
     title: params.title,
     body: params.body,
     ctaUrl,
-    ctaLabel: i18n.t('notifications.email.cta'),
+    ctaLabel: i18n.t('notifications.email.cta', { appName: params.branding?.appName ?? APP_NAME }),
     ...footer.view,
+    branding: params.branding,
   })
 
   return {
@@ -71,7 +73,10 @@ export async function renderNotificationDigest(
   const i18n = i18nManager.locale(toAppLocale(params.locale))
   const appUrl = env.get('APP_URL')
   const count = String(params.entries.length)
-  const subject = i18n.t('notifications.email.digestSubject', { count })
+  const subject = i18n.t('notifications.email.digestSubject', {
+    count,
+    appName: params.branding?.appName ?? APP_NAME,
+  })
   const greeting = i18n.t('notifications.email.greeting', { name: params.name ?? params.to })
   const heading = i18n.t('notifications.email.digestHeading', { count })
   const entries = params.entries.map((entry) => ({
@@ -94,6 +99,7 @@ export async function renderNotificationDigest(
     heading,
     entries,
     ...footer.view,
+    branding: params.branding,
   })
 
   return {

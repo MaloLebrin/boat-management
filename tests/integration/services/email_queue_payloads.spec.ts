@@ -53,6 +53,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       orgName: 'Marina Nord',
       acceptUrl: 'https://app.test/invitations/xyz',
       locale: 'fr',
+      branding: null,
     }),
   invitationOwnerEn: (s) =>
     s.sendInvitation({
@@ -62,6 +63,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       orgName: 'Marina Nord',
       acceptUrl: 'https://app.test/invitations/xyz',
       locale: 'en',
+      branding: null,
     }),
   invitationAnonymous: (s) =>
     s.sendInvitation({
@@ -70,12 +72,14 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       inviterName: null,
       orgName: 'Marina Nord',
       acceptUrl: 'https://app.test/invitations/xyz',
+      branding: null,
     }),
   reminderInactiveAccount: (s) =>
     s.sendReminderInactiveAccount({
       to: 'alice@example.com',
       name: 'Alice',
       orgName: 'Marina Nord',
+      branding: null,
     }),
   reminderIncompleteBoats: (s) =>
     s.sendReminderIncompleteBoats({
@@ -92,6 +96,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       to: 'alice@example.com',
       name: 'Alice',
       ports: [{ id: 3, name: 'Port du Crouesty' }],
+      branding: null,
     }),
   reminderInactiveLogin: (s) =>
     s.sendReminderInactiveLogin({
@@ -104,9 +109,9 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
   reminderOverdueTasks: (s) =>
     s.sendReminderOverdueTasks({ to: 'alice@example.com', name: 'Alice', tasks, branding }),
   reminderEngineTasks: (s) =>
-    s.sendReminderEngineTasks({ to: 'alice@example.com', name: 'Alice', tasks }),
+    s.sendReminderEngineTasks({ to: 'alice@example.com', name: 'Alice', tasks, branding: null }),
   reminderBoatCheckTasks: (s) =>
-    s.sendReminderBoatCheckTasks({ to: 'alice@example.com', name: null, tasks }),
+    s.sendReminderBoatCheckTasks({ to: 'alice@example.com', name: null, tasks, branding: null }),
   storageQuotaWarning80: (s) =>
     s.sendStorageQuotaWarning({
       to: 'alice@example.com',
@@ -114,7 +119,6 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       percent: 80,
       orgName: 'Marina Nord',
       correlationSuffix: '42:80',
-      branding,
     }),
   storageQuotaWarning100: (s) =>
     s.sendStorageQuotaWarning({
@@ -139,7 +143,6 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       percent: 100,
       orgName: 'Marina Nord',
       correlationSuffix: '42:2026-07:100',
-      branding,
     }),
   reminderDocumentExpiry30: (s) =>
     s.sendReminderDocumentExpiry({
@@ -156,6 +159,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
         },
       ],
       daysLabel: '30',
+      branding: null,
     }),
   reminderDocumentExpiry7: (s) =>
     s.sendReminderDocumentExpiry({
@@ -217,6 +221,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
           status: 'expiring_soon',
         },
       ],
+      branding: null,
     }),
   planDowngrade: (s) =>
     s.sendPlanDowngradeNotification({
@@ -226,7 +231,6 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       orgId: 42,
       fromPlan: 'pro',
       toPlan: 'starter',
-      branding,
     }),
   moduleDeactivated: (s) =>
     s.sendModuleDeactivatedNotification({
@@ -292,6 +296,28 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       organizationId: 42,
       to: 'client@example.com',
       locale: 'fr',
+    }),
+  notification: (s) =>
+    s.sendNotification({
+      notificationId: 7,
+      to: 'alice@example.com',
+      name: 'Alice',
+      locale: 'fr',
+      title: 'Vidange en retard',
+      body: 'Hermione',
+      actionUrl: '/boats/1',
+      unsubscribeUrl: 'https://app.test/unsubscribe/abc',
+      branding,
+    }),
+  notificationDigest: (s) =>
+    s.sendNotificationDigest({
+      userId: 3,
+      to: 'alice@example.com',
+      name: 'Alice',
+      locale: 'fr',
+      date: '2026-07-01',
+      entries: [{ title: 'Vidange en retard', body: null, actionUrl: '/boats/1' }],
+      branding,
     }),
 }
 

@@ -160,6 +160,27 @@ Destinataires : toute l'équipe (`admin`, `member`, `mechanic` — `Notification
 `reservation.starts_tomorrow` : réservations confirmées qui partent le lendemain (jour de Paris),
 une notification par bateau aux admins, module Location actif.
 
+## Marque des e-mails (#1285)
+
+Un e-mail porte la marque de **l'organisation au nom de laquelle il part**, ou celle de FleetAi. La
+règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
+`BrandingService.toEmailParams(org)`, qui renvoie `null` quand FleetAi doit s'afficher.
+
+| Marque       | Gabarits (`resources/views/emails/`)                                                                                                                                                                                                                                                                                                                                                                              |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organisation | `inspection`, `invitation`, `invoice`, `invoice_reminder`, `monthly_report`, `notification`, `notification_digest`, `public_booking`, `reminder_boat_check_tasks`, `reminder_crew_certification_expiry`, `reminder_document_expiry`, `reminder_engine_tasks`, `reminder_inactive_account`, `reminder_incomplete_boats`, `reminder_incomplete_ports`, `reminder_overdue_tasks`, `rental_contract`, `weekly_digest` |
+| FleetAi      | `ai_token_quota_warning`, `contact_message_ack`, `contact_message_notification`, `deletion_scheduled`, `email_verification`, `free_period_ending`, `invitation_localized`, `module_deactivated`, `new_login`, `nurturing_d3`, `nurturing_d7`, `password_reset`, `plan_downgrade`, `reminder_inactive_login`, `simulator_report`, `storage_quota_warning`, `two_factor_changed`, `welcome`                         |
+
+- Un gabarit d'organisation passe **explicitement** `branding` à `@component('emails/_layout')` :
+  un composant Edge est isolé, il ne voit pas les variables de la page.
+- Les e-mails de notification prennent la marque de l'organisation de la notification. Restent à
+  FleetAi : les types d'abonnement (`isSubscriptionNotification` : quota, plan, module) et un résumé
+  quotidien qui mêle plusieurs organisations.
+- Le nom s'écrit par `{{ }}` (échappé), jamais par `{{{ }}}`.
+- Un nouveau gabarit se classe dans `tests/unit/hygiene/email_branding.spec.ts`, sinon la suite
+  échoue.
+- Non personnalisés : le nom d'expéditeur (`MAIL_FROM_NAME`) et la couleur des boutons.
+
 ## Rapports de flotte par e-mail (#871)
 
 Références : `app/services/fleet_digest_service.ts` (données, destinataires, envoi),
