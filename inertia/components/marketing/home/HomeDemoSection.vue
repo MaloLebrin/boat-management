@@ -89,7 +89,7 @@ const { isVisible } = useScrollReveal()
                 :disabled="demoForm.processing"
                 @click="demoForm.post(demoLoginPath)"
               >
-                {{ demoForm.processing ? t('loading') : tryDemoLabel }}
+                {{ demoForm.processing ? t('common.loading') : tryDemoLabel }}
               </BaseButton>
               <p v-if="flashError" class="mt-2 text-sm text-danger">{{ flashError }}</p>
             </div>

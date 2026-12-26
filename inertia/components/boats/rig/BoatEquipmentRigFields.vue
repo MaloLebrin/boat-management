@@ -109,8 +109,8 @@ watch(
       <BaseTextarea
         id="notes"
         name="notes"
-        :label="t('boats.equipment.notes.label')"
-        :placeholder="t('boats.equipment.notes.placeholder')"
+        :label="t('equipment.notes.label')"
+        :placeholder="t('equipment.notes.placeholder')"
         :rows="4"
         v-model="notes"
         :errors="errors"
