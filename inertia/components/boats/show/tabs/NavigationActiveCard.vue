@@ -74,6 +74,8 @@ function toggleClose() {
 </script>
 
 <template>
+  <!-- La carte reste au-dessus des onglets Journal et Carburant : pas d'`id` fixe
+       dans ses formulaires ni dans les leurs, `BaseField` les génère (#1280). -->
   <div class="rounded-lg border border-brand/40 bg-brand/5 p-5 space-y-4">
     <!-- Header -->
     <div class="flex flex-wrap items-center justify-between gap-3">
@@ -181,7 +183,6 @@ function toggleClose() {
           <BaseInput
             v-model="fuelFueledAt"
             type="date"
-            id="fueledAt"
             name="fueledAt"
             :label="t('fuel_logs.fields.fueledAt')"
             :error="errors.fueledAt"
@@ -190,7 +191,6 @@ function toggleClose() {
 
           <BaseInput
             type="number"
-            id="quantityLiters"
             name="quantityLiters"
             step="0.001"
             min="0.001"
@@ -201,19 +201,13 @@ function toggleClose() {
 
           <BaseInput
             type="number"
-            id="pricePerLiter"
             name="pricePerLiter"
             step="0.0001"
             min="0"
             :label="t('fuel_logs.fields.pricePerLiter', { currency: organizationCurrency })"
           />
 
-          <BaseInput
-            type="text"
-            id="supplier"
-            name="supplier"
-            :label="t('fuel_logs.fields.supplier')"
-          />
+          <BaseInput type="text" name="supplier" :label="t('fuel_logs.fields.supplier')" />
         </div>
 
         <div class="mt-4 flex items-center justify-end gap-3">

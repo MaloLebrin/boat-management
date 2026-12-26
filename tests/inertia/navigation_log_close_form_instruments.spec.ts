@@ -39,7 +39,7 @@ const log = {
 } as any
 
 function hoursInput(wrapper: ReturnType<typeof mount>) {
-  return wrapper.find('#engineHoursEnd').element as HTMLInputElement
+  return wrapper.find('[name="engineHoursEnd"]').element as HTMLInputElement
 }
 
 describe('NavigationLogCloseForm — heures issues des instruments (#991)', () => {

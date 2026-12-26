@@ -96,12 +96,13 @@ function handleSubmit() {
 </script>
 
 <template>
+  <!-- Pas d'`id` fixe : ce formulaire est monté deux fois sur la page (#1280).
+       `BaseField` en génère un par champ, stable entre SSR et hydratation. -->
   <form @submit.prevent="handleSubmit">
     <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
       <BaseInput
         v-model="form.performedAt"
         type="datetime-local"
-        id="performedAt"
         name="performedAt"
         :label="t('inspections.fields.performedAt')"
         :error="form.errors.performedAt"
@@ -112,7 +113,6 @@ function handleSubmit() {
         type="number"
         min="0"
         max="100"
-        id="fuelLevel"
         name="fuelLevel"
         :label="t('inspections.fields.fuelLevel')"
         :error="form.errors.fuelLevel"
@@ -122,7 +122,6 @@ function handleSubmit() {
         type="number"
         min="0"
         step="0.1"
-        id="engineHours"
         name="engineHours"
         :label="t('inspections.fields.engineHours')"
         :error="form.errors.engineHours"

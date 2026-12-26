@@ -124,7 +124,6 @@ function handleSubmit() {
         <BaseInput
           v-model="form.arrivedAt"
           type="datetime-local"
-          id="arrivedAt"
           name="arrivedAt"
           class="sm:col-span-2"
           :label="t('navigation_logs.fields.arrivedAt')"
@@ -147,7 +146,6 @@ function handleSubmit() {
         <BaseInput
           v-model="form.arrivalPortName"
           type="text"
-          id="arrivalPortName"
           name="arrivalPortName"
           maxlength="255"
           :label="
@@ -160,7 +158,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.distanceNm != null ? String(form.distanceNm) : ''"
           type="number"
-          id="distanceNm"
           name="distanceNm"
           step="0.1"
           min="0"
@@ -172,7 +169,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.engineHoursEnd != null ? String(form.engineHoursEnd) : ''"
           type="number"
-          id="engineHoursEnd"
           name="engineHoursEnd"
           step="0.1"
           min="0"
@@ -196,7 +192,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.fuelConsumedLiters != null ? String(form.fuelConsumedLiters) : ''"
           type="number"
-          id="fuelConsumedLiters"
           name="fuelConsumedLiters"
           step="0.001"
           min="0"
@@ -208,7 +203,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.windForceBeaufort != null ? String(form.windForceBeaufort) : ''"
           type="number"
-          id="windForceBeaufort"
           name="windForceBeaufort"
           step="1"
           min="0"
@@ -232,7 +226,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.crewCount != null ? String(form.crewCount) : ''"
           type="number"
-          id="crewCount"
           name="crewCount"
           step="1"
           min="0"

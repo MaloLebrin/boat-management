@@ -99,7 +99,6 @@ function handleSubmit() {
         <BaseInput
           v-model="form.fueledAt"
           type="date"
-          id="fueledAt"
           name="fueledAt"
           :label="t('fuel_logs.fields.fueledAt')"
           :error="form.errors.fueledAt"
@@ -109,7 +108,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.quantityLiters != null ? String(form.quantityLiters) : ''"
           type="number"
-          id="quantityLiters"
           name="quantityLiters"
           step="0.001"
           min="0.001"
@@ -122,7 +120,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.pricePerLiter != null ? String(form.pricePerLiter) : ''"
           type="number"
-          id="pricePerLiter"
           name="pricePerLiter"
           step="0.0001"
           min="0"
@@ -134,7 +131,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.totalCost != null ? String(form.totalCost) : ''"
           type="number"
-          id="totalCost"
           name="totalCost"
           step="0.01"
           min="0"
@@ -169,7 +165,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.engineHoursAtFueling != null ? String(form.engineHoursAtFueling) : ''"
           type="number"
-          id="engineHoursAtFueling"
           name="engineHoursAtFueling"
           step="0.1"
           min="0"
@@ -181,7 +176,6 @@ function handleSubmit() {
         <BaseInput
           v-model="form.supplier"
           type="text"
-          id="supplier"
           name="supplier"
           maxlength="500"
           :class="boat.engines.length > 0 ? '' : 'sm:col-span-2'"

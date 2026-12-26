@@ -95,6 +95,26 @@ test.group('E2E · États des lieux', (group) => {
     assert.equal(Number(back.engineHours), 142)
   })
 
+  test('cliquer un libellé donne le focus au champ de son propre panneau (#1280)', async ({
+    browserContext,
+    visit,
+    assert,
+  }) => {
+    const { user, url } = await decor()
+    await browserContext.loginAs(user)
+
+    const page = await visit(url)
+    await page.waitForLoadState('networkidle')
+    for (const kind of ['checkout', 'checkin'] as const) {
+      const form = inspectionForm(page, kind)
+      for (const label of ['Recorded at', 'Fuel level (%)', 'Engine hours', 'Notes (optional)']) {
+        await form.getByText(label, { exact: true }).click()
+        const focused = await field(form, label).evaluate((el) => el.matches(':focus'))
+        assert.isTrue(focused, `${kind} · ${label}`)
+      }
+    }
+  })
+
   test('relever un dommage, corriger le carburant et supprimer', async ({
     browserContext,
     visit,

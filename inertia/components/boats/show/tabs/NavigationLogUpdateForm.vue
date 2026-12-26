@@ -71,7 +71,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.windForceBeaufort != null ? String(form.windForceBeaufort) : ''"
           type="number"
-          id="windForceBeaufort"
           name="windForceBeaufort"
           step="1"
           min="0"
@@ -95,7 +94,6 @@ function handleSubmit() {
         <BaseInput
           :model-value="form.crewCount != null ? String(form.crewCount) : ''"
           type="number"
-          id="crewCount"
           name="crewCount"
           step="1"
           min="0"

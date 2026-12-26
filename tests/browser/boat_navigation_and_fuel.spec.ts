@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { NavigationLogFactory } from '#database/factories/navigation_log_factory'
 import { truncateDb } from '#tests/utils/db'
 import BoatFuelLog from '#models/boat_fuel_log'
 import NavigationLog from '#models/navigation_log'
@@ -97,5 +98,36 @@ test.group('E2E · Journal de bord et carburant', (group) => {
     await mainButton(page, 'Delete').click()
     await page.getByRole('main').getByText('No fuel logs recorded.').waitFor()
     assert.isNull(await BoatFuelLog.find(log.id))
+  })
+
+  test("un libellé de l'onglet Carburant ne vise pas le plein rapide de la sortie en cours (#1280)", async ({
+    browserContext,
+    visit,
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const boat = await createBoatForUser(user)
+    await NavigationLogFactory.merge({
+      boatId: boat.id,
+      organizationId: user.organizationId!,
+      status: 'in_progress',
+    }).create()
+    await browserContext.loginAs(user)
+
+    const page = await visit(`/boats/${boat.id}?tab=fuel`)
+    await page.waitForLoadState('networkidle')
+    await mainButton(page, 'Refuel').click()
+    await mainButton(page, '+ Add fuel log').first().click()
+
+    const forms = page.locator('main form').filter({ has: page.locator('[name="quantityLiters"]') })
+    await forms.nth(1).waitFor()
+    for (const index of [0, 1]) {
+      const form = forms.nth(index)
+      await form.getByText('Quantity (L)').click()
+      const focused = await form
+        .locator('[name="quantityLiters"]')
+        .evaluate((el) => el.matches(':focus'))
+      assert.isTrue(focused, index === 0 ? 'plein rapide' : 'onglet Carburant')
+    }
   })
 })
