@@ -116,13 +116,10 @@ const formattedDate = computed(() =>
         </BaseButton>
       </Form>
 
+      <!-- `onBefore` et non `@submit` : `<Form>` envoie sa visite sans lire `defaultPrevented` (#1288). -->
       <Form
         :action="{ url: `/boats/${boat.id}/maintenance-sheets/${sheet.id}`, method: 'delete' }"
-        @submit="
-          (e: Event) => {
-            if (!confirmed(t('boats.sheets.confirmDelete'))) e.preventDefault()
-          }
-        "
+        :on-before="() => confirmed(t('boats.sheets.confirmDelete'))"
         #default="{ processing }"
       >
         <BaseButton type="submit" variant="danger" size="sm" :disabled="processing">

@@ -444,6 +444,11 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - **Les 14 ancres restantes** (téléchargements, `mailto:`/`tel:`, URL externes des mentions légales) portent chacune un `eslint-disable` qui en donne la raison — c'est là qu'il faut regarder avant d'en ajouter une.
 - **Côté tests** : `tests/inertia/setup.ts` mocke `Link` globalement (le vrai composant exige un `TuyauProvider`). Un test qui pose son propre `vi.mock('@adonisjs/inertia/vue', …)` remplace ce mock **entièrement** et doit donc réexporter `Link`.
 
+### Confirmer l'envoi d'un `<Form>` Inertia (#1288)
+
+- **`:on-before`, jamais `preventDefault()` dans `@submit`** : `<Form>` envoie sa visite sans lire `defaultPrevented`, un refus n'y bloque donc rien. `onBefore` annule la visite quand il renvoie `false` — voir `BoatMaintenanceSheetCard.vue`.
+- Une règle ESLint (`vue/no-restricted-syntax`) refuse `preventDefault()` et `.prevent` dans ce `@submit`. Elle ne lit que le template : une fonction du script qui appelle `preventDefault()` lui échappe.
+
 ### Champs de formulaire — aide et erreur reliées au contrôle (#959)
 
 - `BaseField` donne un `id` à son texte d'aide (`<base>-hint`) et à son message d'erreur (`<base>-error`, toujours `role="alert"`) ; `<base>` est l'`id` du contrôle (`htmlFor`) ou, à défaut, un `useId()` stable entre SSR et hydratation.
