@@ -12,7 +12,7 @@
 
 `pnpm test` lance `unit`, `integration` et `functional`. **La suite `browser` n'en fait pas
 partie** : elle demande Chromium (`pnpm exec playwright install chromium`) et se lance à part
-avec `pnpm test:e2e`. En CI elle a son propre job, `test-e2e`.
+avec `pnpm test:e2e`. En CI elle tourne en shards parallèles, agrégés par le job `test-e2e`.
 
 La base de test est le service `postgres_test` du `docker-compose.yml` (profil `test`, port
 hôte `5432`) : `pnpm test:db:up` avant, `pnpm test:db:down` après. Voir `docs/dev/setup.md`.
@@ -147,6 +147,11 @@ fichier, pondéré par le nombre de `test(...)` de chaque fichier, par LPT.
 `scripts/ci_test_shards.mjs`. Rien d'autre à toucher — la matrice, les noms de jobs et les
 filtres suivent. Le plancher reste l'installation des dépendances et le démarrage de Postgres
 par shard (~1 min), donc au-delà d'une poignée de shards le gain se tasse.
+
+**La suite navigateur suit le même générateur (#1268).** `node scripts/ci_test_shards.mjs --e2e`
+répartit `tests/browser/` en `E2E_SHARD_COUNT` shards (`test-e2e-matrix` → `test-e2e-shards`) ; le
+job d'agrégation `test-e2e` garde le nom du check. Un spec dont le nombre de tests ne dit pas la
+durée déclare son poids par une ligne `// shard-weight: 40`.
 
 `tests/unit/hygiene/ci_shards.spec.ts` garde l'invariant : il rejoue l'algorithme de filtrage
 de Japa sur les filtres émis et échoue en **nommant** tout spec qui ne serait couvert par
@@ -759,14 +764,18 @@ une règle ACL, c'est une observation.
 
 Script : `pnpm test:e2e` (alias `node ace test browser`). Répertoire : `tests/browser`.
 
-### Ce qu'on met dans cette suite — et ce qu'on n'y met pas (#700)
+### Ce qu'on met dans cette suite — et ce qu'on n'y met pas (#700, élargi par #1273)
 
-**Un test navigateur ne se justifie que s'il prouve ce qu'aucun autre niveau ne peut prouver.**
-Une règle métier, un refus d'ACL, une garde de module, un IDOR, une transition de statut : tout
-cela se démontre plus vite, plus précisément et plus solidement en fonctionnel — c'est le parti
-pris de tout l'épic #686. Le redoubler ici coûte des minutes de CI pour zéro information.
+La suite navigateur porte trois choses :
 
-Ce qui reste au navigateur, et rien d'autre :
+1. **Chaque page s'ouvre.** `every_page.spec.ts` visite toutes les entrées de
+   `tests/browser/pages_registry.ts` : bon composant, bon statut, application Vue montée, aucune
+   erreur JavaScript ni écart d'hydratation. Une page ajoutée sans entrée fait échouer
+   `tests/unit/hygiene/e2e_pages.spec.ts`, qui la nomme. Une page qu'une simple visite n'atteint
+   pas va dans `PAGES_WITHOUT_DIRECT_VISIT`, avec la raison.
+2. **Les parcours clés de chaque feature** : un à trois par feature (créer, modifier, supprimer,
+   action principale). Le test agit sur l'écran, puis vérifie l'écran **et** la base.
+3. **Ce qu'aucun autre niveau ne prouve** :
 
 | Ce que ça prouve                                                       | Exemple dans la suite                                   |
 | ---------------------------------------------------------------------- | ------------------------------------------------------- |
@@ -775,6 +784,10 @@ Ce qui reste au navigateur, et rien d'autre :
 | Une jointure de session entre deux contrôleurs                         | `simulator_to_signup.spec.ts`                           |
 | Un geste (glisser-déposer, sélecteur de fichier caché, téléchargement) | `marina_canvas.spec.ts`, `rental_navigation.spec.ts`    |
 | Qu'un humain **atteigne** un écran depuis un autre                     | `rental_navigation.spec.ts`                             |
+
+**Ce qui n'y va pas** : les refus d'ACL, les gardes de module et de plan, les IDOR, les validations
+champ par champ et les transitions de statut. Ils se démontrent plus vite et plus précisément en
+fonctionnel ; les redoubler ici coûte des minutes de CI pour zéro information.
 
 ### Le conflit hors-ligne n'est mesurable qu'ici
 
