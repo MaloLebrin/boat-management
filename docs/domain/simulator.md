@@ -189,6 +189,11 @@ moteur. `yearBuilt` et `navigationCategory` n'entrent pas dans le calcul.
 `tests/functional/simulator/simulator_report_amounts.spec.ts` compare les montants de l'e-mail à ceux
 de l'écran.
 
+**E-mails du lead.** Le rapport (`SendSimulatorReportJob`) est dédupliqué par lead, jour et contenu : une
+nouvelle simulation avec la même adresse envoie un nouveau rapport (#1310). Les relances J+3 et J+7 forment une
+seule séquence par adresse, programmée par `SendSimulatorNurturingJob` et rédigée à l'envoi par
+`SendSimulatorNurturingEmail`, depuis le lead à jour.
+
 ---
 
 ## Calcul des coûts
