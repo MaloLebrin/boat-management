@@ -84,6 +84,73 @@ test('plural key is returned raw when called without vars', () => {
   expect(t('navigation_logs.count')).toBe('{count, plural, one {# trip} other {# trips}}')
 })
 
+/** Résout un message isolé, sans passer par une vraie clé de traduction. */
+function translate(message: string, vars: Record<string, string | number>, locale = 'en') {
+  return mountWithProps({ appT: { 'test.key': message }, locale }).t('test.key', vars)
+}
+
+const TAGS_EN = '{count, plural, =0 {No objects} one {# object} other {# objects}}'
+const TAGS_FR = '{count, plural, =0 {Aucun objet} one {# objet} other {# objets}}'
+
+test('plural: exact =0 branch wins over the plural category (#1278)', () => {
+  expect(translate(TAGS_EN, { count: '0' })).toBe('No objects')
+  // En français, 0 relève de la catégorie `one` : `=0` doit passer devant.
+  expect(translate(TAGS_FR, { count: '0' }, 'fr')).toBe('Aucun objet')
+})
+
+test('plural: exact branch wins whatever its position', () => {
+  const message = '{count, plural, one {# item} other {# items} =1 {A single item} =2 {A pair}}'
+  expect(translate(message, { count: 1 })).toBe('A single item')
+  expect(translate(message, { count: 2 })).toBe('A pair')
+  expect(translate(message, { count: 3 })).toBe('3 items')
+})
+
+test('plural: categories still apply next to an exact branch', () => {
+  expect(translate(TAGS_EN, { count: '1' })).toBe('1 object')
+  expect(translate(TAGS_EN, { count: '4' })).toBe('4 objects')
+  expect(translate(TAGS_FR, { count: '1' }, 'fr')).toBe('1 objet')
+  expect(translate(TAGS_FR, { count: '4' }, 'fr')).toBe('4 objets')
+})
+
+test('plural: a variable inside a branch is interpolated (#1278)', () => {
+  const message =
+    '{count, plural, one {{formatted} organisation} other {{formatted} organisations}}, démo exclue'
+  expect(translate(message, { count: '1', formatted: '1' }, 'fr')).toBe(
+    '1 organisation, démo exclue'
+  )
+  expect(translate(message, { count: '1200', formatted: '1 200' }, 'fr')).toBe(
+    '1 200 organisations, démo exclue'
+  )
+})
+
+test('plural: # and a variable can share a branch', () => {
+  const message = '{count, plural, one {# document on {boat}} other {# documents on {boat}}}.'
+  expect(translate(message, { count: 2, boat: 'Ariel' })).toBe('2 documents on Ariel.')
+})
+
+test('plural: several plurals in the same message', () => {
+  const message =
+    '{expired, plural, =0 {None expired} other {# expired}} · {soon, plural, =0 {none soon} other {# soon}}'
+  expect(translate(message, { expired: 0, soon: 3 })).toBe('None expired · 3 soon')
+})
+
+test('plural: in a nested plural, # is the count of the innermost one', () => {
+  const message =
+    '{count, plural, one {One expires in {days, plural, one {# day} other {# days}}} other {# expire, the first in {days, plural, one {# day} other {# days}}}}'
+  expect(translate(message, { count: 1, days: 5 })).toBe('One expires in 5 days')
+  expect(translate(message, { count: 3, days: 1 })).toBe('3 expire, the first in 1 day')
+})
+
+test('plural: # and braces coming from a value, or # outside a plural, are left alone', () => {
+  const message = 'Berth #4: {count, plural, one {# boat, {name}} other {# boats, {name}}}'
+  expect(translate(message, { count: 1, name: '#7 {count}' })).toBe('Berth #4: 1 boat, #7 {count}')
+})
+
+test('plural: a malformed message is returned without throwing', () => {
+  expect(translate('{count, plural, one {# boat', { count: 1 })).toBe('{count, plural, one {# boat')
+  expect(translate('{count, plural, }', { count: 1 })).toBe('{count, plural, }')
+})
+
 test('locale defaults to "en" when absent from page props', () => {
   const { locale } = mountWithProps({ appT })
   expect(locale.value).toBe('en')
