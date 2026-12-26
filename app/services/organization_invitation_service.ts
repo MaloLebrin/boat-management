@@ -16,6 +16,7 @@ import {
   InvitationAccountExistsError,
   InvitationUnusableError,
 } from '#exceptions/organization_errors'
+import BoatOwnerService from '#services/boat_owner_service'
 import type {
   InvitationSignupInput,
   OrganizationInvitationData,
@@ -454,6 +455,9 @@ export default class OrganizationInvitationService {
     invitation.acceptedAt = DateTime.now()
     await invitation.useTransaction(trx).save()
 
+    // Lignes laissées par un retrait d'avant #1283 : elles rouvriraient d'anciens
+    // bateaux et feraient échouer l'insertion sur l'index unique.
+    await BoatOwnerService.revokeInOrganization(user.id, invitation.organizationId, trx)
     if (invitation.role === 'boat_owner' && invitation.boatIds?.length) {
       // Raw query builder insert — bypasses the Lucid model's camelCase→snake_case
       // naming strategy, so columns must be spelled out as they exist in the table.
