@@ -233,6 +233,44 @@ describe('ids uniques', () => {
     expectUniqueIds()
   })
 
+  const select = () => h(BaseSelect, { options })
+  const besides: Array<[string, () => VNode]> = [
+    ['trailing de BaseInput', () => h(BaseInput, { label: 'L' }, { trailing: select })],
+    ['label-right de BaseInput', () => h(BaseInput, { label: 'L' }, { 'label-right': select })],
+    [
+      'label-right de BaseField',
+      () => h(BaseField, { label: 'L' }, { 'label-right': select, 'default': () => h(BaseInput) }),
+    ],
+    ['slot de BaseCheckbox', () => h(BaseCheckbox, { label: 'L' }, () => select())],
+    [
+      'à côté de controlId, avec control="single"',
+      () =>
+        h(
+          BaseField,
+          { label: 'L', control: 'single' },
+          {
+            default: ({ controlId }: { controlId: string }) => [
+              h('input', { id: controlId }),
+              select(),
+            ],
+          }
+        ),
+    ],
+  ]
+
+  test.each(besides)('second contrôle, %s : il garde son propre id', async (_name, content) => {
+    const w = await render(content)
+    expectUniqueIds()
+    expect(w.get<HTMLLabelElement>('label').element.control).toBe(w.get('input').element)
+  })
+
+  test("label-right ne reprend pas l'erreur du champ", async () => {
+    const w = await render(() =>
+      h(BaseField, { label: 'L', error: 'Requis' }, { 'label-right': select })
+    )
+    expect(w.get('select').attributes('aria-invalid')).toBeUndefined()
+  })
+
   test('trois niveaux', async () => {
     const w = await render(() =>
       h(BaseField, { label: 'Un' }, () =>

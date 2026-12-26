@@ -15,6 +15,7 @@ import {
 import {
   describedByIds,
   FIELD_ARIA_KEY,
+  FieldAside,
   focusFieldGroup,
   resolveFieldTarget,
 } from '~/utils/field_aria'
@@ -24,6 +25,12 @@ const props = defineProps<{
   hint?: string
   error?: string
   htmlFor?: string
+  /**
+   * Ce que contient le slot, quand on le sait d'avance : un contrôle qui porte
+   * `controlId`, ou un groupe nommé par `labelId`. Un autre contrôle posé à côté
+   * (bouton d'unité, champ dans une case à cocher…) ne reprend alors pas cet id.
+   */
+  control?: 'single' | 'group'
 }>()
 
 /** Champ englobant, s'il y en a un : son aide / son erreur décrivent aussi ce contrôle. */
@@ -67,7 +74,8 @@ const needsGroup = ref(false)
 
 const labelFor: ComputedRef<string | undefined> = computed(() => {
   if (props.htmlFor) return props.htmlFor
-  if (!mounted.value) return controlId.value
+  if (props.control === 'group') return undefined
+  if (props.control === 'single' || !mounted.value) return controlId.value
   return nestedTargets.length > 0 ? nestedTargets[0].value : nativeTarget.value
 })
 
@@ -76,7 +84,7 @@ function register(target: ComputedRef<string | undefined>): ComputedRef<boolean>
   onBeforeUnmount(() => {
     nestedTargets.splice(nestedTargets.indexOf(target), 1)
   })
-  return computed(() => !props.htmlFor && nestedTargets[0] === target)
+  return computed(() => !props.htmlFor && !props.control && nestedTargets[0] === target)
 }
 
 const inheritsControlId = parentField?.register(labelFor)
@@ -86,7 +94,7 @@ const controlId: ComputedRef<string> = computed(() => {
 })
 
 function syncTarget() {
-  if (!content.value || props.htmlFor || nestedTargets.length > 0) {
+  if (!content.value || props.htmlFor || props.control || nestedTargets.length > 0) {
     needsGroup.value = false
     return
   }
@@ -120,7 +128,7 @@ provide(FIELD_ARIA_KEY, { baseId, labelId, controlId, describedBy, invalid, regi
       >
         {{ label }}
       </label>
-      <slot name="label-right" />
+      <FieldAside><slot name="label-right" /></FieldAside>
     </div>
     <div
       ref="content"

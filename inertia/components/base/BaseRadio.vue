@@ -22,7 +22,13 @@ defineEmits<{
 </script>
 
 <template>
-  <BaseField v-slot="{ describedBy, invalid, labelId }" :label="label" :hint="hint" :error="error">
+  <BaseField
+    control="group"
+    v-slot="{ describedBy, invalid, labelId }"
+    :label="label"
+    :hint="hint"
+    :error="error"
+  >
     <div
       class="grid gap-2"
       role="radiogroup"

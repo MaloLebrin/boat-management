@@ -210,6 +210,7 @@ function onBlur() {
 
 <template>
   <BaseField
+    control="single"
     v-slot="{ describedBy, invalid }"
     :label="label"
     :hint="hint"

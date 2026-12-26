@@ -72,6 +72,7 @@ const resolvedError = computed(() => {
 
 <template>
   <BaseField
+    control="single"
     v-slot="{ controlId, describedBy, invalid }"
     :label="label"
     :hint="hint"

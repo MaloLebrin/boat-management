@@ -63,6 +63,7 @@ const inputAttrs = computed(() =>
 
 <template>
   <BaseField
+    control="single"
     :label="label"
     :hint="hint"
     :error="resolvedError"

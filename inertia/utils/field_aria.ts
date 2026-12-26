@@ -1,4 +1,4 @@
-import type { ComputedRef, InjectionKey } from 'vue'
+import { defineComponent, provide, type ComputedRef, type InjectionKey } from 'vue'
 
 /**
  * Lien accessible entre un champ et ses textes d'aide / d'erreur (#959).
@@ -31,7 +31,16 @@ export interface FieldAriaContext {
   register: (target: ComputedRef<string | undefined>) => ComputedRef<boolean>
 }
 
-export const FIELD_ARIA_KEY: InjectionKey<FieldAriaContext> = Symbol('fieldAria')
+export const FIELD_ARIA_KEY: InjectionKey<FieldAriaContext | null> = Symbol('fieldAria')
+
+/**
+ * Zone à côté du libellé (`label-right`) : un contrôle posé là n'est pas celui
+ * du champ, il n'en reprend ni l'id ni les descriptions (#1279).
+ */
+export const FieldAside = defineComponent((_props, { slots }) => {
+  provide(FIELD_ARIA_KEY, null)
+  return () => slots.default?.()
+})
 
 const NATIVE_CONTROLS = 'input:not([type="hidden"]), select, textarea, button[role="switch"]'
 

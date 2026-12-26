@@ -457,8 +457,9 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 - **`id` / `html-for` sont facultatifs** : sans eux, `BaseField` génère l'id du contrôle (`useId()`, identique entre SSR et hydratation), le pose sur son contrôle `Base*` et le vise par `<label for>`. Avec eux, l'id de l'appelant est gardé tel quel.
 - **`<BaseField label><BaseInput /></BaseField>`** : le contrôle reprend l'id que vise le champ englobant. S'il y a plusieurs contrôles, seul le **premier** le reprend ; les suivants ont besoin de leur propre libellé.
-- **Contrôle natif dans le slot** : relié automatiquement une fois monté (id de l'appelant s'il existe, sinon un id généré). Pour l'avoir dès le HTML du serveur, lier `controlId` du slot : `<BaseField v-slot="{ controlId }" …><input :id="controlId" /></BaseField>` — sur un seul contrôle, sans contrôle `Base*` à côté.
+- **Contrôle natif dans le slot** : relié automatiquement une fois monté (id de l'appelant s'il existe, sinon un id généré). Pour l'avoir dès le HTML du serveur, lier `controlId` du slot : `<BaseField v-slot="{ controlId }" …><input :id="controlId" /></BaseField>` — sur un seul contrôle ; s'il y a un contrôle `Base*` à côté, ajouter `control="single"` au `BaseField` pour qu'il ne reprenne pas le même id.
 - **Groupes** (`BaseRadio`, `BaseRadioList`, `BaseSegmentedControl`, radios ou cases natives) : le libellé nomme le groupe par `aria-labelledby`, sans `for` — il s'ajouterait au nom de la première option et la cocherait au clic. Le clic donne le focus à l'option choisie, sinon à la première.
+- **Contrôle secondaire** (`trailing`, `label-right`, slot d'une case à cocher) : il garde son propre id et a besoin de son propre libellé.
 - **`BaseToggle`** : l'`id` est sur le bouton `role="switch"`, pas sur l'`<input type="hidden">`. Comme pour une case à cocher, cliquer le libellé bascule l'interrupteur.
 
 ### Marketing (pages publiques)
