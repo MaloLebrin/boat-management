@@ -21,7 +21,8 @@ defineEmits<{
 
 <template>
   <BaseField
-    v-slot="{ describedBy, invalid }"
+    control="single"
+    v-slot="{ controlId, describedBy, invalid }"
     :label="label"
     :hint="hint"
     :error="error"
@@ -34,6 +35,7 @@ defineEmits<{
         <slot />
       </span>
       <button
+        :id="controlId"
         type="button"
         role="switch"
         :aria-checked="modelValue ? 'true' : 'false'"
@@ -49,7 +51,7 @@ defineEmits<{
           :class="modelValue ? 'translate-x-5' : 'translate-x-0'"
         />
       </button>
-      <input :id="id" :name="name" type="hidden" :value="modelValue ? 'true' : 'false'" />
+      <input :name="name" type="hidden" :value="modelValue ? 'true' : 'false'" />
     </label>
   </BaseField>
 </template>

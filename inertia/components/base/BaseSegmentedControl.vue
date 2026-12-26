@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { inject } from 'vue'
+import { FIELD_ARIA_KEY } from '~/utils/field_aria'
+
 defineProps<{
   modelValue: string | number
   options: Array<{ value: string | number; label: string }>
@@ -7,10 +10,13 @@ defineProps<{
 defineEmits<{
   (e: 'update:modelValue', value: string | number): void
 }>()
+
+/** Dans un `BaseField`, son libellé nomme le groupe (#1279). */
+const fieldLabelId = inject(FIELD_ARIA_KEY, null)?.labelId
 </script>
 
 <template>
-  <div class="flex flex-wrap gap-2" role="group">
+  <div class="flex flex-wrap gap-2" role="group" :aria-labelledby="fieldLabelId">
     <!-- raw <button> intentional: ce composant gère lui-même les classes actif/inactif, BaseButton impose un variant qui entrerait en conflit (cf. BaseTabs) -->
     <button
       v-for="option in options"

@@ -69,8 +69,10 @@ test.group('E2E · Exports', (group) => {
     const page = await visit('/invoices')
     await page.waitForLoadState('networkidle')
     await page.getByRole('button', { name: 'Export', exact: true }).click()
-    await page.getByLabel('From', { exact: true }).fill('2026-01-01')
-    await page.getByLabel('To', { exact: true }).fill('2026-12-31')
+    // Les filtres de la liste portent les mêmes libellés : on vise la fenêtre.
+    const dialog = page.getByRole('dialog')
+    await dialog.getByLabel('From', { exact: true }).fill('2026-01-01')
+    await dialog.getByLabel('To', { exact: true }).fill('2026-12-31')
     await page.getByTestId('invoices-export-download').click()
     await waitForMessage(page, 'Large export: it is being generated.')
     const dataExport = await DataExport.findByOrFail('userId', user.id)

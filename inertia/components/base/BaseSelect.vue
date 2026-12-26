@@ -72,7 +72,8 @@ const resolvedError = computed(() => {
 
 <template>
   <BaseField
-    v-slot="{ describedBy, invalid }"
+    control="single"
+    v-slot="{ controlId, describedBy, invalid }"
     :label="label"
     :hint="hint"
     :error="resolvedError"
@@ -80,7 +81,7 @@ const resolvedError = computed(() => {
   >
     <div class="relative">
       <select
-        :id="id"
+        :id="controlId"
         ref="select"
         :name="name"
         :disabled="disabled"

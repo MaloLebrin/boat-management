@@ -34,9 +34,8 @@ export function mainRow(page: Page, text: string): Locator {
 /**
  * Champ désigné par son libellé visible.
  *
- * `BaseField` ne relie le `<label>` au contrôle que si l'appelant fournit un
- * `id` ; plusieurs formulaires (budget, inventaire, commandes, papiers du
- * bateau) n'en passent pas, et `getByLabel` ne les trouve donc pas.
+ * Écrit avant #1279, quand `BaseField` ne reliait le `<label>` au contrôle que
+ * si l'appelant fournissait un `id`. `getByLabel` convient aux nouveaux tests.
  */
 export function fieldByLabel(scope: Locator, label: string): Locator {
   return scope

@@ -461,6 +461,15 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - **`<BaseField :error="…"><BaseInput /></BaseField>`** : rien à faire. Un `BaseField` fournit son contexte à ses descendants (`inertia/utils/field_aria.ts`) et le `BaseField` interne du contrôle `Base*` l'ajoute au sien : le contrôle cite l'aide / l'erreur du champ englobant, passe `aria-invalid` et prend la bordure d'erreur.
 - **Pas d'input visible** (ex. logo de `SettingsBrandingTab`, `<input type="file">` masqué) : poser `describedBy` sur l'élément qui reçoit le focus — ici le bouton.
 
+### Champs de formulaire — libellé relié au contrôle (#1279)
+
+- **`id` / `html-for` sont facultatifs** : sans eux, `BaseField` génère l'id du contrôle (`useId()`, identique entre SSR et hydratation), le pose sur son contrôle `Base*` et le vise par `<label for>`. Avec eux, l'id de l'appelant est gardé tel quel.
+- **`<BaseField label><BaseInput /></BaseField>`** : le contrôle reprend l'id que vise le champ englobant. S'il y a plusieurs contrôles, seul le **premier** le reprend ; les suivants ont besoin de leur propre libellé.
+- **Contrôle natif dans le slot** : relié automatiquement une fois monté (id de l'appelant s'il existe, sinon un id généré). Pour l'avoir dès le HTML du serveur, lier `controlId` du slot : `<BaseField v-slot="{ controlId }" …><input :id="controlId" /></BaseField>` — sur un seul contrôle ; s'il y a un contrôle `Base*` à côté, ajouter `control="single"` au `BaseField` pour qu'il ne reprenne pas le même id.
+- **Groupes** (`BaseRadio`, `BaseRadioList`, `BaseSegmentedControl`, radios ou cases natives) : le libellé nomme le groupe par `aria-labelledby`, sans `for` — il s'ajouterait au nom de la première option et la cocherait au clic. Le clic donne le focus à l'option choisie, sinon à la première.
+- **Contrôle secondaire** (`trailing`, `label-right`, slot d'une case à cocher) : il garde son propre id et a besoin de son propre libellé.
+- **`BaseToggle`** : l'`id` est sur le bouton `role="switch"`, pas sur l'`<input type="hidden">`. Comme pour une case à cocher, cliquer le libellé bascule l'interrupteur.
+
 ### Marketing (pages publiques)
 
 - Pages : `inertia/pages/marketing/{home,pricing,about,contact,guide,simulator,simulator_share,privacy,terms,sales_terms,legal_notice,diagnosis_ai,parts_ai,feature,help}.vue` — rendues par `MarketingController` (routes locale-préfixées `/en`, `/fr`, voir `start/routes/marketing.ts`), layout `inertia/layouts/public.vue` ; `diagnosis_ai.vue` est rendue par `PublicDiagnosisController` (#602), `parts_ai.vue` par `PublicPartSearchController` (#634 Phase 2) et `feature.vue` par `MarketingFeaturesController` (refonte 2026-09)
