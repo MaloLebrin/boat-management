@@ -196,7 +196,8 @@ export function toEquipmentActionRows(actions: BoatEquipmentAction[]) {
 }
 
 export function toIncidentRows(incidents: BoatIncident[]) {
-  return incidents.map(toIncident)
+  // Pas `.map(toIncident)` : l'index du tableau y serait reçu comme `photosCount` (#1289).
+  return incidents.map((incident) => toIncident(incident))
 }
 
 export function toFuelLogRows(logs: BoatFuelLog[]): FuelLogRow[] {

@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatIncidentFactory } from '#database/factories/boat_incident_factory'
 import { MediaFactory } from '#database/factories/media_factory'
@@ -56,6 +57,44 @@ test.group('Incident photos — page de détail (functional)', (group) => {
     const props = response.inertiaProps as { photos: unknown[]; canManage: boolean }
     assert.lengthOf(props.photos, 1)
     assert.isTrue(props.canManage)
+  })
+
+  test('la liste de la fiche bateau rend le vrai nombre de photos de chaque incident (#1289)', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+    // Du plus récent au plus ancien, l'ordre de la liste : aucun compte n'égale son index.
+    const expected: { id: number; photosCount: number }[] = []
+    for (const [index, photosCount] of [2, 0, 3].entries()) {
+      const incident = await BoatIncidentFactory.merge({
+        boatId: boat.id,
+        organizationId: boat.organizationId,
+        occurredAt: DateTime.now().minus({ days: index + 1 }),
+      }).create()
+      if (photosCount > 0) {
+        await MediaFactory.merge({
+          entityType: 'boat_incident',
+          entityId: incident.id,
+          kind: 'photo',
+        }).createMany(photosCount)
+      }
+      expected.push({ id: incident.id, photosCount })
+    }
+
+    const response = await client
+      .get(`/boats/${boat.id}`)
+      .loginAs(admin)
+      .withInertiaPartialReload('boats/show', ['incidents'])
+
+    const { incidents } = response.inertiaProps as {
+      incidents: { id: number; photosCount: number }[]
+    }
+    assert.deepEqual(
+      incidents.map(({ id, photosCount }) => ({ id, photosCount })),
+      expected
+    )
   })
 
   test("un incident d'un autre bateau renvoie vers l'onglet Incidents", async ({ client }) => {
