@@ -46,12 +46,15 @@ const select = useTemplateRef<HTMLSelectElement>('select')
 /**
  * Valeur enregistrée absente des options (ancienne valeur retirée d'une liste) :
  * aucune option n'est `selected`, le navigateur montre donc la première. On vide
- * le champ, comme au montage côté client, pour ne pas envoyer cette valeur.
+ * le champ, comme au montage côté client, pour ne pas envoyer cette valeur. Une
+ * autre option que cette première est un choix fait avant l'hydratation : gardé.
  */
 onMounted(() => {
   if (!select.value) return
-  const known = Array.from(select.value.options).some((option) => isSelected(option.value))
-  if (!known) select.value.selectedIndex = -1
+  const shown = Array.from(select.value.options)
+  if (shown.some((option) => isSelected(option.value))) return
+  const browserDefault = shown.findIndex((option) => !option.disabled)
+  if (select.value.selectedIndex === browserDefault) select.value.selectedIndex = -1
 })
 
 defineEmits<{

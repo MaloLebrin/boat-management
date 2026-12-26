@@ -105,6 +105,13 @@ test('une valeur absente des options n’est pas remplacée par la première', a
   expect(page.select.selectedIndex).toBe(-1)
 })
 
+test('un choix fait avant l’hydratation survit à une valeur absente des options', async () => {
+  const page = await serverPage({ modelValue: 'XPF' })
+  page.select.value = 'USD'
+  await page.hydrate()
+  expect(page.submitted()).toBe('USD')
+})
+
 test('le champ suit la valeur après l’hydratation', async () => {
   const page = await serverPage({ modelValue: 'GBP', allowEmpty: true })
   await page.hydrate()
