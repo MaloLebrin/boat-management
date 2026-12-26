@@ -3,27 +3,67 @@ import { useSharedProps } from '~/composables/use_shared_props'
 
 type Vars = Record<string, string | number>
 
-const PLURAL_RE = /\{(\w+),\s*plural,\s*((?:\w+\s*\{[^{}]*\}\s*)+)\}/g
-const PLURAL_BRANCH_RE = /(\w+)\s*\{([^{}]*)\}/g
+/** Début d'un pluriel ICU : `{count, plural,`. */
+const PLURAL_HEAD_RE = /\{\s*(\w+)\s*,\s*plural\s*,/g
+/** Début d'une branche : valeur exacte (`=0 {`) ou catégorie (`one {`). */
+const PLURAL_SELECTOR_RE = /\s*(=\d+|\w+)\s*\{/y
 
-function parsePluralBranches(branches: string): Record<string, string> {
-  const result: Record<string, string> = {}
-  let match: RegExpExecArray | null
-  PLURAL_BRANCH_RE.lastIndex = 0
-  while ((match = PLURAL_BRANCH_RE.exec(branches))) {
-    result[match[1]] = match[2]
+/** Position de l'accolade qui ferme celle ouverte juste avant `from`, ou -1. */
+function findClosingBrace(str: string, from: number): number {
+  let depth = 1
+  for (let i = from; i < str.length; i++) {
+    if (str[i] === '{') depth++
+    else if (str[i] === '}' && --depth === 0) return i
   }
-  return result
+  return -1
 }
 
-function resolvePlurals(str: string, vars: Vars, locale: string): string {
-  return str.replace(PLURAL_RE, (_, varName: string, branches: string) => {
-    const count = Number(vars[varName] ?? 0)
-    const options = parsePluralBranches(branches)
-    const category = new Intl.PluralRules(locale).select(count)
-    const branch = options[category] ?? options.other ?? ''
-    return branch.replace(/#/g, String(count))
-  })
+/** Branches d'un pluriel, ou `null` si le texte n'est pas une suite de branches. */
+function parsePluralBranches(body: string): Record<string, string> | null {
+  const branches: Record<string, string> = {}
+  let position = 0
+  while (body.slice(position).trim() !== '') {
+    PLURAL_SELECTOR_RE.lastIndex = position
+    const selector = PLURAL_SELECTOR_RE.exec(body)
+    if (!selector) return null
+    const start = PLURAL_SELECTOR_RE.lastIndex
+    const end = findClosingBrace(body, start)
+    if (end === -1) return null
+    branches[selector[1]] = body.slice(start, end)
+    position = end + 1
+  }
+  return position > 0 ? branches : null
+}
+
+/**
+ * Remplace chaque pluriel par sa branche ; une branche peut contenir des
+ * variables (interpolées ensuite) ou un autre pluriel. `hash` est la valeur de
+ * `#` dans la branche en cours — absente hors pluriel, où `#` est un caractère
+ * ordinaire. Un pluriel mal formé est laissé tel quel.
+ */
+function resolvePlurals(str: string, vars: Vars, locale: string, hash?: string): string {
+  const text = (part: string) => (hash === undefined ? part : part.replaceAll('#', hash))
+  let result = ''
+  let position = 0
+  for (const head of str.matchAll(PLURAL_HEAD_RE)) {
+    // Pluriel imbriqué dans une branche déjà traitée.
+    if (head.index < position) continue
+    const start = head.index + head[0].length
+    const end = findClosingBrace(str, start)
+    const branches = end === -1 ? null : parsePluralBranches(str.slice(start, end))
+    if (!branches) continue
+
+    const count = Number(vars[head[1]] ?? 0)
+    const branch =
+      branches[`=${count}`] ??
+      branches[new Intl.PluralRules(locale).select(count)] ??
+      branches.other ??
+      ''
+    result += text(str.slice(position, head.index))
+    result += resolvePlurals(branch, vars, locale, String(count))
+    position = end + 1
+  }
+  return result + text(str.slice(position))
 }
 
 function interpolate(str: string, vars?: Vars): string {
