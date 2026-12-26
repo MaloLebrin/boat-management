@@ -42,10 +42,10 @@ function onTag(value: number | string | '') {
   visit(props.filters.filter, value === '' ? null : Number(value))
 }
 
-const filterOptions = [
+const filterOptions = computed(() => [
   { value: 'all', label: t('inventory.filters.all') },
   { value: 'low', label: t('inventory.filters.low', { count: String(props.lowCount) }) },
-]
+])
 </script>
 
 <template>
