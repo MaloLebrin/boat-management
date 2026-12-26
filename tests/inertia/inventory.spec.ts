@@ -136,6 +136,27 @@ describe('InventoryToolbar — filtre par tag (#1163)', () => {
   })
 })
 
+describe('InventoryToolbar — compteur « Stock bas » (#1290)', () => {
+  test('le nombre suit les données et le filtre choisi reste en place', async () => {
+    const filters = { q: '', filter: 'low' as const, tag: null }
+    const w = mountWithStubs(InventoryToolbar, {
+      props: { filters, lowCount: 1, tagOptions: [] },
+      pageProps: { appT: { 'inventory.filters.low': 'Stock bas ({count})' } },
+    })
+    const active = () => w.findAll('button[aria-pressed="true"]').map((b) => b.text())
+    expect(active()).toEqual(['Stock bas (1)'])
+
+    // Retour d'un ajout ou d'un comptage : Inertia garde le composant monté et
+    // ne change que ses props.
+    await w.setProps({ filters: { ...filters }, lowCount: 2 })
+    expect(active()).toEqual(['Stock bas (2)'])
+
+    await w.setProps({ filters: { ...filters }, lowCount: 0 })
+    expect(active()).toEqual(['Stock bas (0)'])
+    expect(routerSpies.get).not.toHaveBeenCalled()
+  })
+})
+
 describe('PurchaseOrdersList — gestes par statut', () => {
   function buttons(status: PurchaseOrderStatus) {
     const w = mountWithStubs(PurchaseOrdersList, {

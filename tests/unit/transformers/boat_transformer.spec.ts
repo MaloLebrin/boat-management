@@ -782,6 +782,20 @@ test.group('toIncidentRows', () => {
 
     assert.isString(rows[0]!.closedAt)
   })
+
+  test('chaque ligne garde son nombre de photos, pas son index (#1289)', ({ assert }) => {
+    const rows = toIncidentRows([
+      makeIncident({ id: 1, $extras: { photosCount: 2 } }),
+      makeIncident({ id: 2, $extras: { photosCount: 0 } }),
+      makeIncident({ id: 3, $extras: { photosCount: 5 } }),
+      makeIncident({ id: 4 }),
+    ])
+
+    assert.deepEqual(
+      rows.map((row) => row.photosCount),
+      [2, 0, 5, 0]
+    )
+  })
 })
 
 test.group('toShowShellProps — historique de position', () => {

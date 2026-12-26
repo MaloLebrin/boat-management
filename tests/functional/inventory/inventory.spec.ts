@@ -152,6 +152,46 @@ test.group('Inventaire — articles', (group) => {
     assert.equal(audit.entityId, item.id)
   })
 
+  // Le serveur n'était pas en cause dans #1290 : ce cas protège la donnée. Le
+  // libellé figé, lui, est couvert par `tests/inertia/inventory.spec.ts`.
+  test('ajout, comptage et suppression renvoient un compteur « stock bas » à jour (#1290)', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    const item = await stocked(admin)
+    const index = '/inventory?filter=low'
+    const lowCount = async () => {
+      const page = await client.get(index).loginAs(admin).withInertia()
+      const props = page.inertiaProps as { lowCount: number; filters: { filter: string } }
+      assert.equal(props.filters.filter, 'low')
+      return props.lowCount
+    }
+    assert.equal(await lowCount(), 0)
+
+    const created = await client
+      .post('/inventory')
+      .loginAs(admin)
+      .header('referer', index)
+      .json({ name: 'Turbine', unit: 'unit', minQuantity: 2, initialQuantity: 1 })
+      .redirects(0)
+    // Le retour garde `?filter=low` : le filtre choisi survit à l'action.
+    created.assertHeader('location', index)
+    assert.equal(await lowCount(), 1)
+
+    const adjusted = await client
+      .post(`/inventory/${item.id}/adjust`)
+      .loginAs(admin)
+      .header('referer', index)
+      .json({ countedQuantity: 0 })
+      .redirects(0)
+    adjusted.assertHeader('location', index)
+    assert.equal(await lowCount(), 2)
+
+    await client.delete(`/inventory/${item.id}`).loginAs(admin).redirects(0)
+    assert.equal(await lowCount(), 1)
+  })
+
   test('seul l’admin supprime, et jamais un article commandé', async ({ client, assert }) => {
     const admin = await createAdminUser()
     const member = await createMemberUser(admin.organizationId!)
