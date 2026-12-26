@@ -174,6 +174,7 @@ function toggleClose() {
       <h3 class="font-semibold text-fg text-sm">{{ t('navigation_logs.active.fuelTitle') }}</h3>
       <Form
         :action="{ url: `/boats/${boat.id}/fuel-logs`, method: 'post' }"
+        @success="showFuelForm = false"
         #default="{ processing, errors }"
       >
         <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">

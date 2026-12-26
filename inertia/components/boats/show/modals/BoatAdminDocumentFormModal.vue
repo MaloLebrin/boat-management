@@ -53,7 +53,7 @@ const typeOptions = BOAT_DOCUMENT_TYPES.map((v) => ({
 }))
 
 function close() {
-  form.reset()
+  form.resetAndClearErrors()
   emit('update:open', false)
 }
 

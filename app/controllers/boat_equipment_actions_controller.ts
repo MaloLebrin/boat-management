@@ -101,7 +101,14 @@ export default class BoatEquipmentActionsController {
         return
       }
       if (error instanceof BoatEquipmentActionValidationError) {
-        session.flash('error', i18n.t(`flash.equipmentActions.${error.errorCode}`))
+        const message = i18n.t(`flash.equipmentActions.${error.errorCode}`)
+        // Erreur de champ, pas simple toast : sans elle, Inertia tient la
+        // réponse pour un succès et la modale se ferme sur la saisie (#1287).
+        if (error.errorCode === 'actualCostRequired') {
+          session.flash('inputErrorsBag', { actualCost: [message] })
+        } else {
+          session.flash('error', message)
+        }
         response.redirect(`/boats/${boat.id}?tab=equipmentActions`)
         return
       }

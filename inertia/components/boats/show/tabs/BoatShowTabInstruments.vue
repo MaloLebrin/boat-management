@@ -16,6 +16,7 @@ import InstrumentSetupWizard from '~/components/boats/show/tabs/instruments/setu
 import InstrumentSourceForm from '~/components/boats/show/tabs/instruments/InstrumentSourceForm.vue'
 import { useAisTargets } from '~/composables/use_ais_targets'
 import { useInstrumentStream } from '~/composables/use_instrument_stream'
+import { useKeptPageProp } from '~/composables/use_kept_deferred_props'
 import { useT } from '~/composables/use_t'
 import { useSignalKForecast } from '~/composables/use_signalk_forecast'
 import { useTelemetrySync } from '~/composables/use_telemetry_sync'
@@ -58,6 +59,14 @@ const page = usePage<{
   /** Inventaire des appareils du bus (#1036) : groupe différé « instruments ». */
   inventory?: InstrumentInventoryProps
 }>()
+// L'onglet reste monté après un enregistrement (#1287) : ses deux props de page
+// aussi, sinon l'inventaire clignote et les courbes affichées se vident.
+const inventory = useKeptPageProp(() => page.props.inventory)
+const instrumentSeries = useKeptPageProp(() => page.props.instrumentSeries)
+/** Réglages de la source : l'assistant les change aussi, le formulaire avancé repart alors d'eux. */
+const sourceFormKey = computed(() =>
+  [source.value?.baseUrl, source.value?.vesselContext, source.value?.enabled].join('|')
+)
 const historyPaths = computed(() =>
   readings.value.filter((reading) => reading.value !== null).map((reading) => reading.path)
 )
@@ -198,11 +207,7 @@ onBeforeUnmount(() => {
         :enabled="source.enabled"
         :last-seen-at="source.lastSeenAt"
       />
-      <InstrumentInventoryCard
-        v-if="page.props.inventory"
-        :devices="page.props.inventory.devices"
-        :now="now"
-      />
+      <InstrumentInventoryCard v-if="inventory" :devices="inventory.devices" :now="now" />
       <InstrumentCategoryGrid
         v-if="readings.length > 0"
         :readings="readings"
@@ -214,7 +219,7 @@ onBeforeUnmount(() => {
       <InstrumentHistoryPanel
         v-if="historyPaths.length > 0"
         :paths="historyPaths"
-        :series="page.props.instrumentSeries"
+        :series="instrumentSeries"
       />
       <InstrumentAisPanel
         v-if="aisTargets.length > 0 || canStream"
@@ -247,7 +252,7 @@ onBeforeUnmount(() => {
       </summary>
       <div class="mt-4 space-y-8">
         <InstrumentPluginTokenCard :boat-id="boatId" :source="source" />
-        <InstrumentSourceForm :boat-id="boatId" :source="source" />
+        <InstrumentSourceForm :key="sourceFormKey" :boat-id="boatId" :source="source" />
       </div>
     </details>
   </div>

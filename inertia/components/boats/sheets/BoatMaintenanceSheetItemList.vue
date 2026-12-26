@@ -26,7 +26,9 @@ const props = defineProps<{
 const editingNotes = ref<Record<number, string>>({})
 const debounceTimers = ref<Record<number, ReturnType<typeof setTimeout>>>({})
 // Hors-ligne, `item.isDone` (props Inertia) ne bouge pas : sans état optimiste
-// l'utilisateur reclique et empile des actions contradictoires (#490)
+// l'utilisateur reclique et empile des actions contradictoires (#490). En ligne,
+// la prop différée n'arrive qu'après la réponse : une note enregistrée entre les
+// deux décocherait l'étape (#1287).
 const optimisticDone = ref<Record<number, boolean>>({})
 
 watch(
@@ -71,13 +73,24 @@ function pushUpdate(item: SheetItemRow, isDone: boolean, notes: string) {
     })
     return
   }
-  router.put(itemUrl(item), { isDone, notes }, { preserveScroll: true })
+  const forgetOptimistic = () => delete optimisticDone.value[item.id]
+  router.put(
+    itemUrl(item),
+    { isDone, notes },
+    {
+      preserveScroll: true,
+      onError: forgetOptimistic,
+      onFinish: (visit) => {
+        if (!visit.completed) forgetOptimistic()
+      },
+    }
+  )
 }
 
 function toggleItemDone(item: SheetItemRow) {
   if (!props.canManage) return
   const nextDone = !displayDone(item)
-  if (!isOnline.value) optimisticDone.value[item.id] = nextDone
+  optimisticDone.value[item.id] = nextDone
   pushUpdate(item, nextDone, editingNotes.value[item.id] ?? item.notes ?? '')
 }
 

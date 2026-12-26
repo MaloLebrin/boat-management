@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
+import { nextTick } from 'vue'
 import BoatMaintenanceSheetItemList from '../../inertia/components/boats/sheets/BoatMaintenanceSheetItemList.vue'
 import type { MaintenanceSheetItemRow } from '../../inertia/types/boat_show'
 
@@ -69,6 +70,31 @@ describe('BoatMaintenanceSheetItemList — hors-ligne (#490)', () => {
     vi.clearAllMocks()
     vi.useRealTimers()
     mockIsOnline.value = true
+  })
+
+  test('online: a note saved before the props come back keeps the step checked (#1287)', async () => {
+    const wrapper = mountList([item(1)])
+    await wrapper.find('button').trigger('click')
+
+    await wrapper.find('textarea').setValue('Fait')
+    await wrapper.find('textarea').trigger('focusout')
+
+    expect(mockRouterPut).toHaveBeenLastCalledWith(
+      ITEM_URL,
+      { isDone: true, notes: 'Fait' },
+      expect.anything()
+    )
+  })
+
+  test('online: an interrupted request gives the step back to the server state (#1287)', async () => {
+    const wrapper = mountList([item(1)])
+    await wrapper.find('button').trigger('click')
+    expect(wrapper.find('p').classes()).toContain('line-through')
+
+    mockRouterPut.mock.calls[0][2].onFinish({ completed: false })
+    await nextTick()
+
+    expect(wrapper.find('p').classes()).not.toContain('line-through')
   })
 
   test('online: toggling an item sends router.put without _expectedUpdatedAt', async () => {

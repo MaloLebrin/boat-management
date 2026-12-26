@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/vue3'
-import { computed, ref, type ComputedRef, type Ref } from 'vue'
+import { ref, type ComputedRef, type Ref } from 'vue'
+import { useKeptPageProp } from '~/composables/use_kept_deferred_props'
 import {
   boatHistoryLimitParam,
   boatHistoryWindowProp,
@@ -31,7 +32,7 @@ export function useBoatHistoryWindow<L extends BoatHistoryList>(
   const windowProp = boatHistoryWindowProp(list)
   // `props` absent hors d'une visite Inertia (composant monté seul) : pas de
   // fenêtre, l'onglet retombe sur ses comptes locaux.
-  const historyWindow = computed(() => page.props?.[windowProp] as WindowOf<L> | undefined)
+  const historyWindow = useKeptPageProp(() => page.props?.[windowProp] as WindowOf<L> | undefined)
   const loading = ref(false)
 
   function loadOlder() {

@@ -45,7 +45,7 @@ Références : `app/models/boat_equipment_action.ts`, `database/schema.ts`.
 ## Règles métier
 
 - Un utilisateur ne peut accéder qu'aux actions des bateaux de **sa propre organisation** (`assertBoatScope` dans le service).
-- Le passage au statut `done` **nécessite** `actual_cost` renseigné. Sinon, rejet avec erreur `actualCostRequired`.
+- Le passage au statut `done` **nécessite** `actual_cost` renseigné. Sinon, rejet avec erreur `actualCostRequired`, rendue comme erreur du champ `actualCost` : la modale reste ouverte (#1287).
 - Quand le statut passe à `done`, `resolved_at` est positionné automatiquement à `DateTime.now()` si absent.
 - Si le statut repasse à autre chose que `done`, `resolved_at` est remis à `null`.
 - La suppression d'un bateau supprime toutes ses actions (CASCADE DB).

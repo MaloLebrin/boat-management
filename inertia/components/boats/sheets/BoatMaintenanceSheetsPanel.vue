@@ -66,7 +66,7 @@ function handleSubmit() {
 }
 
 function openCreateModal() {
-  form.reset()
+  form.resetAndClearErrors()
   form.performedAt = todayIso.value
   isCreateOpen.value = true
 }

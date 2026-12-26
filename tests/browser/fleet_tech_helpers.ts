@@ -48,9 +48,8 @@ export function fieldByLabel(scope: Locator, label: string): Locator {
 }
 
 /**
- * Soumet une modale et attend sa fermeture. La fermeture ne prouve pas la
- * réussite : sur la fiche bateau, un refus de validation referme aussi la
- * modale. C'est à l'appelant de vérifier ce qui a été enregistré.
+ * Soumet une modale et attend sa fermeture. C'est à l'appelant de vérifier ce
+ * qui a été enregistré.
  */
 export async function submitDialog(page: Page, buttonName: string): Promise<void> {
   const dialog = page.getByRole('dialog')
