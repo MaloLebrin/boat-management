@@ -106,6 +106,7 @@ Références :
 - `DELETE /boats/:boatId/maintenance-sheets/:sheetId` (`boats.maintenanceSheets.destroy`)
   - Controller : `BoatMaintenanceSheetsController.destroy`
   - Service : `BoatMaintenanceSheetService.deleteSheet` — CASCADE supprime les items
+  - UI : confirmation native portée par `onBefore` du `<Form>` — un refus n'envoie aucune requête (#1288)
 
 ### Mettre à jour un item
 

@@ -8,16 +8,18 @@ import type { MouillageRow, PontoonRow, SpotRow } from '../../inertia/types/port
 /**
  * Caractérisation des suppressions gardées par une confirmation native, avant
  * l'extraction du helper partagé (vague 3.5). Dix-huit sites répètent
- * `if (!confirm(t('…'))) return` suivi d'un `router.delete`, avec trois formes :
- * la garde nue, la garde précédée d'un pré-contrôle (`alert` des pontons et
- * mouillages occupés), et la garde booléenne lue depuis un template.
+ * `if (!confirm(t('…'))) return` suivi d'un `router.delete`, avec deux formes :
+ * la garde nue et la garde précédée d'un pré-contrôle (`alert` des pontons et
+ * mouillages occupés).
  *
  * Ce que ces tests figent, site par site : la clé du message demandé, le fait
  * qu'un refus n'envoie **rien**, et la requête exacte — URL et options, dont
  * l'absence d'options des deux cartes de port.
  *
  * `MediaPhotoGallery` (URL fournie par une prop) est déjà couvert par
- * `media_photo_gallery.spec.ts`, dans les deux sens.
+ * `media_photo_gallery.spec.ts`, dans les deux sens. `BoatMaintenanceSheetCard`
+ * confirme depuis un `<Form>` : `boat_maintenance_sheet_card.spec.ts` le teste
+ * avec le vrai composant d'Inertia (#1288).
  */
 vi.mock('@inertiajs/vue3', async () => {
   const { inertiaMock } = await import('./helpers/inertia_mock')
@@ -26,11 +28,6 @@ vi.mock('@inertiajs/vue3', async () => {
 
 vi.mock('@adonisjs/inertia/vue', () => ({
   Link: { props: ['href'], template: '<a :href="href"><slot /></a>' },
-  Form: {
-    props: ['action'],
-    emits: ['submit'],
-    template: '<form @submit="$emit(\'submit\', $event)"><slot :processing="false" /></form>',
-  },
 }))
 
 vi.mock('~/composables/use_number_format', () => ({
@@ -48,7 +45,6 @@ vi.mock('~/composables/use_date_format', () => ({
 import BudgetEntryList from '../../inertia/components/boats/budget/BudgetEntryList.vue'
 import BudgetPortStayList from '../../inertia/components/boats/budget/BudgetPortStayList.vue'
 import NavigationLogEntryList from '../../inertia/components/boats/navigation_log/NavigationLogEntryList.vue'
-import BoatMaintenanceSheetCard from '../../inertia/components/boats/sheets/BoatMaintenanceSheetCard.vue'
 import MouillageCard from '../../inertia/components/ports/show/MouillageCard.vue'
 import PontoonCard from '../../inertia/components/ports/show/PontoonCard.vue'
 
@@ -285,51 +281,5 @@ describe('MouillageCard', () => {
 
     expect(confirmCalls).toEqual(['ports.mouillages.deleteConfirm'])
     expect(routerSpies.delete).toHaveBeenCalledWith('/ports/3/mouillages/4')
-  })
-})
-
-describe('BoatMaintenanceSheetCard — garde booléenne lue du template', () => {
-  function mountCard() {
-    return mountWithStubs(BoatMaintenanceSheetCard, {
-      props: {
-        boat: { id: 9 } as never,
-        sheet: {
-          id: 6,
-          type: 'entretien',
-          title: 'Entretien annuel',
-          status: 'in_progress',
-          performedAt: '2026-04-01',
-          notes: null,
-          items: [],
-        },
-        canManage: true,
-      },
-      stubs: { BoatMaintenanceSheetItemList: { template: '<div />' } },
-    })
-  }
-
-  /** Le formulaire de suppression est le dernier du composant. */
-  function deleteForm(wrapper: ReturnType<typeof mountCard>) {
-    return wrapper.findAll('form').at(-1)!
-  }
-
-  test('un refus empêche l’envoi du formulaire de suppression', async () => {
-    stubDialogs(false)
-    const event = new Event('submit', { cancelable: true })
-
-    deleteForm(mountCard()).element.dispatchEvent(event)
-
-    expect(confirmCalls).toEqual(['boats.sheets.confirmDelete'])
-    expect(event.defaultPrevented).toBe(true)
-  })
-
-  test('une confirmation laisse le formulaire partir', async () => {
-    stubDialogs(true)
-    const event = new Event('submit', { cancelable: true })
-
-    deleteForm(mountCard()).element.dispatchEvent(event)
-
-    expect(confirmCalls).toEqual(['boats.sheets.confirmDelete'])
-    expect(event.defaultPrevented).toBe(false)
   })
 })
