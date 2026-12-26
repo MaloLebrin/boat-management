@@ -47,6 +47,25 @@ const NO_WHITE_ON_BRAND = {
     'Pas de `text-white` sur `bg-brand`/`bg-accent` (illisible en thème sombre) : utiliser `text-on-brand` / `text-on-accent`.',
 }
 
+/**
+ * Annuler l'envoi d'un `<Form>` Inertia depuis `@submit` (#1288) : le composant
+ * envoie sa visite sans lire `defaultPrevented`, donc `preventDefault()` et
+ * `.prevent` n'y bloquent rien — une suppression refusée partait quand même.
+ * Seul le code écrit dans le template est vu, pas une fonction du script.
+ * `rawName` distingue `<Form>` du `<form>` natif, où ces écritures sont correctes.
+ */
+const FORM_SUBMIT_LISTENER =
+  "VElement[rawName='Form'] > VStartTag > VAttribute[directive=true][key.name.name='on'][key.argument.name='submit']"
+
+const NO_PREVENT_DEFAULT_ON_INERTIA_FORM = {
+  selector: [
+    `${FORM_SUBMIT_LISTENER} MemberExpression[property.name='preventDefault']`,
+    `${FORM_SUBMIT_LISTENER} > VDirectiveKey > VIdentifier.modifiers[name='prevent']`,
+  ].join(', '),
+  message:
+    "`preventDefault()` dans le `@submit` d'un <Form> Inertia ne bloque pas l'envoi : utiliser `:on-before`, qui annule la visite en renvoyant `false`.",
+}
+
 const ORM_IN_CONTROLLER_MESSAGE =
   "Pas d'accès ORM dans un controller (#1066) : déplacer la requête dans un service (app/services/)."
 
@@ -124,7 +143,7 @@ export default [
   {
     files: ['inertia/**/*.vue'],
     rules: {
-      'vue/no-restricted-syntax': ['error', NO_WHITE_ON_BRAND],
+      'vue/no-restricted-syntax': ['error', NO_WHITE_ON_BRAND, NO_PREVENT_DEFAULT_ON_INERTIA_FORM],
       /**
        * Navigation interne = `<Link>` (#533). Une ancre `<a href="/...">` brute
        * provoque un rechargement complet : bundle re-téléchargé, état client
