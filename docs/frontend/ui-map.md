@@ -465,6 +465,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 ### Champs de formulaire — libellé relié au contrôle (#1279)
 
 - **`id` / `html-for` sont facultatifs** : sans eux, `BaseField` génère l'id du contrôle (`useId()`, identique entre SSR et hydratation), le pose sur son contrôle `Base*` et le vise par `<label for>`. Avec eux, l'id de l'appelant est gardé tel quel.
+- **Formulaire monté plusieurs fois sur une page** (`InspectionForm`, départ et retour) : ne pas donner d'`id` fixe, sinon le libellé du second formulaire donne le focus au champ du premier (#1280). Laisser `BaseField` générer l'id ; le `name` suffit à l'envoi.
 - **`<BaseField label><BaseInput /></BaseField>`** : le contrôle reprend l'id que vise le champ englobant. S'il y a plusieurs contrôles, seul le **premier** le reprend ; les suivants ont besoin de leur propre libellé.
 - **Contrôle natif dans le slot** : relié automatiquement une fois monté (id de l'appelant s'il existe, sinon un id généré). Pour l'avoir dès le HTML du serveur, lier `controlId` du slot : `<BaseField v-slot="{ controlId }" …><input :id="controlId" /></BaseField>` — sur un seul contrôle ; s'il y a un contrôle `Base*` à côté, ajouter `control="single"` au `BaseField` pour qu'il ne reprenne pas le même id.
 - **Groupes** (`BaseRadio`, `BaseRadioList`, `BaseSegmentedControl`, radios ou cases natives) : le libellé nomme le groupe par `aria-labelledby`, sans `for` — il s'ajouterait au nom de la première option et la cocherait au clic. Le clic donne le focus à l'option choisie, sinon à la première.
