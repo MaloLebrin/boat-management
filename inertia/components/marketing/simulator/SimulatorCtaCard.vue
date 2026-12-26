@@ -44,6 +44,7 @@ const leadForm = useForm({
   engineWear: props.input.engineWear,
   safetyWear: props.input.safetyWear,
   riggingWear: props.input.riggingWear,
+  winteringZone: props.input.winteringZone,
   totalMin: props.breakdown.totalMin,
   totalMax: props.breakdown.totalMax,
   locale: page.props.locale ?? 'fr',

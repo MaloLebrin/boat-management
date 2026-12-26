@@ -1160,6 +1160,7 @@ occupation, facturation et exports.
 Contacts laissés dans le simulateur public, un par e-mail (`updateOrCreate`). Voir [`docs/domain/simulator.md`](../domain/simulator.md).
 
 - `lengthM` : `double precision` (#1276) — la longueur saisie, décimales comprises, lue en nombre
+- `winteringZone` : `covered` | `outdoor` | `sea`, ou `null` sur un lead antérieur à #1277
 - `totalMin`, `totalMax` : `integer`, en euros entiers
 
 ### public_ai_usages

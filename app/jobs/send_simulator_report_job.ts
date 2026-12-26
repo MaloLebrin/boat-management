@@ -52,7 +52,9 @@ export default class SendSimulatorReportJob extends Job<Payload> {
       lengthM: lead.lengthM,
       yearBuilt: 2010,
       navigationCategory: 'B',
-      hasDedicatedEngine: boatType === 'motorboat' || boatType === 'rib',
+      // Le lead ne garde que l'usure : le simulateur la met à `null` quand le
+      // bateau n'a pas de moteur, elle dit donc si un voilier en a un (#1277).
+      hasDedicatedEngine: lead.engineWear !== null,
       hullWear: (lead.hullWear as SimulatorWearLevel) ?? 'good',
       engineWear: lead.engineWear as SimulatorWearLevel | null,
       safetyWear: (lead.safetyWear as SimulatorWearLevel) ?? 'good',

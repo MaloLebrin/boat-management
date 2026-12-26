@@ -1,5 +1,9 @@
 import vine from '@vinejs/vine'
-import { SIMULATOR_BOAT_TYPES, SIMULATOR_WEAR_LEVELS } from '#shared/types/simulator'
+import {
+  SIMULATOR_BOAT_TYPES,
+  SIMULATOR_WEAR_LEVELS,
+  SIMULATOR_WINTERING_ZONES,
+} from '#shared/types/simulator'
 
 /** Plus grand entier d'une colonne `integer` PostgreSQL. */
 const PG_INTEGER_MAX = 2_147_483_647
@@ -19,6 +23,7 @@ export const simulatorLeadValidator = vine.create({
   engineWear: vine.enum(SIMULATOR_WEAR_LEVELS).nullable().optional(),
   safetyWear: vine.enum(SIMULATOR_WEAR_LEVELS).nullable().optional(),
   riggingWear: vine.enum(SIMULATOR_WEAR_LEVELS).nullable().optional(),
+  winteringZone: vine.enum(SIMULATOR_WINTERING_ZONES).nullable().optional(),
   totalMin: leadTotal(),
   totalMax: leadTotal(),
   locale: vine.string().maxLength(10).optional(),
