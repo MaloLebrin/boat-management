@@ -54,8 +54,11 @@ function resolvePlurals(str: string, vars: Vars, locale: string, hash?: string):
     if (!branches) continue
 
     const count = Number(vars[head[1]] ?? 0)
-    const category = new Intl.PluralRules(locale).select(count)
-    const branch = branches[`=${count}`] ?? branches[category] ?? branches.other ?? ''
+    const branch =
+      branches[`=${count}`] ??
+      branches[new Intl.PluralRules(locale).select(count)] ??
+      branches.other ??
+      ''
     result += text(str.slice(position, head.index))
     result += resolvePlurals(branch, vars, locale, String(count))
     position = end + 1
