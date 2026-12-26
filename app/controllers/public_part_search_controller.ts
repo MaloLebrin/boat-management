@@ -17,6 +17,7 @@ import {
 import { toAppLocale } from '#shared/helpers/locale_path'
 import { PUBLIC_PART_SEARCH_SESSION_KEY } from '#shared/types/spare_part_chat'
 import { inject } from '@adonisjs/core'
+import type User from '#models/user'
 import type { HttpContext } from '@adonisjs/core/http'
 
 /**
@@ -37,7 +38,7 @@ export default class PublicPartSearchController {
 
   async show({ inertia, auth, session, i18n }: HttpContext) {
     const isAuthenticated = await auth.check()
-    const user = isAuthenticated ? auth.getUserOrFail() : null
+    const user = await this.#visitor(auth)
     const sessionTokens = this.#sessionTokens(session)
 
     const [quota, conversation] = await Promise.all([
@@ -57,7 +58,7 @@ export default class PublicPartSearchController {
   }
 
   async start({ request, response, auth, session, i18n }: HttpContext) {
-    const user = (await auth.check()) ? auth.getUserOrFail() : null
+    const user = await this.#visitor(auth)
     const sessionTokens = this.#sessionTokens(session)
 
     const payload = await request.validateUsing(publicPartSearchStartValidator)
@@ -85,7 +86,7 @@ export default class PublicPartSearchController {
   }
 
   async message({ request, response, auth, params, session, i18n }: HttpContext) {
-    const user = (await auth.check()) ? auth.getUserOrFail() : null
+    const user = await this.#visitor(auth)
     const sessionTokens = this.#sessionTokens(session)
 
     const payload = await request.validateUsing(publicPartSearchMessageValidator)
@@ -103,6 +104,16 @@ export default class PublicPartSearchController {
     }
 
     return response.redirect().back()
+  }
+
+  /**
+   * Compte dont l'organisation porte le quota. Un compte sans organisation
+   * (membre retiré, #1283) n'en a pas : il suit le régime d'un anonyme.
+   */
+  async #visitor(auth: HttpContext['auth']): Promise<User | null> {
+    if (!(await auth.check())) return null
+    const user = auth.getUserOrFail()
+    return user.organizationId === null ? null : user
   }
 
   #sessionTokens(session: HttpContext['session']): string[] {
