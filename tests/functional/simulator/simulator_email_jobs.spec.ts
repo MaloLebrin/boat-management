@@ -5,6 +5,8 @@ import SendSimulatorNurturingJob from '#jobs/send_simulator_nurturing_job'
 import SendSimulatorReportJob from '#jobs/send_simulator_report_job'
 import type { SendEmailPayload } from '#jobs/send_email'
 import type QueueDedupService from '#services/queue_dedup_service'
+import { computeSimulatorCosts } from '#shared/simulator_costs'
+import { formatCurrency } from '#shared/helpers/number_format'
 
 /**
  * Les deux emails du simulateur public (rapport immédiat, relances J+3 et J+7)
@@ -43,12 +45,15 @@ async function runNurturing(locale: string) {
   return { lead, enqueued }
 }
 
-async function runReport(locale: string) {
+async function runReport(locale: string, lengthM = 10) {
   const lead = await SimulatorLeadFactory.merge({
     locale,
     boatType: 'sailboat',
-    lengthM: 10,
+    lengthM,
     riggingWear: 'good',
+    hullWear: 'good',
+    safetyWear: 'good',
+    winteringZone: null,
   }).create()
   const { dedup, enqueued } = fakeDedup()
   const payload = { leadId: lead.id }
@@ -125,5 +130,26 @@ test.group('Simulateur — rapport (SendSimulatorReportJob)', (group) => {
     assert.include(fr.enqueued[0].html, 'Coût annuel')
     assert.notInclude(fr.enqueued[0].html, 'Estimated total')
     assert.match(plain(fr.enqueued[0].html ?? ''), /\d{1,3}( \d{3})* €/)
+  })
+
+  test('une longueur décimale garde les montants de sa tranche (#1276)', async ({ assert }) => {
+    // 8,5 m relève de la tranche 6–9 m ; arrondie à 9, elle passerait dans la suivante.
+    const { enqueued } = await runReport('fr', 8.5)
+    const expected = computeSimulatorCosts({
+      boatType: 'sailboat',
+      lengthM: 8.5,
+      yearBuilt: 2010,
+      navigationCategory: 'B',
+      hasDedicatedEngine: false,
+      hullWear: 'good',
+      engineWear: null,
+      safetyWear: 'good',
+      riggingWear: 'good',
+    })
+    const money = (value: number) => plain(formatCurrency(value, 'fr', { fractionDigits: 0 }))
+
+    assert.lengthOf(enqueued, 1)
+    assert.include(plain(enqueued[0].text), money(expected.totalMin))
+    assert.include(plain(enqueued[0].text), money(expected.totalMax))
   })
 })
