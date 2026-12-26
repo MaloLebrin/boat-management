@@ -21,7 +21,7 @@
       @each(cell in row)
         <td
           align="{{ cell.align ?? 'left' }}"
-          style="{{ theme.styles.cell }}color:{{ theme.ink(cell.tone) }};{{ cell.strong ? 'font-weight:bold;' : '' }}{{ !columns && rowIndex === 0 ? 'border-top:0;' : '' }}"
+          style="{{ theme.styles.cell }}color:{{ theme.ink(cell.tone) }};{{ cell.strong ? 'font-weight:bold;' : '' }}{{ cell.align === 'right' && !cell.href ? 'white-space:nowrap;' : '' }}{{ !columns && rowIndex === 0 ? 'border-top:0;' : '' }}"
         >
           @if(cell.href)
             <a href="{{ cell.href }}" style="{{ theme.styles.link }}">{{ cell.text }}</a>

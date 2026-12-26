@@ -47,7 +47,7 @@ const STYLES = {
   link: `color:${EMAIL_COLORS.link};font-weight:bold;text-decoration:underline;`,
   table: `margin:0 0 24px;border:1px solid ${EMAIL_COLORS.border};border-radius:12px;border-collapse:separate;`,
   headCell: `padding:10px;background-color:${EMAIL_COLORS.muted};color:${EMAIL_COLORS.inkMuted};font-family:${FONT};font-size:13px;line-height:1.4;font-weight:bold;`,
-  cell: `padding:12px 10px;border-top:1px solid ${EMAIL_COLORS.border};color:${EMAIL_COLORS.ink};font-family:${FONT};font-size:15px;line-height:1.4;word-break:break-word;`,
+  cell: `padding:12px 10px;border-top:1px solid ${EMAIL_COLORS.border};color:${EMAIL_COLORS.ink};font-family:${FONT};font-size:15px;line-height:1.4;overflow-wrap:break-word;`,
 } as const
 
 /**
