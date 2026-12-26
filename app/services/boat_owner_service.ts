@@ -3,8 +3,26 @@ import Invoice from '#models/invoice'
 import OrganizationMembership from '#models/organization_membership'
 import type User from '#models/user'
 import { InvalidBoatOwnerAssignmentError } from '#exceptions/boat_errors'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export default class BoatOwnerService {
+  /**
+   * Retire au compte tous ses bateaux d'une organisation, dans la transaction de
+   * l'appelant. Le portail propriétaire n'ouvre que sur `boat_owners` : une ligne
+   * qui survit au retrait du membre garde l'accès ouvert (#1295).
+   */
+  static async revokeInOrganization(
+    userId: number,
+    organizationId: number,
+    trx: TransactionClientContract
+  ): Promise<void> {
+    await trx
+      .from('boat_owners')
+      .where('user_id', userId)
+      .whereIn('boat_id', trx.from('boats').where('organization_id', organizationId).select('id'))
+      .delete()
+  }
+
   async listOwners(boat: Boat): Promise<User[]> {
     await boat.load('owners')
     return boat.owners
