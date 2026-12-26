@@ -147,10 +147,9 @@ test.group('E2E · Tâches et événements de maintenance', (group) => {
     assert.isTrue(created.items.every((item) => !item.isDone))
 
     const total = created.items.length
+    // La fiche reste dépliée d'une étape à l'autre (#1287).
+    await mainButton(page, 'View steps').click()
     for (const [index, item] of created.items.entries()) {
-      // Chaque étape enregistrée recharge l'onglet et replie la fiche.
-      await openBoatTab(page, boat.id, 'sheets')
-      await mainButton(page, 'View steps').click()
       // La case à cocher n'a pas de nom accessible : on la prend dans la ligne de son libellé.
       await page
         .getByRole('main')

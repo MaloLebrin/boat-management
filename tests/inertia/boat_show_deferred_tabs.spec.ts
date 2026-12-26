@@ -1,5 +1,6 @@
 import { mount } from '@vue/test-utils'
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
+import { defineComponent, ref } from 'vue'
 
 vi.mock('@inertiajs/vue3', () => ({
   Head: { template: '<div><slot /></div>' },
@@ -167,6 +168,66 @@ describe('BoatShowTabContent — skeleton pendant le chargement différé (#463)
     })
 
     expect(wrapper.find(skeleton).exists()).toBe(true)
+  })
+})
+
+describe('boats/show — props différées qui repassent à undefined (#1287)', () => {
+  const skeleton = '[data-testid="tab-content-skeleton"]'
+  const missing = Object.fromEntries(Object.keys(maintenanceGroup).map((key) => [key, undefined]))
+
+  // Seul l'onglet est simulé : la page et `BoatShowTabContent` sont réels.
+  const TabStub = defineComponent({
+    props: { boatDocuments: { type: Array, required: true } },
+    setup: () => ({ typed: ref('') }),
+    template: '<input v-model="typed" data-testid="typed" /><p>{{ boatDocuments.length }}</p>',
+  })
+
+  function mountPage(overrides: Record<string, unknown> = {}) {
+    return mount(BoatShow, {
+      props: { ...(shellProps as object), initialTab: 'admin-docs', ...overrides } as never,
+      shallow: true,
+      global: {
+        stubs: { BoatShowTabContent: false, BoatShowTabAdminDocs: TabStub },
+      },
+    })
+  }
+
+  test("la réponse à un formulaire ne démonte pas l'onglet et garde la saisie", async () => {
+    const wrapper = mountPage(maintenanceGroup)
+    const input = wrapper.get('[data-testid="typed"]')
+    await input.setValue('31/12/2030')
+
+    await wrapper.setProps(missing as never)
+
+    expect(wrapper.find(skeleton).exists()).toBe(false)
+    expect(wrapper.get('[data-testid="typed"]').element).toBe(input.element)
+    expect((input.element as HTMLInputElement).value).toBe('31/12/2030')
+  })
+
+  test('les données rechargées remplacent celles qui étaient gardées', async () => {
+    const wrapper = mountPage({ ...maintenanceGroup, boatDocuments: [{ id: 1 }] })
+    await wrapper.setProps(missing as never)
+    expect(wrapper.get('p').text()).toBe('1')
+
+    await wrapper.setProps({ ...maintenanceGroup, boatDocuments: [] } as never)
+    expect(wrapper.get('p').text()).toBe('0')
+  })
+
+  test('le skeleton reste affiché au premier chargement', () => {
+    const wrapper = mountPage()
+
+    expect(wrapper.find(skeleton).exists()).toBe(true)
+    expect(wrapper.find('[data-testid="typed"]').exists()).toBe(false)
+  })
+
+  test('changer de bateau ne montre jamais les données du précédent', async () => {
+    const wrapper = mountPage({ ...maintenanceGroup, boatDocuments: [{ id: 1 }] })
+    expect(wrapper.find('[data-testid="typed"]').exists()).toBe(true)
+
+    await wrapper.setProps({ ...missing, boat: { ...(boat as object), id: 14 } } as never)
+
+    expect(wrapper.find(skeleton).exists()).toBe(true)
+    expect(wrapper.find('[data-testid="typed"]').exists()).toBe(false)
   })
 })
 

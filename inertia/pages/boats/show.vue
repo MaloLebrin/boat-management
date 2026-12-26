@@ -12,6 +12,7 @@ import BoatAvailabilityControl from '~/components/boats/show/availability/BoatAv
 import type { BoatAvailabilitySummary, BoatStatusChangeRow } from '#shared/types/boat_status'
 import NavigationActiveCard from '~/components/boats/show/tabs/NavigationActiveCard.vue'
 import { useBoatShowTabs } from '~/composables/use_boat_show_tabs'
+import { useKeptDeferredProps } from '~/composables/use_kept_deferred_props'
 import { usePlan } from '~/composables/use_plan'
 import { useT } from '~/composables/use_t'
 import type { AiSuggestion } from '#shared/types/ai'
@@ -32,6 +33,7 @@ import type { NavigationLogPortOption, NavigationLogRow } from '#shared/types/na
 import type { CrewMemberOption } from '#shared/types/crew'
 import type { InstrumentsTabProps } from '#shared/types/instruments'
 import { boatCategoryLabel, propulsionLabel } from '~/utils/boat_enum_labels'
+import { pickDeferredProps } from '~/utils/boat_show_tab_data'
 
 const { t } = useT()
 const { effectiveQuotas } = usePlan()
@@ -92,6 +94,14 @@ const props = defineProps<{
   statusHistory: BoatStatusChangeRow[]
 }>()
 
+// Une réponse à un formulaire ressert la page sans ses props différées : on
+// garde les précédentes le temps qu'elles reviennent, sinon l'onglet et sa
+// saisie sont démontés (#1287).
+const deferred = useKeptDeferredProps(
+  () => pickDeferredProps(props),
+  () => props.boat.id
+)
+
 const {
   tab,
   activeGroupKey,
@@ -102,12 +112,12 @@ const {
   goToTab,
   goToGroup,
 } = useBoatShowTabs({
-  maintenanceTasks: () => props.maintenanceTasks,
-  boatDocuments: () => props.boatDocuments,
-  incidents: () => props.incidents,
+  maintenanceTasks: () => deferred.value.maintenanceTasks,
+  boatDocuments: () => deferred.value.boatDocuments,
+  incidents: () => deferred.value.incidents,
   pricingEnabled: () => props.pricingEnabled,
   instrumentsEnabled: () => effectiveQuotas.value?.canConnectInstruments === true,
-  instrumentAlertCount: () => props.instruments?.openAlerts.length ?? 0,
+  instrumentAlertCount: () => deferred.value.instruments?.openAlerts.length ?? 0,
   initialTabParam: () => props.initialTab,
 })
 
@@ -159,14 +169,14 @@ function onCreateIntentConsumed() {
 }
 
 const activeNavigationLog = computed(
-  () => props.navigationLogs?.find((l) => l.status === 'in_progress') ?? null
+  () => deferred.value.navigationLogs?.find((l) => l.status === 'in_progress') ?? null
 )
 
 // `initialTab` ne concerne que la résolution de l'onglet : inutile de le laisser
 // retomber en attribut HTML sur le panneau de contenu.
 const tabContentProps = computed(() => {
   const { initialTab: _initialTab, availability: _a, statusHistory: _h, ...rest } = props
-  return rest
+  return { ...rest, ...deferred.value }
 })
 </script>
 
@@ -238,10 +248,10 @@ const tabContentProps = computed(() => {
       />
 
       <NavigationActiveCard
-        v-if="activeGroupKey === 'navigation' && activeNavigationLog && portOptions"
+        v-if="activeGroupKey === 'navigation' && activeNavigationLog && deferred.portOptions"
         :boat="boat"
         :log="activeNavigationLog"
-        :port-options="portOptions"
+        :port-options="deferred.portOptions"
         :can-update="canUpdateNavigationLogs"
         :can-create-fuel-logs="canCreateFuelLogs"
       />

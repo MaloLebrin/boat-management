@@ -135,7 +135,10 @@ Référence: `inertia/app.ts`.
   (`maintenance`, `navigation`, `instruments`) après le rendu du squelette et valent donc
   `undefined` au premier rendu. `BoatShowTabContent.vue` affiche un skeleton
   tant que le groupe dont dépend l'onglet actif n'est pas arrivé ; la table
-  onglet → groupe vit dans `inertia/utils/boat_show_tab_data.ts`.
+  onglet → groupe vit dans `inertia/utils/boat_show_tab_data.ts`. Une fois
+  arrivées, elles sont gardées pendant leur rechargement (réponse à un
+  formulaire) par `inertia/composables/use_kept_deferred_props.ts`, pour un même
+  bateau : l'onglet n'est donc pas démonté et la saisie refusée reste (#1287).
 - Historiques bornés (#1069) : Journal de bord, Historique (entretien), Carburant
   et Incidents ne reçoivent que leurs lignes les plus récentes. Chaque onglet lit
   sa fenêtre (`<liste>Window` : total, reste-t-il plus ancien) par

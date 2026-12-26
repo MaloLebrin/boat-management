@@ -32,6 +32,34 @@ const TAB_DEFERRED_GROUP: Record<BoatShowTabKey, BoatShowDeferredGroup | null> =
   'instruments': 'instruments',
 }
 
+/** Props différées de la fiche que la page reçoit et transmet aux onglets. */
+const BOAT_SHOW_DEFERRED_PROPS = [
+  'maintenanceEvents',
+  'maintenanceTasks',
+  'maintenanceSheets',
+  'boatDocuments',
+  'equipmentActions',
+  'aiSuggestions',
+  'incidents',
+  'fuelLogs',
+  'navigationLogs',
+  'portOptions',
+  'crewMemberOptions',
+  'instruments',
+  'mappingProposals',
+] as const
+
+type BoatShowDeferredProp = (typeof BOAT_SHOW_DEFERRED_PROPS)[number]
+
+export function pickDeferredProps<T extends Partial<Record<BoatShowDeferredProp, unknown>>>(
+  props: T
+): Pick<T, BoatShowDeferredProp> {
+  return Object.fromEntries(BOAT_SHOW_DEFERRED_PROPS.map((key) => [key, props[key]])) as Pick<
+    T,
+    BoatShowDeferredProp
+  >
+}
+
 export function deferredGroupOfTab(tab: BoatShowTabKey): BoatShowDeferredGroup | null {
   return TAB_DEFERRED_GROUP[tab] ?? null
 }

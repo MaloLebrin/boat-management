@@ -195,7 +195,11 @@ test.group('Boat Equipment Actions (functional)', (group) => {
       .redirects(0)
 
     response.assertStatus(302)
-    response.assertFlashMessage('error', 'Actual cost is required when marking as done.')
+    // Erreur de champ (#1287) : la modale reste ouverte et l'affiche sous le coût réel.
+    response.assertFlashMessage('inputErrorsBag', {
+      actualCost: ['Actual cost is required when marking as done.'],
+    })
+    response.assertFlashMissing('error')
 
     await action.refresh()
     assert.equal(action.status, 'pending')

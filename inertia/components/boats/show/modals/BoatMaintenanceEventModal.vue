@@ -77,6 +77,10 @@ watch(subject, () => {
     subjectChangedByCatalog = false
     return
   }
+  clearSubjectFields()
+})
+
+function clearSubjectFields() {
   boatEngineId.value = ''
   boatSailId.value = ''
   boatSafetyEquipmentId.value = ''
@@ -85,7 +89,15 @@ watch(subject, () => {
   entryTitle.value = ''
   entryNotes.value = ''
   partRows.value = []
-})
+}
+
+/** L'onglet reste monté après l'enregistrement (#1287) : la saisie se vide ici. */
+function onSaved() {
+  subject.value = 'boat'
+  performedAt.value = ''
+  clearSubjectFields()
+  close()
+}
 
 function addPartRow() {
   partRows.value.push({ name: '', quantity: '', notes: '' })
@@ -111,7 +123,7 @@ function close() {
   >
     <Form
       :action="{ url: `/boats/${boat.id}/maintenance`, method: 'post' }"
-      @success="close"
+      @success="onSaved"
       class="space-y-4"
       #default="{ processing, errors }"
     >
