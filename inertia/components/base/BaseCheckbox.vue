@@ -21,7 +21,7 @@ defineEmits<{
 
 <template>
   <BaseField
-    v-slot="{ describedBy, invalid }"
+    v-slot="{ controlId, describedBy, invalid }"
     :label="label"
     :hint="hint"
     :error="error"
@@ -30,7 +30,7 @@ defineEmits<{
     <label class="flex items-start gap-3">
       <span class="relative mt-0.5 inline-flex">
         <input
-          :id="id"
+          :id="controlId"
           :name="name"
           :disabled="disabled"
           type="checkbox"

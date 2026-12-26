@@ -73,14 +73,14 @@ const inputAttrs = computed(() =>
     <template v-if="$slots['label-right']" #label-right>
       <slot name="label-right" />
     </template>
-    <template #default="{ describedBy, invalid }">
+    <template #default="{ controlId, describedBy, invalid }">
       <div class="relative">
         <input
           v-bind="{
             ...(modelValue !== undefined ? { value: modelValue } : {}),
             ...inputAttrs,
           }"
-          :id="id"
+          :id="controlId"
           :name="name"
           :type="props.type"
           :step="step"

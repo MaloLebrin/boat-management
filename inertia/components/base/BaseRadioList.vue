@@ -1,4 +1,7 @@
 <script setup lang="ts">
+import { inject } from 'vue'
+import { FIELD_ARIA_KEY } from '~/utils/field_aria'
+
 type RadioListValue = string | number | null
 
 defineProps<{
@@ -11,13 +14,20 @@ const emit = defineEmits<{
   'update:modelValue': [value: RadioListValue]
 }>()
 
+/** Dans un `BaseField`, son libellé nomme le groupe (#1279). */
+const fieldLabelId = inject(FIELD_ARIA_KEY, null)?.labelId
+
 function select(value: RadioListValue) {
   emit('update:modelValue', value)
 }
 </script>
 
 <template>
-  <div class="divide-y divide-border rounded-lg border border-border overflow-y-auto">
+  <div
+    class="divide-y divide-border rounded-lg border border-border overflow-y-auto"
+    :role="fieldLabelId ? 'radiogroup' : undefined"
+    :aria-labelledby="fieldLabelId"
+  >
     <label
       v-for="opt in options"
       :key="String(opt.value)"

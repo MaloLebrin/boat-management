@@ -7,8 +7,9 @@ export const ANONYMOUS_CONTEXT = {
 }
 
 /**
- * Champ désigné par son libellé visible. `getByLabel` ne suffit pas : sans
- * `id`, `BaseField` rend un `<label>` qui n'est rattaché à aucun contrôle.
+ * Champ désigné par son libellé visible. Écrit avant #1279, quand `BaseField`
+ * sans `id` rendait un `<label>` rattaché à aucun contrôle ; `getByLabel`
+ * convient aux nouveaux tests.
  */
 export function field(scope: Page | Locator, label: string): Locator {
   return scope

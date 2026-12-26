@@ -41,14 +41,14 @@ const resolvedError = computed(() => {
 
 <template>
   <BaseField
-    v-slot="{ describedBy, invalid }"
+    v-slot="{ controlId, describedBy, invalid }"
     :label="label"
     :hint="hint"
     :error="resolvedError"
     :html-for="id"
   >
     <textarea
-      :id="id"
+      :id="controlId"
       :name="name"
       :rows="rows"
       :placeholder="placeholder"
