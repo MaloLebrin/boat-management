@@ -10,4 +10,5 @@ Sur les formulaires de réservation, de facture et de client, les filtres du bac
 - **Groupes.** Pour `BaseRadio`, `BaseRadioList`, `BaseSegmentedControl` et les radios ou cases natives, le libellé nomme le groupe (`aria-labelledby`) et n'a pas de `for`. Le clic donne le focus à l'option choisie, sinon à la première, sans changer la valeur.
 - **`BaseToggle`.** L'`id` passe de l'`<input type="hidden">`, qu'un libellé ne peut pas viser, au bouton `role="switch"`. Cliquer le libellé bascule donc l'interrupteur, comme pour une case à cocher. Cela vaut aussi quand un `id` est fourni (carte de réservation publique).
 - **Tests.** `tests/inertia/field_accessible_name.spec.ts` : chaque contrôle seul et imbriqué, groupes, contrôles natifs, ids uniques, rendu serveur puis hydratation, formulaire de réservation, filtres des utilisateurs du back-office et couleurs de marque.
+  `tests/browser/data_exports.spec.ts` vise maintenant la fenêtre d'export : les filtres « From » / « To » de la liste des factures, désormais nommés, portent les mêmes libellés.
 - **Docs.** `docs/frontend/ui-map.md` (section « Champs de formulaire — libellé relié au contrôle »).
