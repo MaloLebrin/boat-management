@@ -42,16 +42,16 @@ const LOGS_TAB = (boatId: number) => `/boats/${boatId}/?tab=navigation-logs`
 /**
  * Deux affordances mènent au même formulaire sur cet écran : l'encart
  * « Underway » de l'en-tête (`NavigationActiveCard`) et la liste de l'onglet.
- * Les boutons y portent le même libellé et les champs le même `id` — cibler
+ * Les boutons et les champs y portent le même libellé — cibler
  * par rôle depuis la page tombe donc sur deux éléments. On ouvre par le
  * premier bouton, puis on ne parle plus qu'au formulaire réellement monté.
  */
 function createForm(page: Page) {
-  return page.locator('form').filter({ has: page.locator('#departedAt') })
+  return page.locator('form').filter({ has: page.locator('[name="departedAt"]') })
 }
 
 function closeForm(page: Page) {
-  return page.locator('form').filter({ has: page.locator('#arrivedAt') })
+  return page.locator('form').filter({ has: page.locator('[name="arrivedAt"]') })
 }
 
 /**
@@ -99,7 +99,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: '+ New trip' }).first().click()
     const form = createForm(page)
-    await form.locator('#crewCount').fill('4')
+    await form.locator('[name="crewCount"]').fill('4')
     await form.getByRole('button', { name: 'Save', exact: true }).click()
 
     // La file est le seul témoin visible : le formulaire se referme sans requête.
@@ -124,7 +124,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: '+ New trip' }).first().click()
     const form = createForm(page)
-    await form.locator('#crewCount').fill('7')
+    await form.locator('[name="crewCount"]').fill('7')
     await form.getByRole('button', { name: 'Save', exact: true }).click()
     await page.locator('[data-test="queue-group"]').waitFor()
 
@@ -158,7 +158,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: '+ New trip' }).first().click()
     const form = createForm(page)
-    await form.locator('#crewCount').fill('3')
+    await form.locator('[name="crewCount"]').fill('3')
     await form.getByRole('button', { name: 'Save', exact: true }).click()
     await page.locator('[data-test="queue-group"]').waitFor()
 
@@ -184,7 +184,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: '+ New trip' }).first().click()
     const form = createForm(page)
-    await form.locator('#crewCount').fill('2')
+    await form.locator('[name="crewCount"]').fill('2')
     await form.getByRole('button', { name: 'Save', exact: true }).click()
     await page.locator('[data-test="queue-group"]').waitFor()
 
@@ -224,7 +224,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: 'Close trip', exact: true }).first().click()
     const form = closeForm(page)
-    await form.locator('#distanceNm').fill('42')
+    await form.locator('[name="distanceNm"]').fill('42')
     await form.getByRole('button', { name: 'Close trip', exact: true }).click()
     await page.locator('[data-test="queue-group"]').waitFor()
 
@@ -272,7 +272,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: 'Close trip', exact: true }).first().click()
     const form = closeForm(page)
-    await form.locator('#distanceNm').fill('42')
+    await form.locator('[name="distanceNm"]').fill('42')
     await form.getByRole('button', { name: 'Close trip', exact: true }).click()
     await page.locator('[data-test="queue-group"]').waitFor()
 
@@ -304,7 +304,7 @@ test.group('E2E · Offline queue', (group) => {
     await browserContext.setOffline(true)
     await page.getByRole('button', { name: 'Close trip', exact: true }).first().click()
     const form = closeForm(page)
-    await form.locator('#distanceNm').fill('42')
+    await form.locator('[name="distanceNm"]').fill('42')
     await form.getByRole('button', { name: 'Close trip', exact: true }).click()
     await page.locator('[data-test="queue-group"]').waitFor()
 
