@@ -304,18 +304,9 @@ export default class AccountService {
       const counts = await this.#otherAdminCounts(user.id, [organizationId])
       if ((counts.get(organizationId) ?? 0) === 0) throw new LastAdminError()
     }
-    const next = memberships.find((m) => m.organizationId !== organizationId)
-    if (!next) throw new OnlyOrganizationError()
+    if (memberships.length === 1) throw new OnlyOrganizationError()
 
-    await db.transaction(async (trx) => {
-      membership.useTransaction(trx)
-      await membership.delete()
-      if (user.organizationId === organizationId) {
-        user.useTransaction(trx)
-        user.organizationId = next.organizationId
-        await user.save()
-      }
-    })
+    await this.memberService.detach(membership, user)
     await this.memberService.releaseOpenTasks(organizationId, user.id)
 
     await this.auditLogService.log({

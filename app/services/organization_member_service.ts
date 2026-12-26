@@ -8,6 +8,7 @@ import OrganizationMemberRoleChanged from '#events/organization_member_role_chan
 import { LastAdminError, MemberNotFoundError } from '#exceptions/organization_errors'
 import type { OrgRole, OrganizationMemberData } from '#shared/types/organization'
 import { ROLE_PERMISSIONS } from '#shared/types/permissions'
+import db from '@adonisjs/lucid/services/db'
 import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export default class OrganizationMemberService {
@@ -38,13 +39,15 @@ export default class OrganizationMemberService {
   }
 
   /**
-   * Ensures every user attached to the organization has a membership row.
-   * The organization owner (and any user with `organizationId` set) must appear
-   * in the members list, but the list is built from `organization_memberships`.
-   * A user without a membership row — data drift, or an org owner created before
-   * the membership backfill — would otherwise be invisible. This self-heals that
-   * drift by creating the missing membership as 'admin'. Idempotent: the unique
-   * (user_id, organization_id) constraint makes re-runs no-ops.
+   * Crée l'adhésion manquante des comptes rattachés à l'organisation
+   * (`users.organization_id`) : sans elle, ils n'apparaîtraient pas dans
+   * l'annuaire. Rôle `member`, celui que `getEffectiveRoleInOrg` leur accorde
+   * déjà : ouvrir une page ne donne aucun droit de plus (#1283).
+   *
+   * Seule exception, l'organisation sans aucun admin (propriétaire d'avant la
+   * table pivot) : son compte le plus ancien devient `admin`, sinon personne ne
+   * pourrait plus la gérer. Un membre retiré n'y arrive jamais par là : le
+   * dernier admin ne peut pas être retiré.
    */
   private async ensureMembershipsForOrgUsers(orgId: number): Promise<void> {
     const usersWithoutMembership = await User.query()
@@ -52,11 +55,19 @@ export default class OrganizationMemberService {
       .whereDoesntHave('memberships', (query) => {
         query.where('organizationId', orgId)
       })
+      .orderBy('id', 'asc')
+    if (usersWithoutMembership.length === 0) return
 
-    for (const user of usersWithoutMembership) {
+    const admin = await OrganizationMembership.query()
+      .where('organizationId', orgId)
+      .where('role', 'admin')
+      .first()
+
+    for (const [index, user] of usersWithoutMembership.entries()) {
+      const role: OrgRole = !admin && index === 0 ? 'admin' : 'member'
       await OrganizationMembership.firstOrCreate(
         { userId: user.id, organizationId: orgId },
-        { userId: user.id, organizationId: orgId, role: 'admin' }
+        { userId: user.id, organizationId: orgId, role }
       )
     }
   }
@@ -137,12 +148,38 @@ export default class OrganizationMemberService {
     const removedUserId = membership.userId
     const memberName = membership.user.fullName ?? membership.user.email
 
-    await membership.delete()
+    await this.detach(membership, membership.user)
     await this.releaseOpenTasks(orgId, removedUserId)
 
     // Dispatch après commit : le listener écrit des notifications.
     const organization = await Organization.findOrFail(orgId)
     await OrganizationMemberRemoved.dispatch(organization, removedUserId, memberName)
+  }
+
+  /**
+   * Supprime l'adhésion et, si c'était l'organisation active du compte, le
+   * bascule sur la plus ancienne des restantes, ou sur aucune. Laisser
+   * `users.organization_id` en place gardait l'accès ouvert (#1283). Partagé
+   * par le retrait (`removeMember`) et le départ volontaire
+   * (`AccountService.leaveOrganization`).
+   */
+  async detach(membership: OrganizationMembership, user: User): Promise<void> {
+    const orgId = membership.organizationId
+
+    await db.transaction(async (trx) => {
+      membership.useTransaction(trx)
+      await membership.delete()
+      if (user.organizationId !== orgId) return
+
+      const next = await OrganizationMembership.query({ client: trx })
+        .where('userId', user.id)
+        .orderBy('createdAt', 'asc')
+        .orderBy('id', 'asc')
+        .first()
+      user.useTransaction(trx)
+      user.organizationId = next?.organizationId ?? null
+      await user.save()
+    })
   }
 
   /**
