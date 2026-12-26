@@ -50,6 +50,7 @@ async function runReport(locale: string, lengthM = 10) {
     locale,
     boatType: 'sailboat',
     lengthM,
+    engineWear: null,
     riggingWear: 'good',
     hullWear: 'good',
     safetyWear: 'good',

@@ -147,6 +147,7 @@ interface SimulatorBoatInput {
   engineWear: SimulatorWearLevel | null // null si pas de moteur
   safetyWear: SimulatorWearLevel
   riggingWear: SimulatorWearLevel | null // null si motorboat/rib
+  winteringZone?: SimulatorWinteringZone // 'covered' | 'outdoor' | 'sea'
 }
 
 // Résultat du calcul
@@ -177,6 +178,16 @@ Référence : `app/validators/simulator_lead.ts` (`POST /simulator/lead`)
   `simulator_leads.length_m` (`double precision`, #1276), que PostgreSQL rend en nombre.
 - `totalMin` / `totalMax` : entiers, bornés à la capacité de leurs colonnes `integer`. Le calcul ne
   rend que des euros entiers ; toute autre valeur est refusée à la validation (#1276).
+- `winteringZone` : `vine.enum(SIMULATOR_WINTERING_ZONES)`, facultatif et nullable (#1277). Sans valeur
+  (lead ancien), le calcul applique le tarif `outdoor`.
+
+Le rapport par e-mail (`SendSimulatorReportJob`) est **recalculé depuis le lead** : tout choix qui entre
+dans `computeSimulatorCosts` doit être envoyé par les deux formulaires (`SimulatorCtaCard`,
+`SimulatorExitIntentModal`), validé et enregistré, sinon l'e-mail contredit l'écran (#1277).
+`hasDedicatedEngine` n'est pas stocké : il se déduit d'`engineWear`, `null` quand le bateau n'a pas de
+moteur. `yearBuilt` et `navigationCategory` n'entrent pas dans le calcul.
+`tests/functional/simulator/simulator_report_amounts.spec.ts` compare les montants de l'e-mail à ceux
+de l'écran.
 
 ---
 
