@@ -4,9 +4,12 @@ import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
 import { APP_NAME } from '#shared/constants/brand'
 import { toAppLocale } from '#shared/helpers/locale_path'
-import { formatDateLong } from '#shared/helpers/date_format'
+import { bilingualCopy, joinLocales } from '#services/email/bilingual_copy'
+import { EMPTY_DATE, formatDateLong } from '#shared/helpers/date_format'
 import type { BrandingEmailParams } from '#shared/types/branding'
 import type {
+  EmailCalloutTone,
+  EmailTableCell,
   RenderedEmail,
   ReminderCrewCertificationExpiryEmailParams,
   ReminderDocumentExpiryEmailParams,
@@ -29,18 +32,28 @@ function appNameOf(params: { branding: BrandingEmailParams | null }): string {
   return params.branding?.appName ?? APP_NAME
 }
 
+/** Même date dans les deux langues : la française, l'anglaise en dessous. */
+function dateCell(date: string | null, tone: EmailCalloutTone): EmailTableCell {
+  if (!date) return { text: EMPTY_DATE }
+  return { text: formatDateLong(date, 'fr'), detail: formatDateLong(date, 'en'), tone }
+}
+
+/** Version texte d'un tableau : une ligne par entrée. */
+function textLines(rows: EmailTableCell[][]): string[] {
+  return rows.map((row) => `- ${row.map((cell) => cell.text).join(' — ')}`)
+}
+
 export async function renderReminderInactiveAccount(
   params: ReminderInactiveAccountEmailParams
 ): Promise<RenderedEmail> {
-  const displayName = params.name ?? params.to
-  const appName = appNameOf(params)
-  const subject = `Ajoutez votre premier bateau — ${appName} / Add your first boat — ${appName}`
-  const text = `Bonjour ${displayName},\n\nVotre organisation ${params.orgName} n'a pas encore de bateau enregistre. Ajoutez votre flotte pour profiter de toutes les fonctionnalites.\n\nHello ${displayName},\n\nYour organisation ${params.orgName} has no boats yet. Add your fleet to unlock all features.\n\n${env.get('APP_URL')}/boats`
-
+  const { subject, text, view } = bilingualCopy('inactiveAccount', {
+    name: params.name ?? params.to,
+    ctaUrl: `${env.get('APP_URL')}/boats`,
+    signature: appNameOf(params),
+    values: () => ({ orgName: params.orgName }),
+  })
   const html = await edge.render('emails/reminder_inactive_account', {
-    displayName,
-    orgName: params.orgName,
-    appUrl: env.get('APP_URL'),
+    ...view,
     branding: params.branding,
   })
 
@@ -51,16 +64,16 @@ export async function renderReminderInactiveAccount(
 export async function renderReminderIncompleteBoats(
   params: ReminderIncompleteBoatsEmailParams
 ): Promise<RenderedEmail> {
-  const displayName = params.name ?? params.to
-  const appName = appNameOf(params)
-  const subject = `Des bateaux incomplets dans votre flotte — ${appName} / Incomplete boats in your fleet — ${appName}`
-  const boatNames = params.boats.map((b) => b.name).join(', ')
-  const text = `Bonjour ${displayName},\n\nLes bateaux suivants manquent d'informations importantes : ${boatNames}.\n\nHello ${displayName},\n\nThe following boats are missing key information: ${boatNames}.\n\n${env.get('APP_URL')}/boats`
-
+  const ctaUrl = `${env.get('APP_URL')}/boats`
+  const { subject, text, view } = bilingualCopy('incompleteBoats', {
+    name: params.name ?? params.to,
+    ctaUrl,
+    signature: appNameOf(params),
+    textLines: params.boats.map((boat) => `- ${boat.name}`),
+  })
   const html = await edge.render('emails/reminder_incomplete_boats', {
-    displayName,
-    boats: params.boats,
-    appUrl: env.get('APP_URL'),
+    ...view,
+    rows: completionRows('incompleteBoats', params.boats, ctaUrl),
     branding: params.branding,
   })
 
@@ -71,16 +84,16 @@ export async function renderReminderIncompleteBoats(
 export async function renderReminderIncompletePorts(
   params: ReminderIncompletePortsEmailParams
 ): Promise<RenderedEmail> {
-  const displayName = params.name ?? params.to
-  const appName = appNameOf(params)
-  const subject = `Des ports incomplets dans votre compte — ${appName} / Incomplete ports in your account — ${appName}`
-  const portNames = params.ports.map((p) => p.name).join(', ')
-  const text = `Bonjour ${displayName},\n\nLes ports suivants manquent de ville ou de pays : ${portNames}.\n\nHello ${displayName},\n\nThe following ports are missing city or country: ${portNames}.\n\n${env.get('APP_URL')}/ports`
-
+  const ctaUrl = `${env.get('APP_URL')}/ports`
+  const { subject, text, view } = bilingualCopy('incompletePorts', {
+    name: params.name ?? params.to,
+    ctaUrl,
+    signature: appNameOf(params),
+    textLines: params.ports.map((port) => `- ${port.name}`),
+  })
   const html = await edge.render('emails/reminder_incomplete_ports', {
-    displayName,
-    ports: params.ports,
-    appUrl: env.get('APP_URL'),
+    ...view,
+    rows: completionRows('incompletePorts', params.ports, ctaUrl),
     branding: params.branding,
   })
 
@@ -88,18 +101,29 @@ export async function renderReminderIncompletePorts(
   return { to: params.to, subject, text, html, correlationId }
 }
 
+/** Fiches à compléter : le nom, puis un lien direct vers la fiche. */
+function completionRows(
+  key: 'incompleteBoats' | 'incompletePorts',
+  items: { id: number; name: string }[],
+  baseUrl: string
+): EmailTableCell[][] {
+  const action = joinLocales((i18n) => i18n.t(`emails.${key}.action`))
+  return items.map((item) => [
+    { text: item.name, strong: true },
+    { text: action, href: `${baseUrl}/${item.id}`, align: 'right' },
+  ])
+}
+
 /** Adressé au compte, sans organisation : garde la marque FleetAi (#1285). */
 export async function renderReminderInactiveLogin(
   params: ReminderInactiveLoginEmailParams
 ): Promise<RenderedEmail> {
-  const displayName = params.name ?? params.to
-  const subject = 'Votre flotte vous attend — FleetAi / Your fleet is waiting — FleetAi'
-  const text = `Bonjour ${displayName},\n\nVous ne vous etes pas connecte depuis plus de 30 jours. Revenez gerer votre flotte sur FleetAi.\n\nHello ${displayName},\n\nYou haven't logged in for over 30 days. Come back to manage your fleet on FleetAi.\n\n${env.get('APP_URL')}/dashboard`
-
-  const html = await edge.render('emails/reminder_inactive_login', {
-    displayName,
-    appUrl: env.get('APP_URL'),
+  const { subject, text, view } = bilingualCopy('inactiveLogin', {
+    name: params.name ?? params.to,
+    ctaUrl: `${env.get('APP_URL')}/dashboard`,
+    signature: APP_NAME,
   })
+  const html = await edge.render('emails/reminder_inactive_login', view)
 
   const correlationId = `reminder-inactive-login:${params.to}`
   return { to: params.to, subject, text, html, correlationId }
@@ -107,37 +131,44 @@ export async function renderReminderInactiveLogin(
 
 /**
  * Les trois rappels de tâches (retard, moteur, inspection) partagent leur
- * forme : seuls le sujet, les deux phrases, le gabarit Edge et le préfixe de
+ * gabarit : seuls les textes, le ton de l'échéance et le préfixe de
  * corrélation changent (`TaskReminderCopy`).
  */
 async function renderTaskReminder(
   params: ReminderTasksEmailParams,
   copy: TaskReminderCopy
 ): Promise<RenderedEmail> {
-  const displayName = params.name ?? params.to
-  const taskTitles = params.tasks.map((t) => `${t.title} (${t.boatName})`).join(', ')
-  const text = `Bonjour ${displayName},\n\n${copy.frIntro} : ${taskTitles}.\n\nHello ${displayName},\n\n${copy.enIntro}: ${taskTitles}.\n\n${env.get('APP_URL')}/maintenance`
-
-  const html = await edge.render(copy.view, {
-    displayName,
-    tasks: params.tasks,
-    appUrl: env.get('APP_URL'),
+  const rows: EmailTableCell[][] = params.tasks.map((task) => [
+    { text: task.title, strong: true },
+    { text: task.boatName },
+    dateCell(task.dueAt, copy.dueTone),
+  ])
+  const { subject, text, view } = bilingualCopy(`tasks.${copy.key}`, {
+    name: params.name ?? params.to,
+    ctaUrl: `${env.get('APP_URL')}/maintenance`,
+    signature: appNameOf(params),
+    textLines: textLines(rows),
+  })
+  const html = await edge.render('emails/reminder_tasks', {
     branding: params.branding,
+    ...view,
+    columns: ['task', 'boat', 'dueAt'].map((column) =>
+      joinLocales((i18n) => i18n.t(`emails.tasks.columns.${column}`))
+    ),
+    rows,
   })
 
   const taskIds = params.tasks.map((t) => t.id).join('-')
   const correlationId = `${copy.correlationPrefix}:${params.to}:${taskIds}`
-  return { to: params.to, subject: copy.subject, text, html, correlationId }
+  return { to: params.to, subject, text, html, correlationId }
 }
 
 export function renderReminderOverdueTasks(
   params: ReminderTasksEmailParams
 ): Promise<RenderedEmail> {
   return renderTaskReminder(params, {
-    subject: `Des taches de maintenance en retard — ${appNameOf(params)} / Overdue maintenance tasks — ${appNameOf(params)}`,
-    frIntro: 'Les taches suivantes sont en retard',
-    enIntro: 'The following tasks are overdue',
-    view: 'emails/reminder_overdue_tasks',
+    key: 'overdue',
+    dueTone: 'danger',
     correlationPrefix: 'reminder-overdue-tasks',
   })
 }
@@ -146,10 +177,8 @@ export function renderReminderEngineTasks(
   params: ReminderTasksEmailParams
 ): Promise<RenderedEmail> {
   return renderTaskReminder(params, {
-    subject: `Maintenance moteur a venir — ${appNameOf(params)} / Upcoming engine maintenance — ${appNameOf(params)}`,
-    frIntro: 'Les taches moteur suivantes arrivent a echeance dans 30 jours',
-    enIntro: 'The following engine tasks are due within 30 days',
-    view: 'emails/reminder_engine_tasks',
+    key: 'engine',
+    dueTone: 'warning',
     correlationPrefix: 'reminder-engine-tasks',
   })
 }
@@ -158,10 +187,8 @@ export function renderReminderBoatCheckTasks(
   params: ReminderTasksEmailParams
 ): Promise<RenderedEmail> {
   return renderTaskReminder(params, {
-    subject: `Inspection bateau a venir — ${appNameOf(params)} / Upcoming boat inspection — ${appNameOf(params)}`,
-    frIntro: 'Les inspections suivantes arrivent a echeance dans 30 jours',
-    enIntro: 'The following boat inspections are due within 30 days',
-    view: 'emails/reminder_boat_check_tasks',
+    key: 'boatCheck',
+    dueTone: 'warning',
     correlationPrefix: 'reminder-boat-check-tasks',
   })
 }
@@ -169,20 +196,28 @@ export function renderReminderBoatCheckTasks(
 export async function renderReminderDocumentExpiry(
   params: ReminderDocumentExpiryEmailParams
 ): Promise<RenderedEmail> {
-  const displayName = params.name ?? params.to
-  const subject =
-    params.daysLabel === '7'
-      ? 'Documents bateau urgents (7 j) / Boat documents expiring SOON (7 d)'
-      : 'Documents bateau arrivant à expiration (30 j) / Boat documents expiring soon (30 d)'
-
-  const text = `${displayName}, ${params.documents.length} document(s) expirent dans ${params.daysLabel} jours.`
-
+  const rows: EmailTableCell[][] = params.documents.map((doc) => [
+    { text: doc.boatName, strong: true },
+    {
+      text:
+        doc.customTypeLabel ||
+        joinLocales((i18n) => i18n.t(`boats.adminDocs.types.${doc.documentType}`)),
+    },
+    dateCell(doc.expiresAt, params.daysLabel === '7' ? 'danger' : 'warning'),
+  ])
+  const { subject, text, view } = bilingualCopy(`documentExpiry.days${params.daysLabel}`, {
+    name: params.name ?? params.to,
+    ctaUrl: `${env.get('APP_URL')}/boats`,
+    signature: appNameOf(params),
+    textLines: textLines(rows),
+  })
   const html = await edge.render('emails/reminder_document_expiry', {
-    displayName,
-    documents: params.documents,
-    daysLabel: params.daysLabel,
-    appUrl: env.get('APP_URL'),
     branding: params.branding,
+    ...view,
+    columns: ['boat', 'document', 'expiresAt'].map((column) =>
+      joinLocales((i18n) => i18n.t(`emails.documentExpiry.columns.${column}`))
+    ),
+    rows,
   })
 
   const correlationId = `doc-expiry:${params.to}:${params.daysLabel}:${DateTime.now().toISODate()}`
@@ -217,12 +252,21 @@ export async function renderReminderCrewCertificationExpiry(
   ].join('\n\n')
 
   const html = await edge.render('emails/reminder_crew_certification_expiry', {
-    i18n,
-    displayName,
-    intro,
-    rows,
-    appUrl: env.get('APP_URL'),
     branding: params.branding,
+    lang: i18n.locale,
+    greeting: i18n.t('crew.emails.reminder.greeting', { name: displayName }),
+    title: i18n.t('emails.crewCertification.title'),
+    intro,
+    columns: ['member', 'certification', 'expiresAt'].map((column) =>
+      i18n.t(`crew.emails.reminder.columns.${column}`)
+    ),
+    rows: rows.map((row): EmailTableCell[] => [
+      { text: row.crewMemberName, strong: true },
+      { text: row.type },
+      { text: row.expiresAt, detail: row.delay, tone: 'warning' },
+    ]),
+    ctaUrl: `${env.get('APP_URL')}/crew`,
+    ctaLabel: i18n.t('crew.emails.reminder.cta'),
   })
 
   const ids = params.certifications.map((cert) => cert.certificationId).join(',')

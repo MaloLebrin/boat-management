@@ -3,26 +3,15 @@
   notification in-app, textes déjà traduits par
   `EmailQueueService.sendNotification`.
 --}}
-@component('emails/_layout', { branding })
+@component('emails/_layout', { branding, lang, preheader: body })
   @slot('content')
-    <p style="margin:0 0 15px;color:#555555;font-size:16px;line-height:1.5;">{{ greeting }}</p>
-    <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">{{ title }}</h2>
+    <p style="{{ theme.styles.greeting }}">{{ greeting }}</p>
+    <h2 style="{{ theme.styles.title }}">{{ title }}</h2>
     @if(body)
-      <p style="margin:0 0 25px;color:#555555;font-size:16px;line-height:1.5;">{{ body }}</p>
+      <p style="{{ theme.styles.text }}">{{ body }}</p>
     @end
     @if(ctaUrl)
-      <table role="presentation" cellspacing="0" cellpadding="0" style="margin:10px auto 0;">
-        <tr>
-          <td style="border-radius:6px;background-color:#1e3a5f;">
-            <a
-              href="{{ ctaUrl }}"
-              style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;"
-            >
-              {{ ctaLabel }}
-            </a>
-          </td>
-        </tr>
-      </table>
+      @!component('emails/_button', { branding, href: ctaUrl, label: ctaLabel })
     @end
     @include('emails/_notification_footer')
   @end

@@ -84,6 +84,7 @@ export default defineConfig({
     () => import('#start/kernel'),
     () => import('#start/events'),
     () => import('#start/validator'),
+    () => import('#start/view'),
     // NB: ne PAS ajouter '#start/limiter' ici. Les preloads sont importés en
     // parallèle (Promise.all) ; comme '#start/limiter' dépend d'un module à
     // top-level await (@adonisjs/limiter/services/main → `await app.booted`),

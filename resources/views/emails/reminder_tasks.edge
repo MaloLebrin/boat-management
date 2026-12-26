@@ -1,0 +1,8 @@
+{{-- Tâches en retard, échéances moteur ou inspections à venir (`TaskReminderCopy`). --}}
+@component('emails/_layout', { branding, preheader })
+  @slot('content')
+    @include('emails/_bilingual')
+    @!component('emails/_data_table', { columns, rows })
+    @!component('emails/_button', { branding, href: ctaUrl, label: ctaLabel })
+  @end
+@end

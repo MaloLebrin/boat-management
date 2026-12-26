@@ -1,4 +1,5 @@
 import type { DateTime } from 'luxon'
+import type { I18n } from '@adonisjs/i18n'
 import type { AppLocale } from '#shared/helpers/locale_path'
 import type { ReminderBoatItem, ReminderPortItem, ReminderTaskItem } from '#shared/types/reminder'
 import type { ReminderDocumentItem } from '#shared/types/boat_document'
@@ -24,6 +25,68 @@ export interface RenderedEmail {
   html: string
   correlationId: string
 }
+
+/** Ton d'un encart ou d'une cellule, sur la palette de l'application. */
+export type EmailCalloutTone = 'info' | 'success' | 'warning' | 'danger'
+
+/** Couleurs du bandeau et du bouton, celles de l'organisation en marque blanche. */
+export interface EmailBrandColors {
+  header: string
+  headerInk: string
+  rule: string
+  button: string
+  buttonInk: string
+}
+
+/** Cellule du fragment `emails/_data_table`. */
+export interface EmailTableCell {
+  text: string
+  /** Précision sous le texte, en plus petit. */
+  detail?: string | null
+  href?: string | null
+  align?: 'left' | 'right'
+  strong?: boolean
+  tone?: EmailCalloutTone
+}
+
+/** Une langue d'un e-mail bilingue. */
+export interface EmailCopy {
+  lang: AppLocale
+  subject: string
+  greeting: string | null
+  title: string
+  paragraphs: string[]
+  alert: string | null
+  note: string | null
+  cta: string
+}
+
+export interface BilingualCopyOptions {
+  ctaUrl: string
+  /** Nom salué en tête ; absent, l'e-mail commence par son titre. */
+  name?: string
+  /** Valeurs interpolées, résolues dans chaque langue. */
+  values?: (i18n: I18n) => Record<string, string>
+  /** Nom signé une fois en fin d'objet. */
+  signature?: string
+  /** Données listées dans la version texte. */
+  textLines?: string[]
+}
+
+/** E-mail bilingue : objet, version texte et variables des fragments Edge. */
+export interface BilingualEmailCopy {
+  subject: string
+  text: string
+  view: {
+    copies: EmailCopy[]
+    preheader: string
+    ctaUrl: string
+    ctaLabel: string
+  }
+}
+
+/** Aperçu de `/dev/mails` : le HTML d'un e-mail, dans la marque demandée. */
+export type EmailPreview = (branding: BrandingEmailParams | null) => Promise<string>
 
 /** Destinataire nommé ; le nom manquant est remplacé par l'adresse. */
 interface NamedRecipient {
@@ -119,15 +182,11 @@ export interface ReminderCrewCertificationExpiryEmailParams extends NamedRecipie
   certifications: CrewCertificationAlert[]
 }
 
-/**
- * Copie propre à chaque rappel de tâches (retard, moteur, inspection) : ils
- * partagent leur forme, seuls ces éléments changent.
- */
+/** Ce qui distingue les trois rappels de tâches (retard, moteur, inspection). */
 export interface TaskReminderCopy {
-  subject: string
-  frIntro: string
-  enIntro: string
-  view: string
+  /** Textes sous `emails.tasks.<key>`. */
+  key: 'overdue' | 'engine' | 'boatCheck'
+  dueTone: EmailCalloutTone
   correlationPrefix: string
 }
 

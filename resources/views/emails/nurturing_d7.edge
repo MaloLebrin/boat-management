@@ -1,30 +1,19 @@
-@component('emails/_layout')
+{{-- Relance J+7 du simulateur : rappel de l'estimation. --}}
+@component('emails/_layout', {
+  lang: i18n.locale,
+  preheader: totalMin + ' – ' + totalMax,
+})
   @slot('content')
-    <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">
-      {{ t('marketing.emails.nurturingD7.subject') }}
-    </h2>
-    <p style="margin:0 0 25px;color:#555555;font-size:16px;line-height:1.6;">
-      {{{
-        t('marketing.emails.nurturingD7.body', {
-          totalMin: '<strong>' + html.escape(totalMin) + '</strong>',
-          totalMax: '<strong>' + html.escape(totalMax) + '</strong>',
-        })
-      }}}
-    </p>
-    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-      <tr>
-        <td style="border-radius:6px;background-color:#1e3a5f;">
-          <a
-            href="{{ appUrl }}/signup"
-            style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;"
-          >
-            {{ t('marketing.emails.shared.ctaSignup') }}
-          </a>
-        </td>
-      </tr>
-    </table>
-    <p style="margin:25px 0 0;text-align:center;color:#888888;font-size:12px;">
-      {{ t('marketing.emails.shared.privacy') }}
-    </p>
+    <h2 style="{{ theme.styles.title }}">{{ t('marketing.emails.nurturingD7.subject') }}</h2>
+    @!component('emails/_callout', {
+      tone: 'success',
+      lines: [t('marketing.emails.nurturingD7.estimate', { totalMin, totalMax })],
+    })
+    <p style="{{ theme.styles.text }}">{{ t('marketing.emails.nurturingD7.body') }}</p>
+    @!component('emails/_button', {
+      href: appUrl + '/signup',
+      label: t('marketing.emails.shared.ctaSignup'),
+    })
+    <p style="{{ theme.styles.note }}">{{ t('marketing.emails.shared.privacy') }}</p>
   @end
 @end

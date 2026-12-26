@@ -1,0 +1,160 @@
+{
+  "layout": {
+    "tagline": "Boat fleet management",
+    "greeting": "Hello {name},"
+  },
+  "welcome": {
+    "subject": "Welcome to FleetAi",
+    "title": "Your fleet now has a dashboard",
+    "body": "Thank you for joining FleetAi.\n\nStart by adding a boat: its maintenance, documents and due dates will all be tracked in one place.",
+    "cta": "Open my dashboard"
+  },
+  "passwordReset": {
+    "subject": "Reset your password",
+    "title": "Choose a new password",
+    "body": "You asked to reset the password of your FleetAi account. Use the button below to choose a new one.",
+    "cta": "Reset",
+    "note": "If you did not request this, ignore this email: your password stays the same."
+  },
+  "emailVerification": {
+    "subject": "Confirm your email address",
+    "title": "Confirm your email address",
+    "body": "We use this address to sign you in, reset your password and send your invoices. Confirming it also unlocks sending documents and inviting your team.",
+    "cta": "Confirm my address",
+    "note": "This link expires in {ttlHours} hours. If you did not create a FleetAi account, ignore this email."
+  },
+  "invitation": {
+    "subject": "Invitation to join {orgName}",
+    "title": "You are invited to join {orgName}",
+    "body": "{inviterName} has invited you to join {orgName} on {appName}.",
+    "anonymousInviter": "A team member",
+    "cta": "Accept the invitation",
+    "note": "This invitation expires in 7 days. If you did not expect it, ignore this email."
+  },
+  "storageQuota": {
+    "near": {
+      "subject": "Storage {percent}% used",
+      "title": "Your storage is {percent}% used",
+      "body": "{orgName} has used {percent}% of its storage.",
+      "cta": "Manage subscription"
+    },
+    "reached": {
+      "subject": "Storage limit reached",
+      "title": "Your storage is full",
+      "body": "{orgName} has reached its storage limit.",
+      "alert": "No file can be added until you free up space or change plan.",
+      "cta": "Manage subscription"
+    }
+  },
+  "aiTokenQuota": {
+    "near": {
+      "subject": "AI tokens {percent}% used",
+      "title": "Your AI tokens are {percent}% used",
+      "body": "{orgName} has used {percent}% of its monthly AI token limit.",
+      "cta": "Manage subscription"
+    },
+    "reached": {
+      "subject": "AI token limit reached",
+      "title": "You have used all your AI tokens this month",
+      "body": "{orgName} has reached its monthly AI token limit.",
+      "alert": "AI features are unavailable until the 1st of next month, or until you change plan.",
+      "cta": "Manage subscription"
+    }
+  },
+  "planDowngrade": {
+    "subject": "Plan change for {orgName}",
+    "title": "{orgName} has moved to the {toPlan} plan",
+    "body": "Your organisation has moved from the {fromPlan} plan to the {toPlan} plan. Your data is kept.",
+    "alert": "If your usage (storage, boats, members) exceeds the limits of the new plan, additions are blocked until you reduce it or change plan.",
+    "cta": "Manage plan"
+  },
+  "moduleDeactivated": {
+    "subject": "Module deactivated: {moduleName}",
+    "title": "The {moduleName} module is deactivated",
+    "body": "It has been removed from the subscription of {orgName}.\n\nYour data can still be viewed. You can create and edit again as soon as the module is reactivated.",
+    "cta": "Manage modules"
+  },
+  "inactiveAccount": {
+    "subject": "Add your first boat",
+    "title": "Your fleet is missing a boat",
+    "body": "{orgName} has no boats yet. Add the first one to track its maintenance, schedule and due dates.",
+    "cta": "Add a boat"
+  },
+  "inactiveLogin": {
+    "subject": "Your fleet is waiting",
+    "title": "Time to check on your fleet?",
+    "body": "You last signed in more than 30 days ago. Some maintenance may need planning or be overdue.",
+    "cta": "Back to FleetAi"
+  },
+  "incompleteBoats": {
+    "subject": "Boat records to complete",
+    "title": "Boat records to complete",
+    "body": "Key details are missing (type, dimensions, year…). With them, cost estimates and maintenance alerts are more accurate.",
+    "action": "Complete",
+    "cta": "View my fleet"
+  },
+  "incompletePorts": {
+    "subject": "Ports to complete",
+    "title": "Ports to complete",
+    "body": "The city or country is missing for these ports. Complete them to find your port calls more easily.",
+    "action": "Complete",
+    "cta": "View my ports"
+  },
+  "tasks": {
+    "columns": {
+      "task": "Task",
+      "boat": "Boat",
+      "dueAt": "Due"
+    },
+    "overdue": {
+      "subject": "Overdue maintenance tasks",
+      "title": "Some maintenance tasks are overdue",
+      "body": "Schedule them as soon as possible to keep your fleet in good shape.",
+      "cta": "View tasks"
+    },
+    "engine": {
+      "subject": "Upcoming engine maintenance",
+      "title": "Engine maintenance is coming due",
+      "body": "It is due within the next 30 days. Plan ahead to avoid breakdowns.",
+      "cta": "Schedule"
+    },
+    "boatCheck": {
+      "subject": "Upcoming boat inspections",
+      "title": "Boat inspections are coming due",
+      "body": "They are due within the next 30 days. Make sure your boats are seaworthy.",
+      "cta": "View inspections"
+    }
+  },
+  "documentExpiry": {
+    "columns": {
+      "boat": "Boat",
+      "document": "Document",
+      "expiresAt": "Expires"
+    },
+    "days7": {
+      "subject": "Boat documents expiring within 7 days",
+      "title": "Some documents expire within 7 days",
+      "body": "Renew them without delay.",
+      "cta": "View my boats"
+    },
+    "days30": {
+      "subject": "Boat documents expiring within 30 days",
+      "title": "Some documents expire within 30 days",
+      "body": "Plan their renewal ahead.",
+      "cta": "View my boats"
+    }
+  },
+  "crewCertification": {
+    "title": "Crew certifications to renew"
+  },
+  "twoFactor": {
+    "title": "Your account security"
+  },
+  "newLogin": {
+    "title": "New sign-in to your account"
+  },
+  "deletion": {
+    "account": "Your account will be deleted",
+    "organization": "An organisation will be deleted"
+  }
+}

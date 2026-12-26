@@ -1,15 +1,12 @@
-@component('emails/_layout', { branding })
+{{-- Contrat de location envoyé au client, PDF joint. --}}
+@component('emails/_layout', { branding, lang: i18n.locale, preheader: orgName })
   @slot('content')
-    <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">
-      {{ t('rentalContracts.email.heading', { boatName }) }}
-    </h2>
-    <p style="margin:0 0 15px;color:#555555;font-size:16px;line-height:1.5;">
-      {{ t('rentalContracts.email.body', { boatName }) }}
-    </p>
-    <p style="margin:0 0 15px;color:#888888;font-size:14px;line-height:1.5;">
-      {{ t('rentalContracts.email.attachment') }}
-    </p>
-    <hr style="border:none;border-top:1px solid #e0e0e0;margin:25px 0;" />
-    <p style="margin:0;color:#888888;font-size:12px;">{{ orgName }}</p>
+    <h2 style="{{ theme.styles.title }}">{{ t('rentalContracts.email.heading', { boatName }) }}</h2>
+    <p style="{{ theme.styles.text }}">{{ t('rentalContracts.email.body', { boatName }) }}</p>
+    @!component('emails/_callout', {
+      tone: 'info',
+      lines: [t('rentalContracts.email.attachment')],
+    })
+    <p style="{{ theme.styles.footer }}">{{ orgName }}</p>
   @end
 @end

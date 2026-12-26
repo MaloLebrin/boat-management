@@ -1,0 +1,14 @@
+{{-- Bouton principal, un seul par e-mail. Props : `href`, `label`, `branding`. --}}
+@let(brand = theme.brand(branding))
+<table role="presentation" cellspacing="0" cellpadding="0" style="margin:28px 0 8px;">
+  <tr>
+    <td align="center" style="border-radius:8px;background-color:{{ brand.button }};">
+      <a
+        href="{{ href }}"
+        style="display:inline-block;padding:14px 28px;color:{{ brand.buttonInk }};{{ theme.styles.font }}font-size:16px;line-height:1.3;font-weight:bold;text-decoration:none;"
+      >
+        {{ label }}
+      </a>
+    </td>
+  </tr>
+</table>

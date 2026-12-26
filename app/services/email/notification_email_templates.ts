@@ -4,6 +4,7 @@ import env from '#start/env'
 import { APP_NAME } from '#shared/constants/brand'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import type {
+  EmailTableCell,
   NotificationDigestEmailParams,
   NotificationEmailFooter,
   NotificationEmailParams,
@@ -48,6 +49,7 @@ export async function renderNotification(params: NotificationEmailParams): Promi
     .join('\n\n')
 
   const html = await edge.render('emails/notification', {
+    lang: i18n.locale,
     greeting,
     title: params.title,
     body: params.body,
@@ -95,9 +97,13 @@ export async function renderNotificationDigest(
   ].join('\n\n')
 
   const html = await edge.render('emails/notification_digest', {
+    lang: i18n.locale,
     greeting,
     heading,
     entries,
+    rows: entries.map((entry): EmailTableCell[] => [
+      { text: entry.title, detail: entry.body, href: entry.url, strong: true },
+    ]),
     ...footer.view,
     branding: params.branding,
   })

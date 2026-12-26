@@ -1822,32 +1822,33 @@
   },
   "emails": {
     "nurturingD3": {
-      "subject": "3 conseils pour réduire les coûts d'entretien de votre bateau",
-      "text": "3 conseils pour réduire vos coûts d'entretien bateau\n\nCréez votre compte : {signupUrl}",
+      "subject": "3 conseils pour réduire les coûts d'entretien de ton bateau",
+      "text": "3 conseils pour réduire les coûts d'entretien de ton bateau\n\nCrée ton compte : {signupUrl}",
       "tips": {
         "1": {
-          "title": "Anticipez les petites réparations",
-          "body": "Une réparation mineure négligée peut rapidement devenir une facture importante. Inspectez régulièrement votre bateau pour détecter les problèmes avant qu'ils ne s'aggravent."
+          "title": "Anticipe les petites réparations",
+          "body": "Une petite réparation négligée peut vite devenir une grosse facture. Inspecte ton bateau régulièrement pour repérer les problèmes tôt."
         },
         "2": {
-          "title": "Comparez plusieurs devis",
-          "body": "Ne vous contentez pas du premier devis. Demandez au moins 2 ou 3 estimations pour les travaux importants afin d'obtenir le meilleur rapport qualité-prix."
+          "title": "Compare plusieurs devis",
+          "body": "Ne t'arrête pas au premier devis. Pour des travaux importants, demandes-en 2 ou 3."
         },
         "3": {
-          "title": "Hivernez votre bateau correctement",
-          "body": "Un hivernage bien fait protège votre bateau du gel, de l'humidité et de la corrosion. Investir dans un bon hivernage, c'est économiser sur les réparations au printemps."
+          "title": "Hiverne ton bateau correctement",
+          "body": "Un bon hivernage protège du gel, de l'humidité et de la corrosion, et t'évite des réparations au printemps."
         }
       },
       "cta": "Suivre mes dépenses sur FleetAi"
     },
     "nurturingD7": {
-      "subject": "Votre estimation d'entretien bateau — toujours disponible",
-      "text": "Votre bateau vous coûtera entre {totalMin} et {totalMax} par an en entretien. FleetAi vous aide à planifier et anticiper ces dépenses.\n\nCréez votre compte : {signupUrl}",
-      "body": "Votre bateau vous coûtera entre {totalMin} et {totalMax} par an en entretien. FleetAi vous aide à planifier et anticiper ces dépenses."
+      "subject": "Ton estimation d'entretien est toujours là",
+      "text": "Entre {totalMin} et {totalMax} par an : c'est l'entretien estimé de ton bateau. FleetAi t'aide à planifier ces dépenses.\n\nCrée ton compte : {signupUrl}",
+      "estimate": "Entretien estimé : entre {totalMin} et {totalMax} par an",
+      "body": "FleetAi t'aide à planifier ces dépenses : tâches d'entretien, échéances et coûts réels, au même endroit."
     },
     "simulatorReport": {
-      "subject": "Votre rapport d'entretien bateau — FleetAi",
-      "text": "Votre rapport d'estimation de coûts\n\nTotal : {totalMin} - {totalMax}\n\nCréez votre compte : {signupUrl}",
+      "subject": "Ton estimation d'entretien bateau — FleetAi",
+      "text": "L'entretien estimé de ton bateau\n\nTotal : {totalMin} - {totalMax} par an\n\nCrée ton compte : {signupUrl}",
       "categories": {
         "hull": "Coque",
         "engine": "Moteur",
@@ -1856,21 +1857,23 @@
         "mooring": "Mouillage",
         "rigging": "Gréement"
       },
-      "heading": "Votre rapport d'estimation de coûts",
+      "heading": "Ce que coûte l'entretien de ton bateau",
       "categoryHeader": "Catégorie",
       "annualCostHeader": "Coût annuel",
-      "totalLabel": "Total estimé"
+      "totalLabel": "Total estimé",
+      "intro": "Voici l'estimation de ta simulation, poste par poste.",
+      "next": "Crée ton compte pour planifier cet entretien et comparer l'estimation à tes dépenses réelles."
     },
     "shared": {
       "ctaSignup": "Créer mon compte gratuitement",
-      "privacy": "Vos données ne seront pas partagées."
+      "privacy": "Tes données ne seront pas partagées."
     },
     "contactAck": {
       "subject": "Message bien reçu — FleetAi",
-      "text": "Bonjour {firstName},\n\nMerci pour votre message. Un membre de l'équipe FleetAi vous répond sous 4 heures en jours ouvrés.\n\nCopie de votre message :\n{message}",
+      "text": "Bonjour {firstName},\n\nMerci pour ton message. Un membre de l'équipe FleetAi te répond sous 4 heures en jours ouvrés.\n\nCopie de ton message :\n{message}",
       "heading": "Bien reçu, {firstName} 👋",
-      "intro": "Merci pour votre message. Un membre de l'équipe FleetAi vous répond sous 4 heures en jours ouvrés — pas de bot, c'est l'un de nous qui vous lit.",
-      "copyLabel": "Copie de votre message",
+      "intro": "Merci pour ton message. Un membre de l'équipe FleetAi te répond sous 4 heures en jours ouvrés. Pas de bot : c'est l'un de nous qui te lit.",
+      "copyLabel": "Copie de ton message",
       "cta": "Tester FleetAi 14 jours"
     }
   }

@@ -166,10 +166,10 @@ Un e-mail porte la marque de **l'organisation au nom de laquelle il part**, ou c
 règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
 `BrandingService.toEmailParams(org)`, qui renvoie `null` quand FleetAi doit s'afficher.
 
-| Marque       | Gabarits (`resources/views/emails/`)                                                                                                                                                                                                                                                                                                                                                                              |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organisation | `inspection`, `invitation`, `invoice`, `invoice_reminder`, `monthly_report`, `notification`, `notification_digest`, `public_booking`, `reminder_boat_check_tasks`, `reminder_crew_certification_expiry`, `reminder_document_expiry`, `reminder_engine_tasks`, `reminder_inactive_account`, `reminder_incomplete_boats`, `reminder_incomplete_ports`, `reminder_overdue_tasks`, `rental_contract`, `weekly_digest` |
-| FleetAi      | `ai_token_quota_warning`, `contact_message_ack`, `contact_message_notification`, `deletion_scheduled`, `email_verification`, `free_period_ending`, `invitation_localized`, `module_deactivated`, `new_login`, `nurturing_d3`, `nurturing_d7`, `password_reset`, `plan_downgrade`, `reminder_inactive_login`, `simulator_report`, `storage_quota_warning`, `two_factor_changed`, `welcome`                         |
+| Marque       | Gabarits (`resources/views/emails/`)                                                                                                                                                                                                                                                                                                                                                      |
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organisation | `inspection`, `invitation`, `invoice`, `invoice_reminder`, `monthly_report`, `notification`, `notification_digest`, `public_booking`, `reminder_crew_certification_expiry`, `reminder_document_expiry`, `reminder_inactive_account`, `reminder_incomplete_boats`, `reminder_incomplete_ports`, `reminder_tasks`, `rental_contract`, `weekly_digest`                                       |
+| FleetAi      | `ai_token_quota_warning`, `contact_message_ack`, `contact_message_notification`, `deletion_scheduled`, `email_verification`, `free_period_ending`, `invitation_localized`, `module_deactivated`, `new_login`, `nurturing_d3`, `nurturing_d7`, `password_reset`, `plan_downgrade`, `reminder_inactive_login`, `simulator_report`, `storage_quota_warning`, `two_factor_changed`, `welcome` |
 
 - Un gabarit d'organisation passe **explicitement** `branding` à `@component('emails/_layout')` :
   un composant Edge est isolé, il ne voit pas les variables de la page.
@@ -179,7 +179,23 @@ règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
 - Le nom s'écrit par `{{ }}` (échappé), jamais par `{{{ }}}`.
 - Un nouveau gabarit se classe dans `tests/unit/hygiene/email_branding.spec.ts`, sinon la suite
   échoue.
-- Non personnalisés : le nom d'expéditeur (`MAIL_FROM_NAME`) et la couleur des boutons.
+- Le bandeau **et les boutons** prennent `primaryColor` ; l'encre posée dessus, claire ou foncée, est
+  la plus lisible des deux (`shared/helpers/color_contrast.ts`).
+- Non personnalisé : le nom d'expéditeur (`MAIL_FROM_NAME`).
+
+## Charte des e-mails
+
+- **Une seule source de couleurs** : `app/services/email/email_theme.ts`, copie des valeurs de
+  `inertia/css/app.css` (une messagerie ne lit pas de variable CSS), exposée aux gabarits sous
+  `theme` par `start/view.ts`. Un gabarit n'écrit ni couleur ni bouton :
+  `tests/unit/hygiene/email_design.spec.ts` le refuse, et vérifie les contrastes.
+- **Fragments** (`resources/views/emails/`) : `_layout` (`branding`, `lang`, `preheader`), `_button`,
+  `_callout` (info, success, warning, danger), `_data_table`, `_bilingual` et `_bilingual_notes`.
+  Un composant Edge est isolé : `branding` se passe à `_layout` **et** à `_button`.
+- **Bouton corail** : `coral-700`, pas `coral-500` — le blanc n'y atteint que 3,3:1.
+- **Textes** : e-mails bilingues dans `emails.json` (namespace backend-only), lus dans les deux
+  langues par `bilingualCopy()` ; e-mails dans la langue du destinataire par `i18n.t()`.
+- **Aperçus** : `/dev/mails` liste tous les e-mails, `?brand=1` montre la marque blanche.
 
 ## Rapports de flotte par e-mail (#871)
 

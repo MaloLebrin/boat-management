@@ -117,7 +117,14 @@ export async function resolveSharedBranding(
 }
 
 /** Namespaces lus uniquement côté serveur : jamais envoyés au navigateur. */
-const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv', 'featureFlags'])
+const BACKEND_NAMESPACES = new Set([
+  'flash',
+  'marketing',
+  'validator',
+  'csv',
+  'featureFlags',
+  'emails',
+])
 
 /**
  * Dictionnaires client déjà filtrés, indexés par l'objet de traductions du

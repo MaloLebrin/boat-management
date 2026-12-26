@@ -18,7 +18,14 @@ import { describe, expect, test } from 'vitest'
 const ROOT = process.cwd()
 
 // Namespaces backend-only, exclus de `appT` par InertiaMiddleware.
-const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv', 'featureFlags'])
+const BACKEND_NAMESPACES = new Set([
+  'flash',
+  'marketing',
+  'validator',
+  'csv',
+  'featureFlags',
+  'emails',
+])
 
 const LOCALES = ['en', 'fr'] as const
 
