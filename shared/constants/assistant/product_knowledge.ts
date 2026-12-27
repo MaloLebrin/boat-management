@@ -1725,6 +1725,28 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     planFlag: 'canManageClients',
   },
   {
+    id: 'cost-simulator',
+    title: {
+      en: 'Public maintenance cost simulator',
+      fr: 'Simulateur public de coût d’entretien',
+    },
+    body: {
+      en: 'The maintenance cost simulator on the public website estimates a boat’s yearly maintenance budget from its type, length, wintering and condition. It needs no account: the full estimate, by category, is shown straight away, and can be shared by link or sent by email. Creating a free account from the result, or from the window shown when leaving the page, registers the simulated boat automatically. A signed-in user can add the boat to their fleet instead.',
+      fr: 'Le simulateur de coût d’entretien du site public estime le budget annuel d’un bateau selon son type, sa longueur, son hivernage et son état. Il ne demande pas de compte : l’estimation complète, poste par poste, s’affiche aussitôt, et peut se partager par lien ou s’envoyer par e-mail. Créer un compte gratuit depuis le résultat, ou depuis la fenêtre affichée au moment de quitter la page, enregistre automatiquement le bateau simulé. Un utilisateur connecté peut plutôt ajouter ce bateau à sa flotte.',
+    },
+    keywords: [
+      'simulateur',
+      'simulator',
+      'simulation',
+      'estimation',
+      'cout entretien',
+      'maintenance cost',
+      'budget annuel',
+      'yearly budget',
+    ],
+    navTarget: null,
+  },
+  {
     id: 'data-retention',
     title: {
       en: 'How long we keep your data',

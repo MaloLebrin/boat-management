@@ -8,7 +8,7 @@ import { Head, router, usePage } from '@inertiajs/vue3'
 import { computed, ref } from 'vue'
 import { useT } from '~/composables/use_t'
 import { useExitIntent } from '~/composables/use_exit_intent'
-import { computeSimulatorCosts } from '~/composables/use_simulator_costs'
+import { computeSimulatorCosts, getLengthBracket } from '~/composables/use_simulator_costs'
 import SimulatorStepBoat from '~/components/marketing/simulator/SimulatorStepBoat.vue'
 import SimulatorStepWintering from '~/components/marketing/simulator/SimulatorStepWintering.vue'
 import SimulatorStepWear from '~/components/marketing/simulator/SimulatorStepWear.vue'
@@ -52,14 +52,6 @@ const costBreakdown = ref<SimulatorCostBreakdown | null>(null)
 const emailSubmitted = ref(false)
 
 const { triggered: exitIntentOpen } = useExitIntent(() => showResult.value && !emailSubmitted.value)
-
-function getLengthBracket(lengthM: number): string {
-  if (lengthM < 6) return '<6'
-  if (lengthM < 9) return '6-9'
-  if (lengthM < 12) return '9-12'
-  if (lengthM < 15) return '12-15'
-  return '15+'
-}
 
 const activeBenchmark = computed<SimulatorBenchmarkEntry | null>(() => {
   if (!formData.value.boatType || !formData.value.lengthM) return null
@@ -136,6 +128,8 @@ function restart() {
   formData.value = { hasDedicatedEngine: true }
   showResult.value = false
   costBreakdown.value = null
+  // Une nouvelle simulation a son propre rapport à envoyer.
+  emailSubmitted.value = false
 }
 
 function shareResults() {
@@ -294,11 +288,11 @@ function shareResults() {
 
       <SimulatorCtaCard
         v-if="showResult && costBreakdown"
+        v-model:email-submitted="emailSubmitted"
         :input="formData as SimulatorBoatInput"
         :is-authenticated="isAuthenticated"
         :can-add-boat="canAddBoat"
         :breakdown="costBreakdown"
-        @email-submitted="emailSubmitted = true"
       />
     </div>
   </section>
@@ -306,6 +300,7 @@ function shareResults() {
   <SimulatorExitIntentModal
     v-if="costBreakdown && !isAuthenticated"
     v-model:open="exitIntentOpen"
+    v-model:email-submitted="emailSubmitted"
     :input="formData as SimulatorBoatInput"
     :breakdown="costBreakdown"
   />

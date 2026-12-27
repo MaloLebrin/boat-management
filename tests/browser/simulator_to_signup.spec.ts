@@ -126,4 +126,36 @@ test.group('E2E · Simulator to signup', (group) => {
     assert.equal(Number(boats[0].lengthM), 8.5)
     assert.include(page.url(), `/boats/${boats[0].id}`)
   })
+
+  test('leaving the estimate offers the account first, then the email', async ({
+    visit,
+    assert,
+  }) => {
+    const page = await visit(SIMULATOR)
+    await page.waitForLoadState('networkidle')
+
+    await fillBoatStep(page, { type: 'Motorboat', lengthM: '8.5', yearBuilt: '2015' })
+    await page.locator('[aria-label="Outdoors"]').click()
+    await page.getByRole('button', { name: 'Next →' }).click()
+    await pickWear(page, 'Hull condition')
+    await pickWear(page, 'Engine condition')
+    await pickWear(page, 'Safety equipment condition')
+    await page.getByRole('heading', { name: 'Your annual budget estimate' }).waitFor()
+
+    // La souris quitte la fenêtre par le haut (`use_exit_intent.ts`).
+    await page.evaluate(
+      `document.dispatchEvent(new MouseEvent('mouseleave', { clientX: 200, clientY: 0 }))`
+    )
+    const dialog = page.getByRole('dialog')
+    await dialog.waitFor()
+
+    // L'envoi depuis la fenêtre vaut pour la carte : elle ne redemande pas l'adresse.
+    await dialog.locator('input[type="email"]').fill('leaving@example.com')
+    await dialog.getByRole('button', { name: 'Send', exact: true }).click()
+    await dialog.getByText('Your estimate has been sent!').waitFor()
+    assert.equal(await page.locator('input[type="email"]').count(), 0)
+
+    await dialog.getByRole('button', { name: 'Create my account and register my boat' }).click()
+    await page.waitForURL('**/signup?from=simulator')
+  })
 })

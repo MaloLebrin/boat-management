@@ -1,11 +1,11 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { router, useForm, usePage } from '@inertiajs/vue3'
+import { router } from '@inertiajs/vue3'
 import { useT } from '~/composables/use_t'
 import { useNumberFormat } from '~/composables/use_number_format'
-import BaseButton from '~/components/base/BaseButton.vue'
-import BaseInput from '~/components/base/BaseInput.vue'
 import UpgradePlanModal from '~/components/base/UpgradePlanModal.vue'
+import SimulatorLeadForm from '~/components/marketing/simulator/SimulatorLeadForm.vue'
+import { PLAN_LIMITS } from '#shared/types/plan'
 import type { SimulatorBoatInput, SimulatorCostBreakdown } from '../../../../shared/types/simulator'
 
 interface Props {
@@ -16,18 +16,16 @@ interface Props {
 }
 
 const props = defineProps<Props>()
-const emit = defineEmits<{ (e: 'email-submitted'): void }>()
+const emailSubmitted = defineModel<boolean>('emailSubmitted', { default: false })
 
 const { t } = useT()
 const { formatLength } = useNumberFormat()
-const page = usePage<{ locale?: string }>()
 
 // `10,5 m` en FR, `10.5 m` en EN — séparateur et espace inclus (#464), au lieu
 // du `{length}m` collé qui rendait « Votre Voilier 10.5m » dans les deux langues.
 const lengthLabel = computed(() => formatLength(props.input.lengthM))
 
 const showUpgradeModal = ref(false)
-const emailSubmitted = ref(false)
 
 const boatTypeLabels: Record<string, string> = {
   motorboat: 'simulator.boat_type_motorboat',
@@ -36,19 +34,15 @@ const boatTypeLabels: Record<string, string> = {
   rib: 'simulator.boat_type_rib',
 }
 
-const leadForm = useForm({
-  email: '',
-  boatType: props.input.boatType,
-  lengthM: props.input.lengthM,
-  hullWear: props.input.hullWear,
-  engineWear: props.input.engineWear,
-  safetyWear: props.input.safetyWear,
-  riggingWear: props.input.riggingWear,
-  winteringZone: props.input.winteringZone,
-  totalMin: props.breakdown.totalMin,
-  totalMax: props.breakdown.totalMax,
-  locale: page.props.locale ?? 'fr',
-})
+/** Ce qu'apporte le compte gratuit : rien que le plan Starter n'offre réellement (#455). */
+const ACCOUNT_BENEFITS = [
+  { key: 'simulator.cta_benefit_boat', vars: undefined },
+  { key: 'simulator.cta_benefit_maintenance', vars: undefined },
+  {
+    key: 'simulator.cta_benefit_free',
+    vars: { count: String(PLAN_LIMITS.starter.maxBoats ?? 0) },
+  },
+] as const
 
 function submit() {
   if (props.isAuthenticated && !props.canAddBoat) {
@@ -63,16 +57,6 @@ function submit() {
   } else {
     router.post('/simulator/session', payload, { preserveScroll: false })
   }
-}
-
-function submitLead() {
-  leadForm.post('/simulator/lead', {
-    preserveScroll: true,
-    onSuccess: () => {
-      emailSubmitted.value = true
-      emit('email-submitted')
-    },
-  })
 }
 </script>
 
@@ -101,6 +85,26 @@ function submitLead() {
         {{ isAuthenticated ? t('simulator.cta_add_boat_subtitle') : t('simulator.cta_subtitle') }}
       </p>
 
+      <ul
+        v-if="!isAuthenticated"
+        class="mx-auto mt-4 w-fit space-y-2 text-left text-sm text-fg"
+        data-testid="account-benefits"
+      >
+        <li v-for="benefit in ACCOUNT_BENEFITS" :key="benefit.key" class="flex items-start gap-2">
+          <svg
+            class="mt-0.5 h-4 w-4 shrink-0 text-success"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="3"
+            aria-hidden="true"
+          >
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+          </svg>
+          {{ t(benefit.key, benefit.vars) }}
+        </li>
+      </ul>
+
       <!-- CTA principal : coral intentionnel (hors design system app) -->
       <button
         type="button"
@@ -109,10 +113,6 @@ function submitLead() {
       >
         {{ isAuthenticated ? t('simulator.cta_add_boat_button') : t('simulator.cta_button') }}
       </button>
-
-      <p v-if="!isAuthenticated" class="mt-3 text-xs text-fg-subtle">
-        {{ t('simulator.cta_free_mention') }}
-      </p>
     </div>
 
     <template v-if="!isAuthenticated">
@@ -122,32 +122,7 @@ function submitLead() {
         <hr class="flex-1 border-coral-200" />
       </div>
 
-      <div v-if="emailSubmitted" class="text-center text-sm text-coral-700">
-        {{ t('simulator.cta_email_success') }}
-      </div>
-      <div v-else>
-        <p class="mb-3 text-center text-sm font-medium text-fg">
-          {{ t('simulator.cta_email_title') }}
-        </p>
-        <form class="flex items-start gap-2" @submit.prevent="submitLead">
-          <div class="min-w-0 flex-1">
-            <BaseInput
-              type="email"
-              name="email"
-              :placeholder="t('simulator.cta_email_placeholder')"
-              :model-value="leadForm.email"
-              :error="leadForm.errors.email"
-              @update:model-value="leadForm.email = $event"
-            />
-          </div>
-          <BaseButton type="submit" variant="secondary" size="md" :disabled="leadForm.processing">
-            {{ t('simulator.cta_email_button') }}
-          </BaseButton>
-        </form>
-        <p class="mt-2 text-center text-xs text-fg-subtle">
-          {{ t('simulator.cta_email_rgpd') }}
-        </p>
-      </div>
+      <SimulatorLeadForm v-model:submitted="emailSubmitted" :input="input" :breakdown="breakdown" />
     </template>
   </div>
 
