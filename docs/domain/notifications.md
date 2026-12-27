@@ -393,6 +393,9 @@ Références : `resources/lang/{en,fr}/notifications.json`. Le namespace `notifi
 
 ## Points d'attention
 
+- **Rappels par e-mail et corbeille (#1321)** : un bateau dans la corbeille garde ses tâches et ses
+  documents, mais `preload('boat')` rend `null`. `ReminderEmailService` l'écarte dès la requête
+  (`whereHas('boat', …whereNull('deletedAt'))`) : un nouveau rappel doit faire de même.
 - **Mono-instance** : `config/transmit.ts` utilise `transport: null`. En scale-out (plusieurs process/instances), un `broadcast` n'atteint que les clients connectés à la même instance. Prévoir un transport partagé (Redis) pour le SSE multi-instances. Le fallback shared-props (rechargement à chaque navigation) reste correct dans tous les cas.
 - **Titres non re-traduits** : `title`/`body` sont figés dans la langue active à la création. Changer de langue ne re-traduit pas les notifications existantes (choix assumé — données historisées).
 - **Broadcast best-effort** : un échec SSE n'échoue jamais la création (loggé en warning).
