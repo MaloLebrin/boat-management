@@ -127,6 +127,7 @@ export default class ReminderEmailService {
       .whereNotNull('dueAt')
       .where('dueAt', '<', today.toISO())
       .select('id', 'title', 'due_at', 'boat_id')
+      .whereHas('boat', (q) => q.whereNull('deletedAt'))
       .preload('boat', (q) => q.select('id', 'name', 'organization_id'))
 
     if (tasks.length === 0) {
@@ -183,6 +184,7 @@ export default class ReminderEmailService {
       .where('dueAt', '>=', now.startOf('day').toISO())
       .where('dueAt', '<=', in30Days.endOf('day').toISO())
       .select('id', 'title', 'due_at', 'boat_id')
+      .whereHas('boat', (q) => q.whereNull('deletedAt'))
       .preload('boat', (q) => q.select('id', 'name', 'organization_id'))
 
     if (tasks.length === 0) {
@@ -239,6 +241,7 @@ export default class ReminderEmailService {
       .where('dueAt', '>=', now.startOf('day').toISO())
       .where('dueAt', '<=', in30Days.endOf('day').toISO())
       .select('id', 'title', 'due_at', 'boat_id')
+      .whereHas('boat', (q) => q.whereNull('deletedAt'))
       .preload('boat', (q) => q.select('id', 'name', 'organization_id'))
 
     if (tasks.length === 0) {

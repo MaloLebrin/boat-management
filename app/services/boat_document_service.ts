@@ -123,6 +123,7 @@ export default class BoatDocumentService {
       .whereNotNull('expires_at')
       .where('expires_at', '>=', from.toISODate()!)
       .where('expires_at', '<=', limit.toISODate()!)
+      .whereHas('boat', (q) => q.whereNull('deletedAt'))
       .preload('boat')
   }
 
