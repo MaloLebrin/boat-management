@@ -43,7 +43,7 @@ const FROZEN_VUE_EXCEPTIONS: Ceilings = {
   'inertia/pages/boats/engine_show.vue': 297,
   'inertia/pages/design_system.vue': 570,
   'inertia/pages/marketing/home.vue': 428,
-  'inertia/pages/marketing/simulator.vue': 283,
+  'inertia/pages/marketing/simulator.vue': 278,
 }
 
 const FROZEN_COMPOSABLE_EXCEPTIONS: Ceilings = {

@@ -2,8 +2,11 @@ import { test } from '@japa/runner'
 import { truncateDb } from '#tests/utils/db'
 import { SimulatorLeadFactory } from '#database/factories/simulator_lead_factory'
 import SendSimulatorNurturingJob from '#jobs/send_simulator_nurturing_job'
+import SendSimulatorNurturingEmail, {
+  type SendSimulatorNurturingEmailPayload,
+} from '#jobs/send_simulator_nurturing_email'
 import SendSimulatorReportJob from '#jobs/send_simulator_report_job'
-import type { SendEmailPayload } from '#jobs/send_email'
+import SendEmail, { type SendEmailPayload } from '#jobs/send_email'
 import type QueueDedupService from '#services/queue_dedup_service'
 import { computeSimulatorCosts } from '#shared/simulator_costs'
 import { formatCurrency } from '#shared/helpers/number_format'
@@ -15,10 +18,10 @@ import { formatCurrency } from '#shared/helpers/number_format'
  */
 
 /** Le corps de l'email au lieu d'une file d'attente : les jobs n'appellent que `enqueueUnique`. */
-function fakeDedup() {
-  const enqueued: SendEmailPayload[] = []
+function fakeDedup<TPayload = SendEmailPayload>() {
+  const enqueued: TPayload[] = []
   const dedup = {
-    enqueueUnique: async ({ payload }: { payload: SendEmailPayload }) => {
+    enqueueUnique: async ({ payload }: { payload: TPayload }) => {
       enqueued.push(payload)
     },
   } as unknown as QueueDedupService
@@ -32,17 +35,44 @@ function plain(value: string): string {
   return value.replace(ICU_SPACES, ' ')
 }
 
-async function runNurturing(locale: string) {
-  const lead = await SimulatorLeadFactory.merge({ locale, totalMin: 1200, totalMax: 3400 }).create()
-  const { dedup, enqueued } = fakeDedup()
-  const payload = { leadId: lead.id }
+/** Programme les relances d'un lead, sans les envoyer. */
+async function scheduleNurturing(leadId: string) {
+  const { dedup, enqueued } = fakeDedup<SendSimulatorNurturingEmailPayload>()
+  const payload = { leadId }
   class TestJob extends SendSimulatorNurturingJob {
     get payload() {
       return payload
     }
   }
   await new TestJob(dedup).execute()
-  return { lead, enqueued }
+  return enqueued
+}
+
+/** Exécute les relances programmées et rend les e-mails mis en file. */
+async function sendNurturing(scheduled: SendSimulatorNurturingEmailPayload[]) {
+  const emails: SendEmailPayload[] = []
+  const dispatch = SendEmail.dispatch
+  SendEmail.dispatch = (async (payload: SendEmailPayload) => {
+    emails.push(payload)
+  }) as never
+  try {
+    for (const payload of scheduled) {
+      class TestJob extends SendSimulatorNurturingEmail {
+        get payload() {
+          return payload
+        }
+      }
+      await new TestJob(fakeDedup().dedup).execute()
+    }
+  } finally {
+    SendEmail.dispatch = dispatch
+  }
+  return emails
+}
+
+async function runNurturing(locale: string) {
+  const lead = await SimulatorLeadFactory.merge({ locale, totalMin: 1200, totalMax: 3400 }).create()
+  return { lead, enqueued: await sendNurturing(await scheduleNurturing(lead.id)) }
 }
 
 async function runReport(locale: string, lengthM = 10) {
@@ -104,6 +134,31 @@ test.group('Simulateur — relances J+3 / J+7 (SendSimulatorNurturingJob)', (gro
     assert.include(d3.html, 'Suivre mes dépenses sur FleetAi')
     assert.include(plain(d7.html ?? ''), 'entre 1 200 € et 3 400 € par an')
     assert.include(d7.html, 'Tes données ne seront pas partagées.')
+  })
+
+  test('la relance J+7 donne les montants de la dernière simulation', async ({ assert }) => {
+    const lead = await SimulatorLeadFactory.merge({
+      locale: 'fr',
+      totalMin: 1200,
+      totalMax: 3400,
+    }).create()
+    const scheduled = await scheduleNurturing(lead.id)
+
+    // Le visiteur refait une simulation avant l'envoi de la relance.
+    await lead.merge({ totalMin: 2500, totalMax: 4100 }).save()
+    const [, d7] = await sendNurturing(scheduled)
+
+    assert.include(plain(d7.text), 'entre 2 500 € et 4 100 € par an')
+    assert.notInclude(plain(d7.html ?? ''), '1 200 €')
+  })
+
+  test('un lead supprimé entre-temps ne reçoit plus de relance', async ({ assert }) => {
+    const lead = await SimulatorLeadFactory.create()
+    const scheduled = await scheduleNurturing(lead.id)
+    await lead.delete()
+
+    assert.lengthOf(scheduled, 2)
+    assert.isEmpty(await sendNurturing(scheduled))
   })
 })
 

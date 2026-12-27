@@ -182,3 +182,12 @@ export function computeSimulatorCosts(input: SimulatorBoatInput): SimulatorCostB
     totalMax,
   }
 }
+
+/** Tranche de longueur des moyennes — mêmes bornes que `SimulatorLeadService.getBenchmarks()`. */
+export function getLengthBracket(lengthM: number): string {
+  if (lengthM < 6) return '<6'
+  if (lengthM < 9) return '6-9'
+  if (lengthM < 12) return '9-12'
+  if (lengthM < 15) return '12-15'
+  return '15+'
+}

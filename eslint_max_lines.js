@@ -40,7 +40,7 @@ export const VUE_MAX_LINES_EXCEPTIONS = {
   'inertia/pages/boats/engine_show.vue': 297,
   'inertia/pages/design_system.vue': 570,
   'inertia/pages/marketing/home.vue': 428,
-  'inertia/pages/marketing/simulator.vue': 283,
+  'inertia/pages/marketing/simulator.vue': 278,
 }
 
 /** Composables au-delà de 250 lignes au 2026-12-08, avec leur plafond (714 lignes brutes). */

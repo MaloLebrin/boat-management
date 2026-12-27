@@ -1,1 +1,1 @@
-export { computeSimulatorCosts } from '../../shared/simulator_costs'
+export { computeSimulatorCosts, getLengthBracket } from '../../shared/simulator_costs'

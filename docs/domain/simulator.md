@@ -23,6 +23,9 @@ GET /fr/simulateur-cout-entretien  (public, pas d'auth)
         → session.forget('simulatorBoat')
         → Redirect /boats/:id  (fiche du bateau créé)
 
+Départ sans action (use_exit_intent) :
+  → Fenêtre SimulatorExitIntentModal : même CTA signup, puis envoi du rapport par e-mail
+
 Fallback (accès direct /signup sans simulateur) :
   → Inscription normale → Redirect /dashboard
 ```
@@ -182,12 +185,17 @@ Référence : `app/validators/simulator_lead.ts` (`POST /simulator/lead`)
   (lead ancien), le calcul applique le tarif `outdoor`.
 
 Le rapport par e-mail (`SendSimulatorReportJob`) est **recalculé depuis le lead** : tout choix qui entre
-dans `computeSimulatorCosts` doit être envoyé par les deux formulaires (`SimulatorCtaCard`,
-`SimulatorExitIntentModal`), validé et enregistré, sinon l'e-mail contredit l'écran (#1277).
+dans `computeSimulatorCosts` doit être envoyé par le formulaire (`SimulatorLeadForm`, affiché
+par `SimulatorCtaCard` et `SimulatorExitIntentModal`), validé et enregistré, sinon l'e-mail contredit l'écran (#1277).
 `hasDedicatedEngine` n'est pas stocké : il se déduit d'`engineWear`, `null` quand le bateau n'a pas de
 moteur. `yearBuilt` et `navigationCategory` n'entrent pas dans le calcul.
 `tests/functional/simulator/simulator_report_amounts.spec.ts` compare les montants de l'e-mail à ceux
 de l'écran.
+
+**E-mails du lead.** Le rapport (`SendSimulatorReportJob`) est dédupliqué par lead, jour et contenu : une
+nouvelle simulation avec la même adresse envoie un nouveau rapport (#1310). Les relances J+3 et J+7 forment une
+seule séquence par adresse, programmée par `SendSimulatorNurturingJob` et rédigée à l'envoi par
+`SendSimulatorNurturingEmail`, depuis le lead à jour.
 
 ---
 
@@ -269,17 +277,19 @@ La liste des étapes est **calculée dynamiquement** côté frontend selon le ty
 
 ### Frontend
 
-| Fichier                                                           | Rôle                                                       |
-| ----------------------------------------------------------------- | ---------------------------------------------------------- |
-| `inertia/pages/marketing/simulator.vue`                           | Page principale, gestion des étapes                        |
-| `inertia/composables/use_simulator_costs.ts`                      | Calcul des coûts (pure function)                           |
-| `inertia/components/marketing/simulator/SimulatorStepBoat.vue`    | Étape 1 : type, longueur, année, catégorie, moteur         |
-| `inertia/components/marketing/simulator/SimulatorStepHull.vue`    | Étape 2 : état de la coque                                 |
-| `inertia/components/marketing/simulator/SimulatorStepEngine.vue`  | Étape 3 : état du moteur                                   |
-| `inertia/components/marketing/simulator/SimulatorStepSafety.vue`  | Étape 4 : état du matériel de sécurité                     |
-| `inertia/components/marketing/simulator/SimulatorStepRigging.vue` | Étape 5 : état du gréement (voiliers/cata)                 |
-| `inertia/components/marketing/simulator/SimulatorResultCard.vue`  | Tableau coûts par catégorie + total                        |
-| `inertia/components/marketing/simulator/SimulatorCtaCard.vue`     | CTA signup + formulaire email capture (visiteurs non-auth) |
+| Fichier                                                               | Rôle                                                   |
+| --------------------------------------------------------------------- | ------------------------------------------------------ |
+| `inertia/pages/marketing/simulator.vue`                               | Page principale, gestion des étapes                    |
+| `inertia/composables/use_simulator_costs.ts`                          | Calcul des coûts (pure function)                       |
+| `inertia/components/marketing/simulator/SimulatorStepBoat.vue`        | Étape 1 : type, longueur, année, catégorie, moteur     |
+| `inertia/components/marketing/simulator/SimulatorStepHull.vue`        | Étape 2 : état de la coque                             |
+| `inertia/components/marketing/simulator/SimulatorStepEngine.vue`      | Étape 3 : état du moteur                               |
+| `inertia/components/marketing/simulator/SimulatorStepSafety.vue`      | Étape 4 : état du matériel de sécurité                 |
+| `inertia/components/marketing/simulator/SimulatorStepRigging.vue`     | Étape 5 : état du gréement (voiliers/cata)             |
+| `inertia/components/marketing/simulator/SimulatorResultCard.vue`      | Tableau coûts par catégorie + total                    |
+| `inertia/components/marketing/simulator/SimulatorCtaCard.vue`         | Avantages du compte, CTA signup, puis envoi par e-mail |
+| `inertia/components/marketing/simulator/SimulatorExitIntentModal.vue` | Fenêtre de départ : CTA signup, puis envoi par e-mail  |
+| `inertia/components/marketing/simulator/SimulatorLeadForm.vue`        | Formulaire e-mail, partagé par la carte et la fenêtre  |
 
 ### i18n
 
