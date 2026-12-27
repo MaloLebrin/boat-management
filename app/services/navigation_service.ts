@@ -1,3 +1,4 @@
+import { whereBoatAlive } from '#models/mixins/live_boat'
 import Boat from '#models/boat'
 import BoatFuelLog from '#models/boat_fuel_log'
 import BoatIncident from '#models/boat_incident'
@@ -28,7 +29,7 @@ export default class NavigationService {
   async getFleetLogbook(user: User, boatId?: number): Promise<FleetLogbookRow[]> {
     if (!user.organizationId) return []
 
-    const query = NavigationLog.query()
+    const query = whereBoatAlive(NavigationLog.query(), 'navigation_logs')
       .select(
         'id',
         'boatId',
@@ -72,7 +73,7 @@ export default class NavigationService {
   async getFleetFuelLogs(user: User, boatId?: number): Promise<FleetFuelLogRow[]> {
     if (!user.organizationId) return []
 
-    const query = BoatFuelLog.query()
+    const query = whereBoatAlive(BoatFuelLog.query(), 'boat_fuel_logs')
       .select(
         'id',
         'boatId',
@@ -110,7 +111,7 @@ export default class NavigationService {
   async getFleetIncidents(user: User, boatId?: number): Promise<FleetIncidentRow[]> {
     if (!user.organizationId) return []
 
-    const query = BoatIncident.query()
+    const query = whereBoatAlive(BoatIncident.query(), 'boat_incidents')
       .select(
         'id',
         'boatId',

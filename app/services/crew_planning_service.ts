@@ -1,3 +1,4 @@
+import { whereBoatAlive } from '#models/mixins/live_boat'
 import { normalizeEmail } from '#shared/helpers/email'
 import {
   CrewAssignmentNotFoundError,
@@ -235,7 +236,8 @@ export default class CrewPlanningService {
       BoatReservationCrewMember.query({ client: trx })
         .whereIn('crewMemberId', crewMemberIds)
         .whereHas('reservation', (q) => {
-          q.whereIn('status', ACTIVE_STATUSES)
+          whereBoatAlive(q, 'boat_reservations')
+            .whereIn('status', ACTIVE_STATUSES)
             .where('startsAt', '<', window.endsAt.toISO()!)
             .where('endsAt', '>', window.startsAt.toISO()!)
           if (excludeReservationId !== null) q.whereNot('id', excludeReservationId)
@@ -364,7 +366,7 @@ export default class CrewPlanningService {
     const now = DateTime.now()
     const assignments = await BoatReservationCrewMember.query()
       .whereHas('reservation', (q) =>
-        q
+        whereBoatAlive(q, 'boat_reservations')
           .where('organizationId', organizationId)
           .whereIn('status', ACTIVE_STATUSES)
           .where('endsAt', '>', now.toISO()!)
@@ -447,7 +449,7 @@ export default class CrewPlanningService {
             BoatReservationCrewMember.query()
               .whereIn('crewMemberId', memberIds)
               .whereHas('reservation', (q) =>
-                q
+                whereBoatAlive(q, 'boat_reservations')
                   .whereIn('status', ACTIVE_STATUSES)
                   .where('startsAt', '<', rangeEnd.toISO()!)
                   .where('endsAt', '>', rangeStart.toISO()!)
@@ -522,12 +524,14 @@ export default class CrewPlanningService {
       withReservations
         ? BoatReservationCrewMember.query()
             .where('crewMemberId', member.id)
-            .whereHas('reservation', (q) => q.whereIn('status', ACTIVE_STATUSES))
+            .whereHas('reservation', (q) =>
+              whereBoatAlive(q, 'boat_reservations').whereIn('status', ACTIVE_STATUSES)
+            )
             .preload('reservation', (q) => q.preload('boat', (b) => b.select('id', 'name')))
             .orderBy('id', 'desc')
             .limit(HISTORY_LIMIT)
         : Promise.resolve([] as BoatReservationCrewMember[]),
-      NavigationLog.query()
+      whereBoatAlive(NavigationLog.query(), 'navigation_logs')
         .whereHas('crew', (q) => q.where('crew_members.id', member.id))
         .preload('boat', (b) => b.select('id', 'name'))
         .preload('crew', (q) => q.where('crew_members.id', member.id))

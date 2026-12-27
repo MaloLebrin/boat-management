@@ -325,6 +325,9 @@ personne. Fonctions pures : `shared/helpers/crew_planning.ts`
   un avertissement (`certification_lapses`, flash `info`), jamais un refus.
 - Une réservation déplacée après coup peut créer un chevauchement : le bloc
   Équipage le signale (« Chevauchement apparu depuis l'affectation »).
+- Une réservation dont le bateau est dans la corbeille n'occupe personne et
+  disparaît du planning, de l'historique et de l'assistant (#1326) ; elle
+  revient avec le bateau, et un chevauchement éventuel est alors signalé.
 
 ### Routes
 

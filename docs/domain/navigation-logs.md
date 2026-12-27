@@ -173,6 +173,8 @@ Toutes les mutations répondent par redirection Inertia + flash (`flash.navigati
   (`NavigationLogEntryList.vue`) avec édition inline (`NavigationLogEntryEditForm.vue`).
 - **Vue flotte** `inertia/pages/navigation/logbook.vue` : stats, filtre bateau, repli
   cartes/table (#493), compteur de points par sortie.
+  Comme les pages carburant et incidents, elle exclut les bateaux dans la corbeille
+  (`whereBoatAlive`, #1326).
 - **Offline** : `useNetworkStatus()` + `useOfflineQueue().enqueue(...)` — types
   `create-navigation-log`, `update-navigation-log`, `close-navigation-log`,
   `create-navigation-log-entry`, `update-navigation-log-entry`.
