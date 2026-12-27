@@ -13,6 +13,13 @@ export interface SendEmailPayload {
   text: string
   html?: string
   correlationId?: string
+  /**
+   * URL de désinscription à jeton signé, pour un envoi récurrent : elle ouvre
+   * le bouton « Se désabonner » des messageries, qui envoient un `POST` sans
+   * session ni jeton CSRF (RFC 8058). Sa route `POST` doit donc figurer dans
+   * `exceptRoutes` (`config/shield.ts`), et son `GET` ne rien changer.
+   */
+  listUnsubscribeUrl?: string
   dedupKey: string
 }
 
@@ -57,6 +64,11 @@ export default class SendEmail extends Job<SendEmailPayload> {
 
       if (this.payload.html) {
         message.html(this.payload.html)
+      }
+
+      if (this.payload.listUnsubscribeUrl) {
+        message.header('List-Unsubscribe', `<${this.payload.listUnsubscribeUrl}>`)
+        message.header('List-Unsubscribe-Post', 'List-Unsubscribe=One-Click')
       }
     })
 

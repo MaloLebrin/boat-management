@@ -25,6 +25,7 @@ import { IANAZone } from 'luxon'
 
 const UNSUBSCRIBE_PURPOSE = 'notification_unsubscribe'
 const FLEET_DIGEST_UNSUBSCRIBE_PURPOSE = 'fleet_digest_unsubscribe'
+const LIFECYCLE_UNSUBSCRIBE_PURPOSE = 'lifecycle_unsubscribe'
 
 /**
  * Préférences de notifications (#888) : la matrice familles × canaux d'un
@@ -98,6 +99,7 @@ export default class NotificationPreferenceService {
       emailDigest: user.notificationEmailDigest,
       timezone: user.notificationTimezone,
       fleetDigests: this.#fleetDigests(user, role, canViewReports),
+      lifecycleEmails: user.lifecycleEmails,
     }
   }
 
@@ -129,6 +131,7 @@ export default class NotificationPreferenceService {
       // Un rapport absent du formulaire (rôle non éligible) garde son réglage.
       if (payload.weeklyDigest !== undefined) user.weeklyDigestEmail = payload.weeklyDigest
       if (payload.monthlyReport !== undefined) user.monthlyReportEmail = payload.monthlyReport
+      if (payload.lifecycleEmails !== undefined) user.lifecycleEmails = payload.lifecycleEmails
       user.notificationTimezone = IANAZone.isValidZone(payload.timezone)
         ? payload.timezone
         : DEFAULT_NOTIFICATION_TIMEZONE
@@ -203,6 +206,29 @@ export default class NotificationPreferenceService {
   async unsubscribeFleetDigest(user: User, kind: FleetDigestKind): Promise<void> {
     if (kind === 'weekly') user.weeklyDigestEmail = false
     else user.monthlyReportEmail = false
+    await user.save()
+  }
+
+  /**
+   * Désinscription des conseils et relances (#1318) : même mécanique, avec son
+   * propre `purpose`. Le jeton ne porte que l'utilisateur.
+   */
+  lifecycleUnsubscribeToken(userId: number): string {
+    return encryption
+      .getMessageVerifier()
+      .sign({ userId }, undefined, LIFECYCLE_UNSUBSCRIBE_PURPOSE)
+  }
+
+  async resolveLifecycleUnsubscribeToken(token: string): Promise<User | null> {
+    const payload = encryption
+      .getMessageVerifier()
+      .unsign<{ userId?: unknown }>(token, LIFECYCLE_UNSUBSCRIBE_PURPOSE)
+    if (!payload || typeof payload.userId !== 'number') return null
+    return User.query().where('id', payload.userId).whereNull('anonymizedAt').first()
+  }
+
+  async unsubscribeLifecycle(user: User): Promise<void> {
+    user.lifecycleEmails = false
     await user.save()
   }
 }

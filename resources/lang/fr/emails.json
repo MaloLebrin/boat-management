@@ -74,17 +74,54 @@
     "body": "Il a été retiré de l'abonnement de {orgName}.\n\nVos données restent consultables. La création et la modification reprennent dès que le module est réactivé.",
     "cta": "Gérer les modules"
   },
-  "inactiveAccount": {
-    "subject": "Ajoutez votre premier bateau",
-    "title": "Il manque un bateau à votre flotte",
-    "body": "{orgName} n'a pas encore de bateau. Ajoutez le premier pour suivre son entretien, son planning et ses échéances.",
-    "cta": "Ajouter un bateau"
-  },
-  "inactiveLogin": {
-    "subject": "Votre flotte vous attend",
-    "title": "Un point sur votre flotte ?",
-    "body": "Votre dernière connexion remonte à plus de 30 jours. Des entretiens sont peut-être à planifier ou en retard.",
-    "cta": "Revenir sur FleetAi"
+  "lifecycle": {
+    "footer": {
+      "reason": "Vous recevez cet e-mail parce que vous avez un compte {appName}.",
+      "manage": "Gérer mes e-mails",
+      "unsubscribe": "Ne plus recevoir ces conseils et relances"
+    },
+    "addBoat": {
+      "subject": "Ajoutez votre premier bateau",
+      "title": "Commencez par votre bateau",
+      "body": "{orgName} n'a pas encore de bateau. Son nom suffit pour créer la fiche, le reste se complète quand vous voulez.\n\nVous pourrez ensuite suivre son entretien, ses documents et ses échéances au même endroit.",
+      "cta": "Ajouter mon bateau"
+    },
+    "planMaintenance": {
+      "subject": "Planifiez votre première maintenance",
+      "title": "Quelle est la prochaine maintenance ?",
+      "body": "{count, plural, one {{boatName} est enregistré, mais aucune tâche de maintenance n'est prévue.} other {Vos # bateaux sont enregistrés, mais aucune tâche de maintenance n'est prévue.}}\n\nCommencez par une seule : la prochaine vidange ou la révision annuelle. Avec une date d'échéance, {appName} vous prévient si elle est en retard.",
+      "cta": "Planifier une maintenance"
+    },
+    "addBoatReminder": {
+      "subject": "Votre flotte est encore vide",
+      "title": "Il manque toujours un bateau",
+      "body": "{orgName} n'a toujours pas de bateau. Sans lui, {appName} ne peut suivre ni entretien, ni document, ni échéance.\n\nUn nom suffit pour créer la fiche.",
+      "cta": "Ajouter mon bateau"
+    },
+    "inviteTeam": {
+      "subject": "Invitez votre équipe",
+      "title": "Vous gérez la flotte à plusieurs ?",
+      "body": "{orgName} ne compte qu'un membre : vous. Invitez un collègue ou un mécanicien, il verra les mêmes tâches et pourra les mettre à jour.\n\nVous choisissez son rôle, donc ce qu'il peut voir et modifier.",
+      "cta": "Inviter mon équipe"
+    },
+    "inactive14": {
+      "subject": "{hasItems, select, yes {Ce qui vous attend sur votre flotte} other {Votre flotte vous attend}}",
+      "title": "Un point sur votre flotte",
+      "body": "Votre dernière activité remonte au {date}. {hasItems, select, yes {Voici ce qui vous attend chez {orgName}.} other {Votre espace {orgName} est toujours là, avec vos données.}}",
+      "cta": "Voir mon tableau de bord"
+    },
+    "inactive30": {
+      "subject": "{hasItems, select, yes {Des points à traiter sur votre flotte} other {Reprenez le suivi de votre flotte}}",
+      "title": "Reprenez où vous en étiez",
+      "body": "Aucune activité de votre part sur {appName} depuis le {date}. {hasItems, select, yes {Ces points sont à traiter chez {orgName}.} other {Votre espace {orgName} est toujours ouvert.}}",
+      "cta": "Voir mon tableau de bord"
+    },
+    "inactive60": {
+      "subject": "{hasItems, select, yes {Dernière relance : votre flotte a besoin de vous} other {Dernière relance avant de vous laisser tranquille}}",
+      "title": "Souhaitez-vous continuer ?",
+      "body": "Votre dernière activité remonte au {date}. Sans retour de votre part, c'est notre dernière relance. Votre compte et vos données restent en place.{hasItems, select, yes {\n\nVoici ce qui vous attend chez {orgName}.} other {}}",
+      "cta": "Voir mon tableau de bord"
+    }
   },
   "incompleteBoats": {
     "subject": "Des fiches de bateau à compléter",

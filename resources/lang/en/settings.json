@@ -736,6 +736,10 @@
       "weeklyHint": "Monday morning: overdue and upcoming tasks, incidents, expiries, bookings and the week's expenses.",
       "monthly": "Monthly fleet report",
       "monthlyHint": "On the 1st: last month's expenses, engine hours, maintenance and occupancy, with the PDF attached."
+    },
+    "lifecycle": {
+      "label": "Tips and reminders",
+      "hint": "A few emails to get started after signing up, then a reminder if you have been away."
     }
   },
   "exports": {

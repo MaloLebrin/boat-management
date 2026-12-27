@@ -4580,6 +4580,7 @@ export class UserSchema extends BaseModel {
     'id',
     'isPlatformAdmin',
     'lastLoginAt',
+    'lifecycleEmails',
     'locale',
     'monthlyReportEmail',
     'notificationEmailDigest',
@@ -4618,6 +4619,8 @@ export class UserSchema extends BaseModel {
   declare isPlatformAdmin: boolean
   @column.dateTime()
   declare lastLoginAt: DateTime | null
+  @column()
+  declare lifecycleEmails: boolean
   @column()
   declare locale: string | null
   @column()

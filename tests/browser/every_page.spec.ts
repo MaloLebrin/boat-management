@@ -148,6 +148,7 @@ async function createDecor(): Promise<{
       shareToken: share.token,
       unsubscribeToken: preferences.unsubscribeToken(admin.id, 'fleet'),
       digestToken: preferences.fleetDigestUnsubscribeToken(admin.id, 'weekly'),
+      lifecycleToken: preferences.lifecycleUnsubscribeToken(admin.id),
     },
   }
 }

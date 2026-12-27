@@ -13,8 +13,6 @@ import type {
   RenderedEmail,
   ReminderCrewCertificationExpiryEmailParams,
   ReminderDocumentExpiryEmailParams,
-  ReminderInactiveAccountEmailParams,
-  ReminderInactiveLoginEmailParams,
   ReminderIncompleteBoatsEmailParams,
   ReminderIncompletePortsEmailParams,
   ReminderTasksEmailParams,
@@ -22,8 +20,7 @@ import type {
 } from '#shared/types/email'
 
 /**
- * Gabarits des rappels (#1067) : compte inactif, données incomplètes, tâches
- * en retard ou à venir, documents et certifications à renouveler. Rendu
+ * Gabarits des rappels (#1067) : données incomplètes, tâches en retard ou à venir, documents et certifications à renouveler. Rendu
  * seul — la mise en file passe par `EmailQueueService`.
  */
 
@@ -41,24 +38,6 @@ function dateCell(date: string | null, tone: EmailCalloutTone): EmailTableCell {
 /** Version texte d'un tableau : une ligne par entrée. */
 function textLines(rows: EmailTableCell[][]): string[] {
   return rows.map((row) => `- ${row.map((cell) => cell.text).join(' — ')}`)
-}
-
-export async function renderReminderInactiveAccount(
-  params: ReminderInactiveAccountEmailParams
-): Promise<RenderedEmail> {
-  const { subject, text, view } = bilingualCopy('inactiveAccount', {
-    name: params.name ?? params.to,
-    ctaUrl: `${env.get('APP_URL')}/boats`,
-    signature: appNameOf(params),
-    values: () => ({ orgName: params.orgName }),
-  })
-  const html = await edge.render('emails/reminder_inactive_account', {
-    ...view,
-    branding: params.branding,
-  })
-
-  const correlationId = `reminder-inactive-account:${params.to}:${params.orgName}`
-  return { to: params.to, subject, text, html, correlationId }
 }
 
 export async function renderReminderIncompleteBoats(
@@ -112,21 +91,6 @@ function completionRows(
     { text: item.name, strong: true },
     { text: action, href: `${baseUrl}/${item.id}`, align: 'right' },
   ])
-}
-
-/** Adressé au compte, sans organisation : garde la marque FleetAi (#1285). */
-export async function renderReminderInactiveLogin(
-  params: ReminderInactiveLoginEmailParams
-): Promise<RenderedEmail> {
-  const { subject, text, view } = bilingualCopy('inactiveLogin', {
-    name: params.name ?? params.to,
-    ctaUrl: `${env.get('APP_URL')}/dashboard`,
-    signature: APP_NAME,
-  })
-  const html = await edge.render('emails/reminder_inactive_login', view)
-
-  const correlationId = `reminder-inactive-login:${params.to}`
-  return { to: params.to, subject, text, html, correlationId }
 }
 
 /**

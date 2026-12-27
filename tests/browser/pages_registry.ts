@@ -35,6 +35,7 @@ export interface PageDecor {
   shareToken: string
   unsubscribeToken: string
   digestToken: string
+  lifecycleToken: string
 }
 
 export interface PageEntry {
@@ -103,6 +104,10 @@ export const PAGES: readonly PageEntry[] = [
   guest('book/show', (d) => `/book/${d.organizationSlug}/${d.boatSlug}`),
   guest('pay/show', (d) => `/pay/${d.paymentToken}`),
   guest('notifications/unsubscribe', (d) => `/notifications/unsubscribe/${d.unsubscribeToken}`),
+  guest(
+    'notifications/lifecycle_unsubscribe',
+    (d) => `/emails/lifecycle/unsubscribe/${d.lifecycleToken}`
+  ),
   guest('reports/digest_unsubscribe', (d) => `/reports/digest/unsubscribe/${d.digestToken}`),
   // Hors production, une URL sans route rend la page de debug, pas `errors/not_found`.
   guest('errors/not_found', '/book/unknown-organization', 404),

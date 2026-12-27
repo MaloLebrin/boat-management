@@ -105,6 +105,7 @@
         "openIncidents": "{count, plural, one {# incident ouvert} other {# incidents ouverts}}",
         "expiring": "{count, plural, one {# échéance} other {# échéances}} de documents et de sécurité sous 30 jours",
         "reservations": "{count, plural, one {# réservation} other {# réservations}} cette semaine",
+        "upcomingReservations": "{count, plural, one {# réservation en cours ou à venir} other {# réservations en cours ou à venir}} sous 30 jours",
         "overdueInvoices": "{count, plural, one {# facture en retard} other {# factures en retard}}",
         "expenses": "Dépenses de la semaine passée"
       },

@@ -104,6 +104,7 @@ export const controllers = {
   InvoicePaymentLinks: () => import('#controllers/invoice_payment_links_controller'),
   InvoiceReminders: () => import('#controllers/invoice_reminders_controller'),
   Invoices: () => import('#controllers/invoices_controller'),
+  LifecycleUnsubscribe: () => import('#controllers/lifecycle_unsubscribe_controller'),
   MaintenanceHistory: () => import('#controllers/maintenance_history_controller'),
   MaintenanceHistoryPdf: () => import('#controllers/maintenance_history_pdf_controller'),
   MaintenanceLogPdf: () => import('#controllers/maintenance_log_pdf_controller'),

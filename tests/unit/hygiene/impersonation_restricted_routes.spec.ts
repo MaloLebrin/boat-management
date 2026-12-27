@@ -58,6 +58,7 @@ const REVIEWED_READ_ONLY_ROUTES: Record<string, string> = {
   'settings.exports': 'liste des exports, sans écriture',
   'sso.callback': 'réservé aux invités : un compte substitué est redirigé',
   'notifications.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
+  'emails.lifecycle.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
   'reports.digest.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
   'pdf_previews.index': 'outil de développement, hors production',
   'pdf_previews.show': 'outil de développement, hors production',

@@ -41,6 +41,11 @@ const PAGES: { component: string; action: string; props: object }[] = [
     props: { action: '/reports/digest/unsubscribe/1', kind: 'weekly', done: false },
   },
   {
+    component: 'notifications/lifecycle_unsubscribe',
+    action: '/emails/lifecycle/unsubscribe/1',
+    props: { action: '/emails/lifecycle/unsubscribe/1', done: false },
+  },
+  {
     component: 'invitations/accept',
     action: '/invitations/register',
     props: {

@@ -2,15 +2,19 @@ import edge from 'edge.js'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { formatDateLong, formatDayMonth, formatMonthYear } from '#shared/helpers/date_format'
 import { formatCurrency } from '#shared/helpers/number_format'
+import { fleetSectionText } from '#shared/helpers/fleet_digest'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import { REPORT_COST_CATEGORIES } from '#shared/types/reporting'
 import type {
+  FleetAttention,
   FleetDigestAmountView,
   FleetDigestExpiry,
   FleetDigestList,
   FleetDigestRecipientContext,
+  FleetDigestReservation,
   FleetDigestRowView,
   FleetDigestSectionView,
+  FleetDigestTask,
   MonthlyFleetReport,
   RenderedFleetDigest,
   WeeklyFleetDigest,
@@ -42,62 +46,40 @@ export default class FleetDigestMailService {
       formatCurrency(amount, locale, { currency: digest.organization.currency })
     const day = (date: string) => formatDayMonth(date, locale)
 
-    const sections: FleetDigestSectionView[] = []
-    const push = <T>(
-      key: string,
-      list: FleetDigestList<T> | null,
-      url: string,
-      row: (item: T) => FleetDigestRowView
-    ) => {
-      if (!list || list.total === 0) return
-      sections.push({
-        key,
-        title: t(`sections.${key}`, { count: list.total }),
-        rows: list.items.map(row),
-        more: this.#more(i18n, list),
-        url: `${appUrl}${url}`,
-      })
-    }
-
-    push('overdueTasks', digest.overdueTasks, '/planning', (task) => ({
-      primary: task.title,
-      secondary: t('rows.task', { boat: task.boatName, date: day(task.dueAt) }),
-      url: `${appUrl}/boats/${task.boatId}?tab=maintenance`,
-    }))
-    push('upcomingTasks', digest.upcomingTasks, '/planning', (task) => ({
-      primary: task.title,
-      secondary: t('rows.task', { boat: task.boatName, date: day(task.dueAt) }),
-      url: `${appUrl}/boats/${task.boatId}?tab=maintenance`,
-    }))
-    push('openIncidents', digest.openIncidents, '/dashboard', (incident) => ({
-      primary: i18n.t(`incidents.type.${incident.type}`),
-      secondary: t('rows.incident', { boat: incident.boatName, date: day(incident.occurredAt) }),
-      url: `${appUrl}/boats/${incident.boatId}/incidents/${incident.id}`,
-    }))
-    push('expiring', digest.expiring, '/dashboard', (item) => ({
-      primary: this.#expiryLabel(i18n, item),
-      secondary: t(item.expired ? 'rows.expired' : 'rows.expires', {
-        boat: item.boatName,
-        date: day(item.expiresAt),
-      }),
-      url: `${appUrl}/boats/${item.boatId}?tab=${item.kind === 'document' ? 'documents' : 'safety'}`,
-    }))
-    push('reservations', digest.reservations, '/reservations', (reservation) => ({
-      primary: reservation.clientName,
-      secondary: t('rows.reservation', {
-        boat: reservation.boatName,
-        from: day(reservation.startsAt),
-        to: day(reservation.endsAt),
-      }),
-      url: `${appUrl}/reservations`,
-    }))
-    push('overdueInvoices', digest.overdueInvoices, '/invoices?status=overdue', (invoice) => ({
-      primary: invoice.clientName ? `${invoice.number} — ${invoice.clientName}` : invoice.number,
-      secondary: invoice.dueAt
-        ? t('rows.invoice', { amount: money(invoice.total), date: day(invoice.dueAt) })
-        : money(invoice.total),
-      url: `${appUrl}/invoices/${invoice.id}`,
-    }))
+    const sections = [
+      ...this.#section(i18n, 'overdueTasks', digest.overdueTasks, '/planning', (task) =>
+        this.#taskRow(i18n, task)
+      ),
+      ...this.#section(i18n, 'upcomingTasks', digest.upcomingTasks, '/planning', (task) =>
+        this.#taskRow(i18n, task)
+      ),
+      ...this.#section(i18n, 'openIncidents', digest.openIncidents, '/dashboard', (incident) => ({
+        primary: i18n.t(`incidents.type.${incident.type}`),
+        secondary: t('rows.incident', { boat: incident.boatName, date: day(incident.occurredAt) }),
+        url: `${appUrl}/boats/${incident.boatId}/incidents/${incident.id}`,
+      })),
+      ...this.#section(i18n, 'expiring', digest.expiring, '/dashboard', (item) =>
+        this.#expiryRow(i18n, item)
+      ),
+      ...this.#section(i18n, 'reservations', digest.reservations, '/reservations', (reservation) =>
+        this.#reservationRow(i18n, reservation)
+      ),
+      ...this.#section(
+        i18n,
+        'overdueInvoices',
+        digest.overdueInvoices,
+        '/invoices?status=overdue',
+        (invoice) => ({
+          primary: invoice.clientName
+            ? `${invoice.number} — ${invoice.clientName}`
+            : invoice.number,
+          secondary: invoice.dueAt
+            ? t('rows.invoice', { amount: money(invoice.total), date: day(invoice.dueAt) })
+            : money(invoice.total),
+          url: `${appUrl}/invoices/${invoice.id}`,
+        })
+      ),
+    ]
 
     const expenses =
       digest.expenses.total > 0
@@ -135,7 +117,7 @@ export default class FleetDigestMailService {
     const text = [
       view.greeting,
       `${view.heading}\n${view.intro}`,
-      ...sections.map((section) => this.#sectionText(section)),
+      ...sections.map(fleetSectionText),
       expenses &&
         [
           expenses.title,
@@ -149,6 +131,26 @@ export default class FleetDigestMailService {
       .join('\n\n')
 
     return { subject, text, html }
+  }
+
+  /** Sections d'une relance après une absence (#1318), déjà taillées au rôle. */
+  attentionSections(attention: FleetAttention, locale: string | null): FleetDigestSectionView[] {
+    const i18n = this.i18nFor(locale)
+    return [
+      ...this.#section(i18n, 'overdueTasks', attention.overdueTasks, '/planning', (task) =>
+        this.#taskRow(i18n, task)
+      ),
+      ...this.#section(i18n, 'expiring', attention.expiring, '/dashboard', (item) =>
+        this.#expiryRow(i18n, item)
+      ),
+      ...this.#section(
+        i18n,
+        'upcomingReservations',
+        attention.reservations,
+        '/reservations',
+        (reservation) => this.#reservationRow(i18n, reservation)
+      ),
+    ]
   }
 
   async renderMonthly(
@@ -260,6 +262,60 @@ export default class FleetDigestMailService {
     }
   }
 
+  /** Une section traduite, ou rien si sa liste est vide. */
+  #section<T>(
+    i18n: I18n,
+    key: string,
+    list: FleetDigestList<T> | null,
+    path: string,
+    row: (item: T) => FleetDigestRowView
+  ): FleetDigestSectionView[] {
+    if (!list || list.total === 0) return []
+    return [
+      {
+        key,
+        title: i18n.t(`reports.digest.weekly.sections.${key}`, { count: list.total }),
+        rows: list.items.map(row),
+        more: this.#more(i18n, list),
+        url: `${env.get('APP_URL')}${path}`,
+      },
+    ]
+  }
+
+  #taskRow(i18n: I18n, task: FleetDigestTask): FleetDigestRowView {
+    return {
+      primary: task.title,
+      secondary: i18n.t('reports.digest.weekly.rows.task', {
+        boat: task.boatName,
+        date: formatDayMonth(task.dueAt, i18n.locale),
+      }),
+      url: `${env.get('APP_URL')}/boats/${task.boatId}?tab=maintenance`,
+    }
+  }
+
+  #expiryRow(i18n: I18n, item: FleetDigestExpiry): FleetDigestRowView {
+    return {
+      primary: this.#expiryLabel(i18n, item),
+      secondary: i18n.t(`reports.digest.weekly.rows.${item.expired ? 'expired' : 'expires'}`, {
+        boat: item.boatName,
+        date: formatDayMonth(item.expiresAt, i18n.locale),
+      }),
+      url: `${env.get('APP_URL')}/boats/${item.boatId}?tab=${item.kind === 'document' ? 'documents' : 'safety'}`,
+    }
+  }
+
+  #reservationRow(i18n: I18n, reservation: FleetDigestReservation): FleetDigestRowView {
+    return {
+      primary: reservation.clientName,
+      secondary: i18n.t('reports.digest.weekly.rows.reservation', {
+        boat: reservation.boatName,
+        from: formatDayMonth(reservation.startsAt, i18n.locale),
+        to: formatDayMonth(reservation.endsAt, i18n.locale),
+      }),
+      url: `${env.get('APP_URL')}/reservations`,
+    }
+  }
+
   #expiryLabel(i18n: I18n, item: FleetDigestExpiry): string {
     if (item.customLabel) return item.customLabel
     return item.kind === 'document'
@@ -285,16 +341,6 @@ export default class FleetDigestMailService {
       unsubscribeUrl,
       unsubscribeLabel: i18n.t(`reports.digest.${kind}.unsubscribe`),
     }
-  }
-
-  #sectionText(section: FleetDigestSectionView): string {
-    return [
-      section.title,
-      ...section.rows.map((row) => `- ${row.primary} (${row.secondary})`),
-      section.more,
-    ]
-      .filter(Boolean)
-      .join('\n')
   }
 
   #footerText(view: {

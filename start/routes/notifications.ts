@@ -4,6 +4,7 @@ import router from '@adonisjs/core/services/router'
 const NotificationsController = () => import('#controllers/notifications_controller')
 const NotificationPreferencesController = () =>
   import('#controllers/notification_preferences_controller')
+const LifecycleUnsubscribeController = () => import('#controllers/lifecycle_unsubscribe_controller')
 
 router
   .group(() => {
@@ -32,3 +33,13 @@ router
 router
   .post('notifications/unsubscribe/:token', [NotificationPreferencesController, 'unsubscribe'])
   .as('notifications.unsubscribe.confirm')
+
+// Désinscription des conseils et relances (#1318) : jeton signé, sans session.
+// Le POST est aussi envoyé par les messageries (`List-Unsubscribe-Post`) : son
+// motif est exempté de CSRF dans `config/shield.ts`.
+router
+  .get('emails/lifecycle/unsubscribe/:token', [LifecycleUnsubscribeController, 'show'])
+  .as('emails.lifecycle.unsubscribe')
+router
+  .post('emails/lifecycle/unsubscribe/:token', [LifecycleUnsubscribeController, 'store'])
+  .as('emails.lifecycle.unsubscribe.confirm')

@@ -367,5 +367,12 @@
     "submit": "Unsubscribe",
     "done": "Done: you will no longer receive \"{family}\" emails.",
     "manage": "Manage all my notifications"
+  },
+  "lifecycleUnsubscribe": {
+    "title": "Email tips and reminders",
+    "confirm": "Stop receiving getting-started tips and reminders after you have been away? Your other emails stay as they are.",
+    "submit": "Unsubscribe",
+    "done": "Done: you won't receive tips or reminders anymore. You can turn them back on in your notification settings.",
+    "manage": "Manage all my notifications"
   }
 }

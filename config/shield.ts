@@ -77,6 +77,10 @@ const shieldConfig = defineConfig({
       '/api/instruments/inventory',
       '/api/instruments/pairing',
       '/api/instruments/pairing/poll',
+      // Désinscription en un clic (#1318) : la messagerie poste elle-même, sans
+      // session (RFC 8058). Le jeton signé de l'URL fait foi, et ne permet que
+      // de couper ces e-mails.
+      '/emails/lifecycle/unsubscribe/:token',
     ],
 
     /**

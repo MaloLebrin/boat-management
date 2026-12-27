@@ -18,13 +18,13 @@ const ORGANIZATION = [
   'invitation',
   'invoice',
   'invoice_reminder',
+  'lifecycle',
   'monthly_report',
   'notification',
   'notification_digest',
   'public_booking',
   'reminder_crew_certification_expiry',
   'reminder_document_expiry',
-  'reminder_inactive_account',
   'reminder_incomplete_boats',
   'reminder_incomplete_ports',
   'reminder_tasks',
@@ -46,7 +46,6 @@ const PLATFORM = [
   'nurturing_d7',
   'password_reset',
   'plan_downgrade',
-  'reminder_inactive_login',
   'simulator_report',
   'storage_quota_warning',
   'two_factor_changed',
@@ -54,7 +53,7 @@ const PLATFORM = [
 ]
 
 /** Gabarits rendus avec un modèle de vue nommé, dont `branding` est typé ailleurs. */
-const VIEW_VARIABLE = /^emails\/(weekly_digest|monthly_report)$/
+const VIEW_VARIABLE = /^emails\/(lifecycle|weekly_digest|monthly_report)$/
 
 /** Les fragments (`_layout`, pieds de page) ne sont pas des e-mails. */
 const templates = readdirSync(EMAILS_DIR)

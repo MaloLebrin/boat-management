@@ -74,17 +74,54 @@
     "body": "It has been removed from the subscription of {orgName}.\n\nYour data can still be viewed. You can create and edit again as soon as the module is reactivated.",
     "cta": "Manage modules"
   },
-  "inactiveAccount": {
-    "subject": "Add your first boat",
-    "title": "Your fleet is missing a boat",
-    "body": "{orgName} has no boats yet. Add the first one to track its maintenance, schedule and due dates.",
-    "cta": "Add a boat"
-  },
-  "inactiveLogin": {
-    "subject": "Your fleet is waiting",
-    "title": "Time to check on your fleet?",
-    "body": "You last signed in more than 30 days ago. Some maintenance may need planning or be overdue.",
-    "cta": "Back to FleetAi"
+  "lifecycle": {
+    "footer": {
+      "reason": "You receive this email because you have a {appName} account.",
+      "manage": "Manage my emails",
+      "unsubscribe": "Stop these tips and reminders"
+    },
+    "addBoat": {
+      "subject": "Add your first boat",
+      "title": "Start with your boat",
+      "body": "{orgName} has no boats yet. A name is enough to create one, and you can fill in the rest whenever you like.\n\nYou can then track its maintenance, documents and due dates in one place.",
+      "cta": "Add my boat"
+    },
+    "planMaintenance": {
+      "subject": "Schedule your first maintenance task",
+      "title": "What maintenance is next?",
+      "body": "{count, plural, one {{boatName} is set up, but no maintenance task is scheduled.} other {Your # boats are set up, but no maintenance task is scheduled.}}\n\nStart with just one: the next oil change or the yearly service. Give it a due date and {appName} will let you know if it is overdue.",
+      "cta": "Schedule maintenance"
+    },
+    "addBoatReminder": {
+      "subject": "Your fleet is still empty",
+      "title": "Still missing a boat",
+      "body": "{orgName} still has no boats. Without one, {appName} has no maintenance, documents or due dates to track.\n\nA name is enough to create one.",
+      "cta": "Add my boat"
+    },
+    "inviteTeam": {
+      "subject": "Invite your team",
+      "title": "Do you run the fleet with others?",
+      "body": "{orgName} has only one member: you. Invite a colleague or a mechanic, and they will see the same tasks and be able to update them.\n\nYou choose their role, so you decide what they can see and change.",
+      "cta": "Invite my team"
+    },
+    "inactive14": {
+      "subject": "{hasItems, select, yes {What needs your attention in your fleet} other {Your fleet is waiting}}",
+      "title": "A look at your fleet",
+      "body": "You were last active on {date}. {hasItems, select, yes {Here is what needs your attention at {orgName}.} other {Your {orgName} workspace is still there, with your data.}}",
+      "cta": "View my dashboard"
+    },
+    "inactive30": {
+      "subject": "{hasItems, select, yes {Some items to handle in your fleet} other {Pick up where you left off with your fleet}}",
+      "title": "Pick up where you left off",
+      "body": "You haven't used {appName} since {date}. {hasItems, select, yes {These items need handling at {orgName}.} other {Your {orgName} workspace is still open.}}",
+      "cta": "View my dashboard"
+    },
+    "inactive60": {
+      "subject": "{hasItems, select, yes {Last reminder: your fleet needs you} other {Last reminder before we leave you in peace}}",
+      "title": "Would you like to carry on?",
+      "body": "You were last active on {date}. If we don't see you back, this is our last reminder. Your account and data stay in place.{hasItems, select, yes {\n\nHere is what needs your attention at {orgName}.} other {}}",
+      "cta": "View my dashboard"
+    }
   },
   "incompleteBoats": {
     "subject": "Boat records to complete",

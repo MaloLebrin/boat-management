@@ -3,7 +3,9 @@ import { emptyCostBreakdown } from './reporting.js'
 import { ROLE_PERMISSIONS } from '../types/permissions.js'
 import type { OrgRole } from '../types/organization.js'
 import type {
+  FleetAttention,
   FleetDigestKind,
+  FleetDigestSectionView,
   MonthlyFleetReport,
   WeeklyFleetDigest,
 } from '../types/fleet_digest.js'
@@ -18,6 +20,9 @@ export const FLEET_DIGEST_ITEMS_PER_SECTION = 5
 
 /** Horizon des tâches « à venir » de la synthèse hebdomadaire. */
 export const FLEET_DIGEST_UPCOMING_DAYS = 7
+
+/** Horizon des réservations d'une relance après une absence (#1318). */
+export const FLEET_ATTENTION_RESERVATION_DAYS = 30
 
 /** Horizon des documents et équipements de sécurité qui expirent. */
 export const FLEET_DIGEST_EXPIRY_DAYS = 30
@@ -53,6 +58,20 @@ export function fleetDigestEnabled(
 }
 
 /**
+ * Ce qui attend un rôle à son retour. Le propriétaire n'a aucune de ces
+ * capacités : son portail ne montre que ses bateaux, et il ne lit donc rien ici.
+ */
+export function scopeFleetAttention(attention: FleetAttention, role: OrgRole): FleetAttention {
+  const can = ROLE_PERMISSIONS[role]
+  const empty = { total: 0, items: [] }
+  return {
+    overdueTasks: can.has('maintenance.view') ? attention.overdueTasks : empty,
+    expiring: can.has('boats.view') ? attention.expiring : empty,
+    reservations: can.has('boats.view') ? attention.reservations : null,
+  }
+}
+
+/**
  * La synthèse vue par un rôle : chaque section n'est gardée que si le rôle a
  * la capacité de l'écran correspondant — le mécanicien n'y lit que la
  * maintenance, les dépenses de flotte restent à l'admin (#832, #887).
@@ -62,11 +81,9 @@ export function scopeWeeklyDigest(digest: WeeklyFleetDigest, role: OrgRole): Wee
   const empty = { total: 0, items: [] }
   return {
     ...digest,
-    overdueTasks: can.has('maintenance.view') ? digest.overdueTasks : empty,
+    ...scopeFleetAttention(digest, role),
     upcomingTasks: can.has('maintenance.view') ? digest.upcomingTasks : empty,
     openIncidents: can.has('incidents.view') ? digest.openIncidents : empty,
-    expiring: can.has('boats.view') ? digest.expiring : empty,
-    reservations: can.has('boats.view') ? digest.reservations : null,
     expenses: can.has('reports.view') ? digest.expenses : emptyCostBreakdown(),
     overdueInvoices: can.has('invoices.view') ? digest.overdueInvoices : null,
   }
@@ -119,4 +136,15 @@ export function weeklyDigestWindow(today: string): {
 /** Le mois civil qui précède `today` (`YYYY-MM-DD`), au format `YYYY-MM`. */
 export function previousMonth(today: string): string {
   return DateTime.fromISO(today, { zone: 'utc' }).minus({ months: 1 }).toFormat('yyyy-MM')
+}
+
+/** Version texte d'une section, commune à la synthèse et aux relances (#1318). */
+export function fleetSectionText(section: FleetDigestSectionView): string {
+  return [
+    section.title,
+    ...section.rows.map((row) => `- ${row.primary} (${row.secondary})`),
+    section.more,
+  ]
+    .filter(Boolean)
+    .join('\n')
 }

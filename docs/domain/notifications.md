@@ -166,10 +166,10 @@ Un e-mail porte la marque de **l'organisation au nom de laquelle il part**, ou c
 règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
 `BrandingService.toEmailParams(org)`, qui renvoie `null` quand FleetAi doit s'afficher.
 
-| Marque       | Gabarits (`resources/views/emails/`)                                                                                                                                                                                                                                                                                                                                                      |
-| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Organisation | `inspection`, `invitation`, `invoice`, `invoice_reminder`, `monthly_report`, `notification`, `notification_digest`, `public_booking`, `reminder_crew_certification_expiry`, `reminder_document_expiry`, `reminder_inactive_account`, `reminder_incomplete_boats`, `reminder_incomplete_ports`, `reminder_tasks`, `rental_contract`, `weekly_digest`                                       |
-| FleetAi      | `ai_token_quota_warning`, `contact_message_ack`, `contact_message_notification`, `deletion_scheduled`, `email_verification`, `free_period_ending`, `invitation_localized`, `module_deactivated`, `new_login`, `nurturing_d3`, `nurturing_d7`, `password_reset`, `plan_downgrade`, `reminder_inactive_login`, `simulator_report`, `storage_quota_warning`, `two_factor_changed`, `welcome` |
+| Marque       | Gabarits (`resources/views/emails/`)                                                                                                                                                                                                                                                                                                                           |
+| ------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Organisation | `inspection`, `invitation`, `invoice`, `invoice_reminder`, `lifecycle`, `monthly_report`, `notification`, `notification_digest`, `public_booking`, `reminder_crew_certification_expiry`, `reminder_document_expiry`, `reminder_incomplete_boats`, `reminder_incomplete_ports`, `reminder_tasks`, `rental_contract`, `weekly_digest`                            |
+| FleetAi      | `ai_token_quota_warning`, `contact_message_ack`, `contact_message_notification`, `deletion_scheduled`, `email_verification`, `free_period_ending`, `invitation_localized`, `module_deactivated`, `new_login`, `nurturing_d3`, `nurturing_d7`, `password_reset`, `plan_downgrade`, `simulator_report`, `storage_quota_warning`, `two_factor_changed`, `welcome` |
 
 - Un gabarit d'organisation passe **explicitement** `branding` à `@component('emails/_layout')` :
   un composant Edge est isolé, il ne voit pas les variables de la page.
@@ -190,7 +190,8 @@ règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
   `theme` par `start/view.ts`. Un gabarit n'écrit ni couleur ni bouton :
   `tests/unit/hygiene/email_design.spec.ts` le refuse, et vérifie les contrastes.
 - **Fragments** (`resources/views/emails/`) : `_layout` (`branding`, `lang`, `preheader`), `_button`,
-  `_callout` (info, success, warning, danger), `_data_table`, `_bilingual` et `_bilingual_notes`.
+  `_callout` (info, success, warning, danger), `_data_table`, `_bilingual`, `_bilingual_notes` et
+  `_fleet_sections` (listes de tâches, d'échéances et de réservations, commun à `weekly_digest` et `lifecycle`).
   Un composant Edge est isolé : `branding` se passe à `_layout` **et** à `_button`.
 - **Bouton corail** : `coral-700`, pas `coral-500` — le blanc n'y atteint que 3,3:1.
 - **Textes** : e-mails bilingues dans `emails.json` (namespace backend-only), lus dans les deux
@@ -239,6 +240,53 @@ dont la suppression est demandée (`deletion_requested_at`). Bateaux en corbeill
   (`weeklyDigest`, `monthlyReport`, optionnels : un rapport non proposé garde son réglage).
 - **Aperçus** : `/dev/mails/fleet-weekly-digest-{fr,en}` et `/dev/mails/fleet-monthly-report-{fr,en}`.
 - **i18n** : `reports.digest.*` (e-mails, PDF, page de désinscription), `settings.notifications.reports.*`.
+
+## Conseils et relances (#1318)
+
+Références : `app/services/lifecycle_email_service.ts` (destinataires, étape),
+`app/services/email/lifecycle_email_templates.ts` (rendu), `resources/views/emails/lifecycle.edge`,
+`shared/constants/email.ts` (`ONBOARDING_WINDOWS`, `INACTIVITY_WINDOWS`).
+
+Appelé chaque jour à 08:00 (Paris) par `SendReminderEmails`. Ni notification, ni famille. Remplace
+les anciens rappels « compte sans bateau » et « absence de connexion ».
+
+| Série                         | Étape | Jours   | Condition et bouton                                                                                                                                                 |
+| ----------------------------- | ----- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Après l'inscription, `admin`  | `d1`  | 1 à 2   | aucun bateau → « Ajouter mon bateau »                                                                                                                               |
+|                               | `d3`  | 3 à 6   | au moins un bateau, aucune tâche → « Planifier une maintenance »                                                                                                    |
+|                               | `d7`  | 7 à 13  | aucun bateau → « Ajouter mon bateau » ; sinon un seul membre, plan qui en admet un de plus et aucune invitation en cours → « Inviter mon équipe »                   |
+| Après une absence, tous rôles | `d14` | 14 à 29 | tâches en retard, documents et équipements de sécurité expirés ou à 30 jours, réservations en cours ou à 30 jours (module Location) ; message court s'il n'y a rien |
+|                               | `d30` | 30 à 59 | idem                                                                                                                                                                |
+|                               | `d60` | 60 à 89 | idem, annoncé comme la dernière relance ; silence ensuite                                                                                                           |
+
+- **Jours civils, heure de Paris**, début inclus et fin exclue. L'activité n'étant jamais antérieure
+  à l'inscription, les deux séries ne se chevauchent pas : au plus un e-mail par personne et par jour.
+- **Dernière activité** : la plus récente de `users.last_login_at`, `user_sessions.last_seen_at` et
+  `users.created_at`.
+- **Destinataires** : compte ni anonymisé, ni suspendu, ni en cours de suppression (son organisation
+  non plus), hors démo, adresse vérifiée, `users.lifecycle_emails` à `true`.
+- **Organisation lue** : la courante (`users.organization_id`), celle que le bouton ouvre.
+- **Vue par rôle** (`scopeFleetAttention`) : mêmes capacités que la synthèse. Le mécanicien ne lit
+  que les tâches, le propriétaire reçoit le message court.
+- **Une fois par étape**, par personne et non par adresse ni par organisation :
+  `lifecycle:<userId>:onboarding:<étape>` et `lifecycle:<userId>:inactivity:<étape>:<date>`, datée de la
+  dernière activité. Un retour suivi d'une nouvelle absence relance donc la série. Ces clés ne sont
+  pas purgées.
+- **Suivi** : le service journalise le nombre d'envois par étape (`{ sent: { d1, d3, d7 } }`). Ni
+  pixel, ni lien de suivi.
+- **Désinscription** : jeton signé (`purpose: 'lifecycle_unsubscribe'`) vers
+  `/emails/lifecycle/unsubscribe/:token`. Le `GET` affiche une page de confirmation sans rien
+  changer, le `POST` coupe les envois. Case « Conseils et relances » dans `/settings/notifications`.
+- **Aperçus** : `/dev/mails/lifecycle-*-{fr,en}`.
+
+### En-têtes `List-Unsubscribe`
+
+`SendEmailPayload.listUnsubscribeUrl`, facultatif, ajoute `List-Unsubscribe: <url>` et
+`List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) : la messagerie affiche son propre
+bouton et envoie elle-même un `POST`, sans cookie ni jeton CSRF. L'URL doit donc accepter ce `POST`
+et sa route figurer dans `csrf.exceptRoutes` (`config/shield.ts`) : seule
+`/emails/lifecycle/unsubscribe/:token` y est, son jeton signé tient lieu d'autorisation. Un autre
+e-mail peut réutiliser le champ avec sa propre route signée.
 
 ## Exposition au frontend (shared props)
 

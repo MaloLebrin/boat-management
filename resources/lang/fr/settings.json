@@ -736,6 +736,10 @@
       "weeklyHint": "Le lundi matin : tâches en retard et à venir, incidents, échéances, réservations et dépenses de la semaine.",
       "monthly": "Rapport mensuel de la flotte",
       "monthlyHint": "Le 1er du mois : dépenses, heures moteur, entretiens et occupation du mois écoulé, avec le PDF joint."
+    },
+    "lifecycle": {
+      "label": "Conseils et relances",
+      "hint": "Quelques e-mails pour bien démarrer après l'inscription, puis un rappel si vous vous absentez."
     }
   },
   "exports": {

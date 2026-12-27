@@ -97,6 +97,9 @@ export interface WeeklyFleetDigest {
   overdueInvoices: FleetDigestList<FleetDigestInvoice> | null
 }
 
+/** Ce qui attend un membre de retour après une absence (#1318). */
+export type FleetAttention = Pick<WeeklyFleetDigest, 'overdueTasks' | 'expiring' | 'reservations'>
+
 export interface MonthlyFleetReportBoat {
   boatId: number
   boatName: string
