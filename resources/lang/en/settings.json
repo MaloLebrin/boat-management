@@ -739,7 +739,12 @@
     },
     "lifecycle": {
       "label": "Tips and reminders",
-      "hint": "A few emails to get started after signing up, then a reminder if you have been away."
+      "hint": "A few emails to get started after signing up, records to complete, then a reminder if you have been away."
+    },
+    "reminders": {
+      "title": "Email reminders",
+      "deadlines": "Deadline reminders",
+      "deadlinesHint": "Overdue and upcoming tasks, documents and crew certifications to renew."
     }
   },
   "exports": {

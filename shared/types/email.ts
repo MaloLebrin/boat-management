@@ -109,6 +109,14 @@ interface Branded {
   branding: BrandingEmailParams | null
 }
 
+/**
+ * E-mail récurrent dont le destinataire se désinscrit (#1317). Obligatoire,
+ * pour qu'un appelant ne puisse pas l'oublier.
+ */
+interface Unsubscribable {
+  unsubscribeUrl: string
+}
+
 // — Compte et équipe —
 
 export type WelcomeEmailParams = NamedRecipient
@@ -157,25 +165,28 @@ export interface InvitationEmailParams extends Branded {
 
 // — Rappels —
 
-export interface ReminderIncompleteBoatsEmailParams extends NamedRecipient, Branded {
+export interface ReminderIncompleteBoatsEmailParams
+  extends NamedRecipient, Branded, Unsubscribable {
   boats: ReminderBoatItem[]
 }
 
-export interface ReminderIncompletePortsEmailParams extends NamedRecipient, Branded {
+export interface ReminderIncompletePortsEmailParams
+  extends NamedRecipient, Branded, Unsubscribable {
   ports: ReminderPortItem[]
 }
 
 /** Tâches en retard, maintenance moteur, inspections bateau : même forme. */
-export interface ReminderTasksEmailParams extends NamedRecipient, Branded {
+export interface ReminderTasksEmailParams extends NamedRecipient, Branded, Unsubscribable {
   tasks: ReminderTaskItem[]
 }
 
-export interface ReminderDocumentExpiryEmailParams extends NamedRecipient, Branded {
+export interface ReminderDocumentExpiryEmailParams extends NamedRecipient, Branded, Unsubscribable {
   documents: ReminderDocumentItem[]
   daysLabel: '30' | '7'
 }
 
-export interface ReminderCrewCertificationExpiryEmailParams extends NamedRecipient, Branded {
+export interface ReminderCrewCertificationExpiryEmailParams
+  extends NamedRecipient, Branded, Unsubscribable {
   locale: string | null
   certifications: CrewCertificationAlert[]
 }
@@ -294,7 +305,7 @@ export interface NotificationEmailParams extends NamedRecipient, Branded {
   unsubscribeUrl: string | null
 }
 
-export interface NotificationDigestEmailParams extends NamedRecipient, Branded {
+export interface NotificationDigestEmailParams extends NamedRecipient, Branded, Unsubscribable {
   userId: number
   locale: string | null
   date: string

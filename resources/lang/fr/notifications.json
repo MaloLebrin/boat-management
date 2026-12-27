@@ -353,6 +353,8 @@
     "digestHeading": "{count, plural, one {# notification} other {# notifications}} depuis votre dernier résumé",
     "manage": "Gérer mes notifications",
     "unsubscribe": "Ne plus recevoir ces e-mails",
+    "unsubscribeReminders": "Ne plus recevoir ces rappels",
+    "unsubscribeAll": "Ne plus recevoir d'e-mails de notification",
     "freePeriodEnding": {
       "subject": "Votre période offerte se termine le {date} — {orgName}",
       "greeting": "Bonjour {name},",
@@ -366,11 +368,15 @@
     "confirm": "Vous ne recevrez plus les e-mails de la catégorie « {family} ». Les notifications dans l'app et sur vos appareils ne changent pas.",
     "submit": "Me désinscrire",
     "done": "C'est fait : vous ne recevrez plus les e-mails de la catégorie « {family} ».",
-    "manage": "Gérer toutes mes notifications"
+    "manage": "Gérer toutes mes notifications",
+    "confirmAll": "Vous ne recevrez plus aucune notification par e-mail, ni une par une ni en résumé. Les notifications dans l'app et sur vos appareils ne changent pas.",
+    "doneAll": "C'est fait : vous ne recevrez plus de notifications par e-mail.",
+    "confirmDeadlines": "Vous ne recevrez plus de rappels par e-mail pour les tâches, documents et certifications à échéance. Vos autres e-mails ne changent pas.",
+    "doneDeadlines": "C'est fait : vous ne recevrez plus de rappels d'échéance par e-mail."
   },
   "lifecycleUnsubscribe": {
     "title": "Conseils et relances par e-mail",
-    "confirm": "Ne plus recevoir nos conseils de démarrage ni nos relances après une absence ? Vos autres e-mails ne changent pas.",
+    "confirm": "Ne plus recevoir nos conseils (démarrage, fiches à compléter) ni nos relances après une absence ? Vos autres e-mails ne changent pas.",
     "submit": "Me désinscrire",
     "done": "C'est fait : vous ne recevrez plus nos conseils ni nos relances. Vous pouvez les réactiver dans vos réglages de notifications.",
     "manage": "Gérer toutes mes notifications"

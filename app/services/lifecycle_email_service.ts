@@ -23,7 +23,6 @@ import type {
   OnboardingStep,
 } from '#shared/types/email'
 import type { OrgRole } from '#shared/types/organization'
-import env from '#start/env'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import db from '@adonisjs/lucid/services/db'
@@ -194,7 +193,7 @@ export default class LifecycleEmailService {
         organizationId: user.organization.id,
         orgName: user.organization.name,
         branding: this.brandingService.toEmailParams(user.organization),
-        unsubscribeUrl: `${env.get('APP_URL')}/emails/lifecycle/unsubscribe/${this.preferences.lifecycleUnsubscribeToken(user.id)}`,
+        unsubscribeUrl: this.preferences.lifecycleUnsubscribeUrl(user.id),
         dedupKey,
       })
       return enqueued

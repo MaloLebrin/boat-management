@@ -98,7 +98,10 @@ règle ; leurs index FK sont nommés `{table}_{column}_idx`.
   - `monthlyReportEmail` — rapport mensuel du 1er (PDF joint, admins sur plan
     qui ouvre `/reports`)
 - `lifecycleEmails` — conseils et relances par e-mail (#1318), booléen non nul,
-  `true` par défaut ; coupé par `/settings/notifications` ou par le lien de l'e-mail
+  `true` par défaut ; coupé par `/settings/notifications` ou par le lien de l'e-mail ;
+  couvre aussi les bateaux et ports incomplets (#1317)
+- `deadlineReminderEmail` — rappels d'échéance par e-mail (#1317) : tâches, documents,
+  certifications, envoyés aux admins ; booléen non nul, `true` par défaut
 - préférences d'interface, nullables — retombent sur le cookie puis sur un défaut :
   - `locale` (`en` | `fr`, #414)
   - `theme` (`system` | `light` | `dark`, #416)

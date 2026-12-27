@@ -126,6 +126,31 @@ test.group('E2E · Notifications (#1272)', (group) => {
     assert.isTrue(preference.push)
   })
 
+  test("couper les rappels d'échéance depuis l'e-mail : la case des réglages suit (#1317)", async ({
+    visit,
+    browserContext,
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const preferences = await app.container.make(NotificationPreferenceService)
+
+    const page = await visit(
+      `/notifications/unsubscribe/${preferences.unsubscribeToken(user.id, 'deadlines')}`
+    )
+    await page.waitForLoadState('networkidle')
+    await page.getByRole('button', { name: 'Unsubscribe', exact: true }).click()
+    await page.getByTestId('unsubscribe-done').waitFor()
+    await user.refresh()
+    assert.isFalse(user.deadlineReminderEmail)
+    assert.isTrue(user.lifecycleEmails)
+
+    await browserContext.loginAs(user)
+    await page.goto('/settings/notifications')
+    await page.waitForLoadState('networkidle')
+    assert.isFalse(await page.locator('#reminder-deadlines').isChecked())
+    assert.isTrue(await page.locator('#lifecycle-emails').isChecked())
+  })
+
   test("arrêter le résumé hebdomadaire depuis l'e-mail laisse le rapport mensuel", async ({
     visit,
     assert,

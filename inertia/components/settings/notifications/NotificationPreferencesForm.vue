@@ -4,6 +4,7 @@ import { useForm } from '@inertiajs/vue3'
 import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseCheckbox from '~/components/base/BaseCheckbox.vue'
+import EmailRemindersFieldset from '~/components/settings/notifications/EmailRemindersFieldset.vue'
 import { useT } from '~/composables/use_t'
 import { browserTimeZone } from '~/utils/local_datetime'
 import {
@@ -39,6 +40,7 @@ const form = useForm({
   weeklyDigest: props.preferences.fleetDigests.weekly,
   monthlyReport: props.preferences.fleetDigests.monthly,
   lifecycleEmails: props.preferences.lifecycleEmails,
+  deadlineReminders: props.preferences.deadlineReminders.enabled,
 })
 
 const fleetDigests = computed(() => props.preferences.fleetDigests)
@@ -56,12 +58,13 @@ const emailUsed = computed(() => columnOn('email'))
 
 function save() {
   form
-    .transform(({ weeklyDigest, monthlyReport, ...data }) => ({
+    .transform(({ weeklyDigest, monthlyReport, deadlineReminders, ...data }) => ({
       ...data,
       timezone: browserTimeZone() ?? data.timezone,
-      // Un rapport non proposé (rôle, plan) n'est pas envoyé : son réglage reste.
+      // Un envoi non proposé (rôle, plan) n'est pas envoyé : son réglage reste.
       ...(fleetDigests.value.weeklyAvailable ? { weeklyDigest } : {}),
       ...(fleetDigests.value.monthlyAvailable ? { monthlyReport } : {}),
+      ...(props.preferences.deadlineReminders.available ? { deadlineReminders } : {}),
     }))
     .put('/settings/notifications/preferences', { preserveScroll: true })
 }
@@ -185,16 +188,11 @@ function save() {
         </BaseCheckbox>
       </fieldset>
 
-      <div class="border-t border-border pt-4">
-        <BaseCheckbox
-          id="lifecycle-emails"
-          v-model="form.lifecycleEmails"
-          name="lifecycleEmails"
-          :hint="t('settings.notifications.lifecycle.hint')"
-        >
-          {{ t('settings.notifications.lifecycle.label') }}
-        </BaseCheckbox>
-      </div>
+      <EmailRemindersFieldset
+        v-model:deadlines="form.deadlineReminders"
+        v-model:lifecycle="form.lifecycleEmails"
+        :deadlines-available="preferences.deadlineReminders.available"
+      />
 
       <BaseButton type="submit" size="sm" :disabled="form.processing">
         {{ t('settings.notifications.preferences.save') }}

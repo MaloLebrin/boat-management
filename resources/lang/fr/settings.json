@@ -739,7 +739,12 @@
     },
     "lifecycle": {
       "label": "Conseils et relances",
-      "hint": "Quelques e-mails pour bien démarrer après l'inscription, puis un rappel si vous vous absentez."
+      "hint": "Quelques e-mails pour bien démarrer après l'inscription, les fiches à compléter, puis un rappel si vous vous absentez."
+    },
+    "reminders": {
+      "title": "Rappels par e-mail",
+      "deadlines": "Rappels d'échéance",
+      "deadlinesHint": "Tâches en retard ou à venir, documents et certifications d'équipage à renouveler."
     }
   },
   "exports": {

@@ -1,5 +1,6 @@
 import type { OrgRole } from '../types/organization.js'
 import type {
+  EmailUnsubscribeTarget,
   NotificationChannel,
   NotificationChannelPreferences,
   NotificationFamily,
@@ -69,6 +70,11 @@ export function isSubscriptionNotification(type: NotificationType): boolean {
 
 export function isNotificationFamily(value: unknown): value is NotificationFamily {
   return typeof value === 'string' && (NOTIFICATION_FAMILIES as readonly string[]).includes(value)
+}
+
+/** Cible connue d'un lien de désinscription (#1317). */
+export function isEmailUnsubscribeTarget(value: unknown): value is EmailUnsubscribeTarget {
+  return value === 'allEmails' || value === 'deadlines' || isNotificationFamily(value)
 }
 
 const ALL: NotificationChannelPreferences = { inApp: true, push: true, email: false }

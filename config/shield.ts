@@ -81,6 +81,10 @@ const shieldConfig = defineConfig({
       // session (RFC 8058). Le jeton signé de l'URL fait foi, et ne permet que
       // de couper ces e-mails.
       '/emails/lifecycle/unsubscribe/:token',
+      // Même règle pour les notifications, les rappels d'échéance et les
+      // rapports de flotte (#1317).
+      '/notifications/unsubscribe/:token',
+      '/reports/digest/unsubscribe/:token',
     ],
 
     /**

@@ -9,5 +9,6 @@
     <p style="{{ theme.styles.text }}">{{ intro }}</p>
     @!component('emails/_data_table', { columns, rows })
     @!component('emails/_button', { branding, href: ctaUrl, label: ctaLabel })
+    @include('emails/_notification_footer')
   @end
 @end

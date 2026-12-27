@@ -1,3 +1,4 @@
+import Notification from '#models/notification'
 import NotificationPreference from '#models/notification_preference'
 import OrganizationMembership from '#models/organization_membership'
 import User from '#models/user'
@@ -5,20 +6,22 @@ import {
   DEFAULT_NOTIFICATION_PREFERENCES,
   DEFAULT_NOTIFICATION_TIMEZONE,
   NOTIFICATION_FAMILIES,
-  isNotificationFamily,
+  isEmailUnsubscribeTarget,
   notificationFamilyOf,
 } from '#shared/constants/notifications'
 import type { OrgRole } from '#shared/types/organization'
 import type { FleetDigestKind, FleetDigestPreferences } from '#shared/types/fleet_digest'
 import { fleetDigestEnabled, isFleetDigestEligible } from '#shared/helpers/fleet_digest'
 import type {
+  DeadlineReminderPreferences,
+  EmailUnsubscribeTarget,
   NotificationChannelPreferences,
-  NotificationFamily,
   NotificationPreferenceMatrix,
   NotificationPreferencesProps,
   NotificationType,
   UpdateNotificationPreferencesPayload,
 } from '#shared/types/notification'
+import env from '#start/env'
 import encryption from '@adonisjs/core/services/encryption'
 import db from '@adonisjs/lucid/services/db'
 import { IANAZone } from 'luxon'
@@ -92,7 +95,10 @@ export default class NotificationPreferenceService {
    * le rapport mensuel n'est jamais envoyé, la case n'est pas proposée.
    */
   async settingsFor(user: User, canViewReports: boolean): Promise<NotificationPreferencesProps> {
-    const role = await this.#roleIn(user.id, user.organizationId)
+    const [role, deadlineReminders] = await Promise.all([
+      this.#roleIn(user.id, user.organizationId),
+      this.#deadlineReminders(user),
+    ])
     return {
       families: await this.matrixFor(user.id, user.organizationId),
       quietHours: user.notificationQuietHours,
@@ -100,7 +106,21 @@ export default class NotificationPreferenceService {
       timezone: user.notificationTimezone,
       fleetDigests: this.#fleetDigests(user, role, canViewReports),
       lifecycleEmails: user.lifecycleEmails,
+      deadlineReminders,
     }
+  }
+
+  /**
+   * Rappels d'échéance (#1317) : ils partent aux admins de chaque organisation,
+   * pas seulement de l'organisation active. La case suit donc toute adhésion admin.
+   */
+  async #deadlineReminders(user: User): Promise<DeadlineReminderPreferences> {
+    const adminMembership = await OrganizationMembership.query()
+      .select('id')
+      .where('userId', user.id)
+      .where('role', 'admin')
+      .first()
+    return { enabled: user.deadlineReminderEmail, available: adminMembership !== null }
   }
 
   /** Rapports de flotte par e-mail (#871) : préférence effective et disponibilité. */
@@ -132,6 +152,9 @@ export default class NotificationPreferenceService {
       if (payload.weeklyDigest !== undefined) user.weeklyDigestEmail = payload.weeklyDigest
       if (payload.monthlyReport !== undefined) user.monthlyReportEmail = payload.monthlyReport
       if (payload.lifecycleEmails !== undefined) user.lifecycleEmails = payload.lifecycleEmails
+      if (payload.deadlineReminders !== undefined) {
+        user.deadlineReminderEmail = payload.deadlineReminders
+      }
       user.notificationTimezone = IANAZone.isValidZone(payload.timezone)
         ? payload.timezone
         : DEFAULT_NOTIFICATION_TIMEZONE
@@ -140,39 +163,77 @@ export default class NotificationPreferenceService {
   }
 
   /**
-   * Jeton de désinscription en un clic (#888) : (utilisateur, famille) signés
+   * Jeton de désinscription en un clic (#888) : (utilisateur, cible) signés
    * par le `MessageVerifier` de l'app, sans expiration. Indépendant du routeur,
    * il se fabrique aussi depuis un job de file.
    */
-  unsubscribeToken(userId: number, family: NotificationFamily): string {
-    return encryption.getMessageVerifier().sign({ userId, family }, undefined, UNSUBSCRIBE_PURPOSE)
+  unsubscribeToken(userId: number, target: EmailUnsubscribeTarget): string {
+    return encryption.getMessageVerifier().sign({ userId, target }, undefined, UNSUBSCRIBE_PURPOSE)
   }
 
-  /** Destinataire d'un jeton valide : un compte non anonymisé et une famille connue. */
-  async resolveUnsubscribeToken(
-    token: string
-  ): Promise<{ user: User; family: NotificationFamily } | null> {
-    const payload = encryption
-      .getMessageVerifier()
-      .unsign<{ userId?: unknown; family?: unknown }>(token, UNSUBSCRIBE_PURPOSE)
-    if (!payload || typeof payload.userId !== 'number' || !isNotificationFamily(payload.family)) {
-      return null
-    }
-    const user = await User.query().where('id', payload.userId).whereNull('anonymizedAt').first()
-    return user ? { user, family: payload.family } : null
+  /** Lien absolu de désinscription, pour le pied et l'en-tête d'un e-mail. */
+  unsubscribeUrl(userId: number, target: EmailUnsubscribeTarget): string {
+    return `${env.get('APP_URL')}/notifications/unsubscribe/${this.unsubscribeToken(userId, target)}`
   }
 
   /**
-   * Désinscription en un clic depuis un e-mail : coupe l'e-mail de la famille,
-   * les deux autres canaux gardent leur valeur (posée ou par défaut).
+   * Destinataire d'un jeton valide : un compte non anonymisé et une cible
+   * connue. Les jetons d'avant #1317 portent `family` au lieu de `target` : ils
+   * n'expirent pas, les e-mails déjà reçus doivent rester désinscriptibles.
    */
-  async unsubscribeEmail(user: User, family: NotificationFamily): Promise<void> {
+  async resolveUnsubscribeToken(
+    token: string
+  ): Promise<{ user: User; target: EmailUnsubscribeTarget } | null> {
+    const payload = encryption
+      .getMessageVerifier()
+      .unsign<{ userId?: unknown; target?: unknown; family?: unknown }>(token, UNSUBSCRIBE_PURPOSE)
+    const target = payload?.target ?? payload?.family
+    if (!payload || typeof payload.userId !== 'number' || !isEmailUnsubscribeTarget(target)) {
+      return null
+    }
+    const user = await User.query().where('id', payload.userId).whereNull('anonymizedAt').first()
+    return user ? { user, target } : null
+  }
+
+  /** Désinscription en un clic depuis un e-mail : une famille, les échéances, ou tout. */
+  async unsubscribeEmail(user: User, target: EmailUnsubscribeTarget): Promise<void> {
+    if (target === 'allEmails') return this.#unsubscribeAllFamilies(user)
+    if (target === 'deadlines') {
+      user.deadlineReminderEmail = false
+      await user.save()
+      return
+    }
+    // Les deux autres canaux gardent leur valeur (posée ou par défaut).
     const matrix = await this.matrixFor(user.id, user.organizationId)
-    const current = matrix[family]
     await NotificationPreference.updateOrCreate(
-      { userId: user.id, family },
-      { ...current, email: false }
+      { userId: user.id, family: target },
+      { ...matrix[target], email: false }
     )
+  }
+
+  /**
+   * Depuis le résumé quotidien (#1317). Couper le seul résumé ferait repartir
+   * un e-mail par notification : c'est l'e-mail de chaque famille qui s'arrête,
+   * et ce qui attendait le prochain résumé n'est plus envoyé.
+   */
+  async #unsubscribeAllFamilies(user: User): Promise<void> {
+    const matrix = await this.matrixFor(user.id, user.organizationId)
+    await db.transaction(async (trx) => {
+      await NotificationPreference.updateOrCreateMany(
+        ['userId', 'family'],
+        NOTIFICATION_FAMILIES.map((family) => ({
+          userId: user.id,
+          family,
+          ...matrix[family],
+          email: false,
+        })),
+        { client: trx }
+      )
+      await Notification.query({ client: trx })
+        .where('userId', user.id)
+        .where('emailDigestPending', true)
+        .update({ emailDigestPending: false })
+    })
   }
 
   /**
@@ -217,6 +278,11 @@ export default class NotificationPreferenceService {
     return encryption
       .getMessageVerifier()
       .sign({ userId }, undefined, LIFECYCLE_UNSUBSCRIBE_PURPOSE)
+  }
+
+  /** Lien absolu, partagé par les relances et les rappels de fiches incomplètes (#1317). */
+  lifecycleUnsubscribeUrl(userId: number): string {
+    return `${env.get('APP_URL')}/emails/lifecycle/unsubscribe/${this.lifecycleUnsubscribeToken(userId)}`
   }
 
   async resolveLifecycleUnsubscribeToken(token: string): Promise<User | null> {

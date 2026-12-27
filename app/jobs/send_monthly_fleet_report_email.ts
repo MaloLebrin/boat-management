@@ -39,12 +39,13 @@ export default class SendMonthlyFleetReportEmail extends Job<SendMonthlyFleetRep
     await this.dedupService.markRunning(dedupKey)
 
     const org = await Organization.findOrFail(report.organization.id)
+    const unsubscribeUrl = this.digestService.unsubscribeUrl(userId, 'monthly')
     const rendered = await this.mailService.renderMonthly(report, {
       to,
       name,
       locale,
       branding: this.brandingService.toEmailParams(org),
-      unsubscribeUrl: this.digestService.unsubscribeUrl(userId, 'monthly'),
+      unsubscribeUrl,
     })
     const pdf = await this.pdfService.generate(report, org, this.mailService.i18nFor(locale))
 
@@ -54,6 +55,7 @@ export default class SendMonthlyFleetReportEmail extends Job<SendMonthlyFleetRep
       message.subject(rendered.subject)
       message.text(rendered.text)
       message.html(rendered.html)
+      message.listUnsubscribe(unsubscribeUrl, { oneClick: true })
       message.attachData(pdf.buffer, { filename: pdf.filename, contentType: 'application/pdf' })
     })
 

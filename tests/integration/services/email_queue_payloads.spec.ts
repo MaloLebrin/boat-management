@@ -25,6 +25,7 @@ const FIXTURES_DIR = new URL('./__fixtures__/email_queue/', import.meta.url).pat
 const UPDATE = process.env.UPDATE_EMAIL_FIXTURES === '1'
 
 const branding = { appName: 'Marina Nord', primaryColor: '#123456', logoUrl: null }
+const unsubscribeUrl = 'https://app.test/unsubscribe/abc'
 const tasks = [
   { id: 1, title: 'Vidange moteur', boatName: 'Hermione', dueAt: '2026-07-01' },
   { id: 2, title: 'Anodes', boatName: 'Pen Duick', dueAt: null },
@@ -91,6 +92,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   reminderIncompleteBoats: (s) =>
     s.sendReminderIncompleteBoats({
+      unsubscribeUrl,
       to: 'alice@example.com',
       name: null,
       boats: [
@@ -101,17 +103,36 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   reminderIncompletePorts: (s) =>
     s.sendReminderIncompletePorts({
+      unsubscribeUrl,
       to: 'alice@example.com',
       name: 'Alice',
       ports: [{ id: 3, name: 'Port du Crouesty' }],
       branding: null,
     }),
   reminderOverdueTasks: (s) =>
-    s.sendReminderOverdueTasks({ to: 'alice@example.com', name: 'Alice', tasks, branding }),
+    s.sendReminderOverdueTasks({
+      unsubscribeUrl,
+      to: 'alice@example.com',
+      name: 'Alice',
+      tasks,
+      branding,
+    }),
   reminderEngineTasks: (s) =>
-    s.sendReminderEngineTasks({ to: 'alice@example.com', name: 'Alice', tasks, branding: null }),
+    s.sendReminderEngineTasks({
+      unsubscribeUrl,
+      to: 'alice@example.com',
+      name: 'Alice',
+      tasks,
+      branding: null,
+    }),
   reminderBoatCheckTasks: (s) =>
-    s.sendReminderBoatCheckTasks({ to: 'alice@example.com', name: null, tasks, branding: null }),
+    s.sendReminderBoatCheckTasks({
+      unsubscribeUrl,
+      to: 'alice@example.com',
+      name: null,
+      tasks,
+      branding: null,
+    }),
   storageQuotaWarning80: (s) =>
     s.sendStorageQuotaWarning({
       to: 'alice@example.com',
@@ -146,6 +167,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   reminderDocumentExpiry30: (s) =>
     s.sendReminderDocumentExpiry({
+      unsubscribeUrl,
       to: 'alice@example.com',
       name: 'Alice',
       documents: [
@@ -163,6 +185,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   reminderDocumentExpiry7: (s) =>
     s.sendReminderDocumentExpiry({
+      unsubscribeUrl,
       to: 'alice@example.com',
       name: null,
       documents: [
@@ -180,6 +203,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   reminderCrewCertificationExpiry: (s) =>
     s.sendReminderCrewCertificationExpiry({
+      unsubscribeUrl,
       to: 'alice@example.com',
       name: 'Alice',
       locale: 'fr',
@@ -207,6 +231,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   reminderCrewCertificationExpiryEn: (s) =>
     s.sendReminderCrewCertificationExpiry({
+      unsubscribeUrl,
       to: 'bob@example.com',
       name: null,
       locale: 'en',
@@ -311,6 +336,7 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
     }),
   notificationDigest: (s) =>
     s.sendNotificationDigest({
+      unsubscribeUrl,
       userId: 3,
       to: 'alice@example.com',
       name: 'Alice',

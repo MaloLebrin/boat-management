@@ -109,6 +109,20 @@ export interface CreateNotificationParams {
  */
 export type NotificationFamily = 'fleet' | 'rental' | 'billing' | 'team' | 'ai'
 
+/**
+ * Ce qu'un lien de désinscription coupe (#1317). `deadlines` : les rappels
+ * d'échéance, qui ne sont pas des notifications ; `allEmails` : l'e-mail de
+ * toutes les familles, depuis le résumé quotidien qui les mélange.
+ */
+export type EmailUnsubscribeTarget = NotificationFamily | 'deadlines' | 'allEmails'
+
+/** Rappels d'échéance par e-mail dans `/settings/notifications` (#1317). */
+export interface DeadlineReminderPreferences {
+  enabled: boolean
+  /** Ils ne partent qu'aux admins d'une organisation. */
+  available: boolean
+}
+
 /** Canaux de livraison d'une notification (#888). */
 export type NotificationChannel = 'inApp' | 'push' | 'email'
 
@@ -129,6 +143,8 @@ export interface NotificationPreferencesProps {
   fleetDigests: FleetDigestPreferences
   /** Conseils et relances par e-mail (#1318). */
   lifecycleEmails: boolean
+  /** Tâches, documents et certifications à échéance (#1317). */
+  deadlineReminders: DeadlineReminderPreferences
 }
 
 export interface UpdateNotificationPreferencesPayload {
@@ -140,6 +156,8 @@ export interface UpdateNotificationPreferencesPayload {
   weeklyDigest?: boolean
   monthlyReport?: boolean
   lifecycleEmails?: boolean
+  /** Absent quand le rappel n'est pas proposé à l'utilisateur (#1317). */
+  deadlineReminders?: boolean
 }
 
 /** Une ligne du résumé quotidien des e-mails (#888). */

@@ -89,7 +89,12 @@ test.group("E-mail d'invitation — marque blanche (#1285)", () => {
 })
 
 test('a reminder signs its subject with the custom name', async ({ assert }) => {
-  const params = { to: 'alice@example.com', name: 'Alice', tasks: [] }
+  const params = {
+    to: 'alice@example.com',
+    name: 'Alice',
+    tasks: [],
+    unsubscribeUrl: 'https://app.test/unsubscribe/abc',
+  }
   const branded = await renderReminderOverdueTasks({ ...params, branding })
   assert.include(branded.subject, 'en retard / Overdue maintenance tasks — Ponant Manager')
   assert.notInclude(branded.subject, 'FleetAi')
