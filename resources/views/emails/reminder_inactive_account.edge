@@ -1,8 +1,0 @@
-{{-- Relance : organisation sans bateau. --}}
-@component('emails/_layout', { branding, preheader })
-  @slot('content')
-    @include('emails/_bilingual')
-    @!component('emails/_button', { branding, href: ctaUrl, label: ctaLabel })
-    @include('emails/_bilingual_notes')
-  @end
-@end

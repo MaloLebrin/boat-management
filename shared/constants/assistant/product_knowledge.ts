@@ -2996,6 +2996,28 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     navTarget: 'settings.notifications',
   },
   {
+    id: 'lifecycle-emails',
+    title: {
+      en: 'Tips and reminders by email',
+      fr: 'Conseils et relances par e-mail',
+    },
+    body: {
+      en: 'After sign-up, organization admins may get up to three emails, only when a step is still open: add a first boat, schedule a first maintenance task, invite the team. After 14, 30 and 60 days away, FleetAi emails what needs attention: overdue tasks, documents and safety equipment expired or expiring within 30 days, upcoming bookings (Charter module). Each role only sees its sections. Nothing more is sent after the third reminder until you come back. To stop them, untick “Tips and reminders” in Settings → Notifications or use the link at the bottom of the email.',
+      fr: 'Après l’inscription, les admins de l’organisation peuvent recevoir jusqu’à trois e-mails, seulement si l’étape reste à faire : ajouter un premier bateau, planifier une première maintenance, inviter l’équipe. Après 14, 30 et 60 jours d’absence, FleetAi envoie ce qui demande votre attention : tâches en retard, documents et équipements de sécurité expirés ou qui expirent sous 30 jours, réservations à venir (module Location). Chaque rôle n’y lit que ses sections. Après la troisième relance, plus rien n’est envoyé jusqu’à votre retour. Pour les arrêter, décochez « Conseils et relances » dans Réglages → Notifications ou utilisez le lien en bas de l’e-mail.',
+    },
+    keywords: [
+      'conseils et relances',
+      'e-mail de relance',
+      'email de relance',
+      'relance inactivite',
+      'arreter les relances',
+      'tips and reminders',
+      'inactivity email',
+      'stop reminder emails',
+    ],
+    navTarget: 'settings.notifications',
+  },
+  {
     id: 'marina-harbour-office',
     title: {
       en: 'Marina: berths, visiting boats and mooring contracts',

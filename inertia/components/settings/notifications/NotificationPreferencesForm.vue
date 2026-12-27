@@ -38,6 +38,7 @@ const form = useForm({
   timezone: props.preferences.timezone,
   weeklyDigest: props.preferences.fleetDigests.weekly,
   monthlyReport: props.preferences.fleetDigests.monthly,
+  lifecycleEmails: props.preferences.lifecycleEmails,
 })
 
 const fleetDigests = computed(() => props.preferences.fleetDigests)
@@ -183,6 +184,17 @@ function save() {
           {{ t('settings.notifications.reports.monthly') }}
         </BaseCheckbox>
       </fieldset>
+
+      <div class="border-t border-border pt-4">
+        <BaseCheckbox
+          id="lifecycle-emails"
+          v-model="form.lifecycleEmails"
+          name="lifecycleEmails"
+          :hint="t('settings.notifications.lifecycle.hint')"
+        >
+          {{ t('settings.notifications.lifecycle.label') }}
+        </BaseCheckbox>
+      </div>
 
       <BaseButton type="submit" size="sm" :disabled="form.processing">
         {{ t('settings.notifications.preferences.save') }}

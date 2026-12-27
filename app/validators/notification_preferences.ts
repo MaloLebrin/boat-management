@@ -21,4 +21,6 @@ export const updateNotificationPreferencesValidator = vine.create({
   // Rapports de flotte par e-mail (#871), envoyés seulement s'ils sont proposés.
   weeklyDigest: vine.boolean().optional(),
   monthlyReport: vine.boolean().optional(),
+  // Conseils et relances (#1318) : absents, le réglage reste.
+  lifecycleEmails: vine.boolean().optional(),
 })

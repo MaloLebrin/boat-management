@@ -1,0 +1,17 @@
+{{--
+  Conseils et relances (#1318) : premiers pas après l'inscription et retour
+  après une absence. Textes préparés par `renderLifecycle` ; `sections` est
+  vide quand il n'y a rien à signaler.
+--}}
+@component('emails/_layout', { branding, lang, preheader: paragraphs[0] })
+  @slot('content')
+    <p style="{{ theme.styles.greeting }}">{{ greeting }}</p>
+    <h2 style="{{ theme.styles.title }}">{{ title }}</h2>
+    @each(paragraph in paragraphs)
+      <p style="{{ theme.styles.text }}">{{ paragraph }}</p>
+    @end
+    @include('emails/_fleet_sections')
+    @!component('emails/_button', { branding, href: ctaUrl, label: ctaLabel })
+    @include('emails/_fleet_digest_footer')
+  @end
+@end

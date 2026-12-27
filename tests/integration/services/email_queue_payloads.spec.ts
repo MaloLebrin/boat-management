@@ -74,12 +74,20 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       acceptUrl: 'https://app.test/invitations/xyz',
       branding: null,
     }),
-  reminderInactiveAccount: (s) =>
-    s.sendReminderInactiveAccount({
+  lifecycle: (s) =>
+    s.sendLifecycle({
       to: 'alice@example.com',
       name: 'Alice',
+      locale: 'fr',
+      organizationId: 42,
       orgName: 'Marina Nord',
-      branding: null,
+      message: 'planMaintenance',
+      values: { count: 1, boatName: 'Hermione' },
+      sections: [],
+      ctaPath: '/boats/1?tab=maintenance',
+      unsubscribeUrl: 'https://app.test/emails/lifecycle/unsubscribe/abc',
+      dedupKey: 'lifecycle:3:onboarding:d3',
+      branding,
     }),
   reminderIncompleteBoats: (s) =>
     s.sendReminderIncompleteBoats({
@@ -98,14 +106,6 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       ports: [{ id: 3, name: 'Port du Crouesty' }],
       branding: null,
     }),
-  reminderInactiveLogin: (s) =>
-    s.sendReminderInactiveLogin({
-      to: 'alice@example.com',
-      name: 'Alice',
-      lastLoginAt: '2026-05-01',
-    }),
-  reminderInactiveLoginNever: (s) =>
-    s.sendReminderInactiveLogin({ to: 'alice@example.com', name: null, lastLoginAt: null }),
   reminderOverdueTasks: (s) =>
     s.sendReminderOverdueTasks({ to: 'alice@example.com', name: 'Alice', tasks, branding }),
   reminderEngineTasks: (s) =>

@@ -9,7 +9,11 @@ import type { CrewCertificationAlert } from '#shared/types/crew'
 import type { TwoFactorEvent } from '#shared/types/two_factor'
 import type { DeviceInfo } from '#shared/types/user_session'
 import type { NotificationDigestEntry } from '#shared/types/notification'
-import type { MonthlyFleetReport, WeeklyFleetDigest } from '#shared/types/fleet_digest'
+import type {
+  FleetDigestSectionView,
+  MonthlyFleetReport,
+  WeeklyFleetDigest,
+} from '#shared/types/fleet_digest'
 
 /**
  * Types des e-mails mis en file par `EmailQueueService` (#1067) : les
@@ -24,6 +28,8 @@ export interface RenderedEmail {
   text: string
   html: string
   correlationId: string
+  /** Désinscription en un clic des messageries (`SendEmailPayload`). */
+  listUnsubscribeUrl?: string
 }
 
 /** Ton d'un encart ou d'une cellule, sur la palette de l'application. */
@@ -151,20 +157,12 @@ export interface InvitationEmailParams extends Branded {
 
 // — Rappels —
 
-export interface ReminderInactiveAccountEmailParams extends NamedRecipient, Branded {
-  orgName: string
-}
-
 export interface ReminderIncompleteBoatsEmailParams extends NamedRecipient, Branded {
   boats: ReminderBoatItem[]
 }
 
 export interface ReminderIncompletePortsEmailParams extends NamedRecipient, Branded {
   ports: ReminderPortItem[]
-}
-
-export interface ReminderInactiveLoginEmailParams extends NamedRecipient {
-  lastLoginAt: string | null
 }
 
 /** Tâches en retard, maintenance moteur, inspections bateau : même forme. */
@@ -189,6 +187,47 @@ export interface TaskReminderCopy {
   dueTone: EmailCalloutTone
   correlationPrefix: string
 }
+
+// — Conseils et relances (#1318) —
+
+/** Étapes après l'inscription, puis après une absence. */
+export type OnboardingStep = 'd1' | 'd3' | 'd7'
+export type InactivityStep = 'd14' | 'd30' | 'd60'
+
+/** Fenêtre d'une étape, en jours civils : `from` inclus, `until` exclu. */
+export interface LifecycleWindow<TStep extends string> {
+  step: TStep
+  from: number
+  until: number
+}
+
+/** Textes sous `emails.lifecycle.<message>`. */
+export type LifecycleMessage =
+  | 'addBoat'
+  | 'planMaintenance'
+  | 'addBoatReminder'
+  | 'inviteTeam'
+  | 'inactive14'
+  | 'inactive30'
+  | 'inactive60'
+
+export interface LifecycleEmailParams extends NamedRecipient, Branded {
+  organizationId: number
+  orgName: string
+  locale: string | null
+  message: LifecycleMessage
+  /** Valeurs interpolées dans les textes, en plus de `orgName` et `appName`. */
+  values: Record<string, string | number>
+  /** Ce qui attend dans la flotte ; vide, l'e-mail reste court. */
+  sections: FleetDigestSectionView[]
+  /** Chemin interne ouvert par le bouton. */
+  ctaPath: string
+  unsubscribeUrl: string
+  dedupKey: string
+}
+
+/** Résultat d'un passage : e-mails mis en file, par étape. */
+export type LifecycleSentCounts<TStep extends string> = Record<TStep, number>
 
 // — Abonnement et quotas —
 

@@ -3559,6 +3559,90 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/account_controller').default['destroy']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'settings.notifications': {
+    methods: ["GET","HEAD"]
+    pattern: '/settings/notifications'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
+    }
+  }
+  'settings.notifications.preferences': {
+    methods: ["PUT"]
+    pattern: '/settings/notifications/preferences'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/notification_preferences').updateNotificationPreferencesValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/notification_preferences').updateNotificationPreferencesValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.profile.update': {
+    methods: ["PUT"]
+    pattern: '/settings/profile'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').updateProfileValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').updateProfileValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateProfile']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.password.update': {
+    methods: ["PUT"]
+    pattern: '/settings/password'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').changePasswordValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').changePasswordValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['changePassword']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['changePassword']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.locale.update': {
+    methods: ["PUT"]
+    pattern: '/settings/locale'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').updateLocaleValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').updateLocaleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateLocale']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateLocale']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'settings.theme.update': {
+    methods: ["PUT"]
+    pattern: '/settings/theme'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/user').updateThemeValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/user').updateThemeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateTheme']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateTheme']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'exports.download': {
+    methods: ["GET","HEAD"]
+    pattern: '/exports/:id/download'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/data_exports_controller').default['download']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/data_exports_controller').default['download']>>>
+    }
+  }
   'settings.org.destroy': {
     methods: ["DELETE"]
     pattern: '/settings/org'
@@ -3605,30 +3689,6 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/sso').organizationSsoSettingsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/sso_settings_controller').default['update']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/sso_settings_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'settings.notifications': {
-    methods: ["GET","HEAD"]
-    pattern: '/settings/notifications'
-    types: {
-      body: {}
-      paramsTuple: []
-      params: {}
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['notifications']>>>
-    }
-  }
-  'settings.notifications.preferences': {
-    methods: ["PUT"]
-    pattern: '/settings/notifications/preferences'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/notification_preferences').updateNotificationPreferencesValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/notification_preferences').updateNotificationPreferencesValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'settings.org': {
@@ -3809,54 +3869,6 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/invoice').updateInvoiceRemindersSettingsValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/invoice_reminders_controller').default['updateSettings']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invoice_reminders_controller').default['updateSettings']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'settings.profile.update': {
-    methods: ["PUT"]
-    pattern: '/settings/profile'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/user').updateProfileValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/user').updateProfileValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateProfile']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateProfile']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'settings.password.update': {
-    methods: ["PUT"]
-    pattern: '/settings/password'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/user').changePasswordValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/user').changePasswordValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['changePassword']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['changePassword']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'settings.locale.update': {
-    methods: ["PUT"]
-    pattern: '/settings/locale'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/user').updateLocaleValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/user').updateLocaleValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateLocale']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateLocale']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
-  'settings.theme.update': {
-    methods: ["PUT"]
-    pattern: '/settings/theme'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/user').updateThemeValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/user').updateThemeValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateTheme']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/settings_controller').default['updateTheme']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'settings.org.update': {
@@ -4049,18 +4061,6 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/data_exports_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/data_exports_controller').default['index']>>>
-    }
-  }
-  'exports.download': {
-    methods: ["GET","HEAD"]
-    pattern: '/exports/:id/download'
-    types: {
-      body: {}
-      paramsTuple: [ParamValue]
-      params: { id: ParamValue }
-      query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/data_exports_controller').default['download']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/data_exports_controller').default['download']>>>
     }
   }
   'settings.import': {
@@ -4423,18 +4423,6 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['index']>>>
     }
   }
-  'organization.members.store': {
-    methods: ["POST"]
-    pattern: '/organization/members'
-    types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
-      paramsTuple: []
-      params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/organization_member').inviteMemberValidator)>>
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/organization_members_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
-    }
-  }
   'organization.members.update': {
     methods: ["PUT"]
     pattern: '/organization/members/:id'
@@ -4697,6 +4685,30 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['unsubscribe']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/notification_preferences_controller').default['unsubscribe']>>>
+    }
+  }
+  'emails.lifecycle.unsubscribe': {
+    methods: ["GET","HEAD"]
+    pattern: '/emails/lifecycle/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/lifecycle_unsubscribe_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/lifecycle_unsubscribe_controller').default['show']>>>
+    }
+  }
+  'emails.lifecycle.unsubscribe.confirm': {
+    methods: ["POST"]
+    pattern: '/emails/lifecycle/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/lifecycle_unsubscribe_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/lifecycle_unsubscribe_controller').default['store']>>>
     }
   }
   'crew.index': {
@@ -5287,6 +5299,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invoices_controller').default['markPaid']>>>
     }
   }
+  'invoices.markSent': {
+    methods: ["POST"]
+    pattern: '/invoices/:id/mark-sent'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/invoices_controller').default['markSent']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/invoices_controller').default['markSent']>>>
+    }
+  }
   'invoices.paymentLink': {
     methods: ["POST"]
     pattern: '/invoices/:id/payment-link'
@@ -5663,12 +5687,12 @@ export interface Registry {
     methods: ["POST"]
     pattern: '/inventory'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      body: {}
       paramsTuple: []
       params: {}
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['store']>>>
     }
   }
   'inventory.show': {
@@ -5687,12 +5711,12 @@ export interface Registry {
     methods: ["PUT"]
     pattern: '/inventory/:id'
     types: {
-      body: ExtractBody<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      body: {}
       paramsTuple: [ParamValue]
       params: { id: ParamValue }
-      query: ExtractQuery<InferInput<(typeof import('#validators/inventory').inventoryItemValidator)>>
+      query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/inventory_controller').default['update']>>>
     }
   }
   'inventory.destroy': {

@@ -90,6 +90,12 @@ export default class QueueDedupService {
     return inserted.length > 0
   }
 
+  /** `true` si cette clé est déjà réservée, quel que soit son statut. */
+  async isClaimed(key: string): Promise<boolean> {
+    const row = await QueueDedupKey.query().where('key', key).select('key').first()
+    return row !== null
+  }
+
   /** `true` si le travail de cette clé est déjà allé au bout. */
   async isCompleted(key: string): Promise<boolean> {
     const row = await QueueDedupKey.query()

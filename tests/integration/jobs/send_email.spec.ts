@@ -11,8 +11,8 @@ import QueueDedupService from '#services/queue_dedup_service'
  * Clé distincte par test : la suite `integration` partage une transaction.
  */
 
-function payloadFor(dedupKey: string): SendEmailPayload {
-  return { to: 'skipper@example.com', subject: 'Bienvenue', text: 'Bonjour', dedupKey }
+function payloadFor(dedupKey: string, extra: Partial<SendEmailPayload> = {}): SendEmailPayload {
+  return { ...extra, to: 'skipper@example.com', subject: 'Bienvenue', text: 'Bonjour', dedupKey }
 }
 
 async function enqueue(dedup: QueueDedupService, key: string) {
@@ -25,8 +25,8 @@ async function enqueue(dedup: QueueDedupService, key: string) {
   })
 }
 
-function jobFor(dedup: QueueDedupService, key: string) {
-  const payload = payloadFor(key)
+function jobFor(dedup: QueueDedupService, key: string, extra: Partial<SendEmailPayload> = {}) {
+  const payload = payloadFor(key, extra)
   class TestJob extends SendEmail {
     get payload() {
       return payload
@@ -79,5 +79,25 @@ test.group('SendEmail (#1060)', (group) => {
     await jobFor(dedup, 'email:1060:mark-completed-fails').execute()
 
     messages.assertSentCount(1)
+  })
+
+  test('a recurring email carries the one-click unsubscribe headers (#1318)', async ({
+    assert,
+  }) => {
+    const { messages } = mail.fake()
+    const dedup = await app.container.make(QueueDedupService)
+    const url = 'https://app.test/emails/lifecycle/unsubscribe/jeton'
+
+    await enqueue(dedup, 'email:1318:with-header')
+    await jobFor(dedup, 'email:1318:with-header', { listUnsubscribeUrl: url }).execute()
+    await enqueue(dedup, 'email:1318:without-header')
+    await jobFor(dedup, 'email:1318:without-header').execute()
+
+    const [recurring, plain] = messages.sent().map((message) => message.toObject().message)
+    // Forme de la RFC 8058, celle que lisent les messageries.
+    const headers = JSON.stringify(recurring.headers)
+    assert.include(headers, `<${url}>`)
+    assert.include(headers, 'List-Unsubscribe=One-Click')
+    assert.notInclude(JSON.stringify(plain), 'List-Unsubscribe')
   })
 })

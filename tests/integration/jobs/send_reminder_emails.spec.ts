@@ -1,13 +1,14 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import SendReminderEmails from '#jobs/send_reminder_emails'
+import LifecycleEmailService from '#services/lifecycle_email_service'
 import ReminderEmailService from '#services/reminder_email_service'
 
 /**
  * Campagnes de rappel — cron quotidien 08:00 (#699).
  *
  * Ce job n'a pas de logique propre : il enchaîne dix appels à
- * `ReminderEmailService`. Son contrat est donc **la liste et l'ordre de ces
+ * `LifecycleEmailService` (#1318) et `ReminderEmailService`. Son contrat est donc **la liste et l'ordre de ces
  * appels**, et c'est exactement ce qui se perd en silence — retirer une ligne
  * arrête une campagne entière sans qu'aucun test ne bronche, et sans qu'aucun
  * utilisateur ne signale un e-mail qu'il n'a pas reçu.
@@ -22,10 +23,10 @@ import ReminderEmailService from '#services/reminder_email_service'
  */
 
 const CAMPAIGNS = [
-  'sendInactiveAccountReminders',
+  'sendOnboarding',
+  'sendInactivity',
   'sendIncompleteBoatReminders',
   'sendIncompletePortReminders',
-  'sendInactiveLoginReminders',
   'sendOverdueTaskReminders',
   'sendEngineTaskReminders',
   'sendBoatCheckReminders',
@@ -36,7 +37,7 @@ const CAMPAIGNS = [
 
 type Call = { name: string; args: unknown[] }
 
-function swapReminderService(failOn?: string): Call[] {
+function swapServices(failOn?: string): Call[] {
   const calls: Call[] = []
   const record = (name: string) => {
     return async (...args: unknown[]) => {
@@ -45,11 +46,10 @@ function swapReminderService(failOn?: string): Call[] {
     }
   }
 
-  app.container.swap(ReminderEmailService, () => {
-    const fake: Record<string, unknown> = {}
-    for (const name of new Set(CAMPAIGNS)) fake[name] = record(name)
-    return fake as unknown as ReminderEmailService
-  })
+  const fake: Record<string, unknown> = {}
+  for (const name of new Set(CAMPAIGNS)) fake[name] = record(name)
+  app.container.swap(ReminderEmailService, () => fake as unknown as ReminderEmailService)
+  app.container.swap(LifecycleEmailService, () => fake as unknown as LifecycleEmailService)
 
   return calls
 }
@@ -57,10 +57,11 @@ function swapReminderService(failOn?: string): Call[] {
 test.group('SendReminderEmails (cron 08:00)', (group) => {
   group.each.teardown(() => {
     app.container.restore(ReminderEmailService)
+    app.container.restore(LifecycleEmailService)
   })
 
   test('runs the ten campaigns, in order', async ({ assert }) => {
-    const calls = swapReminderService()
+    const calls = swapServices()
     const job = await app.container.make(SendReminderEmails)
 
     await job.execute()
@@ -74,7 +75,7 @@ test.group('SendReminderEmails (cron 08:00)', (group) => {
   test('document expiration runs twice, on its two distinct windows', async ({ assert }) => {
     // 8→30 jours puis 0→7 : deux relances d'urgence différente. Perdre la
     // seconde, c'est ne plus prévenir sur un document qui expire cette semaine.
-    const calls = swapReminderService()
+    const calls = swapServices()
     const job = await app.container.make(SendReminderEmails)
 
     await job.execute()
@@ -91,17 +92,22 @@ test.group('SendReminderEmails (cron 08:00)', (group) => {
 
   test('a failing campaign stops every campaign after it', async ({ assert }) => {
     // Comportement **actuel**, figé délibérément : aucun `try/catch` n'isole les
-    // campagnes. Les sept qui suivent `sendIncompletePortReminders` ne partent
+    // campagnes. Les six qui suivent `sendIncompletePortReminders` ne partent
     // pas, et seul un log en témoigne. Si cette isolation est ajoutée un jour,
     // ce test doit tomber — c'est le but.
-    const calls = swapReminderService('sendIncompletePortReminders')
+    const calls = swapServices('sendIncompletePortReminders')
     const job = await app.container.make(SendReminderEmails)
 
     await assert.rejects(() => job.execute(), 'sendIncompletePortReminders a échoué')
 
     assert.deepEqual(
       calls.map((call) => call.name),
-      ['sendInactiveAccountReminders', 'sendIncompleteBoatReminders', 'sendIncompletePortReminders']
+      [
+        'sendOnboarding',
+        'sendInactivity',
+        'sendIncompleteBoatReminders',
+        'sendIncompletePortReminders',
+      ]
     )
   })
 })

@@ -35,6 +35,7 @@ export const UNBRANDED_PAGES: readonly string[] = [
   'design_system',
   'errors/maintenance',
   'invitations/accept',
+  'notifications/lifecycle_unsubscribe',
   'notifications/unsubscribe',
   'reports/digest_unsubscribe',
 ]

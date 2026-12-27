@@ -32,6 +32,7 @@ function preferences(
       monthlyAvailable: true,
       ...fleetDigests,
     },
+    lifecycleEmails: true,
   }
 }
 
@@ -108,6 +109,19 @@ describe('NotificationPreferencesForm', () => {
     const sent = forms[0].transformed()
     expect(sent).toHaveProperty('weeklyDigest', true)
     expect(sent).not.toHaveProperty('monthlyReport')
+    w.unmount()
+  })
+
+  test('tips and reminders can be turned off, whatever the role (#1318)', async () => {
+    resetInertiaMock()
+    const w = mountWithStubs(NotificationPreferencesForm, {
+      props: { preferences: preferences({ weeklyAvailable: false, monthlyAvailable: false }) },
+    })
+    const checkbox = w.find<HTMLInputElement>('input[name="lifecycleEmails"]')
+    expect(checkbox.element.checked).toBe(true)
+    await checkbox.setValue(false)
+    await w.find('form').trigger('submit')
+    expect(forms[0].transformed().lifecycleEmails).toBe(false)
     w.unmount()
   })
 

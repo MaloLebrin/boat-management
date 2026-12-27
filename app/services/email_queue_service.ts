@@ -4,6 +4,7 @@ import QueueDedupService, { type EnqueueUniqueResult } from '#services/queue_ded
 import DemoMailGuardService from '#services/demo_mail_guard_service'
 import FleetDigestMailService from '#services/fleet_digest_mail_service'
 import * as account from '#services/email/account_email_templates'
+import * as lifecycle from '#services/email/lifecycle_email_templates'
 import * as reminders from '#services/email/reminder_email_templates'
 import * as billing from '#services/email/billing_email_templates'
 import * as publicForms from '#services/email/public_email_templates'
@@ -21,6 +22,7 @@ import type {
   InvitationEmailParams,
   InvoiceEmailParams,
   InvoiceReminderEmailParams,
+  LifecycleEmailParams,
   ModuleDeactivatedEmailParams,
   MonthlyFleetReportEmailParams,
   NewLoginEmailParams,
@@ -32,8 +34,6 @@ import type {
   RenderedEmail,
   ReminderCrewCertificationExpiryEmailParams,
   ReminderDocumentExpiryEmailParams,
-  ReminderInactiveAccountEmailParams,
-  ReminderInactiveLoginEmailParams,
   ReminderIncompleteBoatsEmailParams,
   ReminderIncompletePortsEmailParams,
   ReminderTasksEmailParams,
@@ -67,18 +67,22 @@ export default class EmailQueueService {
    * du payload (`correlationId` sinon empreinte sujet + texte), file
    * `emails`, dispatch du job. Les envois qui ont leur propre job (facture,
    * contrat de location) gardent leur clé horodatée et passent par
-   * `#enqueueJob`.
+   * `#enqueueJob`. `dedupKey` remplace la clé dérivée quand l'unicité porte
+   * sur la personne et non sur son adresse (relances, #1318).
    */
   async #enqueue(
     partialPayload: Omit<SendEmailPayload, 'dedupKey'>,
-    organizationId?: number
-  ): Promise<void> {
-    if (!(await this.demoGuard.allows({ to: partialPayload.to, organizationId }))) return
+    organizationId?: number,
+    dedupKey?: string
+  ): Promise<EnqueueUniqueResult> {
+    const key = dedupKey ?? SendEmail.dedupKey(partialPayload)
+    if (!(await this.demoGuard.allows({ to: partialPayload.to, organizationId }))) {
+      return { enqueued: false, key }
+    }
 
-    const key = SendEmail.dedupKey(partialPayload)
     const payload: SendEmailPayload = { ...partialPayload, dedupKey: key }
 
-    await this.dedup.enqueueUnique({
+    return this.dedup.enqueueUnique({
       key,
       jobName: SendEmail.name,
       queue: 'emails',
@@ -146,20 +150,12 @@ export default class EmailQueueService {
 
   // — Rappels —
 
-  sendReminderInactiveAccount(params: ReminderInactiveAccountEmailParams) {
-    return this.#send(reminders.renderReminderInactiveAccount(params))
-  }
-
   sendReminderIncompleteBoats(params: ReminderIncompleteBoatsEmailParams) {
     return this.#send(reminders.renderReminderIncompleteBoats(params))
   }
 
   sendReminderIncompletePorts(params: ReminderIncompletePortsEmailParams) {
     return this.#send(reminders.renderReminderIncompletePorts(params))
-  }
-
-  sendReminderInactiveLogin(params: ReminderInactiveLoginEmailParams) {
-    return this.#send(reminders.renderReminderInactiveLogin(params))
   }
 
   sendReminderOverdueTasks(params: ReminderTasksEmailParams) {
@@ -180,6 +176,14 @@ export default class EmailQueueService {
 
   sendReminderCrewCertificationExpiry(params: ReminderCrewCertificationExpiryEmailParams) {
     return this.#send(reminders.renderReminderCrewCertificationExpiry(params))
+  }
+
+  // — Conseils et relances —
+
+  /** Une étape des séries de `LifecycleEmailService` (#1318), une fois par clé. */
+  async sendLifecycle(params: LifecycleEmailParams): Promise<EnqueueUniqueResult> {
+    const rendered = await lifecycle.renderLifecycle(params)
+    return this.#enqueue(rendered, params.organizationId, params.dedupKey)
   }
 
   // — Abonnement et quotas —

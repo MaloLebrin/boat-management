@@ -4,7 +4,6 @@ import CrewCertification from '#models/crew_certification'
 import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
 import Port from '#models/port'
-import User from '#models/user'
 import EmailQueueService from '#services/email_queue_service'
 import { BrandingService } from '#services/branding_service'
 import BoatDocumentService from '#services/boat_document_service'
@@ -24,45 +23,6 @@ export default class ReminderEmailService {
     private brandingService: BrandingService,
     private documentService: BoatDocumentService
   ) {}
-
-  async sendInactiveAccountReminders(): Promise<void> {
-    const sevenDaysAgo = DateTime.now().minus({ days: 7 })
-
-    const orgs = await Organization.query()
-      .where('createdAt', '<', sevenDaysAgo.toISO())
-      .whereNotExists((query) => {
-        query
-          .from('boats')
-          .whereNull('boats.deleted_at')
-          .whereColumn('boats.organization_id', 'organizations.id')
-      })
-
-    if (orgs.length === 0) {
-      logger.info('ReminderEmailService.sendInactiveAccountReminders: no targets')
-      return
-    }
-
-    let sent = 0
-    for (const org of orgs) {
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', org.id)
-        .where('role', 'admin')
-        .preload('user')
-
-      const branding = this.brandingService.toEmailParams(org)
-      for (const membership of admins) {
-        await this.emailQueueService.sendReminderInactiveAccount({
-          to: membership.user.email,
-          name: membership.user.fullName,
-          orgName: org.name,
-          branding,
-        })
-        sent++
-      }
-    }
-
-    logger.info({ sent }, 'ReminderEmailService.sendInactiveAccountReminders: done')
-  }
 
   async sendIncompleteBoatReminders(): Promise<void> {
     const boats = await Boat.query()
@@ -157,33 +117,6 @@ export default class ReminderEmailService {
     }
 
     logger.info({ sent }, 'ReminderEmailService.sendIncompletePortReminders: done')
-  }
-
-  async sendInactiveLoginReminders(): Promise<void> {
-    const thirtyDaysAgo = DateTime.now().minus({ days: 30 })
-
-    const users = await User.query().where((q) => {
-      q.where('lastLoginAt', '<', thirtyDaysAgo.toISO()).orWhere((q2) => {
-        q2.whereNull('lastLoginAt').where('createdAt', '<', thirtyDaysAgo.toISO())
-      })
-    })
-
-    if (users.length === 0) {
-      logger.info('ReminderEmailService.sendInactiveLoginReminders: no targets')
-      return
-    }
-
-    let sent = 0
-    for (const user of users) {
-      await this.emailQueueService.sendReminderInactiveLogin({
-        to: user.email,
-        name: user.fullName,
-        lastLoginAt: user.lastLoginAt?.toISO() ?? null,
-      })
-      sent++
-    }
-
-    logger.info({ sent }, 'ReminderEmailService.sendInactiveLoginReminders: done')
   }
 
   async sendOverdueTaskReminders(): Promise<void> {

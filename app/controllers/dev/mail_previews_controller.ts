@@ -7,14 +7,16 @@ import { inject } from '@adonisjs/core'
 import FleetDigestMailService from '#services/fleet_digest_mail_service'
 import * as account from '#services/email/account_email_templates'
 import * as billing from '#services/email/billing_email_templates'
+import * as lifecycle from '#services/email/lifecycle_email_templates'
 import * as notifications from '#services/email/notification_email_templates'
 import * as publicForms from '#services/email/public_email_templates'
 import * as reminders from '#services/email/reminder_email_templates'
+import { formatDateLong } from '#shared/helpers/date_format'
 import { formatCurrency } from '#shared/helpers/number_format'
 import type { AppLocale } from '#shared/helpers/locale_path'
 import type { BrandingEmailParams } from '#shared/types/branding'
 import type { CrewCertificationAlert } from '#shared/types/crew'
-import type { EmailPreview } from '#shared/types/email'
+import type { EmailPreview, LifecycleEmailParams } from '#shared/types/email'
 import type { MonthlyFleetReport, WeeklyFleetDigest } from '#shared/types/fleet_digest'
 import type { PublicBookingEmailParams } from '#shared/types/public_booking'
 
@@ -370,14 +372,10 @@ const PREVIEWS: Record<string, EmailPreview> = {
         endsAt: '2026-11-01',
       })
     ),
-  'reminder-inactive-account': (branding) =>
-    html(reminders.renderReminderInactiveAccount({ ...RECIPIENT, orgName: ORG_NAME, branding })),
   'reminder-incomplete-boats': (branding) =>
     html(reminders.renderReminderIncompleteBoats({ ...RECIPIENT, boats: FAKE_BOATS, branding })),
   'reminder-incomplete-ports': (branding) =>
     html(reminders.renderReminderIncompletePorts({ ...RECIPIENT, ports: FAKE_PORTS, branding })),
-  'reminder-inactive-login': () =>
-    html(reminders.renderReminderInactiveLogin({ ...RECIPIENT, lastLoginAt: null })),
   'reminder-overdue-tasks': (branding) =>
     html(reminders.renderReminderOverdueTasks({ ...RECIPIENT, tasks: FAKE_TASKS, branding })),
   'reminder-engine-tasks': (branding) =>
@@ -546,8 +544,53 @@ export default class MailPreviewsController {
       ...PREVIEWS,
       ...documentPreviews(),
       ...reports,
+      ...this.#lifecyclePreviews('fr'),
+      ...this.#lifecyclePreviews('en'),
       ...simulatorPreviews('fr'),
       ...simulatorPreviews('en'),
+    }
+  }
+
+  /** Conseils et relances (#1318) ; l'inactivité avec et sans contenu de flotte. */
+  #lifecyclePreviews(locale: AppLocale): Record<string, EmailPreview> {
+    const { overdueTasks, expiring, reservations } = PREVIEW_WEEKLY_DIGEST
+    const sections = this.fleetDigestMail.attentionSections(
+      { overdueTasks, expiring, reservations },
+      locale
+    )
+    const preview =
+      (message: LifecycleEmailParams['message'], ctaPath: string, withSections = false) =>
+      (branding: BrandingEmailParams | null) =>
+        html(
+          lifecycle.renderLifecycle({
+            ...RECIPIENT,
+            locale,
+            branding,
+            organizationId: 0,
+            orgName: ORG_NAME,
+            message,
+            values: {
+              count: 1,
+              boatName: 'Le Téméraire',
+              date: formatDateLong('2026-09-28', locale),
+            },
+            sections: withSections ? sections : [],
+            ctaPath,
+            unsubscribeUrl: `${appUrl()}/emails/lifecycle/unsubscribe/preview`,
+            dedupKey: 'preview',
+          })
+        )
+    return {
+      [`lifecycle-add-boat-${locale}`]: preview('addBoat', '/boats/new'),
+      [`lifecycle-plan-maintenance-${locale}`]: preview('planMaintenance', '/boats/1'),
+      [`lifecycle-add-boat-reminder-${locale}`]: preview('addBoatReminder', '/boats/new'),
+      [`lifecycle-invite-team-${locale}`]: preview('inviteTeam', '/organization/members'),
+      [`lifecycle-inactive-14-${locale}`]: preview('inactive14', '/dashboard', true),
+      [`lifecycle-inactive-14-empty-${locale}`]: preview('inactive14', '/dashboard'),
+      [`lifecycle-inactive-30-${locale}`]: preview('inactive30', '/dashboard', true),
+      [`lifecycle-inactive-30-empty-${locale}`]: preview('inactive30', '/dashboard'),
+      [`lifecycle-inactive-60-${locale}`]: preview('inactive60', '/dashboard', true),
+      [`lifecycle-inactive-60-empty-${locale}`]: preview('inactive60', '/dashboard'),
     }
   }
 

@@ -15,6 +15,7 @@ import NotificationPreferenceService from '#services/notification_preference_ser
 import QuotaService from '#services/quota_service'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import {
+  FLEET_ATTENTION_RESERVATION_DAYS,
   FLEET_DIGEST_EXPIRY_DAYS,
   FLEET_DIGEST_ITEMS_PER_SECTION,
   FLEET_DIGEST_UPCOMING_DAYS,
@@ -28,6 +29,7 @@ import {
 } from '#shared/helpers/fleet_digest'
 import { REPORT_COST_CATEGORIES, type ReportBoatOption } from '#shared/types/reporting'
 import type {
+  FleetAttention,
   FleetDigestExpiry,
   FleetDigestKind,
   FleetDigestList,
@@ -243,6 +245,29 @@ export default class FleetDigestService {
     }
   }
 
+  /**
+   * Relance après une absence (#1318) : tâches en retard, échéances et
+   * réservations en cours ou sous 30 jours. Mêmes lectures que la synthèse,
+   * sans incidents ni montants.
+   */
+  async buildAttention(org: Organization, now = DateTime.now()): Promise<FleetAttention> {
+    const today = now.setZone('Europe/Paris').toISODate()!
+    const boats = await this.#boats(org.id)
+    const boatIds = boats.map((b) => b.id)
+    const boatName = this.#boatNamer(boats)
+    const until = DateTime.fromISO(today)
+      .plus({ days: FLEET_ATTENTION_RESERVATION_DAYS })
+      .toISODate()!
+
+    const charter = await this.quotaService.canManageReservations(org)
+    const [overdueTasks, expiring, reservations] = await Promise.all([
+      this.#tasks(boatIds, boatName, { until: today }),
+      this.#expiring(boatIds, boatName, today),
+      charter ? this.#reservations(org.id, boatIds, boatName, { from: today, to: until }) : null,
+    ])
+    return { overdueTasks, expiring, reservations }
+  }
+
   /** Tâches ouvertes à échéance datée : avant `until` (exclu), ou de `from` à `to` (inclus). */
   async #tasks(
     boatIds: number[],
@@ -379,22 +404,22 @@ export default class FleetDigestService {
     }
   }
 
-  /** Réservations (option ou confirmées) qui chevauchent la semaine qui commence. */
+  /** Réservations (option ou confirmées) qui chevauchent la période. */
   async #reservations(
     organizationId: number,
     boatIds: number[],
     boatName: (id: number) => string,
-    week: { from: string; to: string }
+    period: { from: string; to: string }
   ): Promise<WeeklyFleetDigest['reservations']> {
     if (boatIds.length === 0) return { total: 0, items: [] }
-    const until = DateTime.fromISO(week.to).plus({ days: 1 }).toISODate()!
+    const until = DateTime.fromISO(period.to).plus({ days: 1 }).toISODate()!
     const base = () =>
       BoatReservation.query()
         .where('organizationId', organizationId)
         .whereIn('boatId', boatIds)
         .whereIn('status', ['option', 'confirmed'])
         .where('startsAt', '<', until)
-        .where('endsAt', '>', week.from)
+        .where('endsAt', '>', period.from)
     const [count, rows] = await Promise.all([
       base().count('* as row_count'),
       base()

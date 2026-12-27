@@ -1,3 +1,4 @@
+import LifecycleEmailService from '#services/lifecycle_email_service'
 import ReminderEmailService from '#services/reminder_email_service'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
@@ -11,17 +12,20 @@ export default class SendReminderEmails extends Job<Record<string, never>> {
     maxRetries: 2,
   }
 
-  constructor(private reminderEmailService: ReminderEmailService) {
+  constructor(
+    private reminderEmailService: ReminderEmailService,
+    private lifecycleEmailService: LifecycleEmailService
+  ) {
     super()
   }
 
   async execute() {
     logger.info('SendReminderEmails: starting daily reminder run')
 
-    await this.reminderEmailService.sendInactiveAccountReminders()
+    await this.lifecycleEmailService.sendOnboarding()
+    await this.lifecycleEmailService.sendInactivity()
     await this.reminderEmailService.sendIncompleteBoatReminders()
     await this.reminderEmailService.sendIncompletePortReminders()
-    await this.reminderEmailService.sendInactiveLoginReminders()
     await this.reminderEmailService.sendOverdueTaskReminders()
     await this.reminderEmailService.sendEngineTaskReminders()
     await this.reminderEmailService.sendBoatCheckReminders()

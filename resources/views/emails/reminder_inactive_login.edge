@@ -1,8 +1,0 @@
-{{-- Relance : aucune connexion depuis 30 jours. --}}
-@component('emails/_layout', { preheader })
-  @slot('content')
-    @include('emails/_bilingual')
-    @!component('emails/_button', { href: ctaUrl, label: ctaLabel })
-    @include('emails/_bilingual_notes')
-  @end
-@end

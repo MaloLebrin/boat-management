@@ -127,6 +127,8 @@ export interface NotificationPreferencesProps {
   timezone: string
   /** Rapports de flotte par e-mail (#871). */
   fleetDigests: FleetDigestPreferences
+  /** Conseils et relances par e-mail (#1318). */
+  lifecycleEmails: boolean
 }
 
 export interface UpdateNotificationPreferencesPayload {
@@ -137,6 +139,7 @@ export interface UpdateNotificationPreferencesPayload {
   /** Absents quand le rapport n'est pas proposé à l'utilisateur (#871). */
   weeklyDigest?: boolean
   monthlyReport?: boolean
+  lifecycleEmails?: boolean
 }
 
 /** Une ligne du résumé quotidien des e-mails (#888). */

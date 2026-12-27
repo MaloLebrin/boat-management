@@ -1,0 +1,17 @@
+{{--
+  Sections de liste d'un e-mail de flotte : synthèse hebdomadaire (#871) et
+  relances (#1318). Prop : `sections` (`FleetDigestSectionView[]`).
+--}}
+@each(section in sections)
+  <h3 style="{{ theme.styles.subtitle }}">{{ section.title }}</h3>
+  @!component('emails/_data_table', {
+    rows: section.rows.map((row) => [
+      { text: row.primary, href: row.url, detail: row.secondary },
+    ]),
+  })
+  @if(section.more)
+    <p style="{{ theme.styles.text }}">
+      <a href="{{ section.url }}" style="{{ theme.styles.link }}">{{ section.more }}</a>
+    </p>
+  @end
+@end

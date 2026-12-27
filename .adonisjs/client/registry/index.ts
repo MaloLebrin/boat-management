@@ -1782,6 +1782,48 @@ const routes = {
     tokens: [{"old":"/settings/me","type":0,"val":"settings","end":""},{"old":"/settings/me","type":0,"val":"me","end":""}],
     types: placeholder as Registry['settings.account.destroy']['types'],
   },
+  'settings.notifications': {
+    methods: ["GET","HEAD"],
+    pattern: '/settings/notifications',
+    tokens: [{"old":"/settings/notifications","type":0,"val":"settings","end":""},{"old":"/settings/notifications","type":0,"val":"notifications","end":""}],
+    types: placeholder as Registry['settings.notifications']['types'],
+  },
+  'settings.notifications.preferences': {
+    methods: ["PUT"],
+    pattern: '/settings/notifications/preferences',
+    tokens: [{"old":"/settings/notifications/preferences","type":0,"val":"settings","end":""},{"old":"/settings/notifications/preferences","type":0,"val":"notifications","end":""},{"old":"/settings/notifications/preferences","type":0,"val":"preferences","end":""}],
+    types: placeholder as Registry['settings.notifications.preferences']['types'],
+  },
+  'settings.profile.update': {
+    methods: ["PUT"],
+    pattern: '/settings/profile',
+    tokens: [{"old":"/settings/profile","type":0,"val":"settings","end":""},{"old":"/settings/profile","type":0,"val":"profile","end":""}],
+    types: placeholder as Registry['settings.profile.update']['types'],
+  },
+  'settings.password.update': {
+    methods: ["PUT"],
+    pattern: '/settings/password',
+    tokens: [{"old":"/settings/password","type":0,"val":"settings","end":""},{"old":"/settings/password","type":0,"val":"password","end":""}],
+    types: placeholder as Registry['settings.password.update']['types'],
+  },
+  'settings.locale.update': {
+    methods: ["PUT"],
+    pattern: '/settings/locale',
+    tokens: [{"old":"/settings/locale","type":0,"val":"settings","end":""},{"old":"/settings/locale","type":0,"val":"locale","end":""}],
+    types: placeholder as Registry['settings.locale.update']['types'],
+  },
+  'settings.theme.update': {
+    methods: ["PUT"],
+    pattern: '/settings/theme',
+    tokens: [{"old":"/settings/theme","type":0,"val":"settings","end":""},{"old":"/settings/theme","type":0,"val":"theme","end":""}],
+    types: placeholder as Registry['settings.theme.update']['types'],
+  },
+  'exports.download': {
+    methods: ["GET","HEAD"],
+    pattern: '/exports/:id/download',
+    tokens: [{"old":"/exports/:id/download","type":0,"val":"exports","end":""},{"old":"/exports/:id/download","type":1,"val":"id","end":""},{"old":"/exports/:id/download","type":0,"val":"download","end":""}],
+    types: placeholder as Registry['exports.download']['types'],
+  },
   'settings.org.destroy': {
     methods: ["DELETE"],
     pattern: '/settings/org',
@@ -1805,18 +1847,6 @@ const routes = {
     pattern: '/settings/org/sso',
     tokens: [{"old":"/settings/org/sso","type":0,"val":"settings","end":""},{"old":"/settings/org/sso","type":0,"val":"org","end":""},{"old":"/settings/org/sso","type":0,"val":"sso","end":""}],
     types: placeholder as Registry['settings.org.sso']['types'],
-  },
-  'settings.notifications': {
-    methods: ["GET","HEAD"],
-    pattern: '/settings/notifications',
-    tokens: [{"old":"/settings/notifications","type":0,"val":"settings","end":""},{"old":"/settings/notifications","type":0,"val":"notifications","end":""}],
-    types: placeholder as Registry['settings.notifications']['types'],
-  },
-  'settings.notifications.preferences': {
-    methods: ["PUT"],
-    pattern: '/settings/notifications/preferences',
-    tokens: [{"old":"/settings/notifications/preferences","type":0,"val":"settings","end":""},{"old":"/settings/notifications/preferences","type":0,"val":"notifications","end":""},{"old":"/settings/notifications/preferences","type":0,"val":"preferences","end":""}],
-    types: placeholder as Registry['settings.notifications.preferences']['types'],
   },
   'settings.org': {
     methods: ["GET","HEAD"],
@@ -1907,30 +1937,6 @@ const routes = {
     pattern: '/settings/billing/invoice-reminders',
     tokens: [{"old":"/settings/billing/invoice-reminders","type":0,"val":"settings","end":""},{"old":"/settings/billing/invoice-reminders","type":0,"val":"billing","end":""},{"old":"/settings/billing/invoice-reminders","type":0,"val":"invoice-reminders","end":""}],
     types: placeholder as Registry['settings.billing.invoiceReminders.update']['types'],
-  },
-  'settings.profile.update': {
-    methods: ["PUT"],
-    pattern: '/settings/profile',
-    tokens: [{"old":"/settings/profile","type":0,"val":"settings","end":""},{"old":"/settings/profile","type":0,"val":"profile","end":""}],
-    types: placeholder as Registry['settings.profile.update']['types'],
-  },
-  'settings.password.update': {
-    methods: ["PUT"],
-    pattern: '/settings/password',
-    tokens: [{"old":"/settings/password","type":0,"val":"settings","end":""},{"old":"/settings/password","type":0,"val":"password","end":""}],
-    types: placeholder as Registry['settings.password.update']['types'],
-  },
-  'settings.locale.update': {
-    methods: ["PUT"],
-    pattern: '/settings/locale',
-    tokens: [{"old":"/settings/locale","type":0,"val":"settings","end":""},{"old":"/settings/locale","type":0,"val":"locale","end":""}],
-    types: placeholder as Registry['settings.locale.update']['types'],
-  },
-  'settings.theme.update': {
-    methods: ["PUT"],
-    pattern: '/settings/theme',
-    tokens: [{"old":"/settings/theme","type":0,"val":"settings","end":""},{"old":"/settings/theme","type":0,"val":"theme","end":""}],
-    types: placeholder as Registry['settings.theme.update']['types'],
   },
   'settings.org.update': {
     methods: ["PUT"],
@@ -2027,12 +2033,6 @@ const routes = {
     pattern: '/settings/exports',
     tokens: [{"old":"/settings/exports","type":0,"val":"settings","end":""},{"old":"/settings/exports","type":0,"val":"exports","end":""}],
     types: placeholder as Registry['settings.exports']['types'],
-  },
-  'exports.download': {
-    methods: ["GET","HEAD"],
-    pattern: '/exports/:id/download',
-    tokens: [{"old":"/exports/:id/download","type":0,"val":"exports","end":""},{"old":"/exports/:id/download","type":1,"val":"id","end":""},{"old":"/exports/:id/download","type":0,"val":"download","end":""}],
-    types: placeholder as Registry['exports.download']['types'],
   },
   'settings.import': {
     methods: ["GET","HEAD"],
@@ -2214,12 +2214,6 @@ const routes = {
     tokens: [{"old":"/organization/members","type":0,"val":"organization","end":""},{"old":"/organization/members","type":0,"val":"members","end":""}],
     types: placeholder as Registry['organization.members.index']['types'],
   },
-  'organization.members.store': {
-    methods: ["POST"],
-    pattern: '/organization/members',
-    tokens: [{"old":"/organization/members","type":0,"val":"organization","end":""},{"old":"/organization/members","type":0,"val":"members","end":""}],
-    types: placeholder as Registry['organization.members.store']['types'],
-  },
   'organization.members.update': {
     methods: ["PUT"],
     pattern: '/organization/members/:id',
@@ -2351,6 +2345,18 @@ const routes = {
     pattern: '/notifications/unsubscribe/:token',
     tokens: [{"old":"/notifications/unsubscribe/:token","type":0,"val":"notifications","end":""},{"old":"/notifications/unsubscribe/:token","type":0,"val":"unsubscribe","end":""},{"old":"/notifications/unsubscribe/:token","type":1,"val":"token","end":""}],
     types: placeholder as Registry['notifications.unsubscribe.confirm']['types'],
+  },
+  'emails.lifecycle.unsubscribe': {
+    methods: ["GET","HEAD"],
+    pattern: '/emails/lifecycle/unsubscribe/:token',
+    tokens: [{"old":"/emails/lifecycle/unsubscribe/:token","type":0,"val":"emails","end":""},{"old":"/emails/lifecycle/unsubscribe/:token","type":0,"val":"lifecycle","end":""},{"old":"/emails/lifecycle/unsubscribe/:token","type":0,"val":"unsubscribe","end":""},{"old":"/emails/lifecycle/unsubscribe/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['emails.lifecycle.unsubscribe']['types'],
+  },
+  'emails.lifecycle.unsubscribe.confirm': {
+    methods: ["POST"],
+    pattern: '/emails/lifecycle/unsubscribe/:token',
+    tokens: [{"old":"/emails/lifecycle/unsubscribe/:token","type":0,"val":"emails","end":""},{"old":"/emails/lifecycle/unsubscribe/:token","type":0,"val":"lifecycle","end":""},{"old":"/emails/lifecycle/unsubscribe/:token","type":0,"val":"unsubscribe","end":""},{"old":"/emails/lifecycle/unsubscribe/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['emails.lifecycle.unsubscribe.confirm']['types'],
   },
   'crew.index': {
     methods: ["GET","HEAD"],
@@ -2645,6 +2651,12 @@ const routes = {
     pattern: '/invoices/:id/pay',
     tokens: [{"old":"/invoices/:id/pay","type":0,"val":"invoices","end":""},{"old":"/invoices/:id/pay","type":1,"val":"id","end":""},{"old":"/invoices/:id/pay","type":0,"val":"pay","end":""}],
     types: placeholder as Registry['invoices.pay']['types'],
+  },
+  'invoices.markSent': {
+    methods: ["POST"],
+    pattern: '/invoices/:id/mark-sent',
+    tokens: [{"old":"/invoices/:id/mark-sent","type":0,"val":"invoices","end":""},{"old":"/invoices/:id/mark-sent","type":1,"val":"id","end":""},{"old":"/invoices/:id/mark-sent","type":0,"val":"mark-sent","end":""}],
+    types: placeholder as Registry['invoices.markSent']['types'],
   },
   'invoices.paymentLink': {
     methods: ["POST"],
