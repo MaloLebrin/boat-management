@@ -107,7 +107,7 @@ test.group('Notifications quotidiennes — bateau dans la corbeille (#1325)', (g
       const service = await app.container.make(NotificationScanService)
       await service.run(admin.organizationId!)
 
-      const notifications = await Notification.query().where('type', type)
+      const notifications = await Notification.query().where('userId', admin.id).where('type', type)
       assert.deepEqual(
         notifications.map((n) => (n.metadata as { boatId: number }).boatId),
         [alive.id]
@@ -136,9 +136,10 @@ test.group('Notifications quotidiennes — bateau dans la corbeille (#1325)', (g
     await trash(trashed)
 
     const service = await app.container.make(CrewPlanningService)
-    assert.equal(await service.sendDayBeforeReminders(), 1)
+    assert.equal(await service.sendDayBeforeReminders(DateTime.now(), admin.organizationId!), 1)
 
     const reminder = await Notification.query()
+      .where('userId', admin.id)
       .where('type', 'crew.assignment_reminder')
       .firstOrFail()
     assert.include(reminder.body!, alive.name)
