@@ -4573,6 +4573,7 @@ export class UserSchema extends BaseModel {
     'anonymizedAt',
     'createdAt',
     'dashboardLayout',
+    'deadlineReminderEmail',
     'deletionRequestedAt',
     'email',
     'emailVerifiedAt',
@@ -4605,6 +4606,8 @@ export class UserSchema extends BaseModel {
   declare createdAt: DateTime
   @column()
   declare dashboardLayout: any | null
+  @column()
+  declare deadlineReminderEmail: boolean
   @column.dateTime()
   declare deletionRequestedAt: DateTime | null
   @column()

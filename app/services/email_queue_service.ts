@@ -311,6 +311,7 @@ export default class EmailQueueService {
         text,
         html,
         correlationId: `fleet-digest:weekly:${params.digest.organization.id}:${params.digest.week}`,
+        listUnsubscribeUrl: params.unsubscribeUrl ?? undefined,
       },
       params.digest.organization.id
     )

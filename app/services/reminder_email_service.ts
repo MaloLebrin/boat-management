@@ -4,9 +4,11 @@ import CrewCertification from '#models/crew_certification'
 import Organization from '#models/organization'
 import OrganizationMembership from '#models/organization_membership'
 import Port from '#models/port'
+import type User from '#models/user'
 import EmailQueueService from '#services/email_queue_service'
 import { BrandingService } from '#services/branding_service'
 import BoatDocumentService from '#services/boat_document_service'
+import NotificationPreferenceService from '#services/notification_preference_service'
 import CrewService from '#services/crew_service'
 import { CREW_CERT_ALERT_WINDOWS } from '#shared/helpers/crew_certification'
 import type { CrewCertificationAlert } from '#shared/types/crew'
@@ -21,7 +23,8 @@ export default class ReminderEmailService {
   constructor(
     private emailQueueService: EmailQueueService,
     private brandingService: BrandingService,
-    private documentService: BoatDocumentService
+    private documentService: BoatDocumentService,
+    private preferences: NotificationPreferenceService
   ) {}
 
   async sendIncompleteBoatReminders(): Promise<void> {
@@ -55,16 +58,14 @@ export default class ReminderEmailService {
     let sent = 0
     for (const [orgId, orgBoats] of boatsByOrg) {
       const org = orgMap.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'lifecycleEmails')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderIncompleteBoats({
-          to: membership.user.email,
-          name: membership.user.fullName,
+          to: user.email,
+          unsubscribeUrl: this.preferences.lifecycleUnsubscribeUrl(user.id),
+          name: user.fullName,
           boats: orgBoats,
           branding,
         })
@@ -99,16 +100,14 @@ export default class ReminderEmailService {
     let sent = 0
     for (const [orgId, orgPorts] of portsByOrg) {
       const org = orgMapForPorts.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'lifecycleEmails')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderIncompletePorts({
-          to: membership.user.email,
-          name: membership.user.fullName,
+          to: user.email,
+          unsubscribeUrl: this.preferences.lifecycleUnsubscribeUrl(user.id),
+          name: user.fullName,
           ports: orgPorts,
           branding,
         })
@@ -152,16 +151,14 @@ export default class ReminderEmailService {
     let sent = 0
     for (const [orgId, orgTasks] of tasksByOrg) {
       const org = orgMapForOverdue.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'deadlineReminderEmail')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderOverdueTasks({
-          to: membership.user.email,
-          name: membership.user.fullName,
+          to: user.email,
+          unsubscribeUrl: this.preferences.unsubscribeUrl(user.id, 'deadlines'),
+          name: user.fullName,
           tasks: orgTasks,
           branding,
         })
@@ -208,16 +205,14 @@ export default class ReminderEmailService {
     let sent = 0
     for (const [orgId, orgTasks] of tasksByOrg) {
       const org = orgMapForEngine.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'deadlineReminderEmail')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderEngineTasks({
-          to: membership.user.email,
-          name: membership.user.fullName,
+          to: user.email,
+          unsubscribeUrl: this.preferences.unsubscribeUrl(user.id, 'deadlines'),
+          name: user.fullName,
           tasks: orgTasks,
           branding,
         })
@@ -264,16 +259,14 @@ export default class ReminderEmailService {
     let sent = 0
     for (const [orgId, orgTasks] of tasksByOrg) {
       const org = orgMapForBoatCheck.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'deadlineReminderEmail')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderBoatCheckTasks({
-          to: membership.user.email,
-          name: membership.user.fullName,
+          to: user.email,
+          unsubscribeUrl: this.preferences.unsubscribeUrl(user.id, 'deadlines'),
+          name: user.fullName,
           tasks: orgTasks,
           branding,
         })
@@ -307,20 +300,18 @@ export default class ReminderEmailService {
 
     for (const [orgId, orgDocs] of byOrg) {
       const org = orgMap.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'deadlineReminderEmail')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
       const documents: ReminderDocumentItem[] = orgDocs.map((d) =>
         this.documentService.toReminderItem(d)
       )
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderDocumentExpiry({
-          to: membership.user.email,
-          name: membership.user.fullName,
+          to: user.email,
+          unsubscribeUrl: this.preferences.unsubscribeUrl(user.id, 'deadlines'),
+          name: user.fullName,
           documents,
           daysLabel: String(toDaysAhead) as '30' | '7',
           branding,
@@ -367,17 +358,15 @@ export default class ReminderEmailService {
     let sent = 0
     for (const [orgId, alerts] of byOrg) {
       const org = orgMap.get(orgId)
-      const admins = await OrganizationMembership.query()
-        .where('organizationId', orgId)
-        .where('role', 'admin')
-        .preload('user')
+      const admins = await this.adminsToRemind(orgId, 'deadlineReminderEmail')
       const branding = org ? this.brandingService.toEmailParams(org) : null
 
-      for (const membership of admins) {
+      for (const user of admins) {
         await this.emailQueueService.sendReminderCrewCertificationExpiry({
-          to: membership.user.email,
-          name: membership.user.fullName,
-          locale: membership.user.locale,
+          to: user.email,
+          unsubscribeUrl: this.preferences.unsubscribeUrl(user.id, 'deadlines'),
+          name: user.fullName,
+          locale: user.locale,
           certifications: alerts,
           branding,
         })
@@ -386,6 +375,23 @@ export default class ReminderEmailService {
     }
 
     logger.info({ sent }, 'ReminderEmailService.sendCrewCertificationReminders: done')
+  }
+
+  /**
+   * Admins de l'organisation qui n'ont pas coupé ces rappels (#1317) : les
+   * échéances ont leur réglage, les fiches incomplètes suivent « Conseils et
+   * relances » (#1318).
+   */
+  private async adminsToRemind(
+    organizationId: number,
+    setting: 'deadlineReminderEmail' | 'lifecycleEmails'
+  ): Promise<User[]> {
+    const memberships = await OrganizationMembership.query()
+      .where('organizationId', organizationId)
+      .where('role', 'admin')
+      .whereHas('user', (q) => q.where(setting, true))
+      .preload('user')
+    return memberships.map((membership) => membership.user)
   }
 
   private async orgMapForIds(ids: number[]): Promise<Map<number, Organization>> {

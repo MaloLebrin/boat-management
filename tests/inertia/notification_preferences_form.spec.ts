@@ -12,7 +12,8 @@ vi.mock('@inertiajs/vue3', async () => {
 import NotificationPreferencesForm from '../../inertia/components/settings/notifications/NotificationPreferencesForm.vue'
 
 function preferences(
-  fleetDigests: Partial<NotificationPreferencesProps['fleetDigests']> = {}
+  fleetDigests: Partial<NotificationPreferencesProps['fleetDigests']> = {},
+  deadlineReminders: Partial<NotificationPreferencesProps['deadlineReminders']> = {}
 ): NotificationPreferencesProps {
   return {
     families: {
@@ -33,6 +34,7 @@ function preferences(
       ...fleetDigests,
     },
     lifecycleEmails: true,
+    deadlineReminders: { enabled: true, available: true, ...deadlineReminders },
   }
 }
 
@@ -131,6 +133,33 @@ describe('NotificationPreferencesForm', () => {
       props: { preferences: preferences({ weeklyAvailable: false, monthlyAvailable: false }) },
     })
     expect(w.find('[data-testid="fleet-digest-preferences"]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  test('deadline reminders and tips are edited separately (#1317)', async () => {
+    resetInertiaMock()
+    const w = mountWithStubs(NotificationPreferencesForm, { props: { preferences: preferences() } })
+    await w.find('input[name="lifecycleEmails"]').setValue(false)
+    await w.find('form').trigger('submit')
+
+    const sent = forms[0].transformed()
+    expect(sent.deadlineReminders).toBe(true)
+    expect(sent.lifecycleEmails).toBe(false)
+    w.unmount()
+  })
+
+  test('deadline reminders are neither shown nor sent to a non-admin (#1317)', async () => {
+    resetInertiaMock()
+    const w = mountWithStubs(NotificationPreferencesForm, {
+      props: { preferences: preferences({}, { available: false }) },
+    })
+    expect(w.find('input[name="deadlineReminders"]').exists()).toBe(false)
+    expect(w.find('input[name="lifecycleEmails"]').exists()).toBe(true)
+    await w.find('form').trigger('submit')
+
+    const sent = forms[0].transformed()
+    expect(sent).not.toHaveProperty('deadlineReminders')
+    expect(sent).toHaveProperty('lifecycleEmails', true)
     w.unmount()
   })
 })

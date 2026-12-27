@@ -353,6 +353,8 @@
     "digestHeading": "{count, plural, one {# notification} other {# notifications}} since your last digest",
     "manage": "Manage my notifications",
     "unsubscribe": "Stop these emails",
+    "unsubscribeReminders": "Stop these reminders",
+    "unsubscribeAll": "Stop notification emails",
     "freePeriodEnding": {
       "subject": "Your free period ends on {date} — {orgName}",
       "greeting": "Hello {name},",
@@ -366,11 +368,15 @@
     "confirm": "You will no longer receive \"{family}\" emails. In-app and device notifications stay as they are.",
     "submit": "Unsubscribe",
     "done": "Done: you will no longer receive \"{family}\" emails.",
-    "manage": "Manage all my notifications"
+    "manage": "Manage all my notifications",
+    "confirmAll": "You will no longer receive any notification by email, neither one by one nor as a digest. In-app and device notifications stay as they are.",
+    "doneAll": "Done: you will no longer receive notifications by email.",
+    "confirmDeadlines": "You will no longer receive email reminders about upcoming or overdue tasks, documents and certifications. Your other emails stay as they are.",
+    "doneDeadlines": "Done: you will no longer receive deadline reminders by email."
   },
   "lifecycleUnsubscribe": {
     "title": "Email tips and reminders",
-    "confirm": "Stop receiving getting-started tips and reminders after you have been away? Your other emails stay as they are.",
+    "confirm": "Stop receiving tips (getting started, records to complete) and reminders after you have been away? Your other emails stay as they are.",
     "submit": "Unsubscribe",
     "done": "Done: you won't receive tips or reminders anymore. You can turn them back on in your notification settings.",
     "manage": "Manage all my notifications"

@@ -284,9 +284,38 @@ les anciens rappels « compte sans bateau » et « absence de connexion ».
 `SendEmailPayload.listUnsubscribeUrl`, facultatif, ajoute `List-Unsubscribe: <url>` et
 `List-Unsubscribe-Post: List-Unsubscribe=One-Click` (RFC 8058) : la messagerie affiche son propre
 bouton et envoie elle-même un `POST`, sans cookie ni jeton CSRF. L'URL doit donc accepter ce `POST`
-et sa route figurer dans `csrf.exceptRoutes` (`config/shield.ts`) : seule
-`/emails/lifecycle/unsubscribe/:token` y est, son jeton signé tient lieu d'autorisation. Un autre
-e-mail peut réutiliser le champ avec sa propre route signée.
+et sa route figurer dans `csrf.exceptRoutes` (`config/shield.ts`), son jeton signé tient lieu
+d'autorisation. Y sont `/emails/lifecycle/unsubscribe/:token`, `/notifications/unsubscribe/:token` et
+`/reports/digest/unsubscribe/:token` (#1317).
+
+Tous les envois récurrents remplissent ce champ : notifications, résumé quotidien, rapports de
+flotte, rappels, conseils et relances. **Sans désinscription** (e-mails de service) : sécurité, mot de
+passe, factures et leurs relances, contrats, réservations, quotas, abonnement.
+`tests/unit/hygiene/email_unsubscribe.spec.ts` refuse un gabarit récurrent sans pied.
+
+## Rappels par e-mail (#1317)
+
+Références : `app/services/reminder_email_service.ts` (job `SendReminderEmails`, 08:00),
+`app/services/email/reminder_email_templates.ts`, `app/services/email/email_footers.ts`.
+
+Ce ne sont pas des notifications : pas de famille, mais un réglage par personne, actif par défaut.
+
+| Rappels                                                                                   | Colonne `users`           | Lien de désinscription                 |
+| ----------------------------------------------------------------------------------------- | ------------------------- | -------------------------------------- |
+| tâches en retard, moteur, inspections, documents (30 j et 7 j), certifications d'équipage | `deadline_reminder_email` | `/notifications/unsubscribe/:token`    |
+| bateaux incomplets, ports incomplets                                                      | `lifecycle_emails`        | `/emails/lifecycle/unsubscribe/:token` |
+
+- **Destinataires** : `adminsToRemind(orgId, réglage)` écarte les admins désinscrits ; les autres
+  admins de l'organisation reçoivent toujours le rappel. Le réglage vaut pour toutes les
+  organisations de la personne.
+- **Réglages** : case `deadlineReminders` de `/settings/notifications`, facultative dans le `PUT`
+  (absente : le réglage reste), proposée à l'admin d'au moins une organisation
+  (`preferences.deadlineReminders.available`).
+- **Cible du lien** (`EmailUnsubscribeTarget`) : une famille, `deadlines` ou `allEmails`. Les jetons
+  d'avant #1317 (`{ userId, family }`) restent valables.
+- **Résumé quotidien** : sa cible est `allEmails`. Elle coupe l'e-mail de toutes les familles et vide
+  ce qui attendait le prochain résumé ; couper le seul résumé ferait repartir un e-mail par
+  notification.
 
 ## Exposition au frontend (shared props)
 

@@ -16,7 +16,6 @@ import {
 import { inject } from '@adonisjs/core'
 import app from '@adonisjs/core/services/app'
 import logger from '@adonisjs/core/services/logger'
-import env from '#start/env'
 import type { BrandingEmailParams } from '#shared/types/branding'
 import { DateTime } from 'luxon'
 
@@ -132,8 +131,7 @@ export default class NotificationDispatcherService {
 
   /** Lien de désinscription en un clic de la famille du type (jeton signé). */
   unsubscribeUrl(userId: number, type: Notification['type']): string {
-    const token = this.preferences.unsubscribeToken(userId, notificationFamilyOf(type))
-    return `${env.get('APP_URL')}/notifications/unsubscribe/${token}`
+    return this.preferences.unsubscribeUrl(userId, notificationFamilyOf(type))
   }
 
   /**
@@ -166,6 +164,7 @@ export default class NotificationDispatcherService {
             locale: recipient.locale,
             date: local.toISODate()!,
             entries: pending.map((n) => ({ title: n.title, body: n.body, actionUrl: n.actionUrl })),
+            unsubscribeUrl: this.preferences.unsubscribeUrl(userId, 'allEmails'),
             branding: await this.brandingOf(pending),
           })
           sent++

@@ -23,4 +23,6 @@ export const updateNotificationPreferencesValidator = vine.create({
   monthlyReport: vine.boolean().optional(),
   // Conseils et relances (#1318) : absents, le réglage reste.
   lifecycleEmails: vine.boolean().optional(),
+  // Rappels d'échéance (#1317), même règle.
+  deadlineReminders: vine.boolean().optional(),
 })

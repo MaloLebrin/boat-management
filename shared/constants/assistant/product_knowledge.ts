@@ -2992,6 +2992,27 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     navTarget: 'settings.notifications',
   },
   {
+    id: 'email-reminders',
+    title: {
+      en: 'Email reminders and unsubscribing',
+      fr: 'Rappels par e-mail et désinscription',
+    },
+    body: {
+      en: 'FleetAi sends reminders by email, and each can be turned off. Settings → Notifications has an “Email reminders” block, with boxes on by default. Deadline reminders, sent to admins only, cover overdue tasks, engine maintenance and inspections due within 30 days, boat documents and crew certifications to renew. Boats or ports to complete follow the “Tips and reminders” box. Every reminder has its own unsubscribe link; the link in the daily digest stops all notification emails. Security, billing and contract emails are always sent.',
+      fr: 'FleetAi envoie des rappels par e-mail, et chacun peut les couper. Réglages → Notifications propose un bloc « Rappels par e-mail », avec des cases actives par défaut. Les rappels d’échéance, envoyés aux seuls admins, couvrent les tâches en retard, la maintenance moteur et les inspections à 30 jours, les documents du bateau et les certifications d’équipage à renouveler. Les bateaux ou ports à compléter suivent la case « Conseils et relances ». Chaque rappel porte son lien de désinscription ; celui du résumé quotidien arrête toutes les notifications par e-mail. Les e-mails de sécurité, de facturation et de contrat partent toujours.',
+    },
+    keywords: [
+      'rappels par e-mail',
+      "rappel d'echeance",
+      'desinscription e-mail',
+      "ne plus recevoir d'e-mails",
+      'email reminders',
+      'deadline reminders',
+      'unsubscribe from emails',
+    ],
+    navTarget: 'settings.notifications',
+  },
+  {
     id: 'fleet-email-reports',
     title: {
       en: 'Weekly digest and monthly fleet report by email',

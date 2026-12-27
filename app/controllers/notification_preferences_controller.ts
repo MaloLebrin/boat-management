@@ -26,21 +26,21 @@ export default class NotificationPreferencesController {
    * de la page (même URL).
    */
   async confirmUnsubscribe({ inertia, response, params }: HttpContext) {
-    const target = await this.preferences.resolveUnsubscribeToken(String(params.token))
-    if (!target) return response.notFound()
+    const resolved = await this.preferences.resolveUnsubscribeToken(String(params.token))
+    if (!resolved) return response.notFound()
     return inertia.render('notifications/unsubscribe', {
-      family: target.family,
+      target: resolved.target,
       action: `/notifications/unsubscribe/${params.token}`,
       done: false,
     })
   }
 
   async unsubscribe({ inertia, response, params }: HttpContext) {
-    const target = await this.preferences.resolveUnsubscribeToken(String(params.token))
-    if (!target) return response.notFound()
-    await this.preferences.unsubscribeEmail(target.user, target.family)
+    const resolved = await this.preferences.resolveUnsubscribeToken(String(params.token))
+    if (!resolved) return response.notFound()
+    await this.preferences.unsubscribeEmail(resolved.user, resolved.target)
     return inertia.render('notifications/unsubscribe', {
-      family: target.family,
+      target: resolved.target,
       action: `/notifications/unsubscribe/${params.token}`,
       done: true,
     })

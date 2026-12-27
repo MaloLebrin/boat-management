@@ -142,7 +142,7 @@ test.group('Lifecycle emails unsubscribe (#1318)', () => {
  * `start/kernel.ts` retire Shield du pipeline en test : on rejoue le vrai
  * middleware sur le motif réel de la route, sans jeton CSRF ni session.
  */
-test.group('Lifecycle emails unsubscribe — CSRF (#1318)', () => {
+test.group('Email unsubscribe — CSRF (#1318, #1317)', () => {
   async function postWithoutCsrf(routeName: string) {
     const route = Object.values(router.toJSON())
       .flat()
@@ -164,13 +164,17 @@ test.group('Lifecycle emails unsubscribe — CSRF (#1318)', () => {
     return reached
   }
 
-  test('only this signed POST is exempted among the unsubscribe routes', async ({ assert }) => {
-    assert.isTrue(await postWithoutCsrf('emails.lifecycle.unsubscribe.confirm'))
+  test('only the signed unsubscribe POSTs are exempted (#1318, #1317)', async ({ assert }) => {
     for (const name of [
+      'emails.lifecycle.unsubscribe.confirm',
       'reports.digest.unsubscribe.confirm',
       'notifications.unsubscribe.confirm',
     ]) {
-      await assert.rejects(() => postWithoutCsrf(name), shieldErrors.E_BAD_CSRF_TOKEN)
+      assert.isTrue(await postWithoutCsrf(name), name)
     }
+    await assert.rejects(
+      () => postWithoutCsrf('notifications.markAllAsRead'),
+      shieldErrors.E_BAD_CSRF_TOKEN
+    )
   })
 })

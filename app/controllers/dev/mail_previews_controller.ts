@@ -216,6 +216,7 @@ async function html(rendered: Promise<{ html: string }>): Promise<string> {
   return email.html
 }
 const appUrl = () => env.get('APP_URL')
+const unsubscribeUrl = () => `${appUrl()}/notifications/unsubscribe/preview`
 
 function simulatorPreviews(locale: AppLocale): Record<string, EmailPreview> {
   const i18n = i18nManager.locale(locale)
@@ -373,19 +374,55 @@ const PREVIEWS: Record<string, EmailPreview> = {
       })
     ),
   'reminder-incomplete-boats': (branding) =>
-    html(reminders.renderReminderIncompleteBoats({ ...RECIPIENT, boats: FAKE_BOATS, branding })),
+    html(
+      reminders.renderReminderIncompleteBoats({
+        ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
+        boats: FAKE_BOATS,
+        branding,
+      })
+    ),
   'reminder-incomplete-ports': (branding) =>
-    html(reminders.renderReminderIncompletePorts({ ...RECIPIENT, ports: FAKE_PORTS, branding })),
+    html(
+      reminders.renderReminderIncompletePorts({
+        ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
+        ports: FAKE_PORTS,
+        branding,
+      })
+    ),
   'reminder-overdue-tasks': (branding) =>
-    html(reminders.renderReminderOverdueTasks({ ...RECIPIENT, tasks: FAKE_TASKS, branding })),
+    html(
+      reminders.renderReminderOverdueTasks({
+        ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
+        tasks: FAKE_TASKS,
+        branding,
+      })
+    ),
   'reminder-engine-tasks': (branding) =>
-    html(reminders.renderReminderEngineTasks({ ...RECIPIENT, tasks: FAKE_TASKS, branding })),
+    html(
+      reminders.renderReminderEngineTasks({
+        ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
+        tasks: FAKE_TASKS,
+        branding,
+      })
+    ),
   'reminder-boat-check-tasks': (branding) =>
-    html(reminders.renderReminderBoatCheckTasks({ ...RECIPIENT, tasks: FAKE_TASKS, branding })),
+    html(
+      reminders.renderReminderBoatCheckTasks({
+        ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
+        tasks: FAKE_TASKS,
+        branding,
+      })
+    ),
   'reminder-document-expiry': (branding) =>
     html(
       reminders.renderReminderDocumentExpiry({
         ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
         branding,
         daysLabel: '7',
         documents: [
@@ -404,6 +441,7 @@ const PREVIEWS: Record<string, EmailPreview> = {
     html(
       reminders.renderReminderCrewCertificationExpiry({
         ...RECIPIENT,
+        unsubscribeUrl: unsubscribeUrl(),
         locale: 'fr',
         branding,
         certifications: [FAKE_CERTIFICATION],
@@ -419,12 +457,13 @@ const PREVIEWS: Record<string, EmailPreview> = {
         title: 'Vidange moteur en retard',
         body: 'Le Téméraire : échéance dépassée depuis 3 jours.',
         actionUrl: '/maintenance',
-        unsubscribeUrl: `${appUrl()}/notifications/unsubscribe/preview`,
+        unsubscribeUrl: unsubscribeUrl(),
       })
     ),
   'notification-digest': (branding) =>
     html(
       notifications.renderNotificationDigest({
+        unsubscribeUrl: unsubscribeUrl(),
         ...RECIPIENT,
         userId: 0,
         locale: 'fr',

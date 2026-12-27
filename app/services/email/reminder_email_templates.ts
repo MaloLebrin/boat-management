@@ -5,6 +5,7 @@ import env from '#start/env'
 import { APP_NAME } from '#shared/constants/brand'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import { bilingualCopy, joinLocales } from '#services/email/bilingual_copy'
+import { reminderFooter } from '#services/email/email_footers'
 import { EMPTY_DATE, formatDateLong } from '#shared/helpers/date_format'
 import type { BrandingEmailParams } from '#shared/types/branding'
 import type {
@@ -44,6 +45,7 @@ export async function renderReminderIncompleteBoats(
   params: ReminderIncompleteBoatsEmailParams
 ): Promise<RenderedEmail> {
   const ctaUrl = `${env.get('APP_URL')}/boats`
+  const footer = reminderFooter(params.unsubscribeUrl)
   const { subject, text, view } = bilingualCopy('incompleteBoats', {
     name: params.name ?? params.to,
     ctaUrl,
@@ -52,18 +54,27 @@ export async function renderReminderIncompleteBoats(
   })
   const html = await edge.render('emails/reminder_incomplete_boats', {
     ...view,
+    ...footer.view,
     rows: completionRows('incompleteBoats', params.boats, ctaUrl),
     branding: params.branding,
   })
 
   const correlationId = `reminder-incomplete-boats:${params.to}:${params.boats.map((b) => b.id).join('-')}`
-  return { to: params.to, subject, text, html, correlationId }
+  return {
+    to: params.to,
+    subject,
+    text: `${text}\n\n${footer.text}`,
+    html,
+    correlationId,
+    listUnsubscribeUrl: params.unsubscribeUrl,
+  }
 }
 
 export async function renderReminderIncompletePorts(
   params: ReminderIncompletePortsEmailParams
 ): Promise<RenderedEmail> {
   const ctaUrl = `${env.get('APP_URL')}/ports`
+  const footer = reminderFooter(params.unsubscribeUrl)
   const { subject, text, view } = bilingualCopy('incompletePorts', {
     name: params.name ?? params.to,
     ctaUrl,
@@ -72,12 +83,20 @@ export async function renderReminderIncompletePorts(
   })
   const html = await edge.render('emails/reminder_incomplete_ports', {
     ...view,
+    ...footer.view,
     rows: completionRows('incompletePorts', params.ports, ctaUrl),
     branding: params.branding,
   })
 
   const correlationId = `reminder-incomplete-ports:${params.to}:${params.ports.map((p) => p.id).join('-')}`
-  return { to: params.to, subject, text, html, correlationId }
+  return {
+    to: params.to,
+    subject,
+    text: `${text}\n\n${footer.text}`,
+    html,
+    correlationId,
+    listUnsubscribeUrl: params.unsubscribeUrl,
+  }
 }
 
 /** Fiches à compléter : le nom, puis un lien direct vers la fiche. */
@@ -107,6 +126,7 @@ async function renderTaskReminder(
     { text: task.boatName },
     dateCell(task.dueAt, copy.dueTone),
   ])
+  const footer = reminderFooter(params.unsubscribeUrl)
   const { subject, text, view } = bilingualCopy(`tasks.${copy.key}`, {
     name: params.name ?? params.to,
     ctaUrl: `${env.get('APP_URL')}/maintenance`,
@@ -116,6 +136,7 @@ async function renderTaskReminder(
   const html = await edge.render('emails/reminder_tasks', {
     branding: params.branding,
     ...view,
+    ...footer.view,
     columns: ['task', 'boat', 'dueAt'].map((column) =>
       joinLocales((i18n) => i18n.t(`emails.tasks.columns.${column}`))
     ),
@@ -124,7 +145,14 @@ async function renderTaskReminder(
 
   const taskIds = params.tasks.map((t) => t.id).join('-')
   const correlationId = `${copy.correlationPrefix}:${params.to}:${taskIds}`
-  return { to: params.to, subject, text, html, correlationId }
+  return {
+    to: params.to,
+    subject,
+    text: `${text}\n\n${footer.text}`,
+    html,
+    correlationId,
+    listUnsubscribeUrl: params.unsubscribeUrl,
+  }
 }
 
 export function renderReminderOverdueTasks(
@@ -169,6 +197,7 @@ export async function renderReminderDocumentExpiry(
     },
     dateCell(doc.expiresAt, params.daysLabel === '7' ? 'danger' : 'warning'),
   ])
+  const footer = reminderFooter(params.unsubscribeUrl)
   const { subject, text, view } = bilingualCopy(`documentExpiry.days${params.daysLabel}`, {
     name: params.name ?? params.to,
     ctaUrl: `${env.get('APP_URL')}/boats`,
@@ -178,6 +207,7 @@ export async function renderReminderDocumentExpiry(
   const html = await edge.render('emails/reminder_document_expiry', {
     branding: params.branding,
     ...view,
+    ...footer.view,
     columns: ['boat', 'document', 'expiresAt'].map((column) =>
       joinLocales((i18n) => i18n.t(`emails.documentExpiry.columns.${column}`))
     ),
@@ -185,7 +215,14 @@ export async function renderReminderDocumentExpiry(
   })
 
   const correlationId = `doc-expiry:${params.to}:${params.daysLabel}:${DateTime.now().toISODate()}`
-  return { to: params.to, subject, text, html, correlationId }
+  return {
+    to: params.to,
+    subject,
+    text: `${text}\n\n${footer.text}`,
+    html,
+    correlationId,
+    listUnsubscribeUrl: params.unsubscribeUrl,
+  }
 }
 
 /**
@@ -197,6 +234,7 @@ export async function renderReminderCrewCertificationExpiry(
 ): Promise<RenderedEmail> {
   const i18n = i18nManager.locale(toAppLocale(params.locale))
   const displayName = params.name ?? params.to
+  const footer = reminderFooter(params.unsubscribeUrl, i18n)
   const count = String(params.certifications.length)
   const subject = i18n.t('crew.emails.reminder.subject', { count })
   const rows = params.certifications.map((cert) => ({
@@ -213,10 +251,12 @@ export async function renderReminderCrewCertificationExpiry(
       .map((row) => `- ${row.crewMemberName} — ${row.type} — ${row.expiresAt} (${row.delay})`)
       .join('\n'),
     `${env.get('APP_URL')}/crew`,
+    footer.text,
   ].join('\n\n')
 
   const html = await edge.render('emails/reminder_crew_certification_expiry', {
     branding: params.branding,
+    ...footer.view,
     lang: i18n.locale,
     greeting: i18n.t('crew.emails.reminder.greeting', { name: displayName }),
     title: i18n.t('emails.crewCertification.title'),
@@ -240,5 +280,6 @@ export async function renderReminderCrewCertificationExpiry(
     text,
     html,
     correlationId: `crew-cert-expiry:${params.to}:${ids}:${DateTime.now().toISODate()}`,
+    listUnsubscribeUrl: params.unsubscribeUrl,
   }
 }

@@ -33,7 +33,7 @@ const PAGES: { component: string; action: string; props: object }[] = [
   {
     component: 'notifications/unsubscribe',
     action: '/notifications/unsubscribe/1',
-    props: { action: '/notifications/unsubscribe/1', family: 'fleet', done: false },
+    props: { action: '/notifications/unsubscribe/1', target: 'fleet', done: false },
   },
   {
     component: 'reports/digest_unsubscribe',
