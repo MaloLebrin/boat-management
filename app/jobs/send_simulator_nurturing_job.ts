@@ -1,25 +1,27 @@
-import edge from 'edge.js'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
-import i18nManager from '@adonisjs/i18n/services/main'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
-import type { I18n } from '@adonisjs/i18n'
 import SimulatorLead from '#models/simulator_lead'
-import SendEmail, { type SendEmailPayload } from '#jobs/send_email'
+import SendSimulatorNurturingEmail, {
+  type SendSimulatorNurturingEmailPayload,
+} from '#jobs/send_simulator_nurturing_email'
 import QueueDedupService from '#services/queue_dedup_service'
-import { formatCurrency } from '#shared/helpers/number_format'
-import env from '#start/env'
 
 interface Payload {
   leadId: string
 }
 
+/** Relances d'une simulation publique : conseils à J+3, rappel de l'estimation à J+7. */
+const NURTURING_STEPS = [
+  { step: 'd3', delay: '3d' },
+  { step: 'd7', delay: '7d' },
+] as const
+
 /**
- * Relances J+3 (conseils) et J+7 (rappel de l'estimation) après une simulation
- * publique. Sujets, textes et montants suivent la langue du lead via `i18n` —
- * la relance J+7 formatait ses montants en `fr-FR` quelle que soit la langue.
- * Les gabarits Edge reçoivent ce même `i18n` pour leurs `t()` (#863).
+ * Programme les relances J+3 et J+7, une seule séquence par adresse. Leur
+ * contenu est rédigé à l'envoi par `SendSimulatorNurturingEmail` : rédigé ici,
+ * il gardait les montants de la première simulation du visiteur.
  */
 @inject()
 export default class SendSimulatorNurturingJob extends Job<Payload> {
@@ -39,65 +41,19 @@ export default class SendSimulatorNurturingJob extends Job<Payload> {
       return
     }
 
-    const i18n = i18nManager.locale(lead.locale)
-    const appUrl = env.get('APP_URL')
+    for (const { step, delay } of NURTURING_STEPS) {
+      const key = `simulator-nurture-${step}:${lead.email}`
+      const payload: SendSimulatorNurturingEmailPayload = { leadId: lead.id, step, dedupKey: key }
 
-    await this.#scheduleD3(lead, i18n, appUrl)
-    await this.#scheduleD7(lead, i18n, appUrl)
-  }
-
-  async #scheduleD3(lead: SimulatorLead, i18n: I18n, appUrl: string) {
-    const signupUrl = `${appUrl}/signup`
-    const subject = i18n.t('marketing.emails.nurturingD3.subject')
-    const text = i18n.t('marketing.emails.nurturingD3.text', { signupUrl })
-    const tips = ['1', '2', '3'].map((n) => ({
-      title: i18n.t(`marketing.emails.nurturingD3.tips.${n}.title`),
-      body: i18n.t(`marketing.emails.nurturingD3.tips.${n}.body`),
-    }))
-
-    const html = await edge.render('emails/nurturing_d3', { i18n, tips, appUrl })
-
-    await this.#enqueue(lead.email, `simulator-nurture-d3:${lead.email}`, subject, text, html, '3d')
-  }
-
-  async #scheduleD7(lead: SimulatorLead, i18n: I18n, appUrl: string) {
-    const signupUrl = `${appUrl}/signup`
-    const totalMin = formatCurrency(lead.totalMin, lead.locale, { fractionDigits: 0 })
-    const totalMax = formatCurrency(lead.totalMax, lead.locale, { fractionDigits: 0 })
-
-    const subject = i18n.t('marketing.emails.nurturingD7.subject')
-    const text = i18n.t('marketing.emails.nurturingD7.text', { totalMin, totalMax, signupUrl })
-
-    const html = await edge.render('emails/nurturing_d7', { i18n, totalMin, totalMax, appUrl })
-
-    await this.#enqueue(lead.email, `simulator-nurture-d7:${lead.email}`, subject, text, html, '7d')
-  }
-
-  async #enqueue(
-    to: string,
-    key: string,
-    subject: string,
-    text: string,
-    html: string,
-    delay: string
-  ) {
-    const partialPayload: Omit<SendEmailPayload, 'dedupKey'> = {
-      to,
-      subject,
-      text,
-      html,
-      correlationId: key,
+      await this.dedup.enqueueUnique({
+        key,
+        jobName: SendSimulatorNurturingEmail.name,
+        queue: 'emails',
+        payload,
+        dispatch: async (p) => {
+          await SendSimulatorNurturingEmail.dispatch(p).in(delay)
+        },
+      })
     }
-    const emailPayload: SendEmailPayload = { ...partialPayload, dedupKey: key }
-
-    await this.dedup.enqueueUnique({
-      key,
-      jobName: SendEmail.name,
-      queue: 'emails',
-      payload: emailPayload,
-      dispatch: async (p) => {
-        await SendEmail.dispatch(p).in(delay)
-      },
-    })
   }
 }

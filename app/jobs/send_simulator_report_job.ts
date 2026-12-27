@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import edge from 'edge.js'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
@@ -91,16 +92,21 @@ export default class SendSimulatorReportJob extends Job<Payload> {
       appUrl,
     })
 
-    const partialPayload: Omit<SendEmailPayload, 'dedupKey'> = {
+    // Une clé par simulation, pas par adresse : une clé n'est jamais purgée, une
+    // seconde simulation n'envoyait donc plus rien (#1310). Le jour vient du lead, pas de
+    // l'horloge, pour qu'un rejeu du job garde la même clé.
+    const day = lead.updatedAt.toUTC().toISODate()
+    const content = createHash('sha256').update(`${text}\n${html}`).digest('hex').slice(0, 16)
+    const key = `simulator-report:${lead.id}:${day}:${content}`
+
+    const emailPayload: SendEmailPayload = {
       to: lead.email,
       subject,
       text,
       html,
-      correlationId: `simulator-report:${lead.email}`,
+      correlationId: key,
+      dedupKey: key,
     }
-
-    const key = SendEmail.dedupKey(partialPayload)
-    const emailPayload: SendEmailPayload = { ...partialPayload, dedupKey: key }
 
     await this.dedup.enqueueUnique({
       key,
