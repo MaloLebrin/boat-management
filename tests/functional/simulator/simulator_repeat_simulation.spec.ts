@@ -5,7 +5,7 @@ import SimulatorLead from '#models/simulator_lead'
 import SendSimulatorReportJob from '#jobs/send_simulator_report_job'
 import { truncateDb } from '#tests/utils/db'
 
-const REPORT_SUBJECT = "Votre rapport d'entretien bateau — FleetAi"
+const REPORT_SUBJECT = "Ton estimation d'entretien bateau — FleetAi"
 const EMAIL = 'skipper@example.com'
 
 const simulation = {

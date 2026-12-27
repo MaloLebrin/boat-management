@@ -148,7 +148,7 @@ test.group('Simulateur — relances J+3 / J+7 (SendSimulatorNurturingJob)', (gro
     await lead.merge({ totalMin: 2500, totalMax: 4100 }).save()
     const [, d7] = await sendNurturing(scheduled)
 
-    assert.include(plain(d7.text), 'entre 2 500 € et 4 100 € par an')
+    assert.include(plain(d7.text), 'Entre 2 500 € et 4 100 € par an')
     assert.notInclude(plain(d7.html ?? ''), '1 200 €')
   })
 
