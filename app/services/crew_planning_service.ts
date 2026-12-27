@@ -581,7 +581,7 @@ export default class CrewPlanningService {
     const assignments = await BoatReservationCrewMember.query()
       .whereNull('reminderSentAt')
       .whereHas('reservation', (q) =>
-        q
+        whereBoatAlive(q, 'boat_reservations')
           .whereIn('status', ACTIVE_STATUSES)
           .where('startsAt', '>=', tomorrow.startOf('day').toISO()!)
           .where('startsAt', '<=', tomorrow.endOf('day').toISO()!)

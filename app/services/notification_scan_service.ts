@@ -1,3 +1,4 @@
+import { whereBoatAlive } from '#models/mixins/live_boat'
 import { inject } from '@adonisjs/core'
 import i18nManager from '@adonisjs/i18n/services/main'
 import { DateTime } from 'luxon'
@@ -323,7 +324,7 @@ export default class NotificationScanService {
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [overdue, dueSoon] = await Promise.all([
-      BoatMaintenanceTask.query()
+      whereBoatAlive(BoatMaintenanceTask.query(), 'boat_maintenance_tasks')
         .where('status', 'open')
         .whereNotNull('due_at')
         .where('due_at', '<', today.toISODate()!)
@@ -331,7 +332,7 @@ export default class NotificationScanService {
           query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
         )
         .preload('boat'),
-      BoatMaintenanceTask.query()
+      whereBoatAlive(BoatMaintenanceTask.query(), 'boat_maintenance_tasks')
         .where('status', 'open')
         .whereNotNull('due_at')
         .where('due_at', '>=', today.toISODate()!)
@@ -380,14 +381,14 @@ export default class NotificationScanService {
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [expired, expiringSoon] = await Promise.all([
-      BoatDocument.query()
+      whereBoatAlive(BoatDocument.query(), 'boat_documents')
         .whereNotNull('expires_at')
         .where('expires_at', '<', today.toISODate()!)
         .if(organizationId !== undefined, (query) =>
           query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
         )
         .preload('boat'),
-      BoatDocument.query()
+      whereBoatAlive(BoatDocument.query(), 'boat_documents')
         .whereNotNull('expires_at')
         .where('expires_at', '>=', today.toISODate()!)
         .where('expires_at', '<=', soon.toISODate()!)
@@ -438,14 +439,14 @@ export default class NotificationScanService {
     const soon = today.plus({ days: DUE_SOON_WINDOW_DAYS })
 
     const [expired, expiringSoon, undated] = await Promise.all([
-      BoatSafetyEquipment.query()
+      whereBoatAlive(BoatSafetyEquipment.query(), 'boat_safety_equipment')
         .whereNotNull('expiry_date')
         .where('expiry_date', '<', today.toISODate()!)
         .if(organizationId !== undefined, (query) =>
           query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
         )
         .preload('boat'),
-      BoatSafetyEquipment.query()
+      whereBoatAlive(BoatSafetyEquipment.query(), 'boat_safety_equipment')
         .whereNotNull('expiry_date')
         .where('expiry_date', '>=', today.toISODate()!)
         .where('expiry_date', '<=', soon.toISODate()!)
@@ -453,7 +454,7 @@ export default class NotificationScanService {
           query.whereHas('boat', (boat) => boat.where('organizationId', organizationId!))
         )
         .preload('boat'),
-      BoatSafetyEquipment.query()
+      whereBoatAlive(BoatSafetyEquipment.query(), 'boat_safety_equipment')
         .whereNull('expiry_date')
         .whereNotNull('purchased_at')
         .if(organizationId !== undefined, (query) =>
@@ -495,7 +496,7 @@ export default class NotificationScanService {
     now: DateTime,
     organizationId?: number
   ): Promise<ScanGroup[]> {
-    const reservations = await BoatReservation.query()
+    const reservations = await whereBoatAlive(BoatReservation.query(), 'boat_reservations')
       .where('status', 'confirmed')
       .whereIn('paymentStatus', ['unpaid', 'deposit_paid'])
       .where('endsAt', '>', now.toISO()!)
@@ -561,7 +562,7 @@ export default class NotificationScanService {
     organizationId?: number
   ): Promise<ScanGroup[]> {
     const tomorrow = now.setZone('Europe/Paris').plus({ days: 1 }).startOf('day')
-    const reservations = await BoatReservation.query()
+    const reservations = await whereBoatAlive(BoatReservation.query(), 'boat_reservations')
       .where('status', 'confirmed')
       .where('startsAt', '>=', tomorrow.toUTC().toISO()!)
       .where('startsAt', '<', tomorrow.plus({ days: 1 }).toUTC().toISO()!)
