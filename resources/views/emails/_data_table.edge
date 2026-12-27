@@ -1,0 +1,40 @@
+{{--
+  Tableau de données. Props : `columns` (libellés, facultatif) et `rows`, une
+  liste de lignes de cellules `EmailTableCell` (`shared/types/email.ts`).
+--}}
+<table width="100%" cellspacing="0" cellpadding="0" style="{{ theme.styles.table }}">
+  @if(columns)
+    <tr>
+      @each((column, index) in columns)
+        <th
+          scope="col"
+          align="{{ rows[0]?.[index]?.align ?? 'left' }}"
+          style="{{ theme.styles.headCell }}{{ index === 0 ? 'border-top-left-radius:11px;' : '' }}{{ index === columns.length - 1 ? 'border-top-right-radius:11px;' : '' }}"
+        >
+          {{ column }}
+        </th>
+      @end
+    </tr>
+  @end
+  @each((row, rowIndex) in rows)
+    <tr>
+      @each(cell in row)
+        <td
+          align="{{ cell.align ?? 'left' }}"
+          style="{{ theme.styles.cell }}color:{{ theme.ink(cell.tone) }};{{ cell.strong ? 'font-weight:bold;' : '' }}{{ cell.align === 'right' && !cell.href ? 'white-space:nowrap;' : '' }}{{ !columns && rowIndex === 0 ? 'border-top:0;' : '' }}"
+        >
+          @if(cell.href)
+            <a href="{{ cell.href }}" style="{{ theme.styles.link }}">{{ cell.text }}</a>
+          @else
+            {{ cell.text }}
+          @end
+          @if(cell.detail)
+            <div style="color:{{ theme.colors.inkMuted }};font-size:13px;font-weight:normal;">
+              {{ cell.detail }}
+            </div>
+          @end
+        </td>
+      @end
+    </tr>
+  @end
+</table>

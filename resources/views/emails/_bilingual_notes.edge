@@ -1,0 +1,6 @@
+{{-- Précisions de bas d'e-mail, une par langue, sous le bouton. --}}
+@each(copy in copies)
+  @if(copy.note)
+    <p lang="{{ copy.lang }}" style="{{ theme.styles.note }}">{{ copy.note }}</p>
+  @end
+@end

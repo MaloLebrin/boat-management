@@ -49,8 +49,8 @@ test.group("E-mail d'invitation — marque blanche (#1285)", () => {
     assert.include(html, '<title>Ponant Manager</title>')
     assert.include(html, 'background-color:#0a7d5c')
     const visible = visibleText(html)
-    assert.include(visible, 'has invited you to join Marina Nord on Ponant Manager.')
-    assert.include(visible, 'vous a invite a rejoindre Marina Nord sur Ponant Manager.')
+    assert.include(visible, 'Alice has invited you to join Marina Nord on Ponant Manager.')
+    assert.include(visible, 'Alice vous invite à rejoindre Marina Nord sur Ponant Manager.')
     assert.notInclude(html, 'FleetAi')
     assert.include(text, 'to join Marina Nord on Ponant Manager.')
     assert.notInclude(text, 'FleetAi')
@@ -63,7 +63,7 @@ test.group("E-mail d'invitation — marque blanche (#1285)", () => {
       const { html } = await invitation({ branding: null, inviterName })
       const visible = visibleText(html)
       assert.include(visible, 'to join Marina Nord on FleetAi.')
-      assert.include(visible, 'a rejoindre Marina Nord sur FleetAi.')
+      assert.include(visible, 'à rejoindre Marina Nord sur FleetAi.')
     })
   }
 
@@ -91,12 +91,12 @@ test.group("E-mail d'invitation — marque blanche (#1285)", () => {
 test('a reminder signs its subject with the custom name', async ({ assert }) => {
   const params = { to: 'alice@example.com', name: 'Alice', tasks: [] }
   const branded = await renderReminderOverdueTasks({ ...params, branding })
-  assert.include(branded.subject, 'en retard — Ponant Manager')
+  assert.include(branded.subject, 'en retard / Overdue maintenance tasks — Ponant Manager')
   assert.notInclude(branded.subject, 'FleetAi')
   assert.include(branded.html, '<title>Ponant Manager</title>')
 
   const plain = await renderReminderOverdueTasks({ ...params, branding: null })
-  assert.include(plain.subject, 'en retard — FleetAi')
+  assert.include(plain.subject, 'en retard / Overdue maintenance tasks — FleetAi')
 })
 
 test.group('E-mails de notification — marque de la bonne organisation (#1285)', (group) => {

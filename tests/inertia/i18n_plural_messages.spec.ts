@@ -23,7 +23,14 @@ import { useT } from '../../inertia/composables/use_t'
 const LANG_DIR = join(process.cwd(), 'resources/lang')
 
 // Namespaces backend-only, exclus de `appT` par InertiaMiddleware.
-const BACKEND_NAMESPACES = new Set(['flash', 'marketing', 'validator', 'csv', 'featureFlags'])
+const BACKEND_NAMESPACES = new Set([
+  'flash',
+  'marketing',
+  'validator',
+  'csv',
+  'featureFlags',
+  'emails',
+])
 
 const COUNTS = [0, 1, 2, 5, 1200]
 

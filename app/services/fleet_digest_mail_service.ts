@@ -113,6 +113,7 @@ export default class FleetDigestMailService {
 
     const view = {
       branding: context.branding,
+      lang: i18n.locale,
       greeting: i18n.t('reports.digest.greeting', { name: context.name ?? context.to }),
       heading: t('heading', { org: digest.organization.name }),
       intro: t('intro', {
@@ -163,6 +164,7 @@ export default class FleetDigestMailService {
     const page = {
       ...view,
       branding: context.branding,
+      lang: i18n.locale,
       greeting: i18n.t('reports.digest.greeting', { name: context.name ?? context.to }),
       attachment: t('attachment'),
       ctaUrl: `${appUrl}/reports`,

@@ -1,10 +1,8 @@
-@component('emails/_layout', { branding })
+{{-- Devis, facture ou avoir envoyé au client, PDF joint. --}}
+@component('emails/_layout', { branding, lang: i18n.locale, preheader: totalFormatted })
   @slot('content')
-    <h2 style="margin:0 0 20px;color:#333333;font-size:22px;">
-      {{ KindLabel }}
-      {{ invoiceNumber }}
-    </h2>
-    <p style="margin:0 0 15px;color:#555555;font-size:16px;line-height:1.5;">
+    <h2 style="{{ theme.styles.title }}">{{ KindLabel }} {{ invoiceNumber }}</h2>
+    <p style="{{ theme.styles.text }}">
       {{
         t('invoices.email.html.body', {
           kind: kindLabel,
@@ -12,25 +10,23 @@
         })
       }}
     </p>
-    <p style="margin:0 0 25px;color:#555555;font-size:16px;line-height:1.5;">
-      <strong>{{ t('invoices.email.html.totalLabel') }}</strong>
-      {{ totalFormatted }}
-    </p>
+    @!component('emails/_data_table', {
+      rows: [
+        [
+          { text: t('invoices.email.html.totalLabel') },
+          { text: totalFormatted, align: 'right', strong: true },
+        ],
+      ],
+    })
     @if(paymentUrl)
-      <p style="margin:0 0 25px;">
-        <a
-          href="{{ paymentUrl }}"
-          style="display:inline-block;padding:12px 24px;background-color:#1e3a5f;color:#ffffff;text-decoration:none;border-radius:6px;font-size:16px;font-weight:bold;"
-        >
-          {{ t('invoices.email.html.payOnline') }}
-        </a>
-      </p>
+      @!component('emails/_button', {
+        branding,
+        href: paymentUrl,
+        label: t('invoices.email.html.payOnline'),
+      })
     @end
 
-    <p style="margin:0 0 15px;color:#888888;font-size:14px;line-height:1.5;">
-      {{ t('invoices.email.html.attachment') }}
-    </p>
-    <hr style="border:none;border-top:1px solid #e0e0e0;margin:25px 0;" />
-    <p style="margin:0;color:#888888;font-size:12px;">{{ orgName }}</p>
+    <p style="{{ theme.styles.note }}">{{ t('invoices.email.html.attachment') }}</p>
+    <p style="{{ theme.styles.footer }}">{{ orgName }}</p>
   @end
 @end

@@ -4,6 +4,7 @@ import i18nManager from '@adonisjs/i18n/services/main'
 import env from '#start/env'
 import { EMAIL_VERIFICATION_TOKEN_TTL_HOURS } from '#shared/constants/email_verification'
 import { APP_NAME } from '#shared/constants/brand'
+import { bilingualCopy } from '#services/email/bilingual_copy'
 import { toAppLocale, type AppLocale } from '#shared/helpers/locale_path'
 import { formatDateLong } from '#shared/helpers/date_format'
 import type {
@@ -24,14 +25,11 @@ import type {
  */
 
 export async function renderWelcome(params: WelcomeEmailParams): Promise<RenderedEmail> {
-  const displayName = params.name || params.to
-  const subject = 'Bienvenue sur FleetAi / Welcome to FleetAi'
-  const text = `Bonjour ${displayName},\n\nBienvenue sur FleetAi, votre plateforme de gestion de flotte.\n\nHello ${displayName},\n\nWelcome to FleetAi, your fleet management platform.\n\nAccess your dashboard: /dashboard`
-
-  const html = await edge.render('emails/welcome', {
-    displayName,
-    appUrl: env.get('APP_URL'),
+  const { subject, text, view } = bilingualCopy('welcome', {
+    name: params.name || params.to,
+    ctaUrl: `${env.get('APP_URL')}/dashboard`,
   })
+  const html = await edge.render('emails/welcome', view)
 
   return { to: params.to, subject, text, html, correlationId: `welcome:${params.to}` }
 }
@@ -39,12 +37,8 @@ export async function renderWelcome(params: WelcomeEmailParams): Promise<Rendere
 export async function renderPasswordReset(
   params: PasswordResetEmailParams
 ): Promise<RenderedEmail> {
-  const subject = 'Reset your password / Reinitialisation de mot de passe'
-  const text = `Click here to reset your password: ${params.resetUrl}\n\nCliquez ici pour reinitialiser votre mot de passe : ${params.resetUrl}`
-
-  const html = await edge.render('emails/password_reset', {
-    resetUrl: params.resetUrl,
-  })
+  const { subject, text, view } = bilingualCopy('passwordReset', { ctaUrl: params.resetUrl })
+  const html = await edge.render('emails/password_reset', view)
 
   return {
     to: params.to,
@@ -65,13 +59,11 @@ export async function renderPasswordReset(
 export async function renderEmailVerification(
   params: EmailVerificationEmailParams
 ): Promise<RenderedEmail> {
-  const subject = 'Confirm your email / Confirmez votre adresse e-mail'
-  const text = `Confirm your email address: ${params.verificationUrl}\n\nConfirmez votre adresse e-mail : ${params.verificationUrl}`
-
-  const html = await edge.render('emails/email_verification', {
-    verificationUrl: params.verificationUrl,
-    ttlHours: EMAIL_VERIFICATION_TOKEN_TTL_HOURS,
+  const { subject, text, view } = bilingualCopy('emailVerification', {
+    ctaUrl: params.verificationUrl,
+    values: () => ({ ttlHours: String(EMAIL_VERIFICATION_TOKEN_TTL_HOURS) }),
   })
+  const html = await edge.render('emails/email_verification', view)
 
   return {
     to: params.to,
@@ -185,14 +177,18 @@ export async function renderDeletionScheduled(
   }
   const subject = i18n.t(`${prefix}.subject`, values)
   const greeting = i18n.t('settings.danger.emails.greeting', { name: displayName })
-  const paragraphs = [i18n.t(`${prefix}.body`, values), i18n.t(`${prefix}.undo`, values)]
+  const body = i18n.t(`${prefix}.body`, values)
+  const undo = i18n.t(`${prefix}.undo`, values)
   const ctaUrl = `${env.get('APP_URL')}${params.kind === 'account' ? '/login' : '/settings/org'}`
   const ctaLabel = i18n.t(`${prefix}.cta`)
-  const text = [greeting, ...paragraphs, ctaUrl].join('\n\n')
+  const text = [greeting, body, undo, ctaUrl].join('\n\n')
 
   const html = await edge.render('emails/deletion_scheduled', {
+    lang: i18n.locale,
     greeting,
-    paragraphs,
+    title: i18n.t(`emails.deletion.${params.kind}`),
+    body,
+    undo,
     ctaUrl,
     ctaLabel,
   })
@@ -215,17 +211,15 @@ export async function renderDeletionScheduled(
 export async function renderInvitation(params: InvitationEmailParams): Promise<RenderedEmail> {
   if (params.locale) return renderLocalizedInvitation(params, params.locale)
 
-  const subject = `You've been invited to join ${params.orgName} / Vous avez ete invite a rejoindre ${params.orgName}`
-  const inviterDisplay = params.inviterName ?? 'A team member'
-  const appName = params.branding?.appName ?? APP_NAME
-  const text = `${inviterDisplay} has invited you to join ${params.orgName} on ${appName}.\n\nClick here to accept: ${params.acceptUrl}\n\n${inviterDisplay} vous a invite a rejoindre ${params.orgName} sur ${appName}.\n\nCliquez ici pour accepter : ${params.acceptUrl}`
-
-  const html = await edge.render('emails/invitation', {
-    inviterName: params.inviterName,
-    orgName: params.orgName,
-    acceptUrl: params.acceptUrl,
-    branding: params.branding,
+  const { subject, text, view } = bilingualCopy('invitation', {
+    ctaUrl: params.acceptUrl,
+    values: (i18n) => ({
+      orgName: params.orgName,
+      appName: params.branding?.appName ?? APP_NAME,
+      inviterName: params.inviterName ?? i18n.t('emails.invitation.anonymousInviter'),
+    }),
   })
+  const html = await edge.render('emails/invitation', { ...view, branding: params.branding })
 
   return {
     to: params.to,
@@ -253,6 +247,7 @@ async function renderLocalizedInvitation(
   const text = [heading, body, `${cta}\n${params.acceptUrl}`, expiry].join('\n\n')
 
   const html = await edge.render('emails/invitation_localized', {
+    lang: i18n.locale,
     heading,
     body,
     cta,

@@ -77,7 +77,7 @@ test.group('Simulator lead (functional)', (group) => {
     messages.assertSent(
       (message) =>
         message.hasTo(validPayload.email) &&
-        message.hasSubject("Votre rapport d'entretien bateau — FleetAi")
+        message.hasSubject("Ton estimation d'entretien bateau — FleetAi")
     )
   })
 

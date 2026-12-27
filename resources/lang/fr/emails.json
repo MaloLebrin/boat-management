@@ -1,0 +1,160 @@
+{
+  "layout": {
+    "tagline": "Gestion de flotte de bateaux",
+    "greeting": "Bonjour {name},"
+  },
+  "welcome": {
+    "subject": "Bienvenue sur FleetAi",
+    "title": "Votre flotte a son tableau de bord",
+    "body": "Merci d'avoir rejoint FleetAi.\n\nCommencez par ajouter un bateau : son entretien, ses documents et ses échéances seront suivis au même endroit.",
+    "cta": "Ouvrir mon tableau de bord"
+  },
+  "passwordReset": {
+    "subject": "Réinitialisez votre mot de passe",
+    "title": "Choisissez un nouveau mot de passe",
+    "body": "Vous avez demandé à réinitialiser le mot de passe de votre compte FleetAi. Le bouton ci-dessous vous permet d'en choisir un nouveau.",
+    "cta": "Réinitialiser",
+    "note": "Si vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail : votre mot de passe ne change pas."
+  },
+  "emailVerification": {
+    "subject": "Confirmez votre adresse e-mail",
+    "title": "Confirmez votre adresse e-mail",
+    "body": "Cette adresse sert à vous connecter, à réinitialiser votre mot de passe et à recevoir vos factures. La confirmer débloque aussi l'envoi de documents et l'invitation de votre équipe.",
+    "cta": "Confirmer mon adresse",
+    "note": "Ce lien expire dans {ttlHours} heures. Si vous n'avez pas créé de compte FleetAi, ignorez cet e-mail."
+  },
+  "invitation": {
+    "subject": "Invitation à rejoindre {orgName}",
+    "title": "Vous êtes invité à rejoindre {orgName}",
+    "body": "{inviterName} vous invite à rejoindre {orgName} sur {appName}.",
+    "anonymousInviter": "Un membre de l'équipe",
+    "cta": "Accepter l'invitation",
+    "note": "Cette invitation expire dans 7 jours. Si vous ne l'attendiez pas, ignorez cet e-mail."
+  },
+  "storageQuota": {
+    "near": {
+      "subject": "Stockage utilisé à {percent} %",
+      "title": "Votre espace de stockage est utilisé à {percent} %",
+      "body": "{orgName} a utilisé {percent} % de son espace de stockage.",
+      "cta": "Gérer l'abonnement"
+    },
+    "reached": {
+      "subject": "Limite de stockage atteinte",
+      "title": "Votre espace de stockage est plein",
+      "body": "{orgName} a atteint sa limite de stockage.",
+      "alert": "Aucun fichier ne peut être ajouté tant que vous n'avez pas libéré de l'espace ou changé de plan.",
+      "cta": "Gérer l'abonnement"
+    }
+  },
+  "aiTokenQuota": {
+    "near": {
+      "subject": "Tokens IA utilisés à {percent} %",
+      "title": "Vos tokens IA sont utilisés à {percent} %",
+      "body": "{orgName} a utilisé {percent} % de sa limite mensuelle de tokens IA.",
+      "cta": "Gérer l'abonnement"
+    },
+    "reached": {
+      "subject": "Limite de tokens IA atteinte",
+      "title": "Vos tokens IA du mois sont épuisés",
+      "body": "{orgName} a atteint sa limite mensuelle de tokens IA.",
+      "alert": "Les fonctionnalités IA sont indisponibles jusqu'au 1er du mois prochain, ou jusqu'à un changement de plan.",
+      "cta": "Gérer l'abonnement"
+    }
+  },
+  "planDowngrade": {
+    "subject": "Changement de plan de {orgName}",
+    "title": "{orgName} passe au plan {toPlan}",
+    "body": "Votre organisation est passée du plan {fromPlan} au plan {toPlan}. Vos données sont conservées.",
+    "alert": "Si votre usage (stockage, bateaux, membres) dépasse les limites du nouveau plan, les ajouts sont bloqués jusqu'à ce que vous le réduisiez ou changiez de plan.",
+    "cta": "Gérer le plan"
+  },
+  "moduleDeactivated": {
+    "subject": "Module désactivé : {moduleName}",
+    "title": "Le module {moduleName} est désactivé",
+    "body": "Il a été retiré de l'abonnement de {orgName}.\n\nVos données restent consultables. La création et la modification reprennent dès que le module est réactivé.",
+    "cta": "Gérer les modules"
+  },
+  "inactiveAccount": {
+    "subject": "Ajoutez votre premier bateau",
+    "title": "Il manque un bateau à votre flotte",
+    "body": "{orgName} n'a pas encore de bateau. Ajoutez le premier pour suivre son entretien, son planning et ses échéances.",
+    "cta": "Ajouter un bateau"
+  },
+  "inactiveLogin": {
+    "subject": "Votre flotte vous attend",
+    "title": "Un point sur votre flotte ?",
+    "body": "Votre dernière connexion remonte à plus de 30 jours. Des entretiens sont peut-être à planifier ou en retard.",
+    "cta": "Revenir sur FleetAi"
+  },
+  "incompleteBoats": {
+    "subject": "Des fiches de bateau à compléter",
+    "title": "Des fiches de bateau à compléter",
+    "body": "Il manque des informations clés (type, dimensions, année…). Avec elles, les estimations de coûts et les alertes d'entretien sont plus justes.",
+    "action": "Compléter",
+    "cta": "Voir ma flotte"
+  },
+  "incompletePorts": {
+    "subject": "Des ports à compléter",
+    "title": "Des ports à compléter",
+    "body": "La ville ou le pays manque sur ces ports. Complétez-les pour retrouver plus facilement vos escales.",
+    "action": "Compléter",
+    "cta": "Voir mes ports"
+  },
+  "tasks": {
+    "columns": {
+      "task": "Tâche",
+      "boat": "Bateau",
+      "dueAt": "Échéance"
+    },
+    "overdue": {
+      "subject": "Tâches de maintenance en retard",
+      "title": "Des tâches de maintenance sont en retard",
+      "body": "Planifiez-les dès que possible pour garder votre flotte en bon état.",
+      "cta": "Voir les tâches"
+    },
+    "engine": {
+      "subject": "Maintenance moteur à venir",
+      "title": "Des maintenances moteur arrivent à échéance",
+      "body": "Elles sont prévues dans les 30 prochains jours. Anticipez pour éviter les pannes.",
+      "cta": "Planifier"
+    },
+    "boatCheck": {
+      "subject": "Inspections de bateau à venir",
+      "title": "Des inspections de bateau arrivent à échéance",
+      "body": "Elles sont prévues dans les 30 prochains jours. Vérifiez que vos bateaux sont en état de naviguer.",
+      "cta": "Voir les inspections"
+    }
+  },
+  "documentExpiry": {
+    "columns": {
+      "boat": "Bateau",
+      "document": "Document",
+      "expiresAt": "Expiration"
+    },
+    "days7": {
+      "subject": "Documents de bateau : expiration sous 7 jours",
+      "title": "Des documents expirent sous 7 jours",
+      "body": "Renouvelez-les sans attendre.",
+      "cta": "Voir mes bateaux"
+    },
+    "days30": {
+      "subject": "Documents de bateau : expiration sous 30 jours",
+      "title": "Des documents expirent sous 30 jours",
+      "body": "Anticipez leur renouvellement.",
+      "cta": "Voir mes bateaux"
+    }
+  },
+  "crewCertification": {
+    "title": "Des certifications d'équipage à renouveler"
+  },
+  "twoFactor": {
+    "title": "Sécurité de votre compte"
+  },
+  "newLogin": {
+    "title": "Nouvelle connexion à votre compte"
+  },
+  "deletion": {
+    "account": "Votre compte sera supprimé",
+    "organization": "Une organisation sera supprimée"
+  }
+}

@@ -139,7 +139,8 @@ test.group('SendInvoiceEmail job', (group) => {
     assert.include(en.text, 'Total amount: €1,200.00')
     // Le gabarit HTML suit la même langue (#863) — il n'a plus de bascule `isFr`.
     assert.include(en.html, 'Please find attached invoice no. FAC-000002.')
-    assert.include(en.html, '<strong>Total amount:</strong>')
+    assert.include(en.html, 'Total amount:')
+    assert.include(en.html, '€1,200.00')
     assert.include(en.html, 'The PDF document is attached to this email.')
 
     const fr = await send('fr')
@@ -147,7 +148,8 @@ test.group('SendInvoiceEmail job', (group) => {
     assert.include(fr.text, 'Veuillez trouver ci-joint la facture n° FAC-000002.')
     assert.include(fr.text, 'Montant total : 1 200,00 €')
     assert.include(fr.html, 'Veuillez trouver ci-joint la facture n° FAC-000002.')
-    assert.include(fr.html, '<strong>Montant total :</strong>')
+    assert.include(fr.html, 'Montant total :')
+    assert.include(fr.html, '1 200,00 €')
     assert.notInclude(fr.html, 'Please find attached')
   })
 })

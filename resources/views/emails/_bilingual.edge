@@ -1,0 +1,28 @@
+{{--
+  Corps d'un e-mail bilingue : le français, puis l'anglais sous un filet.
+  Textes préparés par `bilingualCopy()` (`app/services/email/bilingual_copy.ts`).
+--}}
+@each((copy, index) in copies)
+  <div
+    lang="{{ copy.lang }}"
+    style="{{
+      index > 0
+        ? 'margin:8px 0 0;padding:20px 0 0;border-top:1px solid ' + theme.colors.border + ';'
+        : ''
+    }}"
+  >
+    @if(copy.greeting)
+      <p style="{{ theme.styles.greeting }}">{{ copy.greeting }}</p>
+    @end
+
+    <h2 style="{{ theme.styles.title }}{{ index > 0 ? 'font-size:18px;' : '' }}">
+      {{ copy.title }}
+    </h2>
+    @each(paragraph in copy.paragraphs)
+      <p style="{{ theme.styles.text }}">{{ paragraph }}</p>
+    @end
+    @if(copy.alert)
+      @!component('emails/_callout', { tone: 'danger', lines: [copy.alert] })
+    @end
+  </div>
+@end

@@ -1,40 +1,15 @@
-@component('emails/_layout')
+{{-- Relance J+3 du simulateur : trois conseils d'entretien. --}}
+@component('emails/_layout', { lang: i18n.locale, preheader: tips[0]?.title })
   @slot('content')
-    <h2 style="margin:0 0 25px;color:#333333;font-size:22px;">
-      {{ t('marketing.emails.nurturingD3.subject') }}
-    </h2>
-    <table
-      role="presentation"
-      width="100%"
-      cellspacing="0"
-      cellpadding="0"
-      style="margin:0 0 25px;border:1px solid #eeeeee;border-radius:6px;"
-    >
-      <tbody>
-        @each((tip, index) in tips)
-          <tr>
-            <td style="padding:15px 20px;border-bottom:1px solid #eeeeee;">
-              <p style="margin:0 0 5px;color:#1e3a5f;font-size:16px;font-weight:bold;">
-                {{ index + 1 }}.
-                {{ tip.title }}
-              </p>
-              <p style="margin:0;color:#555555;font-size:14px;line-height:1.5;">{{ tip.body }}</p>
-            </td>
-          </tr>
-        @end
-      </tbody>
-    </table>
-    <table role="presentation" cellspacing="0" cellpadding="0" style="margin:0 auto;">
-      <tr>
-        <td style="border-radius:6px;background-color:#1e3a5f;">
-          <a
-            href="{{ appUrl }}/signup"
-            style="display:inline-block;padding:14px 30px;color:#ffffff;text-decoration:none;font-size:16px;font-weight:bold;"
-          >
-            {{ t('marketing.emails.nurturingD3.cta') }}
-          </a>
-        </td>
-      </tr>
-    </table>
+    <h2 style="{{ theme.styles.title }}">{{ t('marketing.emails.nurturingD3.subject') }}</h2>
+    @!component('emails/_data_table', {
+      rows: tips.map((tip, index) => [
+        { text: index + 1 + '. ' + tip.title, detail: tip.body, strong: true },
+      ]),
+    })
+    @!component('emails/_button', {
+      href: appUrl + '/signup',
+      label: t('marketing.emails.nurturingD3.cta'),
+    })
   @end
 @end
