@@ -9,7 +9,9 @@
     <h2 style="{{ theme.styles.title }}">{{ heading }}</h2>
     <p style="{{ theme.styles.greeting }}">{{ intro }}</p>
     @each(section in sections)
-      <h3 style="{{ theme.styles.subtitle }}">{{ section.title }}</h3>
+      <h3 style="{{ theme.styles.subtitle }}">
+        <a href="{{ section.url }}" style="{{ theme.styles.link }}">{{ section.title }}</a>
+      </h3>
       @!component('emails/_data_table', {
         rows: section.rows.map((row) => [
           { text: row.primary, href: row.url, detail: row.secondary },

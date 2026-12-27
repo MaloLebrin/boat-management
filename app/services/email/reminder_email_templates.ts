@@ -38,9 +38,10 @@ function dateCell(date: string | null, tone: EmailCalloutTone): EmailTableCell {
   return { text: formatDateLong(date, 'fr'), detail: formatDateLong(date, 'en'), tone }
 }
 
-/** Version texte d'un tableau : une ligne par entrée. */
+/** Version texte d'un tableau : une ligne par entrée, dates dans les deux langues. */
 function textLines(rows: EmailTableCell[][]): string[] {
-  return rows.map((row) => `- ${row.map((cell) => cell.text).join(' — ')}`)
+  const cellText = ({ text, detail }: EmailTableCell) => (detail ? `${text} / ${detail}` : text)
+  return rows.map((row) => `- ${row.map(cellText).join(' — ')}`)
 }
 
 export async function renderReminderInactiveAccount(

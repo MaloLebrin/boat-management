@@ -30,7 +30,6 @@ export default class OnOrganizationModuleDeactivated {
           orgName: event.organization.name,
           orgId: event.organization.id,
           module: event.module,
-          moduleName,
         })
 
         await this.notificationService.create({

@@ -513,15 +513,27 @@ export interface ApiDefinition {
       leave: typeof routes['settings.account.leave']
       destroy: typeof routes['settings.account.destroy']
     }
+    notifications: typeof routes['settings.notifications'] & {
+      preferences: typeof routes['settings.notifications.preferences']
+    }
+    profile: {
+      update: typeof routes['settings.profile.update']
+    }
+    password: {
+      update: typeof routes['settings.password.update']
+    }
+    locale: {
+      update: typeof routes['settings.locale.update']
+    }
+    theme: {
+      update: typeof routes['settings.theme.update']
+    }
     org: typeof routes['settings.org'] & {
       destroy: typeof routes['settings.org.destroy']
       restore: typeof routes['settings.org.restore']
       twoFactor: typeof routes['settings.org.two_factor']
       sso: typeof routes['settings.org.sso']
       update: typeof routes['settings.org.update']
-    }
-    notifications: typeof routes['settings.notifications'] & {
-      preferences: typeof routes['settings.notifications.preferences']
     }
     members: typeof routes['settings.members']
     billing: typeof routes['settings.billing'] & {
@@ -550,18 +562,6 @@ export interface ApiDefinition {
       accounting: {
         update: typeof routes['settings.billing.accounting.update']
       }
-    }
-    profile: {
-      update: typeof routes['settings.profile.update']
-    }
-    password: {
-      update: typeof routes['settings.password.update']
-    }
-    locale: {
-      update: typeof routes['settings.locale.update']
-    }
-    theme: {
-      update: typeof routes['settings.theme.update']
     }
     ai: typeof routes['settings.ai'] & {
       update: typeof routes['settings.ai.update']
@@ -639,7 +639,6 @@ export interface ApiDefinition {
   organization: {
     members: {
       index: typeof routes['organization.members.index']
-      store: typeof routes['organization.members.store']
       update: typeof routes['organization.members.update']
       destroy: typeof routes['organization.members.destroy']
     }
@@ -764,6 +763,7 @@ export interface ApiDefinition {
         checkout: typeof routes['invoices.pay.public.checkout']
       }
     }
+    markSent: typeof routes['invoices.markSent']
     paymentLink: typeof routes['invoices.paymentLink']
     creditNotes: {
       create: typeof routes['invoices.creditNotes.create']

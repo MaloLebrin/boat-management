@@ -3,6 +3,7 @@ import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { EMAIL_COLORS, emailBrandColors, emailTheme } from '#services/email/email_theme'
 import { contrastRatio, readableInkOn } from '#shared/helpers/color_contrast'
+import type { EmailTableCell } from '#shared/types/email'
 
 const ROOT = new URL('../../../', import.meta.url).pathname
 const EMAILS_DIR = join(ROOT, 'resources/views/emails')
@@ -79,7 +80,60 @@ test.group('Marque blanche des e-mails (unit)', () => {
     assert.notEqual(pale.buttonInk, '#ffffff')
   })
 
+  test('a color close to the card gets a visible button outline', ({ assert }) => {
+    for (const primaryColor of ['#ffffff', '#fff3b0']) {
+      const { buttonBorder } = emailBrandColors({ ...branding, primaryColor })
+      assert.isAtLeast(contrastRatio(buttonBorder, EMAIL_COLORS.card), 3, primaryColor)
+    }
+    const dark = emailBrandColors({ ...branding, primaryColor: '#123456' })
+    assert.equal(dark.buttonBorder, '#123456')
+  })
+
   test('without a color, the organization keeps the FleetAi palette', ({ assert }) => {
     assert.deepEqual(emailBrandColors({ ...branding, primaryColor: null }), emailBrandColors(null))
+  })
+})
+
+test.group('Tableaux des e-mails sur mobile (unit)', () => {
+  const wrap = (rows: EmailTableCell[][], columns?: string[]) => {
+    const limit = emailTheme.wordLimit(rows, columns)
+    return rows.map((row) => row.map((cell) => emailTheme.cellWrap(cell, limit)))
+  }
+
+  test('ordinary words are never cut', ({ assert }) => {
+    const rows = [
+      [
+        { text: 'Remplacement des anodes', strong: true },
+        { text: 'Constellation' },
+        { text: '30 septembre 2026' },
+      ],
+    ]
+    assert.deepEqual(wrap(rows, ['Tâche / Task', 'Bateau / Boat', 'Échéance / Due']), [
+      ['', '', ''],
+    ])
+  })
+
+  test('only the cell holding an overlong word may cut it', ({ assert }) => {
+    const [row] = wrap([
+      [{ text: 'E-mail' }, { text: 'jean-baptiste.delacroix_marchand@exemple-nautique.fr' }],
+      [{ text: 'Nom' }, { text: 'Remplacement_anodes_moteur_babord_2026' }],
+    ])
+    assert.equal(row[0], '')
+    assert.include(row[1], 'overflow-wrap:anywhere')
+  })
+
+  test('an amount stays on one line', ({ assert }) => {
+    assert.deepEqual(wrap([[{ text: 'Total' }, { text: '12 345,00 €', align: 'right' }]]), [
+      ['', 'white-space:nowrap;'],
+    ])
+  })
+})
+
+test.group('Chargement de la charte (unit)', () => {
+  test('the preload never waits for a booted service', ({ assert }) => {
+    for (const file of ['start/view.ts', 'app/services/email/email_theme.ts']) {
+      const source = readFileSync(join(ROOT, file), 'utf8')
+      assert.notMatch(source, /^import .*services\/main'/m, file)
+    }
   })
 })

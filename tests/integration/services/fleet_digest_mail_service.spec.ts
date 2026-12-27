@@ -98,6 +98,8 @@ test.group('FleetDigestMailService.renderWeekly (#871)', () => {
     const fr = await mailer.renderWeekly(weekly(), context())
     assert.include(fr.subject, 'Yacht Club')
     assert.include(fr.html, '7 tâches en retard')
+    // Le titre d'une section mène à sa liste.
+    assert.match(fr.html, /<a href="[^"]*\/planning"[^>]*>7 tâches en retard<\/a>/)
     assert.include(fr.html, 'Vidange moteur')
     assert.include(fr.html, '+ 6 autres')
     assert.include(fr.text, "Attestation d'assurance")

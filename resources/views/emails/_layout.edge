@@ -43,7 +43,7 @@
             <tr>
               <td
                 align="left"
-                style="padding:20px;border-radius:15px 15px 0 0;border-bottom:4px solid {{ brand.rule }};background-color:{{ brand.header }};{{ theme.styles.font }}color:{{ brand.headerInk }};font-size:22px;line-height:1.3;font-weight:bold;"
+                style="padding:20px 16px;border-radius:15px 15px 0 0;border-bottom:4px solid {{ brand.rule }};background-color:{{ brand.header }};{{ theme.styles.font }}color:{{ brand.headerInk }};font-size:22px;line-height:1.3;font-weight:bold;{{ theme.breakLongWords }}"
               >
                 @if(branding?.logoUrl)
                   <img
@@ -57,7 +57,7 @@
               </td>
             </tr>
             <tr>
-              <td align="left" style="padding:28px 20px;">{{{ await $slots.content() }}}</td>
+              <td align="left" style="padding:28px 16px;">{{{ await $slots.content() }}}</td>
             </tr>
           </table>
           <p
@@ -65,7 +65,7 @@
           >
             {{ brandName }}
             ·
-            {{ theme.tagline(lang) }}
+            {{ await theme.tagline(lang) }}
           </p>
         </td>
       </tr>

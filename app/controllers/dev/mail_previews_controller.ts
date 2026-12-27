@@ -357,7 +357,6 @@ const PREVIEWS: Record<string, EmailPreview> = {
         orgName: ORG_NAME,
         orgId: 0,
         module: 'charter',
-        moduleName: 'Location',
       })
     ),
   'free-period-ending': () =>

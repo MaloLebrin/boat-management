@@ -36,6 +36,8 @@ export interface EmailBrandColors {
   rule: string
   button: string
   buttonInk: string
+  /** Celle du bouton, ou un contour si elle se confond avec la carte. */
+  buttonBorder: string
 }
 
 /** Cellule du fragment `emails/_data_table`. */
@@ -210,7 +212,6 @@ export interface ModuleDeactivatedEmailParams extends NamedRecipient {
   orgName: string
   orgId: number
   module: PlanModule
-  moduleName: string
 }
 
 /** Rappel J-7 de la fin d'une période offerte sans moyen de paiement (#1144). */

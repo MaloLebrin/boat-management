@@ -239,7 +239,6 @@ const SCENARIOS: Record<string, (service: EmailQueueService) => Promise<unknown>
       orgName: 'Marina Nord',
       orgId: 42,
       module: 'charter',
-      moduleName: 'Location',
     }),
   contactMessageNotification: (s) =>
     s.sendContactMessageNotification({

@@ -193,6 +193,9 @@ règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
   `_callout` (info, success, warning, danger), `_data_table`, `_bilingual` et `_bilingual_notes`.
   Un composant Edge est isolé : `branding` se passe à `_layout` **et** à `_button`.
 - **Bouton corail** : `coral-700`, pas `coral-500` — le blanc n'y atteint que 3,3:1.
+- **Mots longs** : `_data_table` estime la largeur du tableau à 375 px (`wordLimit()`) et ne coupe
+  que les mots qui l'empêchent de tenir. `overflow-wrap:break-word` seul n'agit pas dans une cellule.
+- **Couleur de marque claire** : sous 3:1 avec la carte, le bouton et le filet prennent un contour.
 - **Textes** : e-mails bilingues dans `emails.json` (namespace backend-only), lus dans les deux
   langues par `bilingualCopy()` ; e-mails dans la langue du destinataire par `i18n.t()`.
 - **Aperçus** : `/dev/mails` liste tous les e-mails, `?brand=1` montre la marque blanche.

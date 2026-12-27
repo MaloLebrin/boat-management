@@ -17,6 +17,11 @@ Chaque gabarit répétait ses styles, avec un bleu et des gris absents de l'appl
 - **Rapport mensuel.** Les heures moteur s'affichent sous le nom du bateau : le tableau tient sur mobile.
 - **Aperçus.** `/dev/mails` couvre tous les e-mails, `?brand=1` montre la marque blanche.
 
+- **Mots très longs.** Une adresse ou une référence sans espace est coupée au lieu d'élargir l'e-mail sur mobile ; les mots courants restent entiers.
+- **Couleur de marque très claire.** Le bouton reçoit un contour pour rester visible sur la carte.
+- **Module désactivé.** Son nom est traduit dans chaque langue (« Location » / « Charter »).
+- **Version texte des rappels.** Les dates y figurent en français et en anglais.
+
 ## Ce qui ne change pas
 
 Destinataires, déclencheurs, fréquence et clés de déduplication.

@@ -82,7 +82,10 @@ export async function renderModuleDeactivated(
     name: params.name ?? params.to,
     ctaUrl: billingUrl(),
     signature: APP_NAME,
-    values: () => ({ orgName: params.orgName, moduleName: params.moduleName }),
+    values: (i18n) => ({
+      orgName: params.orgName,
+      moduleName: i18n.t(`notifications.messages.module.names.${params.module}`),
+    }),
   })
   const html = await edge.render('emails/module_deactivated', view)
 
