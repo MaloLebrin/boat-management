@@ -41,3 +41,6 @@ export interface TaggableTarget {
   entity: TaggableEntity
   id: number
 }
+
+/** Tags d'objets de plusieurs entités, par entité puis par identifiant (#1329). */
+export type TagsByEntity = Partial<Record<TaggableEntity, ReadonlyMap<number, TagSummary[]>>>

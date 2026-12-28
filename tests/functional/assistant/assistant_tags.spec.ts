@@ -1,9 +1,18 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
+import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatEnginePartFactory } from '#database/factories/boat_engine_part_factory'
+import { BoatBatteryFactory } from '#database/factories/boat_battery_factory'
+import { BoatGenericEquipmentFactory } from '#database/factories/boat_generic_equipment_factory'
+import { BoatInstrumentSourceFactory } from '#database/factories/boat_instrument_source_factory'
+import { BoatRigFactory } from '#database/factories/boat_rig_factory'
+import { BoatSafetyEquipmentFactory } from '#database/factories/boat_safety_equipment_factory'
+import { BoatSailFactory } from '#database/factories/boat_sail_factory'
+import { BoatTankFactory } from '#database/factories/boat_tank_factory'
+import BoatInstrumentDevice from '#models/boat_instrument_device'
 import InventoryItem from '#models/inventory_item'
 import Tag from '#models/tag'
 import Tagging from '#models/tagging'
@@ -70,6 +79,16 @@ async function seedTagged(user: User, tagId: number, boatName = 'Alizé') {
   return { boat, engine, part, item }
 }
 
+/** Totaux à zéro des équipements (#1329) ; les appareils dépendent en plus du plan. */
+const NO_EQUIPMENT = {
+  boatGenericEquipment: 0,
+  boatSail: 0,
+  boatBattery: 0,
+  boatSafetyEquipment: 0,
+  boatTank: 0,
+  boatRig: 0,
+}
+
 async function setTagsFlag(user: User, enabled: boolean) {
   await new FeatureFlagService(new PlatformAdminActionService()).setGlobal('tags', enabled, {
     userId: user.id,
@@ -118,7 +137,13 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     assert.equal(result.tag, 'Hivernage')
     assert.equal(result.total, 3)
     assert.isFalse(result.truncated)
-    assert.deepEqual(result.totalsByType, { boatEngine: 1, boatEnginePart: 1, inventoryItem: 1 })
+    assert.deepEqual(result.totalsByType, {
+      ...NO_EQUIPMENT,
+      boatInstrumentDevice: 0,
+      boatEngine: 1,
+      boatEnginePart: 1,
+      inventoryItem: 1,
+    })
     const byType = new Map(result.objects.map((object) => [object.type, object]))
     assert.equal(byType.get('boatEngine')!.id, engine.id)
     assert.include(byType.get('boatEngine')!.label, 'Volvo D2')
@@ -129,6 +154,66 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     assert.equal(byType.get('boatEnginePart')!.boatId, boat.id)
     assert.equal(byType.get('inventoryItem')!.id, item.id)
     assert.isNull(byType.get('inventoryItem')!.boatId)
+  })
+
+  test('les équipements du bateau sortent aussi, ceux d’une autre organisation non (#1329)', async ({
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const stranger = await createAdminUser()
+    const winter = await tag(user, 'Hivernage')
+    const now = DateTime.now()
+    const seedEquipment = async (organizationId: number, name: string) => {
+      const { id: boatId } = await BoatFactory.merge({ organizationId, name }).create()
+      const source = await BoatInstrumentSourceFactory.merge({ boatId, organizationId }).create()
+      const device = await BoatInstrumentDevice.create({
+        sourceId: source.id,
+        deviceId: 'evc',
+        label: 'evc.0',
+        manufacturer: 'Volvo Penta',
+        model: 'EVC',
+        bus: 'n2k',
+        paths: [],
+        firstSeenAt: now,
+        lastSeenAt: now,
+      })
+      const generic = await BoatGenericEquipmentFactory.merge({ boatId, name: 'Traceur' }).create()
+      const sail = await BoatSailFactory.merge({ boatId, sailType: 'genoa' }).create()
+      const battery = await BoatBatteryFactory.merge({ boatId, name: 'Servitude' }).create()
+      const safety = await BoatSafetyEquipmentFactory.merge({
+        boatId,
+        equipmentType: 'life_jacket',
+      }).create()
+      const tank = await BoatTankFactory.merge({ boatId, name: 'Gazole' }).create()
+      const rig = await BoatRigFactory.merge({ boatId, rigType: 'sloop' }).create()
+      const links = [
+        { boatInstrumentDeviceId: device.id },
+        { boatGenericEquipmentId: generic.id },
+        { boatSailId: sail.id },
+        { boatBatteryId: battery.id },
+        { boatSafetyEquipmentId: safety.id },
+        { boatTankId: tank.id },
+        { boatRigId: rig.id },
+      ]
+      for (const link of links) await Tagging.create({ tagId: winter.id, ...link })
+    }
+    await seedEquipment(user.organizationId!, 'Alizé')
+    // Lien incohérent posé à la main : le cloisonnement par bateau doit suffire.
+    await seedEquipment(stranger.organizationId!, 'Étranger')
+
+    const result = await search(user, { tag: 'hivernage' })
+
+    assert.equal(result.total, 7)
+    assert.isTrue(result.objects.every((object) => object.boatName === 'Alizé'))
+    assert.deepEqual(Object.fromEntries(result.objects.map(({ type, label }) => [type, label])), {
+      boatInstrumentDevice: 'Volvo Penta EVC',
+      boatGenericEquipment: 'Traceur',
+      boatSail: 'genoa',
+      boatBattery: 'Servitude',
+      boatSafetyEquipment: 'life_jacket',
+      boatTank: 'Gazole',
+      boatRig: 'sloop',
+    })
   })
 
   test('casse, accents et espaces du tag ne changent pas le résultat', async ({ assert }) => {
@@ -155,7 +240,12 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     assert.deepEqual(engines.totalsByType, { boatEngine: 2 })
 
     const onBoat = await search(user, { tag: 'hivernage', boatId: String(first.boat.id) })
-    assert.deepEqual(onBoat.totalsByType, { boatEngine: 1, boatEnginePart: 1 })
+    assert.deepEqual(onBoat.totalsByType, {
+      ...NO_EQUIPMENT,
+      boatInstrumentDevice: 0,
+      boatEngine: 1,
+      boatEnginePart: 1,
+    })
     assert.isTrue(onBoat.objects.every((object) => object.boatId === first.boat.id))
 
     const both = await search(user, {
@@ -230,7 +320,13 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     await boat.merge({ deletedAt: boat.createdAt }).save()
 
     const result = await search(user, { tag: 'hivernage' })
-    assert.deepEqual(result.totalsByType, { boatEngine: 0, boatEnginePart: 0, inventoryItem: 1 })
+    assert.deepEqual(result.totalsByType, {
+      ...NO_EQUIPMENT,
+      boatInstrumentDevice: 0,
+      boatEngine: 0,
+      boatEnginePart: 0,
+      inventoryItem: 1,
+    })
   })
 
   test('sans le plan de l’inventaire, aucun article ne sort', async ({ assert }) => {
@@ -277,7 +373,7 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     const service = await app.container.make(AssistantTaggedObjectsService)
     const query = { tag: 'hivernage', type: null, boatId: null }
     const result = (await service.search(owner, query)) as AssistantTaggedObjects
-    assert.deepEqual(result.totalsByType, { boatEngine: 1, boatEnginePart: 1 })
+    assert.deepEqual(result.totalsByType, { ...NO_EQUIPMENT, boatEngine: 1, boatEnginePart: 1 })
     assert.isTrue(result.objects.every((object) => object.boatId === owned.boat.id))
     assert.deepEqual(await service.search(owner, { ...query, boatId: other.boat.id }), {
       error: 'Boat not found in your fleet',

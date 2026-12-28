@@ -42,6 +42,7 @@ const sampleRig: BoatShowRig = {
   mastCount: 1,
   spreaders: 2,
   status: 'operational',
+  tags: [],
 }
 
 test('shows an "add rig" label and aria-label on the link when there is no rig', () => {

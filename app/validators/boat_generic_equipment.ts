@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { GENERIC_EQUIPMENT_CATEGORIES } from '#shared/types/boat'
 import { equipmentPurchaseFields } from '#validators/equipment_purchase'
+import { tagNames } from '#validators/tag'
 
 const genericEquipmentPayload = vine.object({
   category: vine.enum(GENERIC_EQUIPMENT_CATEGORIES),
@@ -18,6 +19,8 @@ const genericEquipmentPayload = vine.object({
   status: vine.enum(['ok', 'to_check', 'to_replace']).optional(),
   notes: vine.string().trim().maxLength(5000).nullable().optional(),
   ...equipmentPurchaseFields,
+  // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 })
 
 export const createGenericEquipmentValidator = vine.create(genericEquipmentPayload)

@@ -1,3 +1,5 @@
+import { DomainError } from '#exceptions/domain_error'
+
 /** Erreurs des instruments de bord Signal K (#988) : sources et ingestion. */
 
 /** Le bateau n'a pas de source, ou le `sourceId` du lot ne désigne pas la sienne. */
@@ -118,4 +120,11 @@ export class InstrumentMappingConflictError extends Error {
   constructor(readonly instrumentKey: string) {
     super(`Instrument mapping cannot be applied for "${instrumentKey}"`)
   }
+}
+
+/** L'appareil n'existe pas, ou appartient à la source d'un autre bateau (#1329). */
+export class InstrumentDeviceNotFoundError extends DomainError {
+  name = 'InstrumentDeviceNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.instruments.deviceNotFound'
 }

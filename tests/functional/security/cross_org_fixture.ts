@@ -48,8 +48,10 @@ import { BoatInspectionFactory } from '#database/factories/boat_inspection_facto
 import { NotificationFactory } from '#database/factories/notification_factory'
 import { PricingSeasonFactory } from '#database/factories/pricing_season_factory'
 import { OrganizationInvitationFactory } from '#database/factories/organization_invitation_factory'
+import { BoatInstrumentSourceFactory } from '#database/factories/boat_instrument_source_factory'
 import { BoatInstrumentAlertRuleFactory } from '#database/factories/boat_instrument_alert_rule_factory'
 import { createMemberUser } from '#tests/functional/helpers'
+import BoatInstrumentDevice from '#models/boat_instrument_device'
 import InventoryItem from '#models/inventory_item'
 import PurchaseOrder from '#models/purchase_order'
 import PurchaseOrderLine from '#models/purchase_order_line'
@@ -74,6 +76,7 @@ export interface CrossOrgIds {
   mediaId: number
   incidentId: number
   alertRuleId: number
+  deviceId: number
   taskId: number
   eventId: number
   fuelLogId: number
@@ -341,6 +344,20 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     organizationId: orgId,
   }).create()
 
+  const instrumentSource = await BoatInstrumentSourceFactory.merge({
+    boatId: boat.id,
+    organizationId: orgId,
+  }).create()
+  const device = await BoatInstrumentDevice.create({
+    sourceId: instrumentSource.id,
+    deviceId: 'xorg-device',
+    label: SENTINEL,
+    bus: 'n2k',
+    paths: [],
+    firstSeenAt: DateTime.now(),
+    lastSeenAt: DateTime.now(),
+  })
+
   // Conversations IA de la victime (#1070) : un message posté par l'intrus ne
   // doit ni les trouver, ni appeler le fournisseur.
   const assistantConversation = await AiAssistantConversation.create({
@@ -390,6 +407,7 @@ export async function seedVictimGraph(user: User): Promise<CrossOrgIds> {
     mediaId: media.id,
     incidentId: incident.id,
     alertRuleId: alertRule.id,
+    deviceId: device.id,
     taskId: task.id,
     eventId: event.id,
     fuelLogId: fuelLog.id,

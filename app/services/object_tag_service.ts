@@ -1,6 +1,6 @@
 import FeatureFlagService from '#services/feature_flag_service'
 import TagService from '#services/tag_service'
-import type { TaggableEntity, TagSummary } from '#shared/types/tag'
+import type { TaggableEntity, TagsByEntity, TagSummary } from '#shared/types/tag'
 import { inject } from '@adonisjs/core'
 
 /**
@@ -32,6 +32,24 @@ export default class ObjectTagService {
   ): Promise<Map<number, TagSummary[]>> {
     if (ids.length === 0 || !(await this.isEnabled(organizationId))) return new Map()
     return this.tagService.tagsFor(entity, ids)
+  }
+
+  /**
+   * Les pastilles d'un écran qui mêle plusieurs entités (#1329) : une seule
+   * lecture du flag, puis une requête par entité présente.
+   */
+  async tagsForAll(
+    organizationId: number,
+    idsByEntity: Partial<Record<TaggableEntity, readonly number[]>>
+  ): Promise<TagsByEntity> {
+    const wanted = (Object.entries(idsByEntity) as [TaggableEntity, readonly number[]][]).filter(
+      ([, ids]) => ids.length > 0
+    )
+    if (wanted.length === 0 || !(await this.isEnabled(organizationId))) return {}
+    const loaded = await Promise.all(
+      wanted.map(async ([entity, ids]) => [entity, await this.tagService.tagsFor(entity, ids)])
+    )
+    return Object.fromEntries(loaded)
   }
 
   /**

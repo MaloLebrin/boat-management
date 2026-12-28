@@ -4,6 +4,7 @@ import type BoatInstrumentDevice from '#models/boat_instrument_device'
 import type BoatInstrumentSource from '#models/boat_instrument_source'
 import type InstrumentPairing from '#models/instrument_pairing'
 import type { JsonValue } from '#shared/types/notification'
+import type { TagSummary } from '#shared/types/tag'
 import type {
   InstrumentAlertRow,
   InstrumentDevice,
@@ -103,7 +104,10 @@ export function toInstrumentPairingRow(pairing: InstrumentPairing): InstrumentPa
 }
 
 /** Appareil de l'inventaire (#1036) — le numéro de série n'en sort jamais. */
-export function toInstrumentDevice(device: BoatInstrumentDevice): InstrumentDevice {
+export function toInstrumentDevice(
+  device: BoatInstrumentDevice,
+  tags: TagSummary[] = []
+): InstrumentDevice {
   return {
     id: device.id,
     deviceId: device.deviceId,
@@ -117,6 +121,7 @@ export function toInstrumentDevice(device: BoatInstrumentDevice): InstrumentDevi
     firstSeenAt: device.firstSeenAt.toISO()!,
     lastSeenAt: device.lastSeenAt.toISO()!,
     goneAt: device.goneAt?.toISO() ?? null,
+    tags,
   }
 }
 

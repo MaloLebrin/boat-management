@@ -1,4 +1,5 @@
 import vine from '@vinejs/vine'
+import { tagNames } from '#validators/tag'
 import {
   INSTRUMENT_INVENTORY_BUSES,
   INSTRUMENT_INVENTORY_DEVICE_ID_MAX_LENGTH,
@@ -171,3 +172,8 @@ export const ingestInventoryApiValidator = vine.create(
 function inventoryText() {
   return vine.string().trim().maxLength(INSTRUMENT_INVENTORY_TEXT_MAX_LENGTH).regex(PLAIN_TEXT)
 }
+
+/** Tags d'un appareil du bus (#1329) : la route ne modifie qu'eux. `null` (vide) les retire. */
+export const instrumentDeviceTagsValidator = vine.create(
+  vine.object({ tags: tagNames().nullable() })
+)

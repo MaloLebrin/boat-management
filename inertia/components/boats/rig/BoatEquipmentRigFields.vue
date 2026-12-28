@@ -3,9 +3,11 @@ import { computed, ref, watch } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { RIG_TYPE_OPTIONS } from '#shared/constants/boats/boat_form_options'
+import type { TagSummary } from '#shared/types/tag'
 
 export type BoatEquipmentRigFieldsModel = {
   rigType: string
@@ -15,6 +17,8 @@ export type BoatEquipmentRigFieldsModel = {
   status: 'operational' | 'in_maintenance' | 'out_of_service' | 'retired'
   /** Optionnel : la fiche bateau (`BoatShowRig`) ne transporte pas les notes. */
   notes?: string | null
+  /** Requis : absents, l'enregistrement les effacerait (#1329). */
+  tags: TagSummary[]
 }
 
 const props = defineProps<{
@@ -38,6 +42,7 @@ const mastCount = ref('')
 const spreaders = ref('')
 const status = ref('')
 const notes = ref('')
+const tags = ref<string[]>([])
 
 function syncFromProps() {
   const r = props.rig
@@ -47,6 +52,7 @@ function syncFromProps() {
   spreaders.value = r?.spreaders === null || r?.spreaders === undefined ? '' : String(r.spreaders)
   status.value = r?.status ?? 'operational'
   notes.value = r?.notes ?? ''
+  tags.value = (r?.tags ?? []).map((tag) => tag.name)
 }
 
 watch(
@@ -104,6 +110,8 @@ watch(
       v-model="status"
       :errors="errors"
     />
+
+    <TagFormField id="rig-tags" v-model="tags" class="col-span-2" :errors="errors" />
 
     <div class="col-span-2">
       <BaseTextarea

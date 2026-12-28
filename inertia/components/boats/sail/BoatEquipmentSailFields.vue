@@ -4,6 +4,7 @@ import BaseCombobox, { type ComboboxOption } from '~/components/base/BaseCombobo
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
 import { useBoatOptions } from '~/composables/use_boat_options'
@@ -36,6 +37,7 @@ const material = ref('')
 const reefPoints = ref('')
 const status = ref('')
 const notes = ref('')
+const tags = ref<string[]>([])
 const purchasePrice = ref('')
 const purchasedAt = ref('')
 const sailmaker = ref('')
@@ -90,6 +92,7 @@ function syncFromProps() {
     s?.reefPoints === null || s?.reefPoints === undefined ? '' : String(s.reefPoints)
   status.value = s?.status ?? 'operational'
   notes.value = s?.notes ?? ''
+  tags.value = (s?.tags ?? []).map((tag) => tag.name)
   purchasePrice.value =
     s?.purchasePrice === null || s?.purchasePrice === undefined ? '' : String(s.purchasePrice)
   purchasedAt.value = s?.purchasedAt ? s.purchasedAt.slice(0, 10) : ''
@@ -183,6 +186,8 @@ watch(
       v-model="status"
       :errors="errors"
     />
+
+    <TagFormField id="sail-tags" v-model="tags" class="col-span-2" :errors="errors" />
 
     <div class="col-span-2">
       <BaseTextarea

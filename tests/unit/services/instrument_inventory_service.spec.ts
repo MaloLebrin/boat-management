@@ -1,7 +1,10 @@
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import BoatInstrumentDevice from '#models/boat_instrument_device'
+import Tagging from '#models/tagging'
+import InstrumentDeviceTagService from '#services/instrument_device_tag_service'
 import InstrumentInventoryService, { mergePaths } from '#services/instrument_inventory_service'
+import TagService from '#services/tag_service'
 import { truncateDb } from '#tests/utils/db'
 import { createAdminUser } from '#tests/functional/helpers'
 import { boatWithSource } from '#tests/functional/instruments/helpers'
@@ -123,6 +126,29 @@ test.group('InstrumentInventoryService', (group) => {
     assert.equal(second.gone, 0)
     const row = await BoatInstrumentDevice.query().where('sourceId', source!.id).firstOrFail()
     assert.isTrue(row.goneAt!.equals(t0.plus({ minutes: 11 })))
+  })
+
+  test('conserve les tags d’un appareil mis à jour, disparu puis revenu (#1329)', async ({
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    const { boat, source } = await boatWithSource(admin)
+    const service = new InstrumentInventoryService()
+    const t0 = DateTime.fromISO('2026-11-01T10:00:00Z')
+    await service.sync(source!, { devices: [device()] }, t0)
+    const row = await BoatInstrumentDevice.query().where('sourceId', source!.id).firstOrFail()
+    await new InstrumentDeviceTagService(new TagService()).sync(boat, row.id, ['Urgent'])
+    const tagged = () => Tagging.query().where('boatInstrumentDeviceId', row.id)
+
+    await service.sync(source!, { devices: [device({ label: 'Tribord' })] }, t0)
+    assert.lengthOf(await tagged(), 1)
+
+    const gone = await service.sync(source!, { devices: [] }, t0.plus({ minutes: 30 }))
+    assert.equal(gone.gone, 1)
+    assert.lengthOf(await tagged(), 1)
+
+    await service.sync(source!, { devices: [device()] }, t0.plus({ minutes: 40 }))
+    assert.lengthOf(await tagged(), 1)
   })
 
   test('isole les sources : un lot n’affecte pas les appareils d’un autre bateau', async ({

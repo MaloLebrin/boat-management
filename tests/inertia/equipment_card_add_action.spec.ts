@@ -57,6 +57,7 @@ describe('BoatGenericEquipmentCard — add-to-actions (#313)', () => {
       quantity: null,
       status: 'to_replace',
       notes: null,
+      tags: [],
     },
     {
       id: 2,
@@ -67,6 +68,7 @@ describe('BoatGenericEquipmentCard — add-to-actions (#313)', () => {
       quantity: null,
       status: 'ok',
       notes: null,
+      tags: [],
     },
   ]
 
@@ -103,8 +105,17 @@ describe('BoatSafetyEquipmentCard — add-to-actions (#313)', () => {
       expiryDate: null,
       status: 'expired',
       notes: null,
+      tags: [],
     },
-    { id: 9, equipmentType: 'flare', quantity: null, expiryDate: null, status: 'ok', notes: null },
+    {
+      id: 9,
+      equipmentType: 'flare',
+      quantity: null,
+      expiryDate: null,
+      status: 'ok',
+      notes: null,
+      tags: [],
+    },
   ]
 
   test('emits prefill with safety type and suggested action', async () => {

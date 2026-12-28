@@ -93,6 +93,7 @@ export const controllers = {
   InspectionDocuments: () => import('#controllers/inspection_documents_controller'),
   InstallScripts: () => import('#controllers/install_scripts_controller'),
   InstrumentAlertRules: () => import('#controllers/instrument_alert_rules_controller'),
+  InstrumentDevices: () => import('#controllers/instrument_devices_controller'),
   InstrumentIngest: () => import('#controllers/instrument_ingest_controller'),
   InstrumentIngestTokens: () => import('#controllers/instrument_ingest_tokens_controller'),
   InstrumentInventory: () => import('#controllers/instrument_inventory_controller'),

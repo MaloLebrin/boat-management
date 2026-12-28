@@ -10,17 +10,18 @@ Acquérir sans saisie les données des instruments d'un bateau (moteur, position
 
 ## Routes (`start/routes/instruments.ts`, auth + plan)
 
-| Méthode | Pattern                                         | Nom                                   | Policy (`InstrumentSourcePolicy`) |
-| ------- | ----------------------------------------------- | ------------------------------------- | --------------------------------- |
-| PUT     | `/boats/:boatId/instrument-source`              | `boats.instrumentSource.upsert`       | `manage` (`instruments.manage`)   |
-| DELETE  | `/boats/:boatId/instrument-source`              | `boats.instrumentSource.destroy`      | `manage`                          |
-| POST    | `/boats/:boatId/telemetry`                      | `boats.telemetry.store`               | `ingest` (`boats.edit`)           |
-| POST    | `/boats/:boatId/instrument-source/ingest-token` | `boats.instrumentIngestToken.store`   | `manage` (#994)                   |
-| DELETE  | `/boats/:boatId/instrument-source/ingest-token` | `boats.instrumentIngestToken.destroy` | `manage` (#994)                   |
-| POST    | `/api/instruments/ingest`                       | `api.instruments.ingest`              | jeton Bearer de la source (#994)  |
-| POST    | `/boats/:boatId/instrument-source/pairing`      | `boats.instrumentPairing.store`       | `manage` (#1032)                  |
-| POST    | `/api/instruments/pairing`                      | `api.instruments.pairing.store`       | aucune, limiteur par IP (#1032)   |
-| POST    | `/api/instruments/pairing/poll`                 | `api.instruments.pairing.poll`        | `deviceCode`, limiteur par IP     |
+| Méthode | Pattern                                            | Nom                                   | Policy (`InstrumentSourcePolicy`) |
+| ------- | -------------------------------------------------- | ------------------------------------- | --------------------------------- |
+| PUT     | `/boats/:boatId/instrument-source`                 | `boats.instrumentSource.upsert`       | `manage` (`instruments.manage`)   |
+| DELETE  | `/boats/:boatId/instrument-source`                 | `boats.instrumentSource.destroy`      | `manage`                          |
+| POST    | `/boats/:boatId/telemetry`                         | `boats.telemetry.store`               | `ingest` (`boats.edit`)           |
+| POST    | `/boats/:boatId/instrument-source/ingest-token`    | `boats.instrumentIngestToken.store`   | `manage` (#994)                   |
+| DELETE  | `/boats/:boatId/instrument-source/ingest-token`    | `boats.instrumentIngestToken.destroy` | `manage` (#994)                   |
+| POST    | `/api/instruments/ingest`                          | `api.instruments.ingest`              | jeton Bearer de la source (#994)  |
+| POST    | `/boats/:boatId/instrument-source/pairing`         | `boats.instrumentPairing.store`       | `manage` (#1032)                  |
+| PATCH   | `/boats/:boatId/instrument-devices/:deviceId/tags` | `boats.instrumentDevices.updateTags`  | `boats.edit`, flag `tags` (#1329) |
+| POST    | `/api/instruments/pairing`                         | `api.instruments.pairing.store`       | aucune, limiteur par IP (#1032)   |
+| POST    | `/api/instruments/pairing/poll`                    | `api.instruments.pairing.poll`        | `deviceCode`, limiteur par IP     |
 
 `view` (`boats.view`) couvre la lecture. `instruments.manage` est une capacité **admin seulement** : un member lit les jauges et pousse la télémétrie, mais ne branche pas de serveur.
 

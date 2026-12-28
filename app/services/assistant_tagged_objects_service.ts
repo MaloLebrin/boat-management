@@ -1,5 +1,12 @@
+import BoatBattery from '#models/boat_battery'
 import BoatEngine from '#models/boat_engine'
 import BoatEnginePart from '#models/boat_engine_part'
+import BoatGenericEquipment from '#models/boat_generic_equipment'
+import BoatInstrumentDevice from '#models/boat_instrument_device'
+import BoatRig from '#models/boat_rig'
+import BoatSafetyEquipment from '#models/boat_safety_equipment'
+import BoatSail from '#models/boat_sail'
+import BoatTank from '#models/boat_tank'
 import InventoryItem from '#models/inventory_item'
 import type User from '#models/user'
 import BoatListService from '#services/boat_list_service'
@@ -8,6 +15,7 @@ import ObjectTagService from '#services/object_tag_service'
 import OrganizationModuleService from '#services/organization_module_service'
 import { TAGGABLE_COLUMNS } from '#shared/constants/tags'
 import { engineLabelWithStroke } from '#shared/helpers/engine_stroke'
+import { instrumentDeviceName } from '#shared/helpers/instrument_inventory'
 import { normalizeTagName, rankTagNames } from '#shared/helpers/tag'
 import {
   ASSISTANT_TAG_SUGGESTIONS_MAX,
@@ -23,6 +31,7 @@ import type { Capability } from '#shared/types/permissions'
 import type { TaggableEntity } from '#shared/types/tag'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { LucidModel } from '@adonisjs/lucid/types/model'
 
 /** Longueur max d'un libellé ou d'un nom de bateau dans une ligne. */
 const MAX_LABEL_LENGTH = 80
@@ -57,6 +66,37 @@ function taggedIds(entity: TaggableEntity, tagId: number) {
 function engineLabel(engine: BoatEngine): string {
   const base = [engine.brand, engine.model].filter(Boolean).join(' ') || `#${engine.id}`
   return engineLabelWithStroke(base, engine)
+}
+
+/**
+ * Équipement qui porte lui-même `boatId` (#1329) : seuls changent le modèle et
+ * la colonne qui le nomme.
+ */
+function boatEquipment(
+  entity: TaggableEntity,
+  model: LucidModel,
+  labelColumn: string
+): EntityResolver {
+  return {
+    onBoat: true,
+    async find({ tagId, boatIds }) {
+      const page = await model
+        .query()
+        .select(['id', 'boatId', labelColumn])
+        .whereIn('boatId', boatIds)
+        .whereIn('id', taggedIds(entity, tagId))
+        .orderBy('id', 'asc')
+        .paginate(1, ASSISTANT_TAGGED_OBJECTS_MAX)
+      return {
+        total: page.total,
+        rows: page.all().map((row) => ({
+          id: Number(row.$getAttribute('id')),
+          label: String(row.$getAttribute(labelColumn)),
+          boatId: Number(row.$getAttribute('boatId')),
+        })),
+      }
+    },
+  }
 }
 
 /**
@@ -120,6 +160,37 @@ const RESOLVERS: Record<TaggableEntity, EntityResolver> = {
       return {
         total: page.total,
         rows: page.all().map((item) => ({ id: item.id, label: item.name, boatId: null })),
+      }
+    },
+  },
+  boatGenericEquipment: boatEquipment('boatGenericEquipment', BoatGenericEquipment, 'name'),
+  boatSail: boatEquipment('boatSail', BoatSail, 'sailType'),
+  boatBattery: boatEquipment('boatBattery', BoatBattery, 'name'),
+  boatSafetyEquipment: boatEquipment('boatSafetyEquipment', BoatSafetyEquipment, 'equipmentType'),
+  boatTank: boatEquipment('boatTank', BoatTank, 'name'),
+  boatRig: boatEquipment('boatRig', BoatRig, 'rigType'),
+  boatInstrumentDevice: {
+    onBoat: true,
+    // Même garde de plan que l'onglet Instruments, où ces appareils se lisent.
+    requires: { capability: 'boats.view', planFlag: 'canConnectInstruments' },
+    async find({ tagId, boatIds }) {
+      const page = await BoatInstrumentDevice.query()
+        .select(['id', 'sourceId', 'label', 'manufacturer', 'model'])
+        .whereIn(
+          'sourceId',
+          db.from('boat_instrument_sources').whereIn('boat_id', boatIds).select('id')
+        )
+        .whereIn('id', taggedIds('boatInstrumentDevice', tagId))
+        .preload('source', (q) => q.select(['id', 'boatId']))
+        .orderBy('id', 'asc')
+        .paginate(1, ASSISTANT_TAGGED_OBJECTS_MAX)
+      return {
+        total: page.total,
+        rows: page.all().map((device) => ({
+          id: device.id,
+          label: instrumentDeviceName(device),
+          boatId: device.source.boatId,
+        })),
       }
     },
   },

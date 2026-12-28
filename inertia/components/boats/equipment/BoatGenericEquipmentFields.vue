@@ -3,12 +3,14 @@ import { computed, ref, watch } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
 import BoatGenericEquipmentIdentityFields from './BoatGenericEquipmentIdentityFields.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useEquipmentCatalog } from '~/composables/use_equipment_catalog'
 import { useGenericEquipmentFormDraft } from '~/composables/use_generic_equipment_form_draft'
 import { isGenericEquipmentCategory, type GenericEquipmentCategory } from '#shared/types/boat'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
+import { useTagsDraft } from '~/composables/use_tags_draft'
 import type { BoatShowGenericEquipment } from '~/types/boat_show'
 
 const props = defineProps<{
@@ -44,6 +46,7 @@ const notes = ref('')
 const purchasePrice = ref('')
 const purchasedAt = ref('')
 const category = ref<string>('navigation')
+const { draft: tagsDraft, tags } = useTagsDraft()
 
 function syncFromProps() {
   const item = props.item
@@ -57,11 +60,23 @@ function syncFromProps() {
   purchasePrice.value = String(item?.purchasePrice ?? '')
   purchasedAt.value = item?.purchasedAt ?? ''
   category.value = item?.category ?? props.initialCategory ?? 'navigation'
+  tags.value = (item?.tags ?? []).map((tag) => tag.name)
 }
 
 useGenericEquipmentFormDraft(
   String(props.item?.id ?? 'new'),
-  { name, brand, model, quantity, status, notes, purchasePrice, purchasedAt, category },
+  {
+    name,
+    brand,
+    model,
+    quantity,
+    status,
+    notes,
+    purchasePrice,
+    purchasedAt,
+    category,
+    tags: tagsDraft,
+  },
   syncFromProps
 )
 
@@ -141,6 +156,7 @@ const catalogCategory = computed<GenericEquipmentCategory | null>(() =>
         :errors="errors"
       />
     </div>
+    <TagFormField id="generic-equipment-tags" v-model="tags" :errors="errors" />
     <BaseInput
       id="notes"
       name="notes"

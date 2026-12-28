@@ -2,6 +2,7 @@
 import { computed } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useT } from '~/composables/use_t'
 import { BATTERY_CHEMISTRIES } from '#shared/constants/tanks'
 
@@ -23,6 +24,8 @@ const emit = defineEmits<{
   (e: 'update:lowVoltageV', value: string): void
   (e: 'update:instrumentKey', value: string): void
 }>()
+
+const tags = defineModel<string[]>('tags', { required: true })
 
 const { t } = useT()
 
@@ -91,4 +94,5 @@ const chemistryOptions = computed(() =>
     :error="errors.instrumentKey"
     @update:model-value="emit('update:instrumentKey', $event)"
   />
+  <TagFormField id="battery-tags" v-model="tags" :errors="errors" />
 </template>

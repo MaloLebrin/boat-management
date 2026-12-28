@@ -3,6 +3,7 @@ import type { BoatCategory } from '#shared/types/boat_catalog'
 import type { ArmamentZone } from '#shared/types/safety'
 import type { BoatStatus } from '#shared/types/boat_status'
 import type { BatteryChemistry, TankType } from '#shared/constants/tanks'
+import type { TagSummary } from '#shared/types/tag'
 import type { NavigationCategory } from '#shared/constants/boats/boat_form_options'
 
 export type BoatPositionSource = 'manual' | 'ais' | 'gps'
@@ -103,6 +104,8 @@ export type BoatSailPayload = {
   sailmaker?: string | null
   /** Rattachement au référentiel `sail_lofts` (#578), facultatif. */
   sailLoftId?: number | null
+  /** Noms de tags (#1329) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 export type BoatRigPayload = {
@@ -112,6 +115,8 @@ export type BoatRigPayload = {
   spreaders?: number | null
   status?: string | null
   notes?: string | null
+  /** Noms de tags (#1329) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 export const PART_WEAR_STATES = ['new', 'good', 'worn', 'to_replace', 'damaged'] as const
@@ -175,6 +180,8 @@ export type BoatSafetyEquipmentPayload = {
   purchasePrice?: number | null
   /** Même règle que `purchasePrice`. */
   purchasedAt?: Date | string | DateTime | null
+  /** Noms de tags (#1329) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 /**
@@ -221,6 +228,8 @@ export type BoatGenericEquipmentPayload = {
   purchasePrice?: number | null
   /** Même règle que `purchasePrice`. */
   purchasedAt?: Date | string | DateTime | null
+  /** Noms de tags (#1329) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 export type BoatSerializedRow = {
@@ -295,6 +304,8 @@ export interface BoatBatteryPayload {
   /** Seuil de tension basse, en volts : crée/maintient la règle d'alerte liée. */
   lowVoltageV?: number | null
   instrumentKey?: string | null
+  /** Noms de tags (#1329) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 /** Cuve d'un bateau (#1037). `instrumentKey` = `<type>.<id>` de `tanks.<type>.<id>.*`. */
@@ -305,6 +316,8 @@ export interface BoatTankPayload {
   /** Seuil de niveau bas, en pourcents (0–100) : crée/maintient la règle d'alerte liée. */
   lowLevelPct?: number | null
   instrumentKey?: string | null
+  /** Noms de tags (#1329) : `undefined` = inchangés, liste vide = retirés. */
+  tags?: string[]
 }
 
 export interface BoatBatteryRow {
@@ -316,6 +329,8 @@ export interface BoatBatteryRow {
   lowVoltageV: number | null
   position: number
   instrumentKey: string | null
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 export interface BoatTankRow {
@@ -325,6 +340,8 @@ export interface BoatTankRow {
   capacityL: number | null
   lowLevelPct: number | null
   instrumentKey: string | null
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 /**

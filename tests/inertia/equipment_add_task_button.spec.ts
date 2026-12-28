@@ -31,6 +31,7 @@ const rig = {
   mastCount: 1,
   spreaders: 2,
   status: 'operational' as const,
+  tags: [],
 }
 
 test('the rig card emits addTask with the rig reference', async () => {
@@ -66,6 +67,7 @@ test('the sails card emits one reference per sail', async () => {
           status: 'operational',
           sailmaker: null,
           sailLoftId: null,
+          tags: [],
         },
       ],
     },
@@ -93,6 +95,7 @@ test('a generic equipment row emits addTask whatever its status', async () => {
         quantity: null,
         status: 'ok',
         notes: null,
+        tags: [],
       } as never,
     },
   })

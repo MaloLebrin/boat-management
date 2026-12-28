@@ -212,6 +212,7 @@
   "tags": {
     "label": "Tags",
     "filter": "Tag",
+    "edit": "Modifier les tags",
     "all": "Tous les tags",
     "placeholder": "Ajouter un tag…",
     "full": "Limite de {max} tags atteinte",

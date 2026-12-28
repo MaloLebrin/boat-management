@@ -6,6 +6,8 @@ import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import BatteryFormFields from '~/components/boats/show/tabs/equipment/BatteryFormFields.vue'
+import TagList from '~/components/tags/TagList.vue'
+import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { useT } from '~/composables/use_t'
 import type { BoatBatteryRow } from '~/types/boat_show'
 
@@ -16,6 +18,7 @@ interface BatteryFormData {
   nominalVoltage: string
   lowVoltageV: string
   instrumentKey: string
+  tags: string[]
 }
 
 const props = defineProps<{
@@ -25,6 +28,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { isEnabled } = useFeatureFlags()
 
 const isCreateOpen = ref(false)
 const editingBattery = ref<BoatBatteryRow | null>(null)
@@ -36,6 +40,7 @@ const createForm = useForm<BatteryFormData>({
   nominalVoltage: '',
   lowVoltageV: '',
   instrumentKey: '',
+  tags: [],
 })
 
 const editForm = useForm<BatteryFormData>({
@@ -45,6 +50,7 @@ const editForm = useForm<BatteryFormData>({
   nominalVoltage: '',
   lowVoltageV: '',
   instrumentKey: '',
+  tags: [],
 })
 
 watch(editingBattery, (battery) => {
@@ -55,6 +61,7 @@ watch(editingBattery, (battery) => {
     editForm.nominalVoltage = battery.nominalVoltage?.toString() ?? ''
     editForm.lowVoltageV = battery.lowVoltageV?.toString() ?? ''
     editForm.instrumentKey = battery.instrumentKey ?? ''
+    editForm.tags = battery.tags.map((tag) => tag.name)
   }
 })
 
@@ -65,6 +72,7 @@ function resetCreateForm() {
   createForm.nominalVoltage = ''
   createForm.lowVoltageV = ''
   createForm.instrumentKey = ''
+  createForm.tags = []
 }
 
 function transformForm(data: BatteryFormData) {
@@ -75,6 +83,8 @@ function transformForm(data: BatteryFormData) {
     nominalVoltage: data.nominalVoltage ? Number(data.nominalVoltage) : null,
     lowVoltageV: data.lowVoltageV ? Number(data.lowVoltageV) : null,
     instrumentKey: data.instrumentKey || null,
+    // Flag coupé : le champ n'est ni affiché ni envoyé (#1329).
+    ...(isEnabled('tags') ? { tags: data.tags } : {}),
   }
 }
 
@@ -159,6 +169,7 @@ function submitEdit() {
                 {{ t('boats.batteries.lowVoltageLabel', { voltage: String(battery.lowVoltageV) }) }}
               </span>
             </div>
+            <TagList :tags="battery.tags" class="mt-2" />
           </div>
           <div v-if="canManage" class="flex flex-wrap items-center gap-2 md:justify-end">
             <BaseButton variant="ghost" size="sm" type="button" @click="editingBattery = battery">
@@ -187,6 +198,7 @@ function submitEdit() {
           v-model:nominal-voltage="createForm.nominalVoltage"
           v-model:low-voltage-v="createForm.lowVoltageV"
           v-model:instrument-key="createForm.instrumentKey"
+          v-model:tags="createForm.tags"
           :errors="createForm.errors"
         />
         <div class="flex items-center justify-end gap-2 pt-2">
@@ -213,6 +225,7 @@ function submitEdit() {
           v-model:nominal-voltage="editForm.nominalVoltage"
           v-model:low-voltage-v="editForm.lowVoltageV"
           v-model:instrument-key="editForm.instrumentKey"
+          v-model:tags="editForm.tags"
           :errors="editForm.errors"
         />
         <div class="flex items-center justify-end gap-2 pt-2">

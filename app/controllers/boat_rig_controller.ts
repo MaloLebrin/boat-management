@@ -7,6 +7,7 @@ import { maintenanceTaskPermissions } from '#utils/maintenance_task_permissions'
 import BoatEquipmentService from '#services/boat_equipment_service'
 import BoatMaintenanceTaskService from '#services/boat_maintenance_task_service'
 import MediaService from '#services/media_service'
+import ObjectTagService from '#services/object_tag_service'
 import OrganizationService from '#services/organization_service'
 import {
   type BoatRigFormBody,
@@ -30,7 +31,8 @@ export default class BoatRigController {
     private equipmentService: BoatEquipmentService,
     private taskService: BoatMaintenanceTaskService,
     private mediaService: MediaService,
-    private organizationService: OrganizationService
+    private organizationService: OrganizationService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async showRig({ inertia, request, response, auth, params, bouncer, session, i18n }: HttpContext) {
@@ -49,13 +51,14 @@ export default class BoatRigController {
       return
     }
 
-    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions] =
+    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions, tags] =
       await Promise.all([
         bouncer.with(BoatPolicy).allows('edit', boat),
         bouncer.with(IncidentPolicy).allows('create', boat),
         this.mediaService.listForEntity('boat_rig', rig.id),
         this.taskService.listForEquipment(boat.id, { type: 'rig', id: rig.id }),
         maintenanceTaskPermissions(bouncer, boat),
+        this.objectTagService.tagsFor(boat.organizationId, 'boatRig', [rig.id]),
       ])
 
     return inertia.render('boats/rig_show', {
@@ -70,6 +73,7 @@ export default class BoatRigController {
         status: rig.status,
         notes: rig.notes,
         photos: media.filter((m) => m.kind === 'photo').map(toMediaRow),
+        tags: tags.get(rig.id) ?? [],
       },
       canManage,
       canReportIncident,
@@ -87,6 +91,12 @@ export default class BoatRigController {
     const { boat } = loaded
     await bouncer.with(BoatPolicy).authorize('edit', boat)
 
+    const rigIds = boat.rig ? [boat.rig.id] : []
+    const [tags, tagOptions] = await Promise.all([
+      this.objectTagService.tagsFor(boat.organizationId, 'boatRig', rigIds),
+      this.objectTagService.options(boat.organizationId),
+    ])
+
     return inertia.render('boats/rig_edit', {
       boat: { id: boat.id, name: boat.name },
       rig: boat.rig
@@ -98,8 +108,10 @@ export default class BoatRigController {
             spreaders: boat.rig.spreaders,
             status: boat.rig.status,
             notes: boat.rig.notes,
+            tags: tags.get(boat.rig.id) ?? [],
           }
         : null,
+      tagOptions,
     })
   }
 
@@ -112,7 +124,11 @@ export default class BoatRigController {
     await bouncer.with(BoatPolicy).authorize('edit', boat)
 
     const body = (await request.validateUsing(upsertBoatRigValidator)) as BoatRigFormBody
-    await this.equipmentService.upsertRig(loaded.user, boat, equipmentBodyToRigPayload(body))
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
+    await this.equipmentService.upsertRig(loaded.user, boat, {
+      ...equipmentBodyToRigPayload(body),
+      tags,
+    })
 
     session.flash('success', i18n.t('flash.rig.saved'))
     response.redirect(`/boats/${boat.id}`)

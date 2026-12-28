@@ -4444,8 +4444,15 @@ export class SupplierSchema extends BaseModel {
 
 export class TaggingSchema extends BaseModel {
   static $columns = [
+    'boatBatteryId',
     'boatEngineId',
     'boatEnginePartId',
+    'boatGenericEquipmentId',
+    'boatInstrumentDeviceId',
+    'boatRigId',
+    'boatSafetyEquipmentId',
+    'boatSailId',
+    'boatTankId',
     'createdAt',
     'id',
     'inventoryItemId',
@@ -4453,9 +4460,23 @@ export class TaggingSchema extends BaseModel {
   ] as const
   $columns = TaggingSchema.$columns
   @column()
+  declare boatBatteryId: number | null
+  @column()
   declare boatEngineId: number | null
   @column()
   declare boatEnginePartId: number | null
+  @column()
+  declare boatGenericEquipmentId: number | null
+  @column()
+  declare boatInstrumentDeviceId: number | null
+  @column()
+  declare boatRigId: number | null
+  @column()
+  declare boatSafetyEquipmentId: number | null
+  @column()
+  declare boatSailId: number | null
+  @column()
+  declare boatTankId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column({ isPrimary: true })

@@ -73,6 +73,7 @@ const closeEdit = () => (editingItem.value = null)
         :notes="editingItem.notes ?? ''"
         :purchase-price="String(editingItem.purchasePrice ?? '')"
         :purchased-at="editingItem.purchasedAt ?? ''"
+        :tags="editingItem.tags"
       />
       <div class="flex items-center justify-end gap-2 pt-4">
         <BaseButton variant="ghost" type="button" @click="closeEdit()">

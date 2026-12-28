@@ -1,11 +1,14 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import BaseInput from '~/components/base/BaseInput.vue'
 import BaseSelect from '~/components/base/BaseSelect.vue'
+import TagFormField from '~/components/tags/TagFormField.vue'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useNumberFormat } from '~/composables/use_number_format'
 import { useT } from '~/composables/use_t'
+import type { TagSummary } from '#shared/types/tag'
 
-defineProps<{
+const props = defineProps<{
   errors: Record<string, string | string[] | undefined>
   equipmentType?: string
   quantity?: string
@@ -14,11 +17,14 @@ defineProps<{
   notes?: string
   purchasePrice?: string
   purchasedAt?: string
+  tags?: TagSummary[]
 }>()
 
 const { t } = useT()
 const { organizationCurrency } = useNumberFormat()
 const { safetyEquipmentTypeOptions, safetyEquipmentStatusOptions } = useBoatOptions()
+// Le formulaire se remonte à chaque ouverture : la saisie part des tags de l'objet.
+const tagNames = ref((props.tags ?? []).map((tag) => tag.name))
 </script>
 
 <template>
@@ -58,6 +64,7 @@ const { safetyEquipmentTypeOptions, safetyEquipmentStatusOptions } = useBoatOpti
       :model-value="status"
       :errors="errors"
     />
+    <TagFormField id="safety-equipment-tags" v-model="tagNames" :errors="errors" />
     <BaseInput
       id="notes"
       name="notes"

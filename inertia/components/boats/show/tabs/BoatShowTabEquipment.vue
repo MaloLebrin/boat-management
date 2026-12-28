@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { sortEnginesByStatus } from '#shared/helpers/engine'
 import { onMounted, ref, watch } from 'vue'
+import BaseEmptyState from '~/components/base/BaseEmptyState.vue'
 import BoatGenericEquipmentCard from '~/components/boats/equipment/BoatGenericEquipmentCard.vue'
 import BoatShowEnginesCard from '~/components/engines/boat/BoatShowEnginesCard.vue'
 import BoatShowRigCard from '~/components/boats/rig/BoatShowRigCard.vue'
@@ -11,7 +11,9 @@ import BoatEquipmentAddModal from '~/components/boats/show/modals/BoatEquipmentA
 import BoatEquipmentActionModal from '~/components/boats/equipment_actions/BoatEquipmentActionModal.vue'
 import BoatIncidentModal from '~/components/boats/incidents/BoatIncidentModal.vue'
 import BoatMaintenanceTaskModal from '~/components/boats/maintenance/BoatMaintenanceTaskModal.vue'
+import BoatEquipmentFilters from '~/components/boats/show/tabs/equipment/BoatEquipmentFilters.vue'
 import BoatShowBatteriesTanks from '~/components/boats/show/tabs/equipment/BoatShowBatteriesTanks.vue'
+import { useBoatEquipmentFilter } from '~/composables/use_boat_equipment_filter'
 import { shouldReopenEngineForm } from '~/composables/use_engine_form_draft'
 import { shouldReopenGenericEquipmentForm } from '~/composables/use_generic_equipment_form_draft'
 import { useT } from '~/composables/use_t'
@@ -43,7 +45,11 @@ const emit = defineEmits<{ createIntentConsumed: [] }>()
 
 const { t } = useT()
 
-const equipmentFilter = ref<'all' | 'engine' | 'sail' | 'rig' | 'safety' | 'generic'>('all')
+const { type, tagFilter, isTagActive, visible, shows, isEmpty } = useBoatEquipmentFilter(
+  () => props.boat,
+  () => props.batteries ?? [],
+  () => props.tanks ?? []
+)
 // Rouverte depuis l'URL après la visite partielle du catalogue moteur (#573)
 // ou équipement (#577), qui remonte l'arbre et emporterait sinon ce booléen.
 const isAddModalOpen = ref(
@@ -128,29 +134,12 @@ function openIncidentModal(target: IncidentTargetRef) {
   <div class="space-y-6">
     <!-- Header row with filter pills and add button -->
     <div class="flex flex-wrap items-center justify-between gap-4">
-      <div class="flex flex-wrap gap-2">
-        <button
-          v-for="filter in [
-            { key: 'all', label: t('common.all') },
-            { key: 'engine', label: t('boats.equipmentAddModal.categories.engine') },
-            { key: 'sail', label: t('boats.equipmentAddModal.categories.sail') },
-            { key: 'rig', label: t('boats.equipmentAddModal.categories.rig') },
-            { key: 'safety', label: t('boats.safetyEquipment.title') },
-            { key: 'generic', label: t('boats.genericEquipment.filterLabel') },
-          ]"
-          :key="filter.key"
-          type="button"
-          :class="[
-            'rounded-full px-3 py-1.5 text-sm font-medium transition-colors cursor-pointer',
-            equipmentFilter === filter.key
-              ? 'bg-brand text-on-brand'
-              : 'bg-surface-muted text-fg-muted hover:bg-surface-elevated hover:text-fg',
-          ]"
-          @click="equipmentFilter = filter.key as typeof equipmentFilter"
-        >
-          {{ filter.label }}
-        </button>
-      </div>
+      <BoatEquipmentFilters
+        v-model:type="type"
+        :tag-options="tagFilter.options.value"
+        :active-tag-id="tagFilter.activeTagId.value"
+        @select-tag="tagFilter.select"
+      />
       <button
         v-if="canManageEquipment"
         type="button"
@@ -161,11 +150,19 @@ function openIncidentModal(target: IncidentTargetRef) {
       </button>
     </div>
 
+    <BaseEmptyState
+      v-if="isEmpty"
+      :title="t('boats.equipmentFilter.noMatchTitle')"
+      :description="t('boats.equipmentFilter.noMatchHint')"
+      data-testid="equipment-filter-empty"
+    />
+
     <!-- Engine cards -->
-    <div v-if="equipmentFilter === 'all' || equipmentFilter === 'engine'">
+    <div v-if="shows('engine', visible.engines.length)">
       <BoatShowEnginesCard
         :boat-id="boat.id"
-        :engines="sortEnginesByStatus(boat.engines)"
+        :engines="visible.engines"
+        :is-filtered="isTagActive"
         :can-manage="canManageEquipment"
         :can-add-task="canManageMaintenance"
         :can-report-incident="canReportIncident"
@@ -175,10 +172,10 @@ function openIncidentModal(target: IncidentTargetRef) {
     </div>
 
     <!-- Sail cards -->
-    <div v-if="equipmentFilter === 'all' || equipmentFilter === 'sail'">
+    <div v-if="shows('sail', visible.sails.length)">
       <BoatShowSailsCard
         :boat-id="boat.id"
-        :sails="boat.sails"
+        :sails="visible.sails"
         :can-manage="canManageEquipment"
         :can-add-task="canManageMaintenance"
         :can-report-incident="canReportIncident"
@@ -188,10 +185,10 @@ function openIncidentModal(target: IncidentTargetRef) {
     </div>
 
     <!-- Rig card -->
-    <div v-if="equipmentFilter === 'all' || equipmentFilter === 'rig'">
+    <div v-if="shows('rig', visible.rig ? 1 : 0)">
       <BoatShowRigCard
         :boat-id="boat.id"
-        :rig="boat.rig"
+        :rig="visible.rig"
         :can-manage="canManageEquipment"
         :can-add-task="canManageMaintenance"
         :can-report-incident="canReportIncident"
@@ -201,8 +198,10 @@ function openIncidentModal(target: IncidentTargetRef) {
     </div>
 
     <!-- Safety compliance + equipment cards -->
-    <div v-if="equipmentFilter === 'all' || equipmentFilter === 'safety'" class="space-y-6">
+    <div v-if="shows('safety', visible.safety.length)" class="space-y-6">
+      <!-- Le rapport porte sur tout le bateau : hors sujet sous un filtre par tag. -->
       <BoatSafetyCompliancePanel
+        v-if="!isTagActive"
         :boat-id="boat.id"
         :report="safetyCompliance"
         :can-manage="canManageEquipment"
@@ -210,7 +209,7 @@ function openIncidentModal(target: IncidentTargetRef) {
       />
       <BoatSafetyEquipmentCard
         :boat-id="boat.id"
-        :items="boat.safetyEquipment"
+        :items="visible.safety"
         :can-manage="canManageEquipment"
         :can-manage-actions="canManageActions"
         :prefill-equipment-type="safetyPrefillType"
@@ -224,10 +223,10 @@ function openIncidentModal(target: IncidentTargetRef) {
     </div>
 
     <!-- Generic equipment card -->
-    <div v-if="equipmentFilter === 'all' || equipmentFilter === 'generic'">
+    <div v-if="shows('generic', visible.generic.length)">
       <BoatGenericEquipmentCard
         :boat-id="boat.id"
-        :items="boat.genericEquipment"
+        :items="visible.generic"
         :can-manage="canManageEquipment"
         :can-manage-actions="canManageActions"
         :can-add-task="canManageMaintenance"
@@ -239,10 +238,11 @@ function openIncidentModal(target: IncidentTargetRef) {
     </div>
 
     <BoatShowBatteriesTanks
-      v-if="equipmentFilter === 'all' || equipmentFilter === 'generic'"
+      v-if="shows('generic', visible.batteries.length + visible.tanks.length)"
       :boat-id="boat.id"
-      :batteries="batteries ?? []"
-      :tanks="tanks ?? []"
+      :batteries="visible.batteries"
+      :tanks="visible.tanks"
+      :hide-empty="isTagActive"
       :can-manage="canManageEquipment"
     />
   </div>

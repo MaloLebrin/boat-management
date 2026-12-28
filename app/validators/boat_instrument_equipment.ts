@@ -6,6 +6,7 @@ import {
   TANK_KEY_PATTERN,
   TANK_TYPES,
 } from '#shared/constants/tanks'
+import { tagNames } from '#validators/tag'
 
 /**
  * Batteries et réservoirs (#1037). Les champs facultatifs numériques sont
@@ -25,6 +26,8 @@ const batteryPayload = vine.object({
     .regex(BATTERY_KEY_PATTERN)
     .nullable()
     .optional(),
+  // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 })
 
 const tankPayload = vine.object({
@@ -39,6 +42,8 @@ const tankPayload = vine.object({
     .regex(TANK_KEY_PATTERN)
     .nullable()
     .optional(),
+  // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 })
 
 export const boatBatteryValidator = vine.create(batteryPayload)

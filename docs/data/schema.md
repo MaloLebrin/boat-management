@@ -1235,7 +1235,14 @@ couple polymorphe `type`/`id`.
 - `created_at`
 - `boat_engine_id` (FK `boat_engines`, `CASCADE`, nullable, indexé — #1255) ; unicité `(tag_id, boat_engine_id)`
 - `boat_engine_part_id` (FK `boat_engine_parts`, `CASCADE`, nullable, indexé — #1255) ; unicité `(tag_id, boat_engine_part_id)`
-- contrainte `taggings_one_target` : `CHECK (num_nonnulls(inventory_item_id, boat_engine_id, boat_engine_part_id) = 1)`, reposée par chaque lot avec sa colonne
+- `boat_generic_equipment_id` (FK `boat_generic_equipment`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_generic_equipment_id)`
+- `boat_sail_id` (FK `boat_sails`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_sail_id)`
+- `boat_battery_id` (FK `boat_batteries`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_battery_id)`
+- `boat_safety_equipment_id` (FK `boat_safety_equipment`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_safety_equipment_id)`
+- `boat_tank_id` (FK `boat_tanks`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_tank_id)`
+- `boat_rig_id` (FK `boat_rigs`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_rig_id)`
+- `boat_instrument_device_id` (FK `boat_instrument_devices`, `CASCADE`, nullable, indexé — #1329) ; unicité `(tag_id, boat_instrument_device_id)`
+- contrainte `taggings_one_target` : `CHECK (num_nonnulls(<les dix colonnes ci-dessus>) = 1)`, reposée par chaque lot avec sa colonne
 
 ## Rétention des données personnelles (#775)
 
@@ -1312,7 +1319,7 @@ fait un balayage complet de la table qu'elle est censée borner.
 - `Boat 1..n BoatFuelLog`, `BoatEngine 0..n BoatFuelLog` via `boat_fuel_logs.boatEngineId`
 - `Boat 1..n NavigationLog` ; `NavigationLog n..n CrewMember` via `navigation_log_crew` (rôle sur le pivot)
 - `NavigationLog 1..n NavigationLogEntry` via `navigation_log_entries.navigationLogId`
-- `Organization 1..n Tag` via `tags.organizationId` ; `Tag 1..n Tagging` via `taggings.tagId` (cascade, #1157) ; `InventoryItem 1..n Tagging` via `taggings.inventoryItemId` (cascade, #1163) ; `BoatEngine 1..n Tagging` via `taggings.boatEngineId` et `BoatEnginePart 1..n Tagging` via `taggings.boatEnginePartId` (cascade, #1255)
+- `Organization 1..n Tag` via `tags.organizationId` ; `Tag 1..n Tagging` via `taggings.tagId` (cascade, #1157) ; `InventoryItem 1..n Tagging` via `taggings.inventoryItemId` (cascade, #1163) ; `BoatEngine 1..n Tagging` via `taggings.boatEngineId` et `BoatEnginePart 1..n Tagging` via `taggings.boatEnginePartId` (cascade, #1255) ; `BoatGenericEquipment`, `BoatSail`, `BoatBattery`, `BoatSafetyEquipment`, `BoatTank`, `BoatRig` et `BoatInstrumentDevice` `1..n Tagging`, chacun par sa colonne (cascade, #1329)
 - `User 0..1 PendingImport` via `pending_imports.userId` (cascade, unique) ; `Boat 0..n PendingImport` via `boatId` (cascade, nullable pour un import de flotte)
 
 ## Catalogues bateaux et moteurs (référentiels, pas de la démo)

@@ -28,6 +28,34 @@ export default class Tagging extends BaseModel {
   @column()
   declare boatEnginePartId: number | null
 
+  /** Équipement générique tagué (#1329). */
+  @column()
+  declare boatGenericEquipmentId: number | null
+
+  /** Voile taguée (#1329). */
+  @column()
+  declare boatSailId: number | null
+
+  /** Batterie taguée (#1329). */
+  @column()
+  declare boatBatteryId: number | null
+
+  /** Équipement de sécurité tagué (#1329). */
+  @column()
+  declare boatSafetyEquipmentId: number | null
+
+  /** Réservoir tagué (#1329). */
+  @column()
+  declare boatTankId: number | null
+
+  /** Gréement tagué (#1329). */
+  @column()
+  declare boatRigId: number | null
+
+  /** Appareil d'instruments tagué (#1329). */
+  @column()
+  declare boatInstrumentDeviceId: number | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

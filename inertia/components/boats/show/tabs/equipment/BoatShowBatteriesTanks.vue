@@ -9,12 +9,24 @@ defineProps<{
   batteries: BoatBatteryRow[]
   tanks: BoatTankRow[]
   canManage: boolean
+  /** Sous un filtre par tag, une section sans résultat disparaît (#1329). */
+  hideEmpty?: boolean
 }>()
 </script>
 
 <template>
   <div class="space-y-6">
-    <BoatShowBatteriesSection :boat-id="boatId" :batteries="batteries" :can-manage="canManage" />
-    <BoatShowTanksSection :boat-id="boatId" :tanks="tanks" :can-manage="canManage" />
+    <BoatShowBatteriesSection
+      v-if="!hideEmpty || batteries.length > 0"
+      :boat-id="boatId"
+      :batteries="batteries"
+      :can-manage="canManage"
+    />
+    <BoatShowTanksSection
+      v-if="!hideEmpty || tanks.length > 0"
+      :boat-id="boatId"
+      :tanks="tanks"
+      :can-manage="canManage"
+    />
   </div>
 </template>

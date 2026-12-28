@@ -56,6 +56,7 @@ function engine(overrides: Record<string, unknown> = {}) {
     documents: [],
     photos: [],
     parts: [],
+    tags: [],
     ...overrides,
   }
 }
@@ -84,4 +85,19 @@ describe('BoatShowEnginesCard — badge de cycle moteur', () => {
     expect(text).not.toContain('2T')
     expect(text).not.toContain('4T')
   })
+})
+
+test('le total d’heures disparaît quand la liste est filtrée', () => {
+  const render = (isFiltered: boolean) =>
+    mount(BoatShowEnginesCard, {
+      props: {
+        boatId: 1,
+        engines: [engine({ hours: 100 }), engine({ id: 2, hours: 50 })] as any,
+        canManage: false,
+        isFiltered,
+      },
+    }).text()
+
+  expect(render(false)).toContain('150 h')
+  expect(render(true)).not.toContain('150 h')
 })

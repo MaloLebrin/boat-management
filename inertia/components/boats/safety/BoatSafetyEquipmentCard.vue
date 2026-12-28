@@ -7,6 +7,7 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import BoatSafetyEquipmentModals from './BoatSafetyEquipmentModals.vue'
 import EquipmentAddTaskButton from '~/components/boats/maintenance/EquipmentAddTaskButton.vue'
 import EquipmentReportIncidentButton from '~/components/boats/incidents/EquipmentReportIncidentButton.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
 import { suggestEquipmentActionType } from '#shared/helpers/equipment_action'
@@ -130,6 +131,7 @@ const openEdit = (item: BoatShowSafetyEquipment) => (editingItem.value = item)
               </span>
             </div>
 
+            <TagList :tags="item.tags" class="mt-2" />
             <p v-if="item.notes" class="mt-2 text-xs text-fg-muted">{{ item.notes }}</p>
           </div>
 

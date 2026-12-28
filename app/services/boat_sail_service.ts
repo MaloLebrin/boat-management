@@ -5,21 +5,27 @@ import type Organization from '#models/organization'
 import type User from '#models/user'
 import { CloudinaryFolders } from '#services/cloudinary_service'
 import MediaService from '#services/media_service'
+import TagService from '#services/tag_service'
 import type { BoatSailPayload } from '#shared/types/boat'
 import { assertBoatInUserOrg, toDateOrNull, toDecimalStringOrNull } from '#utils/boat_utils'
 import { DEFAULT_EQUIPMENT_STATUS } from '#validators/boat_equipment'
 import { inject } from '@adonisjs/core'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 export type { BoatSailPayload }
 
 @inject()
 export default class BoatSailService {
-  constructor(private mediaService: MediaService) {}
+  constructor(
+    private mediaService: MediaService,
+    private tagService: TagService
+  ) {}
 
   async create(user: User, boat: Boat, payload: BoatSailPayload) {
     assertBoatInUserOrg(user, boat)
 
-    return await BoatSail.create({
+    const attributes = {
       boatId: boat.id,
       sailType: payload.sailType,
       status: payload.status ?? DEFAULT_EQUIPMENT_STATUS,
@@ -32,7 +38,25 @@ export default class BoatSailService {
       purchasedAt: toDateOrNull(payload.purchasedAt),
       sailmaker: payload.sailmaker ?? null,
       sailLoftId: payload.sailLoftId ?? null,
+    }
+
+    return db.transaction(async (trx) => {
+      const sail = await BoatSail.create(attributes, { client: trx })
+      await this.syncTags(boat, sail, payload.tags, trx)
+      return sail
     })
+  }
+
+  /** Remplace les tags de la voile (#1329) ; `undefined` les laisse inchangés. */
+  private async syncTags(
+    boat: Boat,
+    sail: BoatSail,
+    names: string[] | undefined,
+    trx: TransactionClientContract
+  ) {
+    if (names === undefined) return
+    const target = { entity: 'boatSail', id: sail.id } as const
+    await this.tagService.syncTags(boat.organizationId, target, names, trx)
   }
 
   async update(user: User, boat: Boat, sailId: number, payload: BoatSailPayload) {
@@ -58,8 +82,12 @@ export default class BoatSailService {
     sail.sailmaker = payload.sailmaker ?? null
     sail.sailLoftId = payload.sailLoftId ?? null
 
-    await sail.save()
-    return sail
+    return db.transaction(async (trx) => {
+      sail.useTransaction(trx)
+      await sail.save()
+      await this.syncTags(boat, sail, payload.tags, trx)
+      return sail
+    })
   }
 
   async delete(user: User, boat: Boat, sailId: number, org?: Organization) {

@@ -4,6 +4,7 @@ import BaseBadge from '~/components/base/BaseBadge.vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import EquipmentAddTaskButton from '~/components/boats/maintenance/EquipmentAddTaskButton.vue'
 import EquipmentReportIncidentButton from '~/components/boats/incidents/EquipmentReportIncidentButton.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useT } from '~/composables/use_t'
 import type { BoatShowGenericEquipment } from '~/types/boat_show'
 import type { IncidentTargetRef } from '#shared/types/incident'
@@ -61,6 +62,7 @@ const { t } = useT()
           </span>
         </div>
 
+        <TagList :tags="item.tags" class="mt-2" />
         <p v-if="item.notes" class="mt-2 text-xs text-fg-muted">{{ item.notes }}</p>
       </div>
 
