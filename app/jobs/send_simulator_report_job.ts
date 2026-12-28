@@ -50,17 +50,20 @@ export default class SendSimulatorReportJob extends Job<Payload> {
     const breakdown = computeSimulatorCosts(input)
     const money = (value: number) => formatCurrency(value, lead.locale, { fractionDigits: 0 })
     const signupUrl = this.links.signupUrl(lead)
+    // Déjà un compte : le bouton propose d'ajouter le bateau, pas de s'inscrire.
+    const hasAccount = await this.followUps.hasAccount(lead)
     // Rien à arrêter sans accord : le rapport seul a été demandé (#1314).
     const consent = await this.followUps.current(lead.id)
-    const unsubscribeUrl = consent ? this.links.unsubscribeUrl(lead) : null
+    const unsubscribeUrl = consent && !hasAccount ? this.links.unsubscribeUrl(lead) : null
     // Tant que l'accord n'est pas confirmé depuis cette boîte, aucune relance ne part.
-    const confirmUrl = consent && !consent.confirmedAt ? this.links.confirmUrl(lead, consent) : null
+    const confirmUrl =
+      consent && !consent.confirmedAt && !hasAccount ? this.links.confirmUrl(lead, consent) : null
 
     const totalMinFormatted = money(breakdown.totalMin)
     const totalMaxFormatted = money(breakdown.totalMax)
 
     const subject = i18n.t('marketing.emails.simulatorReport.subject')
-    const body = i18n.t('marketing.emails.simulatorReport.text', {
+    const body = i18n.t(`marketing.emails.simulatorReport.${hasAccount ? 'textAccount' : 'text'}`, {
       totalMin: totalMinFormatted,
       totalMax: totalMaxFormatted,
       signupUrl,
@@ -86,6 +89,7 @@ export default class SendSimulatorReportJob extends Job<Payload> {
       totalMinFormatted,
       totalMaxFormatted,
       signupUrl,
+      hasAccount,
       confirmUrl,
       unsubscribeUrl,
     })

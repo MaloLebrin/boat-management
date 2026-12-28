@@ -113,7 +113,11 @@ async function createDecor(): Promise<{
     locale: 'fr',
   })
   const share = await SimulatorShareFactory.create()
-  const lead = await SimulatorLeadFactory.create()
+  const lead = await SimulatorLeadFactory.merge({
+    locale: 'en',
+    yearBuilt: 2015,
+    navigationCategory: 'C',
+  }).create()
 
   const mechanic = await createMechanicUser(organizationId)
   const boatOwner = await createBoatOwnerUser(organizationId)
@@ -153,6 +157,7 @@ async function createDecor(): Promise<{
       digestToken: preferences.fleetDigestUnsubscribeToken(admin.id, 'weekly'),
       lifecycleToken: preferences.lifecycleUnsubscribeToken(admin.id),
       simulatorLeadToken: new SimulatorLeadLinkService().unsubscribeToken(lead.id),
+      simulatorSignupPath: new URL(new SimulatorLeadLinkService().signupUrl(lead)).pathname,
     },
   }
 }

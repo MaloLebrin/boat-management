@@ -229,8 +229,12 @@ séquence par accord confirmé, programmée par `SendSimulatorNurturingJob` et r
 - Relances, et rapport quand l'accord est demandé : lien de désinscription dans le corps et en-têtes
   `List-Unsubscribe`. Le `GET` demande confirmation, le `POST` retire l'accord sans effacer ses
   dates ; il est exempté de CSRF, le jeton signé fait foi. `updated_at` ne bouge pas : la rétention ne repart pas.
-- Le jeton d'inscription porte **le bateau**, pas le lead : chaque e-mail garde le sien. Un lead
-  antérieur à #1314 n'a ni année ni catégorie, son lien mène à `/signup`.
+- Le jeton du bouton porte **le bateau** : chaque e-mail garde le sien. Sa destination se décide au
+  clic. Connecté : `GET /simulator/add-boat`, qui propose d'ajouter le bateau à la flotte (droit
+  `boats.create`, quota du plan). Déconnecté avec un compte à cette adresse : `/login`, puis cette même
+  page. Sans compte : `/signup`. Si le compte existe déjà à l'envoi, le rapport le dit et son bouton
+  devient « Ajouter ce bateau à ma flotte », sans lien de confirmation des relances.
+- Un lead antérieur à #1314 n'a ni année ni catégorie, son lien mène à `/signup`.
 - Les relances programmées avant #1314 ne partent pas : pas d'accord sur le lead, et leurs clés
   `simulator-nurture-*` sont closes par la migration (les plus anciennes, déjà rédigées en file, ne
   relisent pas le lead). Les nouvelles clés sont `simulator-follow-up-<étape>:<accord>`.

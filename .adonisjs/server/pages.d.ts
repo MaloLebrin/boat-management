@@ -91,6 +91,7 @@ declare module '@adonisjs/inertia/types' {
     'marketing/pricing': ExtractProps<(typeof import('../../inertia/pages/marketing/pricing.vue'))['default']>
     'marketing/privacy': ExtractProps<(typeof import('../../inertia/pages/marketing/privacy.vue'))['default']>
     'marketing/sales_terms': ExtractProps<(typeof import('../../inertia/pages/marketing/sales_terms.vue'))['default']>
+    'marketing/simulator_add_boat': ExtractProps<(typeof import('../../inertia/pages/marketing/simulator_add_boat.vue'))['default']>
     'marketing/simulator_follow_up': ExtractProps<(typeof import('../../inertia/pages/marketing/simulator_follow_up.vue'))['default']>
     'marketing/simulator_share': ExtractProps<(typeof import('../../inertia/pages/marketing/simulator_share.vue'))['default']>
     'marketing/simulator': ExtractProps<(typeof import('../../inertia/pages/marketing/simulator.vue'))['default']>

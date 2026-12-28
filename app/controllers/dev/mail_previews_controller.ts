@@ -244,6 +244,16 @@ function simulatorPreviews(locale: AppLocale): Record<string, EmailPreview> {
         confirmUrl: `${appUrl()}/${locale}/simulator/confirm/preview`,
         ...links,
       }),
+    [`simulator-report-account-${locale}`]: () =>
+      edge.render('emails/simulator_report', {
+        i18n,
+        categories: [],
+        totalMinFormatted: totals.min,
+        totalMaxFormatted: totals.max,
+        ...links,
+        hasAccount: true,
+        unsubscribeUrl: null,
+      }),
     [`nurturing-d3-${locale}`]: () => edge.render('emails/nurturing_d3', { i18n, tips, ...links }),
     [`nurturing-d7-${locale}`]: () =>
       edge.render('emails/nurturing_d7', {

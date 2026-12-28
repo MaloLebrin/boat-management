@@ -1,3 +1,4 @@
+import { SIMULATOR_ADD_BOAT_PATH } from '#shared/constants/auth'
 import router from '@adonisjs/core/services/router'
 import { middleware } from '#start/kernel'
 import {
@@ -125,6 +126,11 @@ router
 router
   .post('/boats/from-simulator', [SimulatorController, 'createBoat'])
   .as('simulator.create_boat')
+  .use(middleware.auth())
+// Le bateau d'un e-mail du simulateur, pour une adresse qui a déjà un compte (#1314).
+router
+  .get(SIMULATOR_ADD_BOAT_PATH, [SimulatorController, 'addBoat'])
+  .as('simulator.add_boat')
   .use(middleware.auth())
 
 router

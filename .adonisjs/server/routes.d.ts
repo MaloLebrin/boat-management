@@ -275,6 +275,7 @@ export type ScannedRoutes = {
     'marketing.contact.store': { paramsTuple?: []; params?: {} }
     'simulator.session': { paramsTuple?: []; params?: {} }
     'simulator.create_boat': { paramsTuple?: []; params?: {} }
+    'simulator.add_boat': { paramsTuple?: []; params?: {} }
     'simulator.lead': { paramsTuple?: []; params?: {} }
     'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
@@ -638,6 +639,7 @@ export type ScannedRoutes = {
     'marketing.en.contact': { paramsTuple?: []; params?: {} }
     'marketing.fr.contact': { paramsTuple?: []; params?: {} }
     'marketing.contact': { paramsTuple?: []; params?: {} }
+    'simulator.add_boat': { paramsTuple?: []; params?: {} }
     'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
@@ -837,6 +839,7 @@ export type ScannedRoutes = {
     'marketing.en.contact': { paramsTuple?: []; params?: {} }
     'marketing.fr.contact': { paramsTuple?: []; params?: {} }
     'marketing.contact': { paramsTuple?: []; params?: {} }
+    'simulator.add_boat': { paramsTuple?: []; params?: {} }
     'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }

@@ -1848,6 +1848,9 @@
       "body": "FleetAi t'aide à planifier ces dépenses : tâches d'entretien, échéances et coûts réels, au même endroit."
     },
     "simulatorReport": {
+      "textAccount": "L'entretien estimé de ton bateau\n\nTotal : {totalMin} - {totalMax} par an\n\nTu as déjà un compte, ajoute ce bateau à ta flotte : {signupUrl}",
+      "nextAccount": "Tu as déjà un compte FleetAi : ajoute ce bateau à ta flotte pour planifier son entretien.",
+      "ctaAccount": "Ajouter ce bateau à ma flotte",
       "confirmIntro": "Tu as demandé nos conseils d'entretien et un rappel de ton estimation, dans 3 et 7 jours. Sans confirmation, nous ne les envoyons pas.",
       "confirmLink": "Confirmer ces deux e-mails",
       "confirmText": "Tu as demandé nos conseils d'entretien et un rappel de ton estimation, dans 3 et 7 jours. Pour les recevoir, confirme ici :",

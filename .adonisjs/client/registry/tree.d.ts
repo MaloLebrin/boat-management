@@ -469,6 +469,7 @@ export interface ApiDefinition {
   simulator: {
     session: typeof routes['simulator.session']
     createBoat: typeof routes['simulator.create_boat']
+    addBoat: typeof routes['simulator.add_boat']
     lead: typeof routes['simulator.lead']
     emailSignup: typeof routes['simulator.email_signup']
     followUp: typeof routes['simulator.follow_up'] & {

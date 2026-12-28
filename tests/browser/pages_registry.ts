@@ -37,6 +37,7 @@ export interface PageDecor {
   digestToken: string
   lifecycleToken: string
   simulatorLeadToken: string
+  simulatorSignupPath: string
 }
 
 export interface PageEntry {
@@ -125,6 +126,8 @@ export const PAGES: readonly PageEntry[] = [
   admin('boats/show', boat),
   admin('boats/edit', (d) => `${boat(d)}/edit`),
   admin('boats/budget', (d) => `${boat(d)}/budget`),
+  // Le lien d'un e-mail pose le bateau en session, puis mène à la page.
+  admin('marketing/simulator_add_boat', (d) => d.simulatorSignupPath),
   admin('boats/simulator', (d) => `${boat(d)}/simulator`),
   admin('boats/engine_show', engine),
   admin('boats/engine_edit', (d) => `${engine(d)}/edit`),

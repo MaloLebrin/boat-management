@@ -3259,6 +3259,18 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_controller').default['createBoat']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'simulator.add_boat': {
+    methods: ["GET","HEAD"]
+    pattern: '/simulator/add-boat'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_controller').default['addBoat']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_controller').default['addBoat']>>>
+    }
+  }
   'simulator.lead': {
     methods: ["POST"]
     pattern: '/simulator/lead'

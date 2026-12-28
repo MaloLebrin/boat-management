@@ -11,7 +11,7 @@ import SendSimulatorNurturingEmail from '#jobs/send_simulator_nurturing_email'
 import SimulatorFollowUpConsent from '#models/simulator_follow_up_consent'
 import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
 import { confirmedConsent } from '#tests/functional/simulator/helpers'
-import { createAdminUser } from '#tests/functional/helpers'
+import { createAdminUser, createBoatOwnerUser } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
 
 /** Accord, désinscription et bateau conservé dans les e-mails du simulateur (#1314). */
@@ -330,20 +330,106 @@ test.group('Simulateur — inscription depuis un e-mail (#1314)', (group) => {
     assert.isUndefined(response.session().simulatorBoat)
   })
 
-  test('déjà connecté : retour au tableau de bord, sans bateau en session', async ({
-    client,
-    assert,
-  }) => {
-    const lead = await SimulatorLeadFactory.merge({
+  const accountLead = () =>
+    SimulatorLeadFactory.merge({
+      locale: 'fr',
+      boatType: 'motorboat',
+      lengthM: 8.5,
       yearBuilt: 2015,
       navigationCategory: 'C',
     }).create()
+
+  test('adresse avec un compte : le rapport propose d’ajouter le bateau, pas de s’inscrire', async ({
+    client,
+    assert,
+  }) => {
+    const { messages } = mail.fake()
+    await UserFactory.merge({ email: EMAIL }).create()
+    await client
+      .post('/simulator/lead')
+      .json({ ...simulation, followUpConsent: true })
+      .redirects(0)
+    const { html, text } = messages.sent()[0].toObject().message
+    assert.include(String(html), 'Ajouter ce bateau à ma flotte')
+    assert.include(String(text), 'ajoute ce bateau à ta flotte')
+    for (const body of [String(html), String(text)]) {
+      assert.notMatch(body, /Crée ton compte|Créer mon compte/)
+      // Aucune relance ne partira : rien à confirmer ni à arrêter.
+      assert.notInclude(body, '/simulator/confirm/')
+      assert.notInclude(body, '/simulator/unsubscribe/')
+    }
+  })
+
+  test('compte existant, déconnecté : connexion, puis ajout du bateau à la flotte', async ({
+    client,
+    assert,
+  }) => {
+    const lead = await accountLead()
     const admin = await createAdminUser()
+    await admin.merge({ email: lead.email.toLowerCase(), password: 'Password123!' }).save()
+
+    const opened = await client.get(pathOf(links.signupUrl(lead))).redirects(0)
+    opened.assertHeader('location', '/login')
+    const login = await client
+      .post('/login')
+      .withSession(opened.session())
+      .form({ email: admin.email, password: 'Password123!' })
+      .redirects(0)
+    login.assertHeader('location', '/simulator/add-boat')
+
+    const page = await client
+      .get('/simulator/add-boat')
+      .withSession({ simulatorBoat: opened.session().simulatorBoat })
+      .loginAs(admin)
+      .withInertia()
+    page.assertInertiaComponent('marketing/simulator_add_boat')
+    page.assertInertiaPropsContains({ canAddBoat: true })
+    assert.isEmpty(await Boat.query().where('organizationId', admin.organizationId!))
+
+    const created = await client
+      .post('/boats/from-simulator')
+      .withSession({ simulatorBoat: opened.session().simulatorBoat })
+      .loginAs(admin)
+      .json(opened.session().simulatorBoat)
+      .redirects(0)
+    const boat = await Boat.query().where('organizationId', admin.organizationId!).firstOrFail()
+    created.assertHeader('location', `/boats/${boat.id}`)
+    assert.equal(boat.lengthM, 8.5)
+    assert.isUndefined(created.session().simulatorBoat)
+  })
+
+  test('déjà connecté : directement à l’ajout', async ({ client, assert }) => {
+    const lead = await accountLead()
     const response = await client
       .get(pathOf(links.signupUrl(lead)))
-      .loginAs(admin)
+      .loginAs(await createAdminUser())
       .redirects(0)
-    response.assertHeader('location', '/dashboard')
-    assert.isUndefined(response.session().simulatorBoat)
+    response.assertHeader('location', '/simulator/add-boat')
+    assert.equal(response.session().simulatorBoat.lengthM, 8.5)
+  })
+
+  test('sans bateau en session, ou sans le droit d’en créer : tableau de bord', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createAdminUser()
+    const empty = await client.get('/simulator/add-boat').loginAs(admin).redirects(0)
+    empty.assertHeader('location', '/dashboard')
+
+    const owner = await createBoatOwnerUser(admin.organizationId!)
+    const boat = links.resolveSignupToken(
+      pathOf(links.signupUrl(await accountLead()))
+        .split('/')
+        .at(-1)!
+    )
+    const session = { simulatorBoat: (await boat)!.boat }
+    const page = await client
+      .get('/simulator/add-boat')
+      .withSession(session)
+      .loginAs(owner)
+      .redirects(0)
+    page.assertHeader('location', '/dashboard')
+    await client.post('/boats/from-simulator').loginAs(owner).json(session.simulatorBoat)
+    assert.isEmpty(await Boat.query().where('organizationId', admin.organizationId!))
   })
 })

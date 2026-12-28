@@ -1848,6 +1848,9 @@
       "body": "FleetAi helps you plan these expenses: maintenance tasks, due dates and actual costs, all in one place."
     },
     "simulatorReport": {
+      "textAccount": "The estimated maintenance of your boat\n\nTotal: {totalMin} - {totalMax} per year\n\nYou already have an account, add this boat to your fleet: {signupUrl}",
+      "nextAccount": "You already have a FleetAi account: add this boat to your fleet to plan its maintenance.",
+      "ctaAccount": "Add this boat to my fleet",
       "confirmIntro": "You asked for our maintenance tips and a reminder of your estimate, in 3 and 7 days. Without your confirmation, we won't send them.",
       "confirmLink": "Confirm these two emails",
       "confirmText": "You asked for our maintenance tips and a reminder of your estimate, in 3 and 7 days. To receive them, confirm here:",

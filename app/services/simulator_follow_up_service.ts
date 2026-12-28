@@ -90,10 +90,15 @@ export default class SimulatorFollowUpService {
     if (!consent) return null
 
     const lead = consent.simulatorLead
+    return (await this.hasAccount(lead)) ? null : lead
+  }
+
+  /** Un compte existe à l'adresse du lead : on lui propose d'ajouter le bateau, pas de s'inscrire. */
+  async hasAccount(lead: SimulatorLead): Promise<boolean> {
     const account = await User.query()
       .where('email', normalizeEmail(lead.email))
       .select('id')
       .first()
-    return account ? null : lead
+    return account !== null
   }
 }

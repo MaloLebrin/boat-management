@@ -52,8 +52,9 @@ export default class SimulatorLeadLinkService {
   }
 
   /**
-   * Inscription avec le bateau simulé. Le jeton porte le bateau, pas le lead :
-   * chaque e-mail garde le sien, même après une autre simulation ou la purge.
+   * Bouton des e-mails, avec le bateau simulé : inscription, ou ajout à la flotte
+   * si l'adresse a un compte au moment du clic. Le jeton porte le bateau : chaque
+   * e-mail garde le sien, même après une autre simulation ou la purge du lead.
    */
   signupUrl(lead: SimulatorLead): string {
     // Un lead antérieur à #1314 n'a pas de quoi créer un bateau exact.
@@ -62,14 +63,18 @@ export default class SimulatorLeadLinkService {
     }
     const token = encryption
       .getMessageVerifier()
-      .sign({ boat: boatFromLead(lead) }, undefined, SIGNUP_PURPOSE)
+      .sign({ boat: boatFromLead(lead), leadId: lead.id }, undefined, SIGNUP_PURPOSE)
     return this.#url(lead, `signup/${token}`)
   }
 
-  resolveSignupToken(token: string): SimulatorBoatInput | null {
+  /** `lead` est `null` s'il a été purgé depuis l'envoi. */
+  async resolveSignupToken(
+    token: string
+  ): Promise<{ boat: SimulatorBoatInput; lead: SimulatorLead | null } | null> {
     const payload = encryption
       .getMessageVerifier()
-      .unsign<{ boat?: SimulatorBoatInput }>(token, SIGNUP_PURPOSE)
-    return payload?.boat ?? null
+      .unsign<{ boat?: SimulatorBoatInput; leadId?: string }>(token, SIGNUP_PURPOSE)
+    if (!payload?.boat || !payload.leadId) return null
+    return { boat: payload.boat, lead: await SimulatorLead.find(payload.leadId) }
   }
 }

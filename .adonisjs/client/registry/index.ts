@@ -1632,6 +1632,12 @@ const routes = {
     tokens: [{"old":"/boats/from-simulator","type":0,"val":"boats","end":""},{"old":"/boats/from-simulator","type":0,"val":"from-simulator","end":""}],
     types: placeholder as Registry['simulator.create_boat']['types'],
   },
+  'simulator.add_boat': {
+    methods: ["GET","HEAD"],
+    pattern: '/simulator/add-boat',
+    tokens: [{"old":"/simulator/add-boat","type":0,"val":"simulator","end":""},{"old":"/simulator/add-boat","type":0,"val":"add-boat","end":""}],
+    types: placeholder as Registry['simulator.add_boat']['types'],
+  },
   'simulator.lead': {
     methods: ["POST"],
     pattern: '/simulator/lead',

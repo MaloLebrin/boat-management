@@ -112,6 +112,7 @@ export default class SessionController {
     // de session démo restait posé dans le navigateur et la bannière réapparaissait
     // sur le compte suivant.
     session.forget('demoSessionStartedAt')
+    session.forget('simulatorBoat')
 
     if (isDemo) {
       try {
