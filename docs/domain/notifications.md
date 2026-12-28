@@ -198,6 +198,9 @@ règle de plan (`PLAN_LIMITS[plan].canWhiteLabel`, Entreprise) est dans
 - **Bouton corail** : `coral-700`, pas `coral-500` — le blanc n'y atteint que 3,3:1.
 - **Textes** : e-mails bilingues dans `emails.json` (namespace backend-only), lus dans les deux
   langues par `bilingualCopy()` ; e-mails dans la langue du destinataire par `i18n.t()`.
+- **Logo** : `public/email-logo.png` (PNG 120 px affiché en 40, Gmail et Outlook n'affichent pas le SVG)
+  précède « FleetAi » dans l'en-tête. Son `alt` est vide, le nom étant écrit à côté : il reste lisible
+  images bloquées. Une marque blanche garde son logo ou son nom, jamais celui de FleetAi.
 - **Aperçus** : `/dev/mails` liste tous les e-mails, `?brand=1` montre la marque blanche.
 
 ## Rapports de flotte par e-mail (#871)

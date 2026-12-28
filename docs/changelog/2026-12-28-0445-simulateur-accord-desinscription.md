@@ -9,4 +9,5 @@
 - **Adresse enregistrée telle quelle.** Les points et suffixes d'une adresse Gmail ne sont plus retirés : l'adresse correspond à celle du compte.
 - **Lien invalide.** Il affiche la page 404 au lieu d'une réponse vide.
 - **Base.** Nouvelle table `simulator_follow_up_consents` (demande, confirmation, retrait : la preuve reste après une désinscription) ; `simulator_leads` gagne `year_built` et `navigation_category`.
+- **En-tête des e-mails.** Le logo FleetAi (`public/email-logo.png`) précède le nom dans tous les e-mails envoyés sous la marque FleetAi. En marque blanche, l'en-tête garde le logo ou le nom de l'organisation.
 - **Politique de confidentialité.** Elle décrit le rapport, les relances et comment les arrêter.

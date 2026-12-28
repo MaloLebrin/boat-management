@@ -3,6 +3,7 @@ import { readableInkOn } from '#shared/helpers/color_contrast'
 import { SUPPORTED_EMAIL_LOCALES } from '#shared/constants/email'
 import type { BrandingEmailParams } from '#shared/types/branding'
 import type { EmailBrandColors, EmailCalloutTone } from '#shared/types/email'
+import env from '#start/env'
 
 /**
  * Charte des e-mails : la palette de `inertia/css/app.css`, recopiée ici parce
@@ -83,5 +84,7 @@ export const emailTheme = {
   callout: (tone: EmailCalloutTone) => CALLOUTS[tone],
   ink: (tone?: EmailCalloutTone) => (tone ? CALLOUTS[tone].ink : EMAIL_COLORS.ink),
   brand: emailBrandColors,
+  /** Logo de l'en-tête, en PNG : Gmail et Outlook n'affichent pas le SVG. */
+  logoUrl: `${env.get('APP_URL')}/email-logo.png`,
   tagline,
 }
