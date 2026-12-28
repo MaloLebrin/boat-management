@@ -275,7 +275,13 @@ export type ScannedRoutes = {
     'marketing.contact.store': { paramsTuple?: []; params?: {} }
     'simulator.session': { paramsTuple?: []; params?: {} }
     'simulator.create_boat': { paramsTuple?: []; params?: {} }
+    'simulator.add_boat': { paramsTuple?: []; params?: {} }
     'simulator.lead': { paramsTuple?: []; params?: {} }
+    'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.unsubscribe.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'public_diagnosis.start': { paramsTuple?: []; params?: {} }
     'public_diagnosis.message': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'public_part_search.start': { paramsTuple?: []; params?: {} }
@@ -490,6 +496,7 @@ export type ScannedRoutes = {
     'boats.instrumentIngestToken.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentIngestToken.destroy': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentPairing.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
+    'boats.instrumentDevices.updateTags': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'deviceId': ParamValue} }
     'boats.telemetry.store': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'install.signalkPlugin': { paramsTuple?: []; params?: {} }
     'admin.dashboard': { paramsTuple?: []; params?: {} }
@@ -632,6 +639,10 @@ export type ScannedRoutes = {
     'marketing.en.contact': { paramsTuple?: []; params?: {} }
     'marketing.fr.contact': { paramsTuple?: []; params?: {} }
     'marketing.contact': { paramsTuple?: []; params?: {} }
+    'simulator.add_boat': { paramsTuple?: []; params?: {} }
+    'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'planning.index': { paramsTuple?: []; params?: {} }
@@ -828,6 +839,10 @@ export type ScannedRoutes = {
     'marketing.en.contact': { paramsTuple?: []; params?: {} }
     'marketing.fr.contact': { paramsTuple?: []; params?: {} }
     'marketing.contact': { paramsTuple?: []; params?: {} }
+    'simulator.add_boat': { paramsTuple?: []; params?: {} }
+    'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'planning.index': { paramsTuple?: []; params?: {} }
@@ -1009,6 +1024,8 @@ export type ScannedRoutes = {
     'simulator.session': { paramsTuple?: []; params?: {} }
     'simulator.create_boat': { paramsTuple?: []; params?: {} }
     'simulator.lead': { paramsTuple?: []; params?: {} }
+    'simulator.follow_up.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.unsubscribe.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'public_diagnosis.start': { paramsTuple?: []; params?: {} }
     'public_diagnosis.message': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'public_part_search.start': { paramsTuple?: []; params?: {} }
@@ -1269,6 +1286,7 @@ export type ScannedRoutes = {
     'reservations.calendarFeed.update': { paramsTuple?: []; params?: {} }
     'invoices.reminders.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'invoices.payment': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'boats.instrumentDevices.updateTags': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'deviceId': ParamValue} }
     'admin.contactMessages.status.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
   }
 }

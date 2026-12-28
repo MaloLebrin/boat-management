@@ -85,6 +85,8 @@ const shieldConfig = defineConfig({
       // rapports de flotte (#1317).
       '/notifications/unsubscribe/:token',
       '/reports/digest/unsubscribe/:token',
+      // Et pour les relances du simulateur (#1314).
+      '/:locale/simulator/unsubscribe/:token',
     ],
 
     /**

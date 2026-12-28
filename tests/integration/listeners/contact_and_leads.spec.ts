@@ -69,16 +69,17 @@ test.group('OnSimulatorLeadCreated', (group) => {
     SendSimulatorNurturingJob.dispatch = nurturingDispatch
   })
 
-  test('dispatches both the immediate report and the nurturing sequence', async ({ assert }) => {
-    // Deux jobs distincts : le rapport part tout de suite, la séquence de
-    // relance est programmée. Perdre le second, c'est perdre la relance J+3/J+7
-    // sans que le rapport, lui, manque — donc sans symptôme visible.
+  test('dispatches the report only: follow-ups wait for the confirmation (#1314)', async ({
+    assert,
+  }) => {
+    // Les relances J+3 et J+7 partent de la confirmation de l'accord, pas de la
+    // simulation : les programmer ici écrirait à une adresse non vérifiée.
     const dispatched: Array<{ job: string; leadId: string }> = []
     SendSimulatorReportJob.dispatch = (async (payload: { leadId: string }) => {
       dispatched.push({ job: 'report', leadId: payload.leadId })
     }) as never
-    SendSimulatorNurturingJob.dispatch = (async (payload: { leadId: string }) => {
-      dispatched.push({ job: 'nurturing', leadId: payload.leadId })
+    SendSimulatorNurturingJob.dispatch = (async () => {
+      dispatched.push({ job: 'nurturing', leadId: '' })
     }) as never
 
     const lead = await SimulatorLeadFactory.merge({ email: 'prospect@example.com' }).create()
@@ -86,9 +87,6 @@ test.group('OnSimulatorLeadCreated', (group) => {
     const listener = await app.container.make(OnSimulatorLeadCreated)
     await listener.handle(new SimulatorLeadCreated(lead))
 
-    assert.deepEqual(dispatched, [
-      { job: 'report', leadId: lead.id },
-      { job: 'nurturing', leadId: lead.id },
-    ])
+    assert.deepEqual(dispatched, [{ job: 'report', leadId: lead.id }])
   })
 })

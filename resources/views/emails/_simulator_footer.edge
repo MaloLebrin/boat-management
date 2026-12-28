@@ -1,0 +1,11 @@
+{{--
+  Pied des e-mails du simulateur (#1314) : désinscription des relances par URL
+  signée. `unsubscribeUrl` est `null` dans un rapport envoyé sans accord.
+--}}
+@if(unsubscribeUrl)
+  <p style="{{ theme.styles.footer }}">
+    <a href="{{ unsubscribeUrl }}" style="{{ theme.styles.footerLink }}">
+      {{ t('marketing.emails.shared.unsubscribe') }}
+    </a>
+  </p>
+@end

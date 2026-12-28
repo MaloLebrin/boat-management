@@ -1,5 +1,6 @@
 import { test } from '@japa/runner'
 import mail from '@adonisjs/mail/services/main'
+import SimulatorFollowUpService from '#services/simulator_follow_up_service'
 import SimulatorLeadService from '#services/simulator_lead_service'
 import SimulatorLead from '#models/simulator_lead'
 import { SimulatorLeadFactory } from '#database/factories/simulator_lead_factory'
@@ -27,7 +28,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
   // ── create ───────────────────────────────────────────────────────────────
 
   test('create avec payload valide stocke le lead en DB', async ({ assert }) => {
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     const lead = await svc.create(basePayload)
 
     assert.isString(lead.id)
@@ -40,7 +41,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
   })
 
   test('create avec même email upsert le lead existant sans doublon', async ({ assert }) => {
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     await svc.create(basePayload)
     await svc.create({ ...basePayload, totalMin: 4000, totalMax: 7000 })
 
@@ -53,7 +54,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
   test('create sans winteringZone stocke winteringZone null en DB', async ({ assert }) => {
     const payloadWithoutWintering = { ...basePayload, email: 'nowintering@example.com' }
 
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     const lead = await svc.create(payloadWithoutWintering)
 
     assert.isNull(lead.winteringZone)
@@ -62,7 +63,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
   })
 
   test('create avec winteringZone stocke la valeur en DB', async ({ assert }) => {
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     const lead = await svc.create({
       ...basePayload,
       email: 'withwintering@example.com',
@@ -73,7 +74,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
   })
 
   test('create avec winteringZone undefined stocke null en DB', async ({ assert }) => {
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     const lead = await svc.create({
       ...basePayload,
       email: 'undefined-wintering@example.com',
@@ -92,7 +93,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
       lengthM: 10,
     }).createMany(9)
 
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     const benchmarks = await svc.getBenchmarks()
 
     assert.deepEqual(benchmarks, {})
@@ -109,7 +110,7 @@ test.group('SimulatorLeadService (unit)', (group) => {
       totalMax: 2000,
     }).createMany(10)
 
-    const svc = new SimulatorLeadService()
+    const svc = new SimulatorLeadService(new SimulatorFollowUpService())
     const benchmarks = await svc.getBenchmarks()
 
     const key = 'motorboat:6-9'

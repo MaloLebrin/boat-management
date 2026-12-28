@@ -86,3 +86,9 @@ export const REMEMBER_ME_DAYS = 90
  * à reconnaître un appareil déjà vu (pas d'e-mail « nouvelle connexion »).
  */
 export const SESSION_RETENTION_DAYS = 90
+
+/**
+ * Page qui propose d'ajouter le bateau simulé, gardé en session, à la flotte (#1314).
+ * Un compte existant y arrive depuis l'e-mail du rapport, après sa connexion.
+ */
+export const SIMULATOR_ADD_BOAT_PATH = '/simulator/add-boat'

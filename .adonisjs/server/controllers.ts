@@ -144,6 +144,7 @@ export const controllers = {
   Session: () => import('#controllers/session_controller'),
   Settings: () => import('#controllers/settings_controller'),
   Simulator: () => import('#controllers/simulator_controller'),
+  SimulatorFollowUp: () => import('#controllers/simulator_follow_up_controller'),
   SimulatorLead: () => import('#controllers/simulator_lead_controller'),
   SimulatorShare: () => import('#controllers/simulator_share_controller'),
   SparePartChat: () => import('#controllers/spare_part_chat_controller'),

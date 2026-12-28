@@ -1,5 +1,6 @@
 import { BaseModel, column } from '@adonisjs/lucid/orm'
 import { DateTime } from 'luxon'
+import type { SimulatorBoatInput } from '#shared/types/simulator'
 
 export default class SimulatorLead extends BaseModel {
   static table = 'simulator_leads'
@@ -15,6 +16,13 @@ export default class SimulatorLead extends BaseModel {
 
   @column()
   declare lengthM: number
+
+  /** Année et catégorie : `null` sur un lead antérieur à #1314. */
+  @column()
+  declare yearBuilt: number | null
+
+  @column()
+  declare navigationCategory: SimulatorBoatInput['navigationCategory'] | null
 
   @column()
   declare hullWear: string | null

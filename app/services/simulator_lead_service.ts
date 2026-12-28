@@ -1,17 +1,24 @@
 import SimulatorLead from '#models/simulator_lead'
 import SimulatorLeadCreated from '#events/simulator_lead_created'
 import { SIMULATOR_LEAD_RETENTION_DAYS } from '#shared/constants/data_retention'
+import SimulatorFollowUpService from '#services/simulator_follow_up_service'
 import { DateTime } from 'luxon'
 import type { SimulatorBenchmarkMap, SimulatorLeadPayload } from '#shared/types/simulator'
 import db from '@adonisjs/lucid/services/db'
+import { inject } from '@adonisjs/core'
 
+@inject()
 export default class SimulatorLeadService {
+  constructor(private followUps: SimulatorFollowUpService) {}
+
   async create(payload: SimulatorLeadPayload): Promise<SimulatorLead> {
     const lead = await SimulatorLead.updateOrCreate(
       { email: payload.email },
       {
         boatType: payload.boatType,
         lengthM: payload.lengthM,
+        yearBuilt: payload.yearBuilt ?? null,
+        navigationCategory: payload.navigationCategory ?? null,
         hullWear: payload.hullWear ?? null,
         engineWear: payload.engineWear ?? null,
         safetyWear: payload.safetyWear ?? null,
@@ -29,6 +36,9 @@ export default class SimulatorLeadService {
         updatedAt: DateTime.now(),
       }
     )
+
+    // Avant l'événement : le rapport porte le lien de confirmation (#1314).
+    await this.followUps.recordAnswer(lead, payload.followUpConsent ?? false)
 
     await SimulatorLeadCreated.dispatch(lead)
 

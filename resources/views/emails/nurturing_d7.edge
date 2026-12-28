@@ -11,9 +11,10 @@
     })
     <p style="{{ theme.styles.text }}">{{ t('marketing.emails.nurturingD7.body') }}</p>
     @!component('emails/_button', {
-      href: appUrl + '/signup',
+      href: signupUrl,
       label: t('marketing.emails.shared.ctaSignup'),
     })
     <p style="{{ theme.styles.note }}">{{ t('marketing.emails.shared.privacy') }}</p>
+    @include('emails/_simulator_footer')
   @end
 @end

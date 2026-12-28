@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
-import { readdirSync, readFileSync } from 'node:fs'
+import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import edge from 'edge.js'
 import { EMAIL_COLORS, emailBrandColors, emailTheme } from '#services/email/email_theme'
 import { contrastRatio, readableInkOn } from '#shared/helpers/color_contrast'
 
@@ -81,5 +82,25 @@ test.group('Marque blanche des e-mails (unit)', () => {
 
   test('without a color, the organization keeps the FleetAi palette', ({ assert }) => {
     assert.deepEqual(emailBrandColors({ ...branding, primaryColor: null }), emailBrandColors(null))
+  })
+
+  test('the FleetAi logo sits in the header, never in a white-label one', async ({ assert }) => {
+    const render = (props: object) =>
+      edge.renderRaw(
+        "@component('emails/_layout', { branding })\n@slot('content')\nx\n@end\n@end",
+        props
+      )
+    const fleetAi = await render({ branding: null })
+    assert.include(fleetAi, `src="${emailTheme.logoUrl}"`)
+    assert.isTrue(existsSync(join(ROOT, 'public', new URL(emailTheme.logoUrl).pathname)))
+
+    const named = await render({ branding: { ...branding, primaryColor: null } })
+    assert.notInclude(named, emailTheme.logoUrl)
+    assert.include(named, 'Ponant')
+
+    const logoUrl = 'https://example.com/ponant.png'
+    const logo = await render({ branding: { ...branding, logoUrl, primaryColor: null } })
+    assert.notInclude(logo, emailTheme.logoUrl)
+    assert.include(logo, logoUrl)
   })
 })

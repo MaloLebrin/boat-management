@@ -9,6 +9,7 @@ import { TWO_FACTOR_SETUP_PATH } from '#shared/constants/two_factor'
 import {
   INVITATION_ACCEPT_PATH,
   PENDING_INVITATION_TOKEN_SESSION_KEY,
+  SIMULATOR_ADD_BOAT_PATH,
 } from '#shared/constants/auth'
 import { stampAuthSession } from '#utils/auth_session'
 import { inject } from '@adonisjs/core'
@@ -42,7 +43,7 @@ export default class SessionLoginService {
   /**
    * Connecte `user` et rend le chemin où le rediriger : l'activation de la 2FA
    * si la politique de son organisation l'impose déjà, l'invitation qu'il
-   * était en train d'accepter (#1112), sinon `null` — le tableau de bord.
+   * était en train d'accepter (#1112), le bateau simulé à ajouter (#1314), sinon `null` — le tableau de bord.
    */
   async complete(
     ctx: Pick<HttpContext, 'auth' | 'session' | 'i18n' | 'request'>,
@@ -81,7 +82,9 @@ export default class SessionLoginService {
     // connecté depuis une invitation y revient (#1112).
     const enforcementPath = await this.#twoFactorEnforcementPath(ctx, user)
     if (enforcementPath) return enforcementPath
-    return ctx.session.has(PENDING_INVITATION_TOKEN_SESSION_KEY) ? INVITATION_ACCEPT_PATH : null
+    if (ctx.session.has(PENDING_INVITATION_TOKEN_SESSION_KEY)) return INVITATION_ACCEPT_PATH
+    // Un bateau simulé attend d'être ajouté à la flotte (#1314).
+    return ctx.session.has('simulatorBoat') ? SIMULATOR_ADD_BOAT_PATH : null
   }
 
   /**

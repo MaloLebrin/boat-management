@@ -36,6 +36,8 @@ export interface PageDecor {
   unsubscribeToken: string
   digestToken: string
   lifecycleToken: string
+  simulatorLeadToken: string
+  simulatorSignupPath: string
 }
 
 export interface PageEntry {
@@ -85,6 +87,10 @@ export const PAGES: readonly PageEntry[] = [
   guest('marketing/simulator', '/en/maintenance-cost-simulator'),
   guest('marketing/simulator', '/fr/simulateur-cout-entretien'),
   guest('marketing/simulator_share', (d) => `/simulator/r/${d.shareToken}`),
+  guest(
+    'marketing/simulator_follow_up',
+    (d) => `/en/simulator/unsubscribe/${d.simulatorLeadToken}`
+  ),
   guest('marketing/diagnosis_ai', '/en/engine-diagnosis-ai'),
   guest('marketing/parts_ai', '/en/engine-part-finder-ai'),
   guest('marketing/privacy', '/en/privacy'),
@@ -120,6 +126,8 @@ export const PAGES: readonly PageEntry[] = [
   admin('boats/show', boat),
   admin('boats/edit', (d) => `${boat(d)}/edit`),
   admin('boats/budget', (d) => `${boat(d)}/budget`),
+  // Le lien d'un e-mail pose le bateau en session, puis mène à la page.
+  admin('marketing/simulator_add_boat', (d) => d.simulatorSignupPath),
   admin('boats/simulator', (d) => `${boat(d)}/simulator`),
   admin('boats/engine_show', engine),
   admin('boats/engine_edit', (d) => `${engine(d)}/edit`),

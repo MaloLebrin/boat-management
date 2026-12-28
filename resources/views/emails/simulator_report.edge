@@ -27,11 +27,33 @@
         ],
       ],
     })
-    <p style="{{ theme.styles.text }}">{{ t('marketing.emails.simulatorReport.next') }}</p>
+    <p style="{{ theme.styles.text }}">
+      {{
+        t(
+          hasAccount
+            ? 'marketing.emails.simulatorReport.nextAccount'
+            : 'marketing.emails.simulatorReport.next',
+        )
+      }}
+    </p>
     @!component('emails/_button', {
-      href: appUrl + '/signup',
-      label: t('marketing.emails.shared.ctaSignup'),
+      href: signupUrl,
+      label: t(
+        hasAccount
+          ? 'marketing.emails.simulatorReport.ctaAccount'
+          : 'marketing.emails.shared.ctaSignup',
+      ),
     })
+    @if(confirmUrl)
+      <p style="{{ theme.styles.text }}margin-top:20px;">
+        {{ t('marketing.emails.simulatorReport.confirmIntro') }}
+        <a href="{{ confirmUrl }}" style="{{ theme.styles.link }}">
+          {{ t('marketing.emails.simulatorReport.confirmLink') }}
+        </a>
+      </p>
+    @end
+
     <p style="{{ theme.styles.note }}">{{ t('marketing.emails.shared.privacy') }}</p>
+    @include('emails/_simulator_footer')
   @end
 @end

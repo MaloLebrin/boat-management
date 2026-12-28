@@ -221,6 +221,10 @@ const unsubscribeUrl = () => `${appUrl()}/notifications/unsubscribe/preview`
 function simulatorPreviews(locale: AppLocale): Record<string, EmailPreview> {
   const i18n = i18nManager.locale(locale)
   const money = (amount: number) => formatCurrency(amount, locale, { fractionDigits: 0 })
+  const links = {
+    signupUrl: `${appUrl()}/signup`,
+    unsubscribeUrl: `${appUrl()}/${locale}/simulator/unsubscribe/preview`,
+  }
   const totals = { min: money(2200), max: money(3070) }
   const tips = ['1', '2', '3'].map((n) => ({
     title: i18n.t(`marketing.emails.nurturingD3.tips.${n}.title`),
@@ -237,16 +241,26 @@ function simulatorPreviews(locale: AppLocale): Record<string, EmailPreview> {
         })),
         totalMinFormatted: totals.min,
         totalMaxFormatted: totals.max,
-        appUrl: appUrl(),
+        confirmUrl: `${appUrl()}/${locale}/simulator/confirm/preview`,
+        ...links,
       }),
-    [`nurturing-d3-${locale}`]: () =>
-      edge.render('emails/nurturing_d3', { i18n, tips, appUrl: appUrl() }),
+    [`simulator-report-account-${locale}`]: () =>
+      edge.render('emails/simulator_report', {
+        i18n,
+        categories: [],
+        totalMinFormatted: totals.min,
+        totalMaxFormatted: totals.max,
+        ...links,
+        hasAccount: true,
+        unsubscribeUrl: null,
+      }),
+    [`nurturing-d3-${locale}`]: () => edge.render('emails/nurturing_d3', { i18n, tips, ...links }),
     [`nurturing-d7-${locale}`]: () =>
       edge.render('emails/nurturing_d7', {
         i18n,
         totalMin: totals.min,
         totalMax: totals.max,
-        appUrl: appUrl(),
+        ...links,
       }),
   }
 }

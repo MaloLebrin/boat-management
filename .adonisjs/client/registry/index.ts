@@ -1632,11 +1632,47 @@ const routes = {
     tokens: [{"old":"/boats/from-simulator","type":0,"val":"boats","end":""},{"old":"/boats/from-simulator","type":0,"val":"from-simulator","end":""}],
     types: placeholder as Registry['simulator.create_boat']['types'],
   },
+  'simulator.add_boat': {
+    methods: ["GET","HEAD"],
+    pattern: '/simulator/add-boat',
+    tokens: [{"old":"/simulator/add-boat","type":0,"val":"simulator","end":""},{"old":"/simulator/add-boat","type":0,"val":"add-boat","end":""}],
+    types: placeholder as Registry['simulator.add_boat']['types'],
+  },
   'simulator.lead': {
     methods: ["POST"],
     pattern: '/simulator/lead',
     tokens: [{"old":"/simulator/lead","type":0,"val":"simulator","end":""},{"old":"/simulator/lead","type":0,"val":"lead","end":""}],
     types: placeholder as Registry['simulator.lead']['types'],
+  },
+  'simulator.email_signup': {
+    methods: ["GET","HEAD"],
+    pattern: '/:locale/simulator/signup/:token',
+    tokens: [{"old":"/:locale/simulator/signup/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/signup/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/signup/:token","type":0,"val":"signup","end":""},{"old":"/:locale/simulator/signup/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.email_signup']['types'],
+  },
+  'simulator.follow_up': {
+    methods: ["GET","HEAD"],
+    pattern: '/:locale/simulator/confirm/:token',
+    tokens: [{"old":"/:locale/simulator/confirm/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"confirm","end":""},{"old":"/:locale/simulator/confirm/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.follow_up']['types'],
+  },
+  'simulator.follow_up.confirm': {
+    methods: ["POST"],
+    pattern: '/:locale/simulator/confirm/:token',
+    tokens: [{"old":"/:locale/simulator/confirm/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"confirm","end":""},{"old":"/:locale/simulator/confirm/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.follow_up.confirm']['types'],
+  },
+  'simulator.unsubscribe': {
+    methods: ["GET","HEAD"],
+    pattern: '/:locale/simulator/unsubscribe/:token',
+    tokens: [{"old":"/:locale/simulator/unsubscribe/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/unsubscribe/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/unsubscribe/:token","type":0,"val":"unsubscribe","end":""},{"old":"/:locale/simulator/unsubscribe/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.unsubscribe']['types'],
+  },
+  'simulator.unsubscribe.confirm': {
+    methods: ["POST"],
+    pattern: '/:locale/simulator/unsubscribe/:token',
+    tokens: [{"old":"/:locale/simulator/unsubscribe/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/unsubscribe/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/unsubscribe/:token","type":0,"val":"unsubscribe","end":""},{"old":"/:locale/simulator/unsubscribe/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.unsubscribe.confirm']['types'],
   },
   'public_diagnosis.start': {
     methods: ["POST"],
@@ -2921,6 +2957,12 @@ const routes = {
     pattern: '/boats/:boatId/instrument-source/pairing',
     tokens: [{"old":"/boats/:boatId/instrument-source/pairing","type":0,"val":"boats","end":""},{"old":"/boats/:boatId/instrument-source/pairing","type":1,"val":"boatId","end":""},{"old":"/boats/:boatId/instrument-source/pairing","type":0,"val":"instrument-source","end":""},{"old":"/boats/:boatId/instrument-source/pairing","type":0,"val":"pairing","end":""}],
     types: placeholder as Registry['boats.instrumentPairing.store']['types'],
+  },
+  'boats.instrumentDevices.updateTags': {
+    methods: ["PATCH"],
+    pattern: '/boats/:boatId/instrument-devices/:deviceId/tags',
+    tokens: [{"old":"/boats/:boatId/instrument-devices/:deviceId/tags","type":0,"val":"boats","end":""},{"old":"/boats/:boatId/instrument-devices/:deviceId/tags","type":1,"val":"boatId","end":""},{"old":"/boats/:boatId/instrument-devices/:deviceId/tags","type":0,"val":"instrument-devices","end":""},{"old":"/boats/:boatId/instrument-devices/:deviceId/tags","type":1,"val":"deviceId","end":""},{"old":"/boats/:boatId/instrument-devices/:deviceId/tags","type":0,"val":"tags","end":""}],
+    types: placeholder as Registry['boats.instrumentDevices.updateTags']['types'],
   },
   'boats.telemetry.store': {
     methods: ["POST"],

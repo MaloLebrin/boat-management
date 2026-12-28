@@ -1167,6 +1167,17 @@ Contacts laissés dans le simulateur public, un par e-mail (`updateOrCreate`). V
 - `lengthM` : `double precision` (#1276) — la longueur saisie, décimales comprises, lue en nombre
 - `winteringZone` : `covered` | `outdoor` | `sea`, ou `null` sur un lead antérieur à #1277
 - `totalMin`, `totalMax` : `integer`, en euros entiers
+- `yearBuilt`, `navigationCategory` : pour recréer le bateau depuis l'e-mail, `null` sur un lead antérieur à #1314
+
+### simulator_follow_up_consents
+
+Accords pour les relances J+3 et J+7 du simulateur (#1314), une ligne par accord. Une ligne n'est jamais
+réécrite : elle prouve ce qui était permis à l'envoi. Elle est supprimée avec son lead (`CASCADE`).
+
+- `simulatorLeadId` → `simulator_leads.id`, indexé
+- `requestedAt` : case cochée
+- `confirmedAt` : confirmé depuis l'e-mail du rapport, `null` en attente ; aucune relance sans cette date
+- `withdrawnAt` : retiré (désinscription, ou nouvelle simulation sans la case)
 
 ### public_ai_usages
 

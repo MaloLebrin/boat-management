@@ -4199,6 +4199,21 @@ export class SailLoftSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class SimulatorFollowUpConsentSchema extends BaseModel {
+  static $columns = ['confirmedAt', 'id', 'requestedAt', 'simulatorLeadId', 'withdrawnAt'] as const
+  $columns = SimulatorFollowUpConsentSchema.$columns
+  @column.dateTime()
+  declare confirmedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare requestedAt: DateTime
+  @column()
+  declare simulatorLeadId: string
+  @column.dateTime()
+  declare withdrawnAt: DateTime | null
+}
+
 export class SimulatorLeadSchema extends BaseModel {
   static $columns = [
     'boatType',
@@ -4209,12 +4224,14 @@ export class SimulatorLeadSchema extends BaseModel {
     'id',
     'lengthM',
     'locale',
+    'navigationCategory',
     'riggingWear',
     'safetyWear',
     'totalMax',
     'totalMin',
     'updatedAt',
     'winteringZone',
+    'yearBuilt',
   ] as const
   $columns = SimulatorLeadSchema.$columns
   @column()
@@ -4234,6 +4251,8 @@ export class SimulatorLeadSchema extends BaseModel {
   @column()
   declare locale: string
   @column()
+  declare navigationCategory: string | null
+  @column()
   declare riggingWear: string | null
   @column()
   declare safetyWear: string | null
@@ -4245,6 +4264,8 @@ export class SimulatorLeadSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare winteringZone: string | null
+  @column()
+  declare yearBuilt: number | null
 }
 
 export class SimulatorShareSchema extends BaseModel {

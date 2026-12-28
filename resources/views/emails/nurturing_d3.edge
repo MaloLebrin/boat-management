@@ -8,8 +8,9 @@
       ]),
     })
     @!component('emails/_button', {
-      href: appUrl + '/signup',
+      href: signupUrl,
       label: t('marketing.emails.nurturingD3.cta'),
     })
+    @include('emails/_simulator_footer')
   @end
 @end

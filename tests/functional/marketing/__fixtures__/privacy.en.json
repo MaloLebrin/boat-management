@@ -10,7 +10,7 @@
       "titleHighlight": "policy",
       "subtitle": "We take the protection of your data seriously. This page explains what data we collect, why, and what your rights are.",
       "updatedLabel": "Last updated:",
-      "updatedDate": "October 2, 2026"
+      "updatedDate": "December 28, 2026"
     },
     "sections": [
       {
@@ -34,12 +34,13 @@
           "Provide and maintain the fleet management service.",
           "Generate AI-assisted cost estimates and maintenance recommendations.",
           "Ensure support, security and continuous improvement of the platform.",
-          "Manage billing and comply with our legal obligations."
+          "Manage billing and comply with our legal obligations.",
+          "Send you the report requested from the cost simulator and, only if you tick the dedicated box and then confirm from that email, two follow-up emails 3 and 7 days after you confirm: maintenance tips, then a reminder of your estimate. They stop if you create an account with this address."
         ]
       },
       {
         "title": "Legal basis",
-        "body": "We process your data on the basis of contract performance (providing the service), your consent (marketing communications), our legitimate interest (security and product improvement) and compliance with our legal obligations."
+        "body": "We process your data on the basis of contract performance (providing the service), your consent (marketing communications, including the simulator follow-up emails, which you can stop at any time using the link in those emails), our legitimate interest (security and product improvement) and compliance with our legal obligations."
       },
       {
         "title": "Sharing and sub-processors",
@@ -56,7 +57,7 @@
         "body": "Your account data is kept for as long as your account is active. You can delete your account yourself from your settings: it is anonymized 14 days after the request, unless you sign in again in the meantime. An organization deleted by its administrator can be restored for 30 days, after which its data and files are erased. Legal retention obligations (billing, accounting) still apply. Data collected on our public pages is deleted automatically, every night, once the following periods have elapsed:",
         "bullets": [
           "Messages sent through the contact form: 24 months after we receive them.",
-          "Contact details left on the cost simulator: 24 months after your latest simulation.",
+          "Contact details left on the cost simulator, with the simulated boat and the dates of your consent to follow-up emails and of its withdrawal, if any: 24 months after your latest simulation.",
           "Estimate sharing links: 6 months after they are created, after which the link stops working.",
           "Password reset links and unaccepted invitations: one week after they expire.",
           "Booking requests sent from a rental company's online page and never confirmed: 30 days after they are sent.",

@@ -26,6 +26,12 @@ GET /fr/simulateur-cout-entretien  (public, pas d'auth)
 Départ sans action (use_exit_intent) :
   → Fenêtre SimulatorExitIntentModal : même CTA signup, puis envoi du rapport par e-mail
 
+Rapport par e-mail :
+  → POST /simulator/lead  (adresse, bateau, accord facultatif pour les relances)
+  → Rapport immédiat ; relances J+3 et J+7 après confirmation depuis cet e-mail seulement (#1314)
+  → « Créer mon compte » → GET /:locale/simulator/signup/:token
+    → Remet le bateau de l'e-mail en session → même suite que le CTA
+
 Fallback (accès direct /signup sans simulateur) :
   → Inscription normale → Redirect /dashboard
 ```
@@ -46,6 +52,16 @@ Référence : `start/routes/marketing.ts`
 | POST    | `/simulator/share`               | `simulator.share.store`   | `SimulatorShareController#store`  |
 | GET     | `/simulateur/r/:token`           | `simulator.share.show.fr` | `SimulatorShareController#show`   |
 | GET     | `/simulator/r/:token`            | `simulator.share.show.en` | `SimulatorShareController#show`   |
+
+Liens signés des e-mails (#1314), `locale` valant `fr` ou `en` :
+
+| Méthode | URL                                     | Nom                             | Controller                                    |
+| ------- | --------------------------------------- | ------------------------------- | --------------------------------------------- |
+| GET     | `/:locale/simulator/signup/:token`      | `simulator.email_signup`        | `SimulatorController#signupFromEmail`         |
+| GET     | `/:locale/simulator/confirm/:token`     | `simulator.follow_up`           | `SimulatorFollowUpController#showConfirm`     |
+| POST    | `/:locale/simulator/confirm/:token`     | `simulator.follow_up.confirm`   | `SimulatorFollowUpController#confirm`         |
+| GET     | `/:locale/simulator/unsubscribe/:token` | `simulator.unsubscribe`         | `SimulatorFollowUpController#showUnsubscribe` |
+| POST    | `/:locale/simulator/unsubscribe/:token` | `simulator.unsubscribe.confirm` | `SimulatorFollowUpController#unsubscribe`     |
 
 Seule `/boats/from-simulator` porte `middleware.auth()`. Les trois POST publics portent chacun un
 throttle dédié depuis #731 — compteurs séparés, pour qu'une rafale sur l'un ne consomme pas le budget
@@ -188,14 +204,41 @@ Le rapport par e-mail (`SendSimulatorReportJob`) est **recalculé depuis le lead
 dans `computeSimulatorCosts` doit être envoyé par le formulaire (`SimulatorLeadForm`, affiché
 par `SimulatorCtaCard` et `SimulatorExitIntentModal`), validé et enregistré, sinon l'e-mail contredit l'écran (#1277).
 `hasDedicatedEngine` n'est pas stocké : il se déduit d'`engineWear`, `null` quand le bateau n'a pas de
-moteur. `yearBuilt` et `navigationCategory` n'entrent pas dans le calcul.
+moteur. `yearBuilt` et `navigationCategory` n'entrent pas dans le calcul, mais sont enregistrés pour
+recréer le bateau depuis le lien de l'e-mail (#1314).
 `tests/functional/simulator/simulator_report_amounts.spec.ts` compare les montants de l'e-mail à ceux
 de l'écran.
 
 **E-mails du lead.** Le rapport (`SendSimulatorReportJob`) est dédupliqué par lead, jour et contenu : une
 nouvelle simulation avec la même adresse envoie un nouveau rapport (#1310). Les relances J+3 et J+7 forment une
-seule séquence par adresse, programmée par `SendSimulatorNurturingJob` et rédigée à l'envoi par
+séquence par accord confirmé, programmée par `SendSimulatorNurturingJob` et rédigée à l'envoi par
 `SendSimulatorNurturingEmail`, depuis le lead à jour.
+
+**Accord et désinscription (#1314).**
+
+- `simulator_follow_up_consents` garde une ligne par accord : demandé, confirmé, retiré. La case du
+  formulaire, non cochée par défaut, ne fait que **demander** : l'adresse peut être celle d'un tiers.
+  Le rapport porte alors un lien de confirmation, et les délais courent depuis cette confirmation.
+- La dernière réponse vaut : refaire une simulation sans cocher retire l'accord. En cochant, un accord
+  en attente ou confirmé depuis moins de 7 jours est gardé ; sinon un nouveau est demandé, avec sa
+  propre séquence.
+- `SimulatorFollowUpService.leadToFollowUp()` est relu **à l'envoi** : accord non confirmé ou retiré,
+  ou compte existant à cette adresse, la relance ne part pas.
+- L'adresse est enregistrée comme `users.email` (minuscules, sans espaces). `normalizeEmail()` de
+  VineJS retirait aussi les points et suffixes Gmail : le compte ne se retrouvait pas.
+- Relances, et rapport quand l'accord est demandé : lien de désinscription dans le corps et en-têtes
+  `List-Unsubscribe`. Le `GET` demande confirmation, le `POST` retire l'accord sans effacer ses
+  dates ; il est exempté de CSRF, le jeton signé fait foi. `updated_at` ne bouge pas : la rétention ne repart pas.
+- Le jeton du bouton porte **le bateau** : chaque e-mail garde le sien. Sa destination se décide au
+  clic. Connecté : `GET /simulator/add-boat`, qui propose d'ajouter le bateau à la flotte (droit
+  `boats.create`, quota du plan). Déconnecté avec un compte à cette adresse : `/login`, puis cette même
+  page. Sans compte : `/signup`. Si le compte existe déjà à l'envoi, le rapport le dit et son bouton
+  devient « Ajouter ce bateau à ma flotte », sans lien de confirmation des relances.
+- Un lead antérieur à #1314 n'a ni année ni catégorie, son lien mène à `/signup`.
+- Les relances programmées avant #1314 ne partent pas : pas d'accord sur le lead, et leurs clés
+  `simulator-nurture-*` sont closes par la migration (les plus anciennes, déjà rédigées en file, ne
+  relisent pas le lead). Les nouvelles clés sont `simulator-follow-up-<étape>:<accord>`.
+- Tests : `tests/functional/simulator/simulator_follow_up.spec.ts`.
 
 ---
 
@@ -261,25 +304,29 @@ La liste des étapes est **calculée dynamiquement** côté frontend selon le ty
 
 ### Backend
 
-| Fichier                                        | Rôle                                                                |
-| ---------------------------------------------- | ------------------------------------------------------------------- |
-| `shared/types/simulator.ts`                    | Types partagés backend ↔ frontend (incl. `SimulatorLeadPayload`)    |
-| `app/validators/simulator.ts`                  | Validation VineJS — `SimulatorBoatInput`                            |
-| `app/validators/simulator_lead.ts`             | Validation VineJS — `SimulatorLeadPayload`                          |
-| `app/controllers/simulator_controller.ts`      | `saveSession()` — stocke en session + redirect /signup              |
-| `app/controllers/simulator_lead_controller.ts` | `store()` — capture email lead, upsert, redirect back               |
-| `app/controllers/marketing_controller.ts`      | Méthode `simulator()` — rendu Inertia                               |
-| `app/models/simulator_lead.ts`                 | Model Lucid — table `simulator_leads`                               |
-| `app/services/simulator_lead_service.ts`       | `create()` — upsert sur email                                       |
-| `app/services/boat_hull_service.ts`            | `createFromSimulator()` — création bateau post-signup               |
-| `app/controllers/new_account_controller.ts`    | Détecte session `simulatorBoat` après inscription                   |
-| `start/routes/marketing.ts`                    | Routes GET (FR/EN) + POST /simulator/session + POST /simulator/lead |
+| Fichier                                             | Rôle                                                                 |
+| --------------------------------------------------- | -------------------------------------------------------------------- |
+| `shared/types/simulator.ts`                         | Types partagés backend ↔ frontend (incl. `SimulatorLeadPayload`)     |
+| `app/validators/simulator.ts`                       | Validation VineJS — `SimulatorBoatInput`                             |
+| `app/validators/simulator_lead.ts`                  | Validation VineJS — `SimulatorLeadPayload`                           |
+| `app/controllers/simulator_controller.ts`           | `saveSession()` — stocke en session + redirect /signup               |
+| `app/controllers/simulator_lead_controller.ts`      | `store()` — capture email lead, upsert, redirect back                |
+| `app/controllers/marketing_controller.ts`           | Méthode `simulator()` — rendu Inertia                                |
+| `app/models/simulator_lead.ts`                      | Model Lucid — table `simulator_leads`                                |
+| `app/services/simulator_lead_link_service.ts`       | Liens signés des e-mails : inscription, confirmation, désinscription |
+| `app/services/simulator_follow_up_service.ts`       | Accord : demande, confirmation, retrait, contrôle à l'envoi          |
+| `app/controllers/simulator_follow_up_controller.ts` | Confirmation et désinscription des relances                          |
+| `app/services/simulator_lead_service.ts`            | `create()` — upsert sur email                                        |
+| `app/services/boat_hull_service.ts`                 | `createFromSimulator()` — création bateau post-signup                |
+| `app/controllers/new_account_controller.ts`         | Détecte session `simulatorBoat` après inscription                    |
+| `start/routes/marketing.ts`                         | Routes GET (FR/EN) + POST /simulator/session + POST /simulator/lead  |
 
 ### Frontend
 
 | Fichier                                                               | Rôle                                                   |
 | --------------------------------------------------------------------- | ------------------------------------------------------ |
 | `inertia/pages/marketing/simulator.vue`                               | Page principale, gestion des étapes                    |
+| `inertia/pages/marketing/simulator_follow_up.vue`                     | Confirmation et désinscription des relances            |
 | `inertia/composables/use_simulator_costs.ts`                          | Calcul des coûts (pure function)                       |
 | `inertia/components/marketing/simulator/SimulatorStepBoat.vue`        | Étape 1 : type, longueur, année, catégorie, moteur     |
 | `inertia/components/marketing/simulator/SimulatorStepHull.vue`        | Étape 2 : état de la coque                             |

@@ -8,6 +8,9 @@ import SendSimulatorNurturingEmail, {
 import SendSimulatorReportJob from '#jobs/send_simulator_report_job'
 import SendEmail, { type SendEmailPayload } from '#jobs/send_email'
 import type QueueDedupService from '#services/queue_dedup_service'
+import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
+import SimulatorFollowUpService from '#services/simulator_follow_up_service'
+import { confirmedConsent } from '#tests/functional/simulator/helpers'
 import { computeSimulatorCosts } from '#shared/simulator_costs'
 import { formatCurrency } from '#shared/helpers/number_format'
 
@@ -35,10 +38,11 @@ function plain(value: string): string {
   return value.replace(ICU_SPACES, ' ')
 }
 
-/** Programme les relances d'un lead, sans les envoyer. */
+/** Programme les relances d'un lead qui a donné son accord, sans les envoyer. */
 async function scheduleNurturing(leadId: string) {
   const { dedup, enqueued } = fakeDedup<SendSimulatorNurturingEmailPayload>()
-  const payload = { leadId }
+  const consent = await confirmedConsent(leadId)
+  const payload = { consentId: consent.id }
   class TestJob extends SendSimulatorNurturingJob {
     get payload() {
       return payload
@@ -62,7 +66,11 @@ async function sendNurturing(scheduled: SendSimulatorNurturingEmailPayload[]) {
           return payload
         }
       }
-      await new TestJob(fakeDedup().dedup).execute()
+      await new TestJob(
+        fakeDedup().dedup,
+        new SimulatorFollowUpService(),
+        new SimulatorLeadLinkService()
+      ).execute()
     }
   } finally {
     SendEmail.dispatch = dispatch
@@ -71,7 +79,11 @@ async function sendNurturing(scheduled: SendSimulatorNurturingEmailPayload[]) {
 }
 
 async function runNurturing(locale: string) {
-  const lead = await SimulatorLeadFactory.merge({ locale, totalMin: 1200, totalMax: 3400 }).create()
+  const lead = await SimulatorLeadFactory.merge({
+    locale,
+    totalMin: 1200,
+    totalMax: 3400,
+  }).create()
   return { lead, enqueued: await sendNurturing(await scheduleNurturing(lead.id)) }
 }
 
@@ -93,7 +105,7 @@ async function runReport(locale: string, lengthM = 10) {
       return payload
     }
   }
-  await new TestJob(dedup).execute()
+  await new TestJob(dedup, new SimulatorLeadLinkService(), new SimulatorFollowUpService()).execute()
   return { lead, enqueued }
 }
 

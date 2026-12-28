@@ -256,6 +256,9 @@ export interface ApiDefinition {
     instrumentPairing: {
       store: typeof routes['boats.instrumentPairing.store']
     }
+    instrumentDevices: {
+      updateTags: typeof routes['boats.instrumentDevices.updateTags']
+    }
     telemetry: {
       store: typeof routes['boats.telemetry.store']
     }
@@ -466,7 +469,15 @@ export interface ApiDefinition {
   simulator: {
     session: typeof routes['simulator.session']
     createBoat: typeof routes['simulator.create_boat']
+    addBoat: typeof routes['simulator.add_boat']
     lead: typeof routes['simulator.lead']
+    emailSignup: typeof routes['simulator.email_signup']
+    followUp: typeof routes['simulator.follow_up'] & {
+      confirm: typeof routes['simulator.follow_up.confirm']
+    }
+    unsubscribe: typeof routes['simulator.unsubscribe'] & {
+      confirm: typeof routes['simulator.unsubscribe.confirm']
+    }
     share: {
       store: typeof routes['simulator.share.store']
       show: {

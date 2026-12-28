@@ -164,11 +164,14 @@ test.group('Email unsubscribe — CSRF (#1318, #1317)', () => {
     return reached
   }
 
-  test('only the signed unsubscribe POSTs are exempted (#1318, #1317)', async ({ assert }) => {
+  test('only the signed unsubscribe POSTs are exempted (#1318, #1317, #1314)', async ({
+    assert,
+  }) => {
     for (const name of [
       'emails.lifecycle.unsubscribe.confirm',
       'reports.digest.unsubscribe.confirm',
       'notifications.unsubscribe.confirm',
+      'simulator.unsubscribe.confirm',
     ]) {
       assert.isTrue(await postWithoutCsrf(name), name)
     }
