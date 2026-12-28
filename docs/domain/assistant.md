@@ -65,13 +65,13 @@ Tolérance au petit modèle (`mistral-small-latest` par défaut) : arguments coe
 
 **Objets par tag** (`list_tagged_objects`, #1330) :
 
-- Arguments : `tag` (comparé par `normalizeTagName`), `type` (une clé de `TAGGABLE_COLUMNS`) et `boatId`, tous deux facultatifs. Un `type` ou un `boatId` illisible est refusé plutôt qu'ignoré : la réponse passerait pour filtrée.
+- Arguments : `tag` (comparé par `normalizeTagName`), `type` (une clé de `TAGGABLE_COLUMNS`) et `boatId`, tous deux facultatifs. Un `type` ou un `boatId` illisible (nom, tableau, objet) est refusé plutôt qu'ignoré : la réponse passerait pour filtrée.
 - Résultat : `{ tag, total, totalsByType, truncated, objects }`, chaque objet portant type, id, libellé, bateau et tags. Au plus `ASSISTANT_TAGGED_OBJECTS_MAX` (40) objets, un de chaque type à tour de rôle, puis des lignes retirées jusqu'à tenir dans `ASSISTANT_TOOL_RESULT_MAX_CHARS`. Les totaux comptent tout.
 - Tag inconnu : `error`, `availableTags` (20 noms au plus, du plus proche au plus éloigné, `rankTagNames`) et `totalTags`.
 - Résolution par entité : `RESOLVERS`, un `Record<TaggableEntity, …>` exhaustif. Une entité ajoutée à `TAGGABLE_COLUMNS` sans résolution fait échouer le typecheck.
 - Périmètre : bateaux de l'organisation hors corbeille ; pour un `boat_owner`, ses seuls bateaux (pivot `boat_owners`). Ce rôle n'a pas `boats.view` : l'outil ne lui est pas proposé, la borne est une seconde barrière.
 
-`get_boat` (moteurs), `get_engine` (moteur et pièces) et `inventory_status` ajoutent un champ `tags` aux objets tagués, absent sinon. Avec le flag actif, `query` d'`inventory_status` cherche aussi dans les noms de tag.
+`get_boat` (moteurs), `get_engine` (moteur et pièces) et `inventory_status` ajoutent un champ `tags` aux objets tagués, absent sinon. Si les tags font dépasser `ASSISTANT_TOOL_RESULT_MAX_CHARS`, ils sont tous retirés et `tagsOmitted: true` le signale (`dropTagsIfTooLong`) : la coupure emporterait sinon la fin du résultat (stock bas, commandes ouvertes). Avec le flag actif, `query` d'`inventory_status` cherche aussi dans les noms de tag.
 
 **Bornage** : formes compactes (listes plafonnées, champs explicites), sérialisation tronquée à `ASSISTANT_TOOL_RESULT_MAX_CHARS` (4000) avec `truncated: true`.
 

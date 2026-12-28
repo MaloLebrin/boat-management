@@ -79,6 +79,13 @@ function toEnum<T extends string>(value: unknown, allowed: readonly T[]): T | nu
   return str !== null && (allowed as readonly string[]).includes(str) ? (str as T) : null
 }
 
+/** Argument fourni : `null` et chaîne vide valent « pas de filtre » chez un petit modèle. */
+function isGiven(value: unknown): boolean {
+  return (
+    value !== undefined && value !== null && !(typeof value === 'string' && value.trim() === '')
+  )
+}
+
 const TAGGABLE_ENTITIES = Object.keys(TAGGABLE_COLUMNS) as TaggableEntity[]
 
 /** Champ `tags` d'une ligne : absent sans tag, pour ne pas peser sur le résultat. */
@@ -98,6 +105,22 @@ export function serializeToolResult(result: unknown): string {
     truncated: true,
     preview: json.slice(0, ASSISTANT_TOOL_RESULT_MAX_CHARS),
   })
+}
+
+/**
+ * Retire les `tags` d'un résultat qui, avec eux, dépasserait
+ * `ASSISTANT_TOOL_RESULT_MAX_CHARS` : la coupure emporterait la fin du JSON
+ * (pièces en stock bas, commandes ouvertes) pour une information secondaire.
+ * `tagsOmitted` le dit au modèle, sauf si ce champ suffisait à faire dépasser.
+ */
+export function dropTagsIfTooLong(result: object): object {
+  const fits = (value: object) => JSON.stringify(value).length <= ASSISTANT_TOOL_RESULT_MAX_CHARS
+  const json = JSON.stringify(result)
+  if (fits(result) || !json.includes('"tags":')) return result
+
+  const bare = JSON.parse(json, (key, value) => (key === 'tags' ? undefined : value)) as object
+  const flagged = { tagsOmitted: true, ...bare }
+  return fits(bare) && !fits(flagged) ? bare : flagged
 }
 
 /**
@@ -285,7 +308,7 @@ export default class AssistantToolsService {
                 toInt(args.budgetYear) ?? DateTime.now().year
               )
             : null
-          return {
+          return dropTagsIfTooLong({
             id: boat.id,
             name: boat.name,
             registrationNumber: boat.registrationNumber,
@@ -332,7 +355,7 @@ export default class AssistantToolsService {
                     totals: budget.totals,
                     previousYearTotals: budget.previousYearTotals,
                   },
-          }
+          })
         },
       },
       {
@@ -387,7 +410,7 @@ export default class AssistantToolsService {
               ...tagsField(partTags.get(part.id)),
             }
           }
-          return {
+          return dropTagsIfTooLong({
             id: engine.id,
             boatId: engine.boatId,
             boatName: orgBoats.find((b) => b.id === engine.boatId)?.name ?? null,
@@ -402,7 +425,7 @@ export default class AssistantToolsService {
             ...tagsField(engineTags.get(engine.id)),
             parts: shownParts.map(toPartRow),
             lowStockParts: shownLowStock.map(toPartRow),
-          }
+          })
         },
       },
       {
@@ -547,7 +570,7 @@ export default class AssistantToolsService {
             this.purchaseOrderService.list(user.organizationId),
           ])
           const sorted = [...items].sort((a, b) => Number(b.isLow) - Number(a.isLow))
-          return {
+          return dropTagsIfTooLong({
             totalItems: items.length,
             lowCount: items.filter((item) => item.isLow).length,
             items: sorted.slice(0, 40).map((item) => ({
@@ -575,13 +598,13 @@ export default class AssistantToolsService {
                 total: order.total,
                 lines: order.lines.map((line) => `${line.quantity} × ${line.itemName}`),
               })),
-          }
+          })
         },
       },
       {
         name: ASSISTANT_TAGGED_OBJECTS_TOOL,
         description:
-          'Objects of the fleet that carry a tag, all types in one call: total per type and a capped list (type, id, label, boat, tags). Use it for "what is tagged winterizing", "which engines are under warranty". Case and accents of the tag are ignored; an unknown tag returns the closest existing names. When truncated is true, only part of the objects is listed: narrow with type or boatId.',
+          'Objects of the fleet that carry a tag, all types in one call: total per type and a capped list (type, id, label, boat, tags). Use it for "what is tagged winterizing", "which engines are under warranty". Case and accents of the tag are ignored; an unknown tag returns the closest existing names. When truncated is true, only part of the objects is listed: narrow with type, or with boatId for engines and parts. Inventory items belong to no boat: give their total and say the list is partial.',
         parameters: {
           type: 'object',
           properties: {
@@ -605,11 +628,11 @@ export default class AssistantToolsService {
           if (tag === null) return { error: 'tag is required' }
           // Un filtre illisible est refusé : ignoré, la réponse passerait pour filtrée.
           const type = toEnum(args.type, TAGGABLE_ENTITIES)
-          if (type === null && toStr(args.type) !== null) {
-            return { error: `Unknown type "${toStr(args.type)}"`, validTypes: TAGGABLE_ENTITIES }
+          if (type === null && isGiven(args.type)) {
+            return { error: 'type must be one of validTypes', validTypes: TAGGABLE_ENTITIES }
           }
           const boatId = toInt(args.boatId)
-          if (boatId === null && toStr(args.boatId) !== null) {
+          if (boatId === null && isGiven(args.boatId)) {
             return { error: 'boatId must be a boat id from the fleet roster' }
           }
           return this.taggedObjectsService.search(user, { tag, type, boatId })

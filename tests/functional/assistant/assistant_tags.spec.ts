@@ -170,6 +170,14 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
 
     assert.isString(await searchError(user, { tag: 'hivernage', type: 'sail' }))
     assert.isString(await searchError(user, { tag: 'hivernage', boatId: 'Alizé' }))
+    // Ni chaîne ni nombre : ignoré, le filtre rendrait toute la flotte.
+    for (const boatId of [[first.boat.id], { id: first.boat.id }, true]) {
+      assert.isString(await searchError(user, { tag: 'hivernage', boatId }))
+    }
+    assert.isString(await searchError(user, { tag: 'hivernage', type: ['boatEngine'] }))
+    // `null` et chaîne vide : pas de filtre.
+    const unfiltered = await search(user, { tag: 'hivernage', type: null, boatId: '' })
+    assert.equal(unfiltered.total, 6)
     assert.isString(
       await searchError(user, { tag: 'hivernage', type: 'inventoryItem', boatId: first.boat.id })
     )
@@ -248,6 +256,7 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     assert.equal(await searchError(mechanic, { tag: 'hivernage' }), 'Not allowed for your role')
     const service = await app.container.make(AssistantTaggedObjectsService)
     const result = await service.search(mechanic, { tag: 'hivernage', type: null, boatId: null })
+    assert.equal((result as AssistantTaggedObjects).total, 2)
     assert.notInclude(JSON.stringify(result), 'Bâche')
     assert.notInclude(JSON.stringify(result), 'inventoryItem')
   })
@@ -323,6 +332,41 @@ test.group('Assistant — tags dans les autres outils et flag (#1330)', (group) 
     assert.deepEqual(engineResult.parts[0].tags, ['Hivernage'])
     const inventory = JSON.parse(await runRaw(user, 'inventory_status', {}))
     assert.deepEqual(inventory.items[0].tags, ['Hivernage'])
+  })
+
+  test('des tags qui feraient couper le résultat sont retirés, pas la fin du résultat', async ({
+    assert,
+  }) => {
+    const user = await createAdminUser()
+    const winter = await tag(user, 'Hivernage')
+    const { engine } = await seedTagged(user, winter.id)
+    const long = await Promise.all(
+      Array.from({ length: 12 }, (_, i) => tag(user, `${i} ${'y'.repeat(36)}`))
+    )
+    for (let i = 0; i < 10; i++) {
+      const part = await BoatEnginePartFactory.merge({
+        boatEngineId: engine.id,
+        designation: `Pièce ${i}`,
+      }).create()
+      const item = await InventoryItem.create({
+        organizationId: user.organizationId!,
+        name: `Article ${i}`,
+        unit: 'unit',
+        quantity: 1,
+      })
+      await Tagging.createMany(long.map(({ id }) => ({ tagId: id, boatEnginePartId: part.id })))
+      await Tagging.createMany(long.map(({ id }) => ({ tagId: id, inventoryItemId: item.id })))
+    }
+
+    const engineResult = JSON.parse(await runRaw(user, 'get_engine', { engineId: engine.id }))
+    assert.isTrue(engineResult.tagsOmitted)
+    assert.lengthOf(engineResult.parts, 11)
+    assert.isArray(engineResult.lowStockParts)
+    const inventory = JSON.parse(await runRaw(user, 'inventory_status', {}))
+    assert.isTrue(inventory.tagsOmitted)
+    assert.lengthOf(inventory.items, 11)
+    assert.isArray(inventory.openOrders)
+    assert.notInclude(JSON.stringify([engineResult, inventory]), '"tags"')
   })
 
   test('flag coupé : outil inexistant et aucun tag dans les autres outils', async ({ assert }) => {
