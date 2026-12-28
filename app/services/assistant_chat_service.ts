@@ -41,6 +41,7 @@ import {
 import {
   ASSISTANT_MAX_TOOL_CALLS_PER_TURN,
   ASSISTANT_MAX_TOOL_ROUNDS,
+  ASSISTANT_TAGGED_OBJECTS_TOOL,
 } from '#shared/types/assistant_tools'
 import type { AiGatewayCallOptions, AiGatewaySession, AiModelMessage } from '#shared/types/ai'
 import type { PlanQuotas } from '#shared/types/plan'
@@ -275,7 +276,8 @@ export default class AssistantChatService {
       roster,
       allowedKinds,
       turn.pageUrl,
-      quotas
+      quotas,
+      tools.some((tool) => tool.name === ASSISTANT_TAGGED_OBJECTS_TOOL)
     )
 
     let content = ''
@@ -473,7 +475,8 @@ export default class AssistantChatService {
     roster: AssistantFleetRoster,
     allowedKinds: AssistantActionKind[],
     pageUrl: string | null,
-    quotas: PlanQuotas
+    quotas: PlanQuotas,
+    withTags: boolean
   ): Promise<AiModelMessage[]> {
     const locale = conversation.locale as AiSuggestionLocale
     // eslint-disable-next-line no-restricted-syntax -- fragment de prompt destiné au modèle, jamais affiché
@@ -485,6 +488,7 @@ export default class AssistantChatService {
     }))
 
     const digestLines = await this.contextService.buildFleetDigestLines(user, locale)
+    const tagLine = withTags ? await this.contextService.buildTagLine(user, locale) : null
     const pageLine = await this.pageContextService.resolvePageLine(user, pageUrl, locale)
 
     // Playbooks : sélection déterministe sur le message courant + la page.
@@ -498,6 +502,7 @@ export default class AssistantChatService {
       rosterLines: this.contextService.rosterLines(roster),
       rosterTruncated: roster.truncated,
       digestLines,
+      tagLine,
       actionLines: buildActionLines(allowedKinds, locale),
       pageLine,
       playbookSection: this.playbookService.buildPromptSection(playbooks, locale),

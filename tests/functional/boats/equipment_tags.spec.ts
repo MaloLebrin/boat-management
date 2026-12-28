@@ -1,3 +1,4 @@
+import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
@@ -427,11 +428,7 @@ test.group('Tags — fiche bateau et catalogue (#1329)', (group) => {
     tanks: BoatTankRow[]
   }
 
-  async function show(
-    client: Parameters<Parameters<typeof test>[1]>[0]['client'],
-    u: User,
-    b: Boat
-  ) {
+  async function show(client: ApiClient, u: User, b: Boat) {
     const response = await client.get(`/boats/${b.id}`).loginAs(u).withInertia()
     response.assertStatus(200)
     return response.inertiaProps as unknown as ShowProps

@@ -20,6 +20,7 @@ const PROMPT_CTX = {
   rosterLines: '- #1 Pen Duick | moteurs: #3 Yamaha 4AS',
   rosterTruncated: false,
   digestLines: '- 2 tâches en retard',
+  tagLine: null,
   actionLines: buildActionLines([...ASSISTANT_ACTION_KINDS], 'fr'),
   pageLine: null,
   playbookSection: null,
@@ -45,6 +46,26 @@ test.group('Assistant — prompt système (#642)', () => {
   test('le prompt interdit les formes structurées incomplètes', ({ assert }) => {
     assert.include(buildAssistantSystemPrompt('fr', PROMPT_CTX), 'forme structurée incomplète')
     assert.include(buildAssistantSystemPrompt('en', PROMPT_CTX), 'incomplete structured shape')
+  })
+
+  test('le catalogue de tags a sa section, absente sans tag (#1330)', ({ assert }) => {
+    for (const locale of ['fr', 'en'] as const) {
+      const without = buildAssistantSystemPrompt(locale, PROMPT_CTX)
+      assert.notInclude(without, 'list_tagged_objects')
+      assert.notInclude(without, '{tagCatalogue}')
+
+      const withTags = buildAssistantSystemPrompt(locale, { ...PROMPT_CTX, tagLine: '"Été"' })
+      assert.include(withTags, 'list_tagged_objects')
+      assert.include(withTags, '"Été"')
+    }
+  })
+
+  test('un nom de tag ne peut pas réécrire le prompt (#1330)', ({ assert }) => {
+    const prompt = buildAssistantSystemPrompt('fr', {
+      ...PROMPT_CTX,
+      tagLine: '"$& {actionLines} $`"',
+    })
+    assert.include(prompt, '"$& {actionLines} $`"')
   })
 })
 

@@ -59,6 +59,9 @@ export const ASSISTANT_CONVERSATION_TOKEN_BUDGET = 250_000
 /** Bornes du contexte flotte injecté dans le prompt système. */
 export const ASSISTANT_ROSTER_MAX_BOATS = 40
 export const ASSISTANT_DIGEST_MAX_TASKS = 5
+/** Catalogue de tags (#1330) : nombre de noms, et longueur totale de la liste. */
+export const ASSISTANT_TAG_CATALOGUE_MAX_TAGS = 60
+export const ASSISTANT_TAG_CATALOGUE_MAX_CHARS = 1200
 
 export type AssistantStatus = 'active' | 'archived'
 

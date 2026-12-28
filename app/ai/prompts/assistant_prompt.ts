@@ -12,6 +12,7 @@ import {
   type AssistantAiReply,
   type AssistantProposedAction,
 } from '#shared/types/assistant'
+import { ASSISTANT_TAGGED_OBJECTS_TOOL } from '#shared/types/assistant_tools'
 import { INCIDENT_TYPES } from '#shared/types/incident'
 import { RESERVATION_TYPES } from '#shared/types/reservation'
 import {
@@ -45,6 +46,7 @@ Flotte (bateaux et moteurs, avec leurs identifiants) :
 {truncationNote}
 État du planning de maintenance :
 {digestLines}
+{tagCatalogue}
 {pageContext}
 {playbookLines}
 Utilisation des outils :
@@ -75,6 +77,7 @@ Fleet (boats and engines, with their identifiers):
 {truncationNote}
 Maintenance planning status:
 {digestLines}
+{tagCatalogue}
 {pageContext}
 {playbookLines}
 Tool usage:
@@ -165,6 +168,12 @@ const PAGE_CONTEXT_PREFIXES: Record<AiSuggestionLocale, string> = {
   en: '\nThe user’s current page (“this boat”, “here” refer to it): ',
 }
 
+/** Catalogue de tags (#1330) — présent seulement si l'outil l'est aussi. */
+const TAG_CATALOGUE_PREFIXES: Record<AiSuggestionLocale, string> = {
+  fr: `\nTags de l'organisation (pour savoir quels objets portent un tag, appelle ${ASSISTANT_TAGGED_OBJECTS_TOOL}) : `,
+  en: `\nTags of the organization (to know which objects carry a tag, call ${ASSISTANT_TAGGED_OBJECTS_TOOL}): `,
+}
+
 const TRUNCATION_NOTES: Record<AiSuggestionLocale, string> = {
   fr: "(liste tronquée : d'autres bateaux existent — si celui demandé n'apparaît pas, dis-le sans inventer d'id)\n",
   en: '(truncated list: more boats exist — when the requested one is not shown, say so without inventing an id)\n',
@@ -176,6 +185,8 @@ export interface AssistantPromptContext {
   rosterLines: string
   rosterTruncated: boolean
   digestLines: string
+  /** Noms du catalogue de tags (`AssistantContextService.buildTagLine`) — null : pas de section. */
+  tagLine: string | null
   /** Bloc « Actions possibles » — `buildActionLines(kinds autorisés, locale)`. */
   actionLines: string
   /** Ligne « page courante » (`AssistantPageContextService`) — null : pas de section. */
@@ -203,6 +214,11 @@ export function buildAssistantSystemPrompt(
     .replace('{playbookLines}\n', ctx.playbookSection !== null ? `\n${ctx.playbookSection}\n` : '')
     .replace('{actionLines}', ctx.actionLines)
     .replace('{navTargets}', Object.keys(ASSISTANT_NAV_TARGETS).join(', '))
+    // Un nom de tag est une saisie libre : remplacé en dernier et par une
+    // fonction, il ne peut ni remplir un autre repère ni poser un motif `$&`.
+    .replace('{tagCatalogue}\n', () =>
+      ctx.tagLine !== null ? `${TAG_CATALOGUE_PREFIXES[locale]}${ctx.tagLine}\n` : ''
+    )
 
   return ctx.customPrompt ? `${ctx.customPrompt}\n\n${prompt}` : prompt
 }

@@ -53,7 +53,7 @@ test.group('Assistant FleetAi — cibles de navigation (#642)', () => {
 test.group('Assistant FleetAi — registre d’outils (functional)', (group) => {
   group.each.setup(() => truncateDb())
 
-  test('un admin Entreprise voit les douze outils', async ({ assert }) => {
+  test('un admin Entreprise voit les treize outils', async ({ assert }) => {
     const user = await createEnterpriseAdmin()
     const service = await makeService()
 
@@ -67,6 +67,7 @@ test.group('Assistant FleetAi — registre d’outils (functional)', (group) => 
       'fleet_overview',
       'fleet_financial_report',
       'inventory_status',
+      'list_tagged_objects',
       'list_ports',
       'list_operations',
       'list_commercial',

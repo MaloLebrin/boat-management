@@ -96,6 +96,14 @@ La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste tout
 - **Fiches** : pastilles sur les fiches équipement générique, voile, sécurité et gréement. Batteries, réservoirs et appareils n'ont pas de fiche.
 - Supprimer un équipement supprime ses liens (cascade), jamais les tags.
 
+## Assistant IA (#1330)
+
+- **Catalogue** : les noms de tag de l'organisation entrent dans le prompt système, bornés en nombre et en longueur.
+- **Outil `list_tagged_objects`** : les objets qui portent un tag, toutes entités confondues, en lecture seule. Une nouvelle entité de `TAGGABLE_COLUMNS` doit ajouter sa résolution dans `RESOLVERS` (`app/services/assistant_tagged_objects_service.ts`), sinon le typecheck échoue.
+- **Autres outils** : `get_boat`, `get_engine` et `inventory_status` rendent les tags des moteurs, pièces et articles, pas encore ceux des autres équipements.
+
+Tagger un objet depuis l'assistant n'est pas possible. Détail dans `docs/domain/assistant.md` (§1 et §3).
+
 ## Feature flag
 
 Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur d'urgence du back-office. Coupé :
@@ -103,6 +111,7 @@ Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur
 - l'écran et ses routes répondent 404 en lecture et flash `flash.featureFlags.unavailable` en écriture, et l'entrée « Tags » disparaît de la navigation Réglages (elle demande aussi `tags.view`) ;
 - l'inventaire n'envoie ni pastilles ni catalogue, ignore `?tag=` et ne cherche plus dans les noms de tag ;
 - le serveur ignore les `tags` envoyés à l'écriture d'un article, et le formulaire n'affiche ni n'envoie le champ ;
-- même règle pour les moteurs, les pièces et les autres équipements, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `tagsForAll`, `accept`).
+- même règle pour les moteurs, les pièces et les autres équipements, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `tagsForAll`, `accept`) ;
+- l'assistant n'a ni l'outil `list_tagged_objects`, ni le catalogue, ni les tags dans ses autres outils.
 
 L'entrée `tags` de la base de connaissance du copilote (`product_knowledge.ts`) décrit la fonction, avec la cible de navigation `settings.tags`.

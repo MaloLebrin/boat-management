@@ -10,5 +10,5 @@ Dernier lot d'objets de l'épopée #1156 : équipements génériques, voiles, ba
 - **Fiches.** Pastilles sur les fiches équipement générique, voile, sécurité et gréement.
 - **Réglages → Tags.** Le compteur d'utilisation inclut les sept types.
 - **Flag `tags` coupé.** Ni pastilles, ni catalogue, ni filtre ; les `tags` envoyés sont ignorés.
-- **Copilote.** L'entrée `tags` de `product_knowledge.ts` couvre tous les équipements.
+- **Copilote.** L'entrée `tags` de `product_knowledge.ts` couvre tous les équipements. L'outil `list_tagged_objects` (#1330) les résout aussi ; les appareils d'instruments demandent le plan correspondant.
 - **Tests.** `tests/functional/boats/equipment_tags.spec.ts`, `tests/unit/services/instrument_inventory_service.spec.ts`, `tests/browser/equipment_tags.spec.ts` ; Vitest : `boat_equipment_tag_filter.spec.ts`, `instrument_device_tags.spec.ts`, `batteries_tanks_section.spec.ts`.
