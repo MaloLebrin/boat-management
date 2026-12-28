@@ -8,7 +8,7 @@ import { Head, router } from '@inertiajs/vue3'
 import { useT } from '~/composables/use_t'
 import SimulatorCtaCard from '~/components/marketing/simulator/SimulatorCtaCard.vue'
 import SimulatorResultCard from '~/components/marketing/simulator/SimulatorResultCard.vue'
-import { marketingPath } from '../../../shared/helpers/locale_path'
+import { marketingPath, toAppLocale } from '../../../shared/helpers/locale_path'
 import type { SimulatorBoatInput, SimulatorCostBreakdown } from '../../../shared/types/simulator'
 
 /**
@@ -24,7 +24,7 @@ defineProps<{
 const { t, locale } = useT()
 
 function restart() {
-  router.visit(marketingPath('simulator', locale.value))
+  router.visit(marketingPath('simulator', toAppLocale(locale.value)))
 }
 </script>
 
