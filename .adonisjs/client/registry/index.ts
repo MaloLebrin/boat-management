@@ -1644,6 +1644,18 @@ const routes = {
     tokens: [{"old":"/:locale/simulator/signup/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/signup/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/signup/:token","type":0,"val":"signup","end":""},{"old":"/:locale/simulator/signup/:token","type":1,"val":"token","end":""}],
     types: placeholder as Registry['simulator.email_signup']['types'],
   },
+  'simulator.follow_up': {
+    methods: ["GET","HEAD"],
+    pattern: '/:locale/simulator/confirm/:token',
+    tokens: [{"old":"/:locale/simulator/confirm/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"confirm","end":""},{"old":"/:locale/simulator/confirm/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.follow_up']['types'],
+  },
+  'simulator.follow_up.confirm': {
+    methods: ["POST"],
+    pattern: '/:locale/simulator/confirm/:token',
+    tokens: [{"old":"/:locale/simulator/confirm/:token","type":1,"val":"locale","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"simulator","end":""},{"old":"/:locale/simulator/confirm/:token","type":0,"val":"confirm","end":""},{"old":"/:locale/simulator/confirm/:token","type":1,"val":"token","end":""}],
+    types: placeholder as Registry['simulator.follow_up.confirm']['types'],
+  },
   'simulator.unsubscribe': {
     methods: ["GET","HEAD"],
     pattern: '/:locale/simulator/unsubscribe/:token',

@@ -277,6 +277,8 @@ export type ScannedRoutes = {
     'simulator.create_boat': { paramsTuple?: []; params?: {} }
     'simulator.lead': { paramsTuple?: []; params?: {} }
     'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'public_diagnosis.start': { paramsTuple?: []; params?: {} }
@@ -637,6 +639,7 @@ export type ScannedRoutes = {
     'marketing.fr.contact': { paramsTuple?: []; params?: {} }
     'marketing.contact': { paramsTuple?: []; params?: {} }
     'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -835,6 +838,7 @@ export type ScannedRoutes = {
     'marketing.fr.contact': { paramsTuple?: []; params?: {} }
     'marketing.contact': { paramsTuple?: []; params?: {} }
     'simulator.email_signup': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
+    'simulator.follow_up': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.share.show.fr': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
     'simulator.share.show.en': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }
@@ -1017,6 +1021,7 @@ export type ScannedRoutes = {
     'simulator.session': { paramsTuple?: []; params?: {} }
     'simulator.create_boat': { paramsTuple?: []; params?: {} }
     'simulator.lead': { paramsTuple?: []; params?: {} }
+    'simulator.follow_up.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'simulator.unsubscribe.confirm': { paramsTuple: [ParamValue,ParamValue]; params: {'locale': ParamValue,'token': ParamValue} }
     'public_diagnosis.start': { paramsTuple?: []; params?: {} }
     'public_diagnosis.message': { paramsTuple: [ParamValue]; params: {'token': ParamValue} }

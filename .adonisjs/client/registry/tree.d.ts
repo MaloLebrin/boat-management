@@ -471,6 +471,9 @@ export interface ApiDefinition {
     createBoat: typeof routes['simulator.create_boat']
     lead: typeof routes['simulator.lead']
     emailSignup: typeof routes['simulator.email_signup']
+    followUp: typeof routes['simulator.follow_up'] & {
+      confirm: typeof routes['simulator.follow_up.confirm']
+    }
     unsubscribe: typeof routes['simulator.unsubscribe'] & {
       confirm: typeof routes['simulator.unsubscribe.confirm']
     }

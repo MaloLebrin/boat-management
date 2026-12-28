@@ -3283,6 +3283,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_controller').default['signupFromEmail']>>>
     }
   }
+  'simulator.follow_up': {
+    methods: ["GET","HEAD"]
+    pattern: '/:locale/simulator/confirm/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { locale: ParamValue; token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['showConfirm']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['showConfirm']>>>
+    }
+  }
+  'simulator.follow_up.confirm': {
+    methods: ["POST"]
+    pattern: '/:locale/simulator/confirm/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { locale: ParamValue; token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['confirm']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['confirm']>>>
+    }
+  }
   'simulator.unsubscribe': {
     methods: ["GET","HEAD"]
     pattern: '/:locale/simulator/unsubscribe/:token'
@@ -3291,8 +3315,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { locale: ParamValue; token: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['show']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['show']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['showUnsubscribe']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['showUnsubscribe']>>>
     }
   }
   'simulator.unsubscribe.confirm': {
@@ -3303,8 +3327,8 @@ export interface Registry {
       paramsTuple: [ParamValue, ParamValue]
       params: { locale: ParamValue; token: ParamValue }
       query: {}
-      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['store']>>>
-      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['store']>>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['unsubscribe']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_follow_up_controller').default['unsubscribe']>>>
     }
   }
   'public_diagnosis.start': {
