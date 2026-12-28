@@ -514,6 +514,7 @@
     "chatMaxMessages": "This conversation has reached its maximum size. Start a new search."
   },
   "assistant": {
+    "staffOnly": "The assistant is reserved for the organization team.",
     "chatNotFound": "Conversation not found.",
     "maxMessages": "This conversation has reached its message limit. Start a new one to continue.",
     "actionPending": "A task proposal is awaiting your answer. Confirm or dismiss it to continue.",

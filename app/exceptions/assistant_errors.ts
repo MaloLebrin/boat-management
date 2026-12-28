@@ -1,4 +1,16 @@
+import { DomainError } from '#exceptions/domain_error'
+
 /** Erreurs métier du copilote FleetAi. */
+
+/**
+ * Copilote demandé par un rôle externe (`boat_owner`, #1333) : son prompt porte
+ * les données de toute l'organisation. Traduite par le handler global.
+ */
+export class AssistantStaffOnlyError extends DomainError {
+  name = 'AssistantStaffOnlyError'
+  readonly kind = 'forbidden'
+  readonly flashKey = 'flash.assistant.staffOnly'
+}
 
 export class AssistantConversationNotFoundError extends Error {
   name = 'AssistantConversationNotFoundError'

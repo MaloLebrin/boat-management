@@ -9,6 +9,7 @@ import {
   AssistantMaxMessagesReachedError,
   AssistantNoPendingActionError,
   AssistantPendingActionRequiredError,
+  AssistantStaffOnlyError,
 } from '#exceptions/assistant_errors'
 import { BoatEquipmentNotFoundError, BoatUnavailableError } from '#exceptions/boat_errors'
 import { BoatFuelLogValidationError } from '#exceptions/fuel_log_errors'
@@ -27,6 +28,8 @@ import {
   ReservationDurationError,
   ReservationValidationError,
 } from '#exceptions/reservation_errors'
+import OrganizationPolicy from '#policies/organization_policy'
+import type User from '#models/user'
 import AssistantActionsService from '#services/assistant_actions_service'
 import AssistantChatService from '#services/assistant_chat_service'
 import AuditLogService from '#services/audit_log_service'
@@ -40,10 +43,11 @@ import type { HttpContext } from '@adonisjs/core/http'
 /**
  * Copilote FleetAi — panneau de chat global de l'app.
  *
- * Réservé aux plans avec IA : `assertCanUseAI` garde `start`, `message` et
- * `confirmAction` (le front ouvre `UpgradePlanModal` en amont, même double garde
- * que `AiController`). `dismissAction` et `archive` n'en ont pas : ils ne font
- * que clore un fil existant, y compris après une rétrogradation (#1195).
+ * Réservé aux rôles internes (#1333) et aux plans avec IA :
+ * `#assertCanUseAssistant` garde `start`, `message` et `confirmAction` (le front
+ * masque le panneau et ouvre `UpgradePlanModal` en amont). `dismissAction` et
+ * `archive` n'en ont pas : ils ne font que clore un fil existant, y compris
+ * après une rétrogradation (#1195).
  * Les mutations suivent la convention Inertia du repo : flash +
  * `redirect().back()`, jamais de JSON — le panneau se resynchronise par
  * partial reload de la prop partagée `assistantConversation`.
@@ -69,8 +73,7 @@ export default class AssistantController {
     const payload = await request.validateUsing(assistantMessageValidator)
 
     try {
-      await this.organizationService.loadForUser(user)
-      this.quotaService.assertCanUseAI(user.organization)
+      await this.#assertCanUseAssistant(ctx, user)
 
       await this.chatService.start(user, payload.message, toAppLocale(i18n.locale), {
         pageUrl: payload.pageUrl ?? null,
@@ -90,8 +93,7 @@ export default class AssistantController {
     const payload = await request.validateUsing(assistantMessageValidator)
 
     try {
-      await this.organizationService.loadForUser(user)
-      this.quotaService.assertCanUseAI(user.organization)
+      await this.#assertCanUseAssistant(ctx, user)
 
       await this.chatService.addMessage(user, String(params.token), payload.message, {
         pageUrl: payload.pageUrl ?? null,
@@ -109,8 +111,7 @@ export default class AssistantController {
     const user = await auth.authenticate()
 
     try {
-      await this.organizationService.loadForUser(user)
-      this.quotaService.assertCanUseAI(user.organization)
+      await this.#assertCanUseAssistant(ctx, user)
 
       const { conversation, proposal } =
         await this.chatService.getConversationWithPendingActionOrFail(user, String(params.token))
@@ -167,6 +168,19 @@ export default class AssistantController {
     }
 
     return response.redirect().back()
+  }
+
+  /**
+   * Rôle interne puis plan, avant tout appel au modèle. Le rôle passe d'abord :
+   * un `boat_owner` n'a pas à être invité à souscrire. Sans organisation, c'est
+   * `assertCanUseAI` qui lève — le handler renvoie alors vers l'accueil.
+   */
+  async #assertCanUseAssistant({ bouncer }: HttpContext, user: User): Promise<void> {
+    await this.organizationService.loadForUser(user)
+    if (user.organizationId && (await bouncer.with(OrganizationPolicy).denies('useAssistant'))) {
+      throw new AssistantStaffOnlyError()
+    }
+    this.quotaService.assertCanUseAI(user.organization)
   }
 
   #flashError(error: unknown, session: HttpContext['session'], i18n: HttpContext['i18n']): void {

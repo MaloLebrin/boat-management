@@ -1,10 +1,15 @@
 import { test } from '@japa/runner'
+import app from '@adonisjs/core/services/app'
+import { Bouncer } from '@adonisjs/bouncer'
 import { randomBytes } from 'node:crypto'
 import type { ApiClient } from '@japa/api-client'
 import { truncateDb } from '#tests/utils/db'
 import AiAssistantConversation from '#models/ai_assistant_conversation'
 import type User from '#models/user'
+import * as abilities from '#abilities/main'
+import { policies } from '#generated/policies'
 import AuditLog from '#models/audit_log'
+import Boat from '#models/boat'
 import BoatEngine from '#models/boat_engine'
 import BoatEnginePart from '#models/boat_engine_part'
 import BoatFuelLog from '#models/boat_fuel_log'
@@ -13,6 +18,7 @@ import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import BoatReservation from '#models/boat_reservation'
 import Client from '#models/client'
 import NavigationLog from '#models/navigation_log'
+import AssistantActionsService from '#services/assistant_actions_service'
 import OrganizationModuleService from '#services/organization_module_service'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
@@ -36,7 +42,9 @@ import type { AssistantActionKind, AssistantPendingAction } from '#shared/types/
  *
  * Trois choses sont éprouvées ici, et aucune ne l'était :
  *
- * 1. **les neuf kinds refusés**, chacun avec un témoin en base. Un refus sans
+ * 1. **les neuf kinds refusés** à un `boat_owner`, chacun avec un témoin en base
+ *    (depuis #1333 par la garde de rôle du copilote ; le Bouncer du kind,
+ *    seconde barrière, est mesuré à part, sans HTTP). Un refus sans
  *    témoin ne prouve rien : il ne distingue pas « le Bouncer a arrêté
  *    l'action » de « l'action a écrit puis la réponse a redirigé » ;
  * 2. **le contre-exemple** : le même décor, les mêmes propositions, un
@@ -56,6 +64,7 @@ import type { AssistantActionKind, AssistantPendingAction } from '#shared/types/
  */
 
 const ACCESS_DENIED = 'Access denied'
+const STAFF_ONLY = 'The assistant is reserved for the organization team.'
 const PLAN_DENIED = 'Your role or plan no longer allows this action.'
 const NO_PROPOSAL = 'No proposal is awaiting confirmation.'
 
@@ -276,13 +285,36 @@ test.group('Copilote — les neuf kinds refusés à un rôle sans capability', (
       const response = await confirm(client, conversation.token, owner)
 
       response.assertStatus(302)
-      response.assertFlashMessage('error', ACCESS_DENIED)
+      response.assertFlashMessage('error', STAFF_ONLY)
       assert.deepEqual(await ledger(d), before, `${kind} a écrit malgré le refus`)
 
       // La proposition survit au refus : elle n'est pas consommée par une
       // tentative avortée — l'utilisateur la retrouve dans le fil.
       await conversation.refresh()
       assert.isNotNull(conversation.pendingAction)
+    })
+  }
+})
+
+test.group('Copilote — le Bouncer du kind refuse encore un boat_owner (#1333)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  // La garde de rôle arrête la requête avant lui : sans ce groupe, un kind dont
+  // la policy s'ouvrirait au `boat_owner` ne ferait plus tomber aucun test.
+  for (const kind of ASSISTANT_ACTION_KINDS) {
+    test(`${kind} : authorizeConfirm lève`, async ({ assert }) => {
+      const d = await decor()
+      const owner = await createBoatOwnerUser(d.admin.organizationId!)
+      const actions = await app.container.make(AssistantActionsService)
+      const bouncer = new Bouncer(() => owner, abilities, policies) as unknown as Parameters<
+        AssistantActionsService['authorizeConfirm']
+      >[0]
+      const boat = kind === 'create_client' ? null : await Boat.findOrFail(d.boatId)
+
+      await assert.rejects(
+        () => actions.authorizeConfirm(bouncer, pendingFor(kind, d), boat),
+        ACCESS_DENIED
+      )
     })
   }
 })
@@ -413,15 +445,17 @@ test.group('Copilote — create_reservation, de la proposition à la ligne écri
     // l'utilisateur lui-même. Les confondre renverrait un admin vers son
     // administrateur.
     const d = await decor()
-    const owner = await createBoatOwnerUser(d.admin.organizationId!)
-    const ownerConversation = await propose(owner, pendingFor('create_reservation', d))
+    // Un mechanic, pas un `boat_owner` : ce dernier est arrêté avant le
+    // Bouncer du kind par la garde de rôle du copilote (#1333).
+    const mechanic = await createMechanicUser(d.admin.organizationId!)
+    const mechanicConversation = await propose(mechanic, pendingFor('create_reservation', d))
     const adminConversation = await propose(d.admin, pendingFor('create_reservation', d))
 
     await new OrganizationModuleService().revokeModule(d.admin.organizationId!, 'charter', {
       source: 'subscription',
     })
 
-    const refusedByRole = await confirm(client, ownerConversation.token, owner)
+    const refusedByRole = await confirm(client, mechanicConversation.token, mechanic)
     const refusedByPlan = await confirm(client, adminConversation.token, d.admin)
 
     refusedByRole.assertFlashMessage('error', ACCESS_DENIED)

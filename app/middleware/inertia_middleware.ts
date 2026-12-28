@@ -12,7 +12,7 @@ import {
 } from '#shared/types/plan'
 import type { BrandingSharedProps } from '#shared/types/branding'
 import type { NotificationsSharedProps } from '#shared/types/notification'
-import type { PermissionsSharedProps } from '#shared/types/permissions'
+import { isStaffRole, type PermissionsSharedProps } from '#shared/types/permissions'
 import { DEFAULT_THEME_PREFERENCE, isThemePreference } from '#shared/types/theme'
 import type { ThemePreference } from '#shared/types/theme'
 import { BrandingService } from '#services/branding_service'
@@ -332,6 +332,17 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // Enveloppée dans un objet : le serializer Inertia jette sur une prop
       // résolue à `null` (même contrainte que `aiFleetAnalysis`, cf. #478).
       assistantConversation: ctx.inertia.optional(async () => {
+        // Copilote réservé aux rôles internes (#1333), même règle que
+        // `OrganizationPolicy.useAssistant` : rien de l'organisation ne part
+        // vers un `boat_owner`, pas même un fil ouvert sous un ancien rôle.
+        if (!isStaffRole(permissions.role)) {
+          const empty: AssistantConversationSharedProps = {
+            conversation: null,
+            aiUsage: null,
+            starters: [],
+          }
+          return empty
+        }
         const conversation = auth?.user
           ? await this.assistantChatService.getActiveConversation(auth.user)
           : null

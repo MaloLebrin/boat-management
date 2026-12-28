@@ -15,7 +15,7 @@ import NavigationLog from '#models/navigation_log'
 import OrganizationModuleService from '#services/organization_module_service'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
-import { createAdminUser, createBoatOwnerUser } from '#tests/functional/helpers'
+import { createAdminUser, createBoatOwnerUser, createMechanicUser } from '#tests/functional/helpers'
 import type { AssistantPendingAction, AssistantTaskAction } from '#shared/types/assistant'
 
 async function makeBoat(organizationId: number) {
@@ -149,7 +149,7 @@ test.group('Assistant FleetAi actions (functional)', (group) => {
       .loginAs(ownerUser)
       .redirects(0)
 
-    // Bouncer sur une soumission de formulaire : flash + redirect back (cf.
+    // Garde de rôle du copilote (#1333) : flash + redirect back (cf.
     // `app/exceptions/handler.ts`) — pas de page 403.
     response.assertStatus(302)
     assert.lengthOf(await BoatMaintenanceTask.query().where('boatId', boat.id), 0)
@@ -639,8 +639,8 @@ test.group('Assistant FleetAi actions — kinds de l’agent actionnable', (grou
   }) => {
     const admin = await createAdminUser()
     const { boat, engine } = await makeBoat(admin.organizationId!)
-    const owner = await createBoatOwnerUser(admin.organizationId!)
-    const conversation = await makeConversationWithPending(owner, {
+    const mechanic = await createMechanicUser(admin.organizationId!)
+    const conversation = await makeConversationWithPending(mechanic, {
       kind: 'add_engine_hours',
       boatId: boat.id,
       boatName: 'Mistral II',
@@ -650,7 +650,7 @@ test.group('Assistant FleetAi actions — kinds de l’agent actionnable', (grou
       currentHours: null,
     })
 
-    const response = await confirm(client, conversation.token, owner)
+    const response = await confirm(client, conversation.token, mechanic)
     response.assertStatus(302)
     const refreshed = await BoatEngine.findOrFail(engine.id)
     assert.equal(refreshed.hours, engine.hours)
