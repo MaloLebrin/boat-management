@@ -77,6 +77,14 @@ La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste tout
 - **Fiche bateau** : `tagOptions` y est une prop différée (groupe `maintenance`), pour le formulaire d'ajout d'un moteur ; la carte « Moteurs » n'affiche pas les tags.
 - Supprimer un moteur supprime ses liens et ceux de ses pièces (cascade).
 
+## Assistant IA (#1330)
+
+- **Catalogue** : les noms de tag de l'organisation entrent dans le prompt système, bornés en nombre et en longueur.
+- **Outil `list_tagged_objects`** : les objets qui portent un tag, toutes entités confondues, en lecture seule. Une nouvelle entité de `TAGGABLE_COLUMNS` doit ajouter sa résolution dans `RESOLVERS` (`app/services/assistant_tagged_objects_service.ts`), sinon le typecheck échoue.
+- **Autres outils** : `get_boat`, `get_engine` et `inventory_status` rendent les tags des moteurs, pièces et articles.
+
+Tagger un objet depuis l'assistant n'est pas possible. Détail dans `docs/domain/assistant.md` (§1 et §3).
+
 ## Feature flag
 
 Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur d'urgence du back-office. Coupé :
@@ -84,6 +92,7 @@ Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur
 - l'écran et ses routes répondent 404 en lecture et flash `flash.featureFlags.unavailable` en écriture, et l'entrée « Tags » disparaît de la navigation Réglages (elle demande aussi `tags.view`) ;
 - l'inventaire n'envoie ni pastilles ni catalogue, ignore `?tag=` et ne cherche plus dans les noms de tag ;
 - le serveur ignore les `tags` envoyés à l'écriture d'un article, et le formulaire n'affiche ni n'envoie le champ ;
-- même règle pour les moteurs et les pièces, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `accept`), que les lots suivants réutilisent.
+- même règle pour les moteurs et les pièces, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `accept`), que les lots suivants réutilisent ;
+- l'assistant n'a ni l'outil `list_tagged_objects`, ni le catalogue, ni les tags dans ses autres outils.
 
 L'entrée `tags` de la base de connaissance du copilote (`product_knowledge.ts`) décrit la fonction, avec la cible de navigation `settings.tags`.

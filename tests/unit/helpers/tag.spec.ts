@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import { TAG_COLORS, TAG_NAME_MAX_LENGTH } from '#shared/constants/tags'
-import { cleanTagName, defaultTagColor, normalizeTagName } from '#shared/helpers/tag'
+import { cleanTagName, defaultTagColor, normalizeTagName, rankTagNames } from '#shared/helpers/tag'
 
 test.group('Tags — normalisation des noms (#1157)', () => {
   test('cleanTagName rogne et réduit les espaces internes', ({ assert }) => {
@@ -32,5 +32,19 @@ test.group('Tags — normalisation des noms (#1157)', () => {
     assert.include(TAG_COLORS, color)
     assert.equal(defaultTagColor('hivernage'), color)
     assert.equal(defaultTagColor('  HIVERNAGE '), color)
+  })
+})
+
+test.group('Noms de tag proches (#1330)', () => {
+  test('la faute de frappe et le pluriel remontent le bon tag en premier', ({ assert }) => {
+    const names = ['À commander', 'Garantie', 'Hivernage', 'Urgent']
+    assert.equal(rankTagNames('hivrnage', names)[0], 'Hivernage')
+    assert.equal(rankTagNames('GARANTIES', names)[0], 'Garantie')
+    assert.equal(rankTagNames('a commander', names)[0], 'À commander')
+  })
+
+  test('sans rapport, tous les noms restent, dans leur ordre', ({ assert }) => {
+    assert.deepEqual(rankTagNames('zz', ['b', 'a', '']), ['b', 'a', ''])
+    assert.deepEqual(rankTagNames('', ['b', 'a']), ['b', 'a'])
   })
 })
