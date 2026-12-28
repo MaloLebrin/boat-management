@@ -169,7 +169,9 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
       const device = await BoatInstrumentDevice.create({
         sourceId: source.id,
         deviceId: 'evc',
-        label: 'Volvo EVC',
+        label: 'evc.0',
+        manufacturer: 'Volvo Penta',
+        model: 'EVC',
         bus: 'n2k',
         paths: [],
         firstSeenAt: now,
@@ -204,7 +206,7 @@ test.group('Assistant — objets par tag (#1330)', (group) => {
     assert.equal(result.total, 7)
     assert.isTrue(result.objects.every((object) => object.boatName === 'Alizé'))
     assert.deepEqual(Object.fromEntries(result.objects.map(({ type, label }) => [type, label])), {
-      boatInstrumentDevice: 'Volvo EVC',
+      boatInstrumentDevice: 'Volvo Penta EVC',
       boatGenericEquipment: 'Traceur',
       boatSail: 'genoa',
       boatBattery: 'Servitude',

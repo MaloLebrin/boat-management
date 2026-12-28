@@ -75,7 +75,11 @@ test('le filtre par tag porte sur tous les équipements, moteurs compris', async
     tanks: '9',
   })
 
+  const enginesFiltered = () => w.get('[data-card="engines"]').attributes('is-filtered')
+  expect(enginesFiltered()).toBe('false')
+
   await w.get('select').setValue('1')
+  expect(enginesFiltered()).toBe('true')
   expect(cards(w)).toEqual({ engines: '1', sails: '3', generic: '7' })
   await w.get('select').setValue('2')
   expect(cards(w)).toEqual({ sails: '3', batteries: '8' })

@@ -604,7 +604,7 @@ export default class AssistantToolsService {
       {
         name: ASSISTANT_TAGGED_OBJECTS_TOOL,
         description:
-          'Objects of the fleet that carry a tag, all types in one call: total per type and a capped list (type, id, label, boat, tags). Use it for "what is tagged winterizing", "which engines are under warranty". Case and accents of the tag are ignored; an unknown tag returns the closest existing names. When truncated is true, only part of the objects is listed: narrow with type, or with boatId for engines and parts. Inventory items belong to no boat: give their total and say the list is partial.',
+          'Objects of the fleet that carry a tag, all types in one call: total per type and a capped list (type, id, label, boat, tags). Use it for "what is tagged winterizing", "which engines are under warranty". Case and accents of the tag are ignored; an unknown tag returns the closest existing names. When truncated is true, only part of the objects is listed: narrow with type, or with boatId for any type but inventory items. Inventory items belong to no boat: give their total and say the list is partial.',
         parameters: {
           type: 'object',
           properties: {

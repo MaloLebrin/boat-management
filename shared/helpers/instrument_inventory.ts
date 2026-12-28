@@ -63,6 +63,14 @@ export function groupInstrumentDevices(
   })).filter((entry) => entry.devices.length > 0)
 }
 
+/** Nom affiché d'un appareil : fabricant et modèle s'ils sont connus, sinon son libellé. */
+export function instrumentDeviceName(
+  device: Pick<InstrumentDevice, 'manufacturer' | 'model' | 'label'>
+): string {
+  const parts = [device.manufacturer, device.model].filter(Boolean)
+  return parts.length > 0 ? parts.join(' ') : device.label
+}
+
 export type InstrumentSeenUnit = 'now' | 'minutes' | 'hours' | 'days'
 
 /** Ancienneté arrondie vers le bas, pour « vu il y a … ». */

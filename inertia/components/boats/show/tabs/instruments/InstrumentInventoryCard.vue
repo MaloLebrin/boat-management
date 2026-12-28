@@ -3,7 +3,11 @@ import { computed } from 'vue'
 import BaseEmptyState from '~/components/base/BaseEmptyState.vue'
 import InstrumentDeviceTags from '~/components/boats/show/tabs/instruments/InstrumentDeviceTags.vue'
 import { useT } from '~/composables/use_t'
-import { groupInstrumentDevices, instrumentSeenAgo } from '#shared/helpers/instrument_inventory'
+import {
+  groupInstrumentDevices,
+  instrumentDeviceName,
+  instrumentSeenAgo,
+} from '#shared/helpers/instrument_inventory'
 import type { InstrumentDevice } from '#shared/types/instruments'
 
 const props = defineProps<{
@@ -24,11 +28,6 @@ function seen(device: InstrumentDevice): string {
   return unit === 'now'
     ? t('instruments.inventory.seenNow')
     : t(`instruments.inventory.seen.${unit}`, { count: String(count) })
-}
-
-function name(device: InstrumentDevice): string {
-  const parts = [device.manufacturer, device.model].filter(Boolean)
-  return parts.length > 0 ? parts.join(' ') : device.label
 }
 </script>
 
@@ -67,7 +66,7 @@ function name(device: InstrumentDevice): string {
           :data-testid="`instrument-device-${device.deviceId}`"
         >
           <div class="flex flex-wrap items-baseline justify-between gap-2">
-            <p class="text-sm font-semibold text-fg">{{ name(device) }}</p>
+            <p class="text-sm font-semibold text-fg">{{ instrumentDeviceName(device) }}</p>
             <p
               class="text-xs"
               :class="device.goneAt ? 'text-warning' : 'text-fg-muted'"

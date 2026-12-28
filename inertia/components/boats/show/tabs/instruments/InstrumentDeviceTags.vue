@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { useForm } from '@inertiajs/vue3'
-import { ref } from 'vue'
+import { computed, ref } from 'vue'
 import BaseButton from '~/components/base/BaseButton.vue'
 import TagFormField from '~/components/tags/TagFormField.vue'
 import TagList from '~/components/tags/TagList.vue'
 import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { useT } from '~/composables/use_t'
 import type { InstrumentDevice } from '#shared/types/instruments'
+import type { TagSummary } from '#shared/types/tag'
 
 /**
  * Tags d'un appareil annoncé par la boîte (#1329). L'appareil n'a pas de
@@ -21,12 +22,16 @@ const props = defineProps<{
 const { t } = useT()
 const { isEnabled } = useFeatureFlags()
 
+// Le service worker peut rendre un inventaire mis en cache avant #1329, sans
+// `tags`. On ne les connaît alors pas : les éditer effacerait ceux du serveur.
+const tags = computed<TagSummary[] | undefined>(() => props.device.tags)
+
 const isEditing = ref(false)
 const form = useForm({ tags: [] as string[] })
 
 function open() {
   form.clearErrors()
-  form.tags = props.device.tags.map((tag) => tag.name)
+  form.tags = (tags.value ?? []).map((tag) => tag.name)
   isEditing.value = true
 }
 
@@ -58,9 +63,9 @@ function submit() {
     </div>
   </form>
   <div v-else class="mt-2 flex flex-wrap items-center gap-2">
-    <TagList :tags="device.tags" />
+    <TagList :tags="tags ?? []" />
     <BaseButton
-      v-if="canEdit && isEnabled('tags')"
+      v-if="canEdit && tags && isEnabled('tags')"
       variant="ghost"
       size="sm"
       type="button"

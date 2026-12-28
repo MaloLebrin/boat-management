@@ -51,6 +51,14 @@ test('le formulaire part des tags de l’appareil et n’envoie qu’eux', async
   expect(w.find('[data-testid="device-tags-form"]').exists()).toBe(false)
 })
 
+test('inventaire en cache sans tags : rien ne casse, et rien ne s’édite', () => {
+  const w = mount(InstrumentDeviceTags, {
+    props: { boatId: 7, device: { id: 4 }, canEdit: true } as never,
+  })
+  expect(w.find('[data-testid="tag-list"]').exists()).toBe(false)
+  expect(w.find('[data-testid="device-tags-edit"]').exists()).toBe(false)
+})
+
 test('pas de bouton sans le droit, ni flag coupé', () => {
   expect(render(false).find('[data-testid="device-tags-edit"]').exists()).toBe(false)
   shared.featureFlags = []

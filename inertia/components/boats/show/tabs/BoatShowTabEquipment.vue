@@ -162,6 +162,7 @@ function openIncidentModal(target: IncidentTargetRef) {
       <BoatShowEnginesCard
         :boat-id="boat.id"
         :engines="visible.engines"
+        :is-filtered="isTagActive"
         :can-manage="canManageEquipment"
         :can-add-task="canManageMaintenance"
         :can-report-incident="canReportIncident"

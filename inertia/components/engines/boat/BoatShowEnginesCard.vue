@@ -27,8 +27,10 @@ const props = withDefaults(
     canManage: boolean
     canAddTask?: boolean
     canReportIncident?: boolean
+    /** Liste filtrée (#1329) : le total d'heures ne porterait que sur une partie des moteurs. */
+    isFiltered?: boolean
   }>(),
-  { canAddTask: false, canReportIncident: false }
+  { canAddTask: false, canReportIncident: false, isFiltered: false }
 )
 
 defineEmits<{
@@ -58,7 +60,7 @@ const totalEngineHours = computed(() => {
       <div class="flex items-center justify-between gap-3">
         <div class="flex items-center gap-3">
           <p class="text-sm font-semibold text-fg">{{ t('boats.engines.title') }}</p>
-          <p v-if="totalEngineHours !== null" class="text-xs text-fg-muted">
+          <p v-if="totalEngineHours !== null && !isFiltered" class="text-xs text-fg-muted">
             {{ t('boats.show.overview.engineHours') }} : {{ totalEngineHours }} h
           </p>
         </div>

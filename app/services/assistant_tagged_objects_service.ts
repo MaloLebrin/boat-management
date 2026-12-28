@@ -15,6 +15,7 @@ import ObjectTagService from '#services/object_tag_service'
 import OrganizationModuleService from '#services/organization_module_service'
 import { TAGGABLE_COLUMNS } from '#shared/constants/tags'
 import { engineLabelWithStroke } from '#shared/helpers/engine_stroke'
+import { instrumentDeviceName } from '#shared/helpers/instrument_inventory'
 import { normalizeTagName, rankTagNames } from '#shared/helpers/tag'
 import {
   ASSISTANT_TAG_SUGGESTIONS_MAX,
@@ -174,7 +175,7 @@ const RESOLVERS: Record<TaggableEntity, EntityResolver> = {
     requires: { capability: 'boats.view', planFlag: 'canConnectInstruments' },
     async find({ tagId, boatIds }) {
       const page = await BoatInstrumentDevice.query()
-        .select(['id', 'sourceId', 'label'])
+        .select(['id', 'sourceId', 'label', 'manufacturer', 'model'])
         .whereIn(
           'sourceId',
           db.from('boat_instrument_sources').whereIn('boat_id', boatIds).select('id')
@@ -187,7 +188,7 @@ const RESOLVERS: Record<TaggableEntity, EntityResolver> = {
         total: page.total,
         rows: page.all().map((device) => ({
           id: device.id,
-          label: device.label,
+          label: instrumentDeviceName(device),
           boatId: device.source.boatId,
         })),
       }
