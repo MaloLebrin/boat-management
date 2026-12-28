@@ -46,9 +46,9 @@ const PAGES: { component: string; action: string; props: object }[] = [
     props: { action: '/emails/lifecycle/unsubscribe/1', done: false },
   },
   {
-    component: 'marketing/simulator_unsubscribe',
+    component: 'marketing/simulator_follow_up',
     action: '/fr/simulator/unsubscribe/1',
-    props: { action: '/fr/simulator/unsubscribe/1', done: false },
+    props: { intent: 'unsubscribe', action: '/fr/simulator/unsubscribe/1', done: false },
   },
   {
     component: 'invitations/accept',

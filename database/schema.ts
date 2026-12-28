@@ -4199,13 +4199,27 @@ export class SailLoftSchema extends BaseModel {
   declare updatedAt: DateTime
 }
 
+export class SimulatorFollowUpConsentSchema extends BaseModel {
+  static $columns = ['confirmedAt', 'id', 'requestedAt', 'simulatorLeadId', 'withdrawnAt'] as const
+  $columns = SimulatorFollowUpConsentSchema.$columns
+  @column.dateTime()
+  declare confirmedAt: DateTime | null
+  @column({ isPrimary: true })
+  declare id: string
+  @column.dateTime()
+  declare requestedAt: DateTime
+  @column()
+  declare simulatorLeadId: string
+  @column.dateTime()
+  declare withdrawnAt: DateTime | null
+}
+
 export class SimulatorLeadSchema extends BaseModel {
   static $columns = [
     'boatType',
     'createdAt',
     'email',
     'engineWear',
-    'followUpConsentAt',
     'hullWear',
     'id',
     'lengthM',
@@ -4228,8 +4242,6 @@ export class SimulatorLeadSchema extends BaseModel {
   declare email: string
   @column()
   declare engineWear: string | null
-  @column.dateTime()
-  declare followUpConsentAt: DateTime | null
   @column()
   declare hullWear: string | null
   @column({ isPrimary: true })

@@ -241,6 +241,7 @@ function simulatorPreviews(locale: AppLocale): Record<string, EmailPreview> {
         })),
         totalMinFormatted: totals.min,
         totalMaxFormatted: totals.max,
+        confirmUrl: `${appUrl()}/${locale}/simulator/confirm/preview`,
         ...links,
       }),
     [`nurturing-d3-${locale}`]: () => edge.render('emails/nurturing_d3', { i18n, tips, ...links }),

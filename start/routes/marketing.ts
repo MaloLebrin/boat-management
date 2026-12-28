@@ -13,7 +13,7 @@ const MarketingController = () => import('#controllers/marketing_controller')
 const MarketingFeaturesController = () => import('#controllers/marketing_features_controller')
 const ContactMessagesController = () => import('#controllers/contact_messages_controller')
 const SimulatorController = () => import('#controllers/simulator_controller')
-const SimulatorUnsubscribeController = () => import('#controllers/simulator_unsubscribe_controller')
+const SimulatorFollowUpController = () => import('#controllers/simulator_follow_up_controller')
 const SimulatorLeadController = () => import('#controllers/simulator_lead_controller')
 const PublicDiagnosisController = () => import('#controllers/public_diagnosis_controller')
 const PublicPartSearchController = () => import('#controllers/public_part_search_controller')
@@ -132,8 +132,8 @@ router
   .as('simulator.lead')
   .use(simulatorLeadThrottle)
 
-// Liens signés des e-mails du simulateur (#1314), dans la langue du lead. Le POST
-// est aussi envoyé par les messageries (`List-Unsubscribe-Post`) : son motif est
+// Liens signés des e-mails du simulateur (#1314), dans la langue du lead. Le POST de
+// désinscription est aussi envoyé par les messageries (`List-Unsubscribe-Post`) : son motif est
 // exempté de CSRF dans `config/shield.ts`.
 router
   .group(() => {
@@ -141,10 +141,16 @@ router
       .get('/signup/:token', [SimulatorController, 'signupFromEmail'])
       .as('simulator.email_signup')
     router
-      .get('/unsubscribe/:token', [SimulatorUnsubscribeController, 'show'])
+      .get('/confirm/:token', [SimulatorFollowUpController, 'showConfirm'])
+      .as('simulator.follow_up')
+    router
+      .post('/confirm/:token', [SimulatorFollowUpController, 'confirm'])
+      .as('simulator.follow_up.confirm')
+    router
+      .get('/unsubscribe/:token', [SimulatorFollowUpController, 'showUnsubscribe'])
       .as('simulator.unsubscribe')
     router
-      .post('/unsubscribe/:token', [SimulatorUnsubscribeController, 'store'])
+      .post('/unsubscribe/:token', [SimulatorFollowUpController, 'unsubscribe'])
       .as('simulator.unsubscribe.confirm')
   })
   .prefix('/:locale/simulator')

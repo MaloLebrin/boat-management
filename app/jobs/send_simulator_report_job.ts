@@ -8,6 +8,7 @@ import type { JobOptions } from '@adonisjs/queue/types'
 import SimulatorLead from '#models/simulator_lead'
 import SendEmail, { type SendEmailPayload } from '#jobs/send_email'
 import QueueDedupService from '#services/queue_dedup_service'
+import SimulatorFollowUpService from '#services/simulator_follow_up_service'
 import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
 import { formatCurrency } from '#shared/helpers/number_format'
 import { boatFromLead } from '#utils/simulator_lead_boat'
@@ -31,7 +32,8 @@ export default class SendSimulatorReportJob extends Job<Payload> {
 
   constructor(
     private dedup: QueueDedupService,
-    private links: SimulatorLeadLinkService
+    private links: SimulatorLeadLinkService,
+    private followUps: SimulatorFollowUpService
   ) {
     super()
   }
@@ -49,7 +51,10 @@ export default class SendSimulatorReportJob extends Job<Payload> {
     const money = (value: number) => formatCurrency(value, lead.locale, { fractionDigits: 0 })
     const signupUrl = this.links.signupUrl(lead)
     // Rien à arrêter sans accord : le rapport seul a été demandé (#1314).
-    const unsubscribeUrl = lead.followUpConsentAt ? this.links.unsubscribeUrl(lead) : null
+    const consent = await this.followUps.current(lead.id)
+    const unsubscribeUrl = consent ? this.links.unsubscribeUrl(lead) : null
+    // Tant que l'accord n'est pas confirmé depuis cette boîte, aucune relance ne part.
+    const confirmUrl = consent && !consent.confirmedAt ? this.links.confirmUrl(lead, consent) : null
 
     const totalMinFormatted = money(breakdown.totalMin)
     const totalMaxFormatted = money(breakdown.totalMax)
@@ -60,9 +65,13 @@ export default class SendSimulatorReportJob extends Job<Payload> {
       totalMax: totalMaxFormatted,
       signupUrl,
     })
-    const text = unsubscribeUrl
-      ? `${body}\n\n${i18n.t('marketing.emails.shared.unsubscribe')}\n${unsubscribeUrl}`
-      : body
+    const text = [
+      body,
+      confirmUrl && `${i18n.t('marketing.emails.simulatorReport.confirmText')}\n${confirmUrl}`,
+      unsubscribeUrl && `${i18n.t('marketing.emails.shared.unsubscribe')}\n${unsubscribeUrl}`,
+    ]
+      .filter(Boolean)
+      .join('\n\n')
 
     const categories = breakdown.categories.map((cat) => ({
       key: cat.key,
@@ -77,16 +86,18 @@ export default class SendSimulatorReportJob extends Job<Payload> {
       totalMinFormatted,
       totalMaxFormatted,
       signupUrl,
+      confirmUrl,
       unsubscribeUrl,
     })
 
     // Une clé par simulation, pas par adresse : une clé n'est jamais purgée, une
     // seconde simulation n'envoyait donc plus rien (#1310). Le jour vient du lead, pas de
-    // l'horloge, pour qu'un rejeu du job garde la même clé. Le contenu est la simulation,
-    // sans les liens : changer d'avis sur les relances ne renvoie pas le rapport.
+    // l'horloge, pour qu'un rejeu du job garde la même clé. Le contenu est la simulation
+    // et l'accord demandé : cocher la case après coup renvoie le rapport, avec son lien
+    // de confirmation, mais confirmer n'en renvoie pas.
     const day = lead.updatedAt.toUTC().toISODate()
     const content = createHash('sha256')
-      .update(JSON.stringify({ locale: lead.locale, input, breakdown }))
+      .update(JSON.stringify({ locale: lead.locale, input, breakdown, consent: consent?.id }))
       .digest('hex')
       .slice(0, 16)
     const key = `simulator-report:${lead.id}:${day}:${content}`

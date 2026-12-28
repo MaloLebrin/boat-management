@@ -54,6 +54,7 @@ function submit() {
 <template>
   <p v-if="submitted" class="text-center text-sm font-medium text-success" role="status">
     {{ t('simulator.cta_email_success') }}
+    <template v-if="form.followUpConsent">{{ t('simulator.cta_email_success_confirm') }}</template>
   </p>
   <div v-else>
     <p class="mb-3 text-center text-sm font-medium text-fg">

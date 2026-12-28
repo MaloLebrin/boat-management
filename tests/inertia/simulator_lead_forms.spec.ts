@@ -109,6 +109,10 @@ describe.each(leadForms)('$name — accord pour les relances (#1314)', ({ render
     await wrapper.find('input[name="followUpConsent"]').setValue(true)
     await wrapper.find('form').trigger('submit')
     expect(forms.at(-1)!.transformed()).toMatchObject({ followUpConsent: true })
+
+    // Une fois envoyé, on rappelle que la case ne suffit pas.
+    await wrapper.setProps({ emailSubmitted: true })
+    expect(wrapper.find('[role="status"]').text()).toContain('simulator.cta_email_success_confirm')
   })
 })
 

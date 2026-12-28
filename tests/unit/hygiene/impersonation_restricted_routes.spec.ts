@@ -60,6 +60,7 @@ const REVIEWED_READ_ONLY_ROUTES: Record<string, string> = {
   'notifications.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
   'emails.lifecycle.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
   'reports.digest.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
+  'simulator.follow_up': 'page de confirmation ; la confirmation est un POST',
   'simulator.unsubscribe': 'page de confirmation ; le désabonnement est un POST',
   'pdf_previews.index': 'outil de développement, hors production',
   'pdf_previews.show': 'outil de développement, hors production',

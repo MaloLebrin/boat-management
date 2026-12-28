@@ -1,3 +1,4 @@
+import SimulatorFollowUpConsent from '#models/simulator_follow_up_consent'
 import SimulatorLead from '#models/simulator_lead'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import type { SimulatorBoatInput } from '#shared/types/simulator'
@@ -5,6 +6,7 @@ import env from '#start/env'
 import { boatFromLead } from '#utils/simulator_lead_boat'
 import encryption from '@adonisjs/core/services/encryption'
 
+const CONFIRM_PURPOSE = 'simulator_follow_up_confirm'
 const UNSUBSCRIBE_PURPOSE = 'simulator_unsubscribe'
 const SIGNUP_PURPOSE = 'simulator_signup'
 
@@ -15,6 +17,22 @@ const SIGNUP_PURPOSE = 'simulator_signup'
 export default class SimulatorLeadLinkService {
   #url(lead: SimulatorLead, path: string): string {
     return `${env.get('APP_URL')}/${toAppLocale(lead.locale)}/simulator/${path}`
+  }
+
+  confirmToken(consentId: string): string {
+    return encryption.getMessageVerifier().sign({ consentId }, undefined, CONFIRM_PURPOSE)
+  }
+
+  confirmUrl(lead: SimulatorLead, consent: SimulatorFollowUpConsent): string {
+    return this.#url(lead, `confirm/${this.confirmToken(consent.id)}`)
+  }
+
+  async resolveConfirmToken(token: string): Promise<SimulatorFollowUpConsent | null> {
+    const payload = encryption
+      .getMessageVerifier()
+      .unsign<{ consentId?: unknown }>(token, CONFIRM_PURPOSE)
+    if (!payload || typeof payload.consentId !== 'string') return null
+    return SimulatorFollowUpConsent.find(payload.consentId)
   }
 
   unsubscribeToken(leadId: string): string {

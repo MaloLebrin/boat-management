@@ -5,16 +5,17 @@ import i18nManager from '@adonisjs/i18n/services/main'
 import { Job } from '@adonisjs/queue'
 import type { JobOptions } from '@adonisjs/queue/types'
 import type { I18n } from '@adonisjs/i18n'
-import SimulatorLead from '#models/simulator_lead'
+import type SimulatorLead from '#models/simulator_lead'
 import SendEmail from '#jobs/send_email'
 import QueueDedupService from '#services/queue_dedup_service'
+import SimulatorFollowUpService from '#services/simulator_follow_up_service'
 import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
-import SimulatorLeadService from '#services/simulator_lead_service'
 import type { SimulatorEmailLinks } from '#shared/types/simulator'
 import { formatCurrency } from '#shared/helpers/number_format'
 
 export interface SendSimulatorNurturingEmailPayload {
-  leadId: string
+  /** Absent d'un job mis en file avant #1314 : il n'y a alors pas d'accord. */
+  consentId?: string
   step: 'd3' | 'd7'
   dedupKey: string
 }
@@ -34,22 +35,17 @@ export default class SendSimulatorNurturingEmail extends Job<SendSimulatorNurtur
 
   constructor(
     private dedup: QueueDedupService,
-    private leads: SimulatorLeadService,
+    private followUps: SimulatorFollowUpService,
     private links: SimulatorLeadLinkService
   ) {
     super()
   }
 
   async execute() {
-    const { leadId, step, dedupKey } = this.payload
-    const lead = await SimulatorLead.find(leadId)
+    const { consentId, step, dedupKey } = this.payload
+    const lead = await this.followUps.leadToFollowUp(consentId)
     if (!lead) {
-      logger.warn({ leadId, step }, 'SendSimulatorNurturingEmail: lead not found')
-      return
-    }
-
-    if (!(await this.leads.canReceiveFollowUp(lead))) {
-      logger.info({ leadId, step }, 'SendSimulatorNurturingEmail: no consent or account exists')
+      logger.info({ consentId, step }, 'SendSimulatorNurturingEmail: no longer due, skipping')
       return
     }
 

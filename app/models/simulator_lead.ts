@@ -48,10 +48,6 @@ export default class SimulatorLead extends BaseModel {
   @column()
   declare locale: string
 
-  /** Accord pour les relances J+3 et J+7 (#1314). `null` : refusé, retiré ou jamais demandé. */
-  @column.dateTime()
-  declare followUpConsentAt: DateTime | null
-
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

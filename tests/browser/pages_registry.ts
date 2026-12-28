@@ -87,7 +87,7 @@ export const PAGES: readonly PageEntry[] = [
   guest('marketing/simulator', '/fr/simulateur-cout-entretien'),
   guest('marketing/simulator_share', (d) => `/simulator/r/${d.shareToken}`),
   guest(
-    'marketing/simulator_unsubscribe',
+    'marketing/simulator_follow_up',
     (d) => `/en/simulator/unsubscribe/${d.simulatorLeadToken}`
   ),
   guest('marketing/diagnosis_ai', '/en/engine-diagnosis-ai'),

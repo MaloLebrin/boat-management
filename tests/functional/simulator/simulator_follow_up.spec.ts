@@ -2,12 +2,15 @@ import { test } from '@japa/runner'
 import mail from '@adonisjs/mail/services/main'
 import { DateTime } from 'luxon'
 import Boat from '#models/boat'
+import QueueDedupKey from '#models/queue_dedup_key'
 import SimulatorLead from '#models/simulator_lead'
 import User from '#models/user'
 import { SimulatorLeadFactory } from '#database/factories/simulator_lead_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import SendSimulatorNurturingEmail from '#jobs/send_simulator_nurturing_email'
+import SimulatorFollowUpConsent from '#models/simulator_follow_up_consent'
 import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
+import { confirmedConsent } from '#tests/functional/simulator/helpers'
 import { createAdminUser } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
 
@@ -46,31 +49,40 @@ const links = new SimulatorLeadLinkService()
 const pathOf = (url: string) => new URL(url).pathname
 
 async function consentingLead() {
-  return SimulatorLeadFactory.merge({
+  const lead = await SimulatorLeadFactory.merge({
     email: EMAIL,
     locale: 'fr',
-    followUpConsentAt: DateTime.now(),
+    yearBuilt: 2015,
+    navigationCategory: 'C',
   }).create()
+  return { lead, consent: await confirmedConsent(lead.id) }
 }
+
+const reload = (consent: SimulatorFollowUpConsent) =>
+  SimulatorFollowUpConsent.findOrFail(consent.id)
 
 test.group('Simulateur — accord et envoi (#1314)', (group) => {
   group.each.setup(() => truncateDb())
   group.each.teardown(() => mail.restore())
 
-  test('sans accord : le rapport seul, sans lien de désinscription', async ({ client, assert }) => {
+  test('sans accord : le rapport seul, sans lien de confirmation ni de désinscription', async ({
+    client,
+    assert,
+  }) => {
     const { messages } = mail.fake()
     await client.post('/simulator/lead').json(simulation).redirects(0)
 
-    const lead = await SimulatorLead.findByOrFail('email', EMAIL)
-    assert.isNull(lead.followUpConsentAt)
+    assert.isEmpty(await SimulatorFollowUpConsent.all())
     assert.lengthOf(messages.sent(), 1)
     const [report] = messages.sent((message) => message.hasSubject(REPORT_SUBJECT))
     const { html, text } = report.toObject().message
-    assert.notInclude(String(html), '/simulator/unsubscribe/')
-    assert.notInclude(String(text), '/simulator/unsubscribe/')
+    for (const body of [String(html), String(text)]) {
+      assert.notInclude(body, '/simulator/unsubscribe/')
+      assert.notInclude(body, '/simulator/confirm/')
+    }
   })
 
-  test('avec accord : chaque e-mail porte le lien, dans le corps et les en-têtes', async ({
+  test('la case ne suffit pas : les relances attendent la confirmation depuis le rapport', async ({
     client,
     assert,
   }) => {
@@ -80,13 +92,46 @@ test.group('Simulateur — accord et envoi (#1314)', (group) => {
       .json({ ...simulation, followUpConsent: true })
       .redirects(0)
     const lead = await SimulatorLead.findByOrFail('email', EMAIL)
-    assert.isNotNull(lead.followUpConsentAt)
+    const consent = await SimulatorFollowUpConsent.firstOrFail()
+    await consent.refresh()
+    assert.isNull(consent.confirmedAt)
+    assert.lengthOf(messages.sent(), 1)
+    const report = messages.sent()[0].toObject().message
+    for (const body of [String(report.html), String(report.text)]) {
+      assert.include(body, links.confirmUrl(lead, consent))
+      assert.include(body, links.unsubscribeUrl(lead))
+    }
 
-    await SendSimulatorNurturingEmail.dispatch({ leadId: lead.id, step: 'd3', dedupKey: 'd3' })
-    await SendSimulatorNurturingEmail.dispatch({ leadId: lead.id, step: 'd7', dedupKey: 'd7' })
+    const path = pathOf(links.confirmUrl(lead, consent))
+    const page = await client.get(path).withInertia()
+    page.assertStatus(200)
+    page.assertInertiaComponent('marketing/simulator_follow_up')
+    page.assertInertiaPropsContains({ intent: 'confirm', action: path, done: false })
+    await consent.refresh()
+    // Ouvrir le lien ne confirme rien : un antivirus de messagerie le suit aussi.
+    assert.isNull(consent.confirmedAt)
 
+    const confirmed = await client.post(path).redirects(0)
+    confirmed.assertStatus(200)
+    await consent.refresh()
+    assert.isNotNull(consent.confirmedAt)
+    // Deux clés, une par relance, propres à cet accord ; reconfirmer n'en ajoute pas.
+    await client.post(path).redirects(0)
+    const keys = await QueueDedupKey.query().where('key', 'like', 'simulator-follow-up-%')
+    assert.sameMembers(
+      keys.map(({ key }) => key),
+      [`simulator-follow-up-d3:${consent.id}`, `simulator-follow-up-d7:${consent.id}`]
+    )
+  })
+
+  test('chaque relance porte les liens, dans le corps et les en-têtes', async ({ assert }) => {
+    const { messages } = mail.fake()
+    const { lead, consent } = await consentingLead()
+    for (const step of ['d3', 'd7'] as const) {
+      await SendSimulatorNurturingEmail.dispatch({ consentId: consent.id, step, dedupKey: step })
+    }
     const sent = messages.sent()
-    assert.isAtLeast(sent.length, 3)
+    assert.lengthOf(sent, 2)
     for (const message of sent) {
       const { html, text } = message.toObject().message
       assert.include(String(html), links.unsubscribeUrl(lead))
@@ -96,56 +141,86 @@ test.group('Simulateur — accord et envoi (#1314)', (group) => {
     }
   })
 
-  test('refaire la simulation sans cocher retire l’accord', async ({ client, assert }) => {
+  test('refaire la simulation sans cocher retire l’accord, et garde ses dates', async ({
+    client,
+    assert,
+  }) => {
     mail.fake()
-    const post = (extra: object) =>
-      client
-        .post('/simulator/lead')
-        .json({ ...simulation, ...extra })
-        .redirects(0)
-    await post({ followUpConsent: true })
-    await post({})
-    const lead = await SimulatorLead.findByOrFail('email', EMAIL)
-    assert.isNull(lead.followUpConsentAt)
+    const { consent } = await consentingLead()
+    await client.post('/simulator/lead').json(simulation).redirects(0)
+    const after = await reload(consent)
+    assert.isNotNull(after.withdrawnAt)
+    assert.isNotNull(after.confirmedAt)
   })
 
-  test('changer d’avis sur les relances ne renvoie pas le même rapport', async ({
+  test('un accord en attente ou en cours est gardé, un accord terminé en demande un nouveau', async ({
+    client,
+    assert,
+  }) => {
+    mail.fake()
+    const { consent } = await consentingLead()
+    const agree = () =>
+      client
+        .post('/simulator/lead')
+        .json({ ...simulation, followUpConsent: true })
+        .redirects(0)
+    await agree()
+    assert.lengthOf(await SimulatorFollowUpConsent.all(), 1)
+
+    const old = DateTime.now().minus({ months: 3 })
+    await consent.merge({ requestedAt: old, confirmedAt: old }).save()
+    await agree()
+    await agree()
+    const pending = await SimulatorFollowUpConsent.query().whereNull('confirmedAt')
+    assert.lengthOf(await SimulatorFollowUpConsent.all(), 2)
+    assert.lengthOf(pending, 1)
+  })
+
+  test('cocher la case après coup renvoie le rapport, avec le lien de confirmation', async ({
     client,
     assert,
   }) => {
     const { messages } = mail.fake()
     await client.post('/simulator/lead').json(simulation).redirects(0)
-    await client
-      .post('/simulator/lead')
-      .json({ ...simulation, followUpConsent: true })
-      .redirects(0)
-    assert.lengthOf(
-      messages.sent((message) => message.hasSubject(REPORT_SUBJECT)),
-      1
-    )
+    for (let i = 0; i < 2; i++) {
+      await client
+        .post('/simulator/lead')
+        .json({ ...simulation, followUpConsent: true })
+        .redirects(0)
+    }
+    const reports = messages.sent((message) => message.hasSubject(REPORT_SUBJECT))
+    assert.lengthOf(reports, 2)
+    assert.include(String(reports[1].toObject().message.html), '/simulator/confirm/')
   })
 
-  test('accord retiré ou jamais donné : la relance déjà programmée ne part pas', async ({
+  test('accord retiré, non confirmé ou antérieur à #1314 : la relance programmée ne part pas', async ({
     assert,
   }) => {
     const { messages } = mail.fake()
-    const lead = await consentingLead()
-    await lead.merge({ followUpConsentAt: null }).save()
-    await SendSimulatorNurturingEmail.dispatch({ leadId: lead.id, step: 'd7', dedupKey: 'd7' })
+    const { consent } = await consentingLead()
+    const send = (consentId?: string) =>
+      SendSimulatorNurturingEmail.dispatch({ consentId, step: 'd7', dedupKey: 'd7' })
+    await consent.merge({ withdrawnAt: DateTime.now() }).save()
+    await send(consent.id)
+    await consent.merge({ withdrawnAt: null, confirmedAt: null }).save()
+    await send(consent.id)
+    await send(undefined)
     assert.lengthOf(messages.sent(), 0)
   })
 
   test('un compte créé entre-temps à cette adresse arrête la relance', async ({ assert }) => {
     const { messages } = mail.fake()
-    const lead = await consentingLead()
-    await SendSimulatorNurturingEmail.dispatch({ leadId: lead.id, step: 'd7', dedupKey: 'a' })
+    const { consent } = await consentingLead()
+    const send = (dedupKey: string) =>
+      SendSimulatorNurturingEmail.dispatch({ consentId: consent.id, step: 'd7', dedupKey })
+    await send('a')
     assert.lengthOf(
       messages.sent((message) => message.hasSubject(D7_SUBJECT)),
       1
     )
 
     await UserFactory.merge({ email: EMAIL }).create()
-    await SendSimulatorNurturingEmail.dispatch({ leadId: lead.id, step: 'd7', dedupKey: 'b' })
+    await send('b')
     assert.lengthOf(messages.sent(), 1)
   })
 })
@@ -154,7 +229,7 @@ test.group('Simulateur — désinscription (#1314)', (group) => {
   group.each.setup(() => truncateDb())
 
   test('le lien demande d’abord, puis désinscrit au POST', async ({ client, assert }) => {
-    const lead = await consentingLead()
+    const { lead, consent } = await consentingLead()
     const contact = DateTime.now().minus({ months: 3 }).startOf('second')
     await SimulatorLead.query().where('id', lead.id).update({ updatedAt: contact.toSQL() })
     const path = pathOf(links.unsubscribeUrl(lead))
@@ -162,16 +237,19 @@ test.group('Simulateur — désinscription (#1314)', (group) => {
 
     const page = await client.get(path).withInertia()
     page.assertStatus(200)
-    page.assertInertiaComponent('marketing/simulator_unsubscribe')
+    page.assertInertiaComponent('marketing/simulator_follow_up')
     assert.equal(page.inertiaProps.action, path)
     assert.isFalse(page.inertiaProps.done as boolean)
-    await lead.refresh()
-    assert.isNotNull(lead.followUpConsentAt)
+    await consent.refresh()
+    assert.isNull(consent.withdrawnAt)
 
     const done = await client.post(path).form({ 'List-Unsubscribe': 'One-Click' }).redirects(0)
     done.assertStatus(200)
+    const withdrawn = await reload(consent)
+    assert.isNotNull(withdrawn.withdrawnAt)
+    // La preuve de l'accord reste.
+    assert.isNotNull(withdrawn.confirmedAt)
     await lead.refresh()
-    assert.isNull(lead.followUpConsentAt)
     // Se désinscrire ne prolonge pas la conservation.
     assert.equal(lead.updatedAt.toMillis(), contact.toMillis())
   })
@@ -181,18 +259,38 @@ test.group('Simulateur — désinscription (#1314)', (group) => {
       locale: 'fr',
       yearBuilt: 2015,
       navigationCategory: 'C',
-      followUpConsentAt: DateTime.now(),
     }).create()
+    const consent = await confirmedConsent(lead.id)
     const path = pathOf(links.unsubscribeUrl(lead))
     const signupToken = pathOf(links.signupUrl(lead)).split('/').at(-1)
-    for (const url of [`${path.slice(0, -4)}XXXX`, `/fr/simulator/unsubscribe/${signupToken}`]) {
-      const shown = await client.get(url)
+    for (const url of [
+      `${path.slice(0, -4)}XXXX`,
+      `/fr/simulator/unsubscribe/${signupToken}`,
+      `/fr/simulator/unsubscribe/${links.confirmToken(consent.id)}`,
+    ]) {
+      const shown = await client.get(url).withInertia()
       shown.assertStatus(404)
+      shown.assertInertiaComponent('errors/not_found')
       const posted = await client.post(url)
       posted.assertStatus(404)
     }
-    await lead.refresh()
-    assert.isNotNull(lead.followUpConsentAt)
+    await consent.refresh()
+    assert.isNull(consent.withdrawnAt)
+  })
+
+  test('un lien de confirmation retiré depuis ne redonne pas l’accord', async ({
+    client,
+    assert,
+  }) => {
+    const { lead, consent } = await consentingLead()
+    await consent.merge({ confirmedAt: null, withdrawnAt: DateTime.now() }).save()
+    const path = pathOf(links.confirmUrl(lead, consent))
+    const shown = await client.get(path)
+    shown.assertStatus(404)
+    const posted = await client.post(path)
+    posted.assertStatus(404)
+    await consent.refresh()
+    assert.isNull(consent.confirmedAt)
   })
 })
 
@@ -223,7 +321,7 @@ test.group('Simulateur — inscription depuis un e-mail (#1314)', (group) => {
     client,
     assert,
   }) => {
-    const lead = await consentingLead()
+    const { lead } = await consentingLead()
     await lead.merge({ yearBuilt: null, navigationCategory: null }).save()
     assert.equal(pathOf(links.signupUrl(await SimulatorLead.findOrFail(lead.id))), '/signup')
 
