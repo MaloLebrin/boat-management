@@ -3,11 +3,14 @@ import type User from '#models/user'
 import BoatListService from '#services/boat_list_service'
 import CrewService from '#services/crew_service'
 import CrewPlanningService from '#services/crew_planning_service'
+import ObjectTagService from '#services/object_tag_service'
 import PlanningService from '#services/planning_service'
 import { engineLabelWithStroke } from '#shared/helpers/engine_stroke'
 import {
   ASSISTANT_DIGEST_MAX_TASKS,
   ASSISTANT_ROSTER_MAX_BOATS,
+  ASSISTANT_TAG_CATALOGUE_MAX_CHARS,
+  ASSISTANT_TAG_CATALOGUE_MAX_TAGS,
   type AssistantFleetRoster,
 } from '#shared/types/assistant'
 import type { AiSuggestionLocale } from '#shared/types/ai'
@@ -26,12 +29,13 @@ const UPCOMING_CREW_MAX_LINES = 12
  * Contexte flotte injecté dans le prompt système du copilote FleetAi.
  *
  * Reconstruit à chaque tour (jamais stocké) : les réponses restent fraîches.
- * Deux blocs, tous deux bornés pour tenir le budget de tokens :
+ * Trois blocs, tous bornés pour tenir le budget de tokens :
  * - le roster (bateaux + moteurs avec leurs ids) — il sert aussi de référentiel
  *   de validation des ids rendus par le modèle (anti-hallucination) ;
  * - le digest planning (tâches en retard / bientôt dues) et les certifications
  *   d'équipage à renouveler (#882), et l'équipage des réservations des
- *   deux prochaines semaines (#883).
+ *   deux prochaines semaines (#883) ;
+ * - les noms du catalogue de tags (#1330).
  */
 @inject()
 export default class AssistantContextService {
@@ -39,8 +43,36 @@ export default class AssistantContextService {
     private boatListService: BoatListService,
     private planningService: PlanningService,
     private crewService: CrewService,
-    private crewPlanningService: CrewPlanningService
+    private crewPlanningService: CrewPlanningService,
+    private objectTagService: ObjectTagService
   ) {}
+
+  /**
+   * Noms du catalogue de tags (#1330), par ordre alphabétique, bornés en nombre
+   * et en longueur. `null` sans tag ou flag `tags` coupé : pas de section.
+   */
+  async buildTagLine(user: User, locale: AiSuggestionLocale): Promise<string | null> {
+    if (user.organizationId === null) return null
+    const tags = await this.objectTagService.options(user.organizationId)
+    if (tags.length === 0) return null
+
+    const names: string[] = []
+    let length = 0
+    for (const tag of tags.slice(0, ASSISTANT_TAG_CATALOGUE_MAX_TAGS)) {
+      const name = JSON.stringify(tag.name)
+      length += name.length + 2
+      if (length > ASSISTANT_TAG_CATALOGUE_MAX_CHARS) break
+      names.push(name)
+    }
+
+    const line = names.join(', ')
+    const hidden = tags.length - names.length
+    if (hidden === 0) return line
+    // eslint-disable-next-line no-restricted-syntax -- fragment de prompt destiné au modèle, jamais affiché
+    return locale === 'fr'
+      ? `${line} (liste tronquée : ${hidden} autres tags existent)`
+      : `${line} (truncated list: ${hidden} more tags exist)`
+  }
 
   /** Roster complet de l'org — la troncature ne s'applique qu'à l'affichage prompt. */
   async buildFleetRoster(user: User): Promise<AssistantFleetRoster> {

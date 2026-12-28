@@ -2,6 +2,7 @@ import BoatEngine from '#models/boat_engine'
 import type User from '#models/user'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import AssistantProductHelpService from '#services/assistant_product_help_service'
+import AssistantTaggedObjectsService from '#services/assistant_tagged_objects_service'
 import BoatEnginePartService from '#services/boat_engine_part_service'
 import BoatAvailabilityService from '#services/boat_availability_service'
 import { BOAT_STATUSES } from '#shared/types/boat_status'
@@ -13,10 +14,12 @@ import BoatSafetyComplianceService from '#services/boat_safety_compliance_servic
 import BudgetService from '#services/budget_service'
 import ClientService from '#services/client_service'
 import DashboardService from '#services/dashboard_service'
+import FeatureFlagService from '#services/feature_flag_service'
 import FleetReportingService from '#services/fleet_reporting_service'
 import InventoryService from '#services/inventory_service'
 import InvoiceService from '#services/invoice_service'
 import NavigationService from '#services/navigation_service'
+import ObjectTagService from '#services/object_tag_service'
 import OrganizationModuleService from '#services/organization_module_service'
 import PlanningService from '#services/planning_service'
 import PortService from '#services/port_service'
@@ -25,8 +28,11 @@ import QuotaService from '#services/quota_service'
 import SubscriptionService from '#services/subscription_service'
 import { effectivePartStock } from '#shared/helpers/inventory'
 import { DEFAULT_APP_LOCALE } from '#shared/helpers/locale_path'
+import { TAGGABLE_COLUMNS } from '#shared/constants/tags'
 import type { AiSuggestionLocale, AiToolCall, AiToolDefinition } from '#shared/types/ai'
+import type { TaggableEntity, TagSummary } from '#shared/types/tag'
 import {
+  ASSISTANT_TAGGED_OBJECTS_TOOL,
   ASSISTANT_TOOL_RESULT_MAX_CHARS,
   type AssistantToolSpec,
 } from '#shared/types/assistant_tools'
@@ -73,6 +79,13 @@ function toEnum<T extends string>(value: unknown, allowed: readonly T[]): T | nu
   return str !== null && (allowed as readonly string[]).includes(str) ? (str as T) : null
 }
 
+const TAGGABLE_ENTITIES = Object.keys(TAGGABLE_COLUMNS) as TaggableEntity[]
+
+/** Champ `tags` d'une ligne : absent sans tag, pour ne pas peser sur le résultat. */
+function tagsField(tags: TagSummary[] | undefined): { tags?: string[] } {
+  return tags === undefined || tags.length === 0 ? {} : { tags: tags.map((tag) => tag.name) }
+}
+
 /**
  * Sérialisation d'un résultat d'outil, tronquée à
  * `ASSISTANT_TOOL_RESULT_MAX_CHARS` avec `truncated: true` — sans elle,
@@ -97,7 +110,8 @@ export function serializeToolResult(result: unknown): string {
  * outil d'écriture.
  *
  * `definitionsFor` ne renvoie que les outils autorisés pour le rôle
- * (capability) et le plan (quotas effectifs — tier + modules + add-ons).
+ * (capability) et le plan (quotas effectifs — tier + modules + add-ons). Un
+ * outil dont le feature flag est coupé est traité comme inconnu.
  * `run` ne lève jamais : toute erreur devient `{ error }` renvoyé au modèle
  * comme résultat d'outil, ce qui lui laisse une chance de se corriger.
  */
@@ -125,7 +139,10 @@ export default class AssistantToolsService {
     private availabilityService: BoatAvailabilityService,
     private reportingService: FleetReportingService,
     private inventoryService: InventoryService,
-    private purchaseOrderService: PurchaseOrderService
+    private purchaseOrderService: PurchaseOrderService,
+    private featureFlagService: FeatureFlagService,
+    private objectTagService: ObjectTagService,
+    private taggedObjectsService: AssistantTaggedObjectsService
   ) {}
 
   /** Outils proposés au modèle pour cet utilisateur (rôle + plan). */
@@ -134,7 +151,7 @@ export default class AssistantToolsService {
     const quotas = await this.moduleService.getEffectiveQuotas(user.organization)
 
     const definitions: AiToolDefinition[] = []
-    for (const tool of this.#tools()) {
+    for (const tool of await this.#activeTools(user)) {
       if (tool.capability !== undefined) {
         if (user.organizationId === null) continue
         const allowed = await user.hasPermission(user.organizationId, tool.capability)
@@ -161,15 +178,16 @@ export default class AssistantToolsService {
     call: AiToolCall,
     locale: AiSuggestionLocale = DEFAULT_APP_LOCALE
   ): Promise<string> {
-    const tool = this.#tools().find((t) => t.name === call.name)
-    if (tool === undefined) {
-      return this.#serialize({
-        error: `Unknown tool "${call.name}"`,
-        validTools: this.#tools().map((t) => t.name),
-      })
-    }
-
     try {
+      const tools = await this.#activeTools(user)
+      const tool = tools.find((t) => t.name === call.name)
+      if (tool === undefined) {
+        return this.#serialize({
+          error: `Unknown tool "${call.name}"`,
+          validTools: tools.map((t) => t.name),
+        })
+      }
+
       if (user.organization === undefined) await user.load('organization')
       if (tool.capability !== undefined) {
         const allowed =
@@ -193,6 +211,18 @@ export default class AssistantToolsService {
 
   #serialize(result: unknown): string {
     return serializeToolResult(result)
+  }
+
+  /** Le registre sans les outils dont le feature flag est coupé pour l'organisation. */
+  async #activeTools(user: User): Promise<AssistantTool[]> {
+    const active: AssistantTool[] = []
+    for (const tool of this.#tools()) {
+      const enabled =
+        tool.featureFlag === undefined ||
+        (await this.featureFlagService.isEnabled(tool.featureFlag, user.organizationId))
+      if (enabled) active.push(tool)
+    }
+    return active
   }
 
   #tools(): AssistantTool[] {
@@ -227,7 +257,7 @@ export default class AssistantToolsService {
       {
         name: 'get_boat',
         description:
-          'Full detail of one boat: availability status (with reason, date and upcoming unavailability windows from dated tasks and open incidents), hull, engines, sails, equipment, Division 240 safety compliance, and optionally the yearly budget.',
+          'Full detail of one boat: availability status (with reason, date and upcoming unavailability windows from dated tasks and open incidents), hull, engines (with their tags), sails, equipment, Division 240 safety compliance, and optionally the yearly budget.',
         parameters: {
           type: 'object',
           properties: {
@@ -244,6 +274,11 @@ export default class AssistantToolsService {
           const boat = await this.boatHullService.getFullDetailForUser(user, boatId)
           const safety = this.safetyComplianceService.forBoat(boat)
           const availability = await this.availabilityService.summaryForBoat(boat)
+          const engineTags = await this.objectTagService.tagsFor(
+            boat.organizationId,
+            'boatEngine',
+            boat.engines.map((engine) => engine.id)
+          )
           const budget = toBool(args.includeBudget)
             ? await this.budgetService.getForBoat(
                 boat,
@@ -277,6 +312,7 @@ export default class AssistantToolsService {
               status: engine.status,
               powerHp: engine.powerHp,
               hours: engine.hours,
+              ...tagsField(engineTags.get(engine.id)),
             })),
             sailsCount: boat.sails.length,
             hasRig: boat.rig !== null,
@@ -302,7 +338,7 @@ export default class AssistantToolsService {
       {
         name: 'get_engine',
         description:
-          'Detail of one engine of the fleet: identity, running hours, spare parts inventory and low-stock parts.',
+          'Detail of one engine of the fleet: identity, running hours, tags, spare parts inventory (with their tags) and low-stock parts.',
         parameters: {
           type: 'object',
           properties: {
@@ -329,6 +365,14 @@ export default class AssistantToolsService {
             this.enginePartService.listForEngine(engine.id),
             this.enginePartService.listLowStock(engine.id),
           ])
+          const shownParts = parts.slice(0, 30)
+          const shownLowStock = lowStock.slice(0, 30)
+          const [engineTags, partTags] = await Promise.all([
+            this.objectTagService.tagsFor(user.organizationId!, 'boatEngine', [engine.id]),
+            this.objectTagService.tagsFor(user.organizationId!, 'boatEnginePart', [
+              ...new Set([...shownParts, ...shownLowStock].map((part) => part.id)),
+            ]),
+          ])
           const toPartRow = (part: (typeof parts)[number]) => {
             // Reliée à l'inventaire (#892), la pièce lit le stock de l'atelier.
             const view = effectivePartStock(part, part.inventoryItem)
@@ -340,6 +384,7 @@ export default class AssistantToolsService {
               minStockAlert: view.minStockAlert,
               fromInventory: view.fromInventory,
               wearState: part.wearState,
+              ...tagsField(partTags.get(part.id)),
             }
           }
           return {
@@ -354,8 +399,9 @@ export default class AssistantToolsService {
             powerHp: engine.powerHp,
             hours: engine.hours,
             serialNumber: engine.serialNumber,
-            parts: parts.slice(0, 30).map(toPartRow),
-            lowStockParts: lowStock.slice(0, 30).map(toPartRow),
+            ...tagsField(engineTags.get(engine.id)),
+            parts: shownParts.map(toPartRow),
+            lowStockParts: shownLowStock.map(toPartRow),
           }
         },
       },
@@ -475,7 +521,7 @@ export default class AssistantToolsService {
       {
         name: 'inventory_status',
         description:
-          'Central parts inventory of the workshop (#892): items with quantity, unit, alert threshold, location, average cost and usual supplier — items at or below their threshold first — plus open purchase orders (draft or sent). Use it for "how many oil filters are left", "what should I reorder", "is my order received". Engine parts linked to an item read their stock from it.',
+          'Central parts inventory of the workshop (#892): items with quantity, unit, alert threshold, location, average cost, usual supplier and tags — items at or below their threshold first — plus open purchase orders (draft or sent). Use it for "how many oil filters are left", "what should I reorder", "is my order received". Engine parts linked to an item read their stock from it.',
         parameters: {
           type: 'object',
           properties: {
@@ -487,12 +533,17 @@ export default class AssistantToolsService {
         planFlags: ['canManageInventory'],
         execute: async (user, args) => {
           if (user.organizationId === null) return { error: 'No organization' }
+          const withTags = await this.objectTagService.isEnabled(user.organizationId)
           const [items, orders] = await Promise.all([
-            this.inventoryService.list(user.organizationId, {
-              q: toStr(args.query) ?? '',
-              filter: toBool(args.lowOnly) ? 'low' : 'all',
-              tag: null,
-            }),
+            this.inventoryService.list(
+              user.organizationId,
+              {
+                q: toStr(args.query) ?? '',
+                filter: toBool(args.lowOnly) ? 'low' : 'all',
+                tag: null,
+              },
+              { withTags }
+            ),
             this.purchaseOrderService.list(user.organizationId),
           ])
           const sorted = [...items].sort((a, b) => Number(b.isLow) - Number(a.isLow))
@@ -511,6 +562,7 @@ export default class AssistantToolsService {
               averageCost: item.averageCost,
               supplier: item.supplierName,
               linkedEngineParts: item.linkedPartsCount,
+              ...tagsField(item.tags),
             })),
             openOrders: orders
               .filter((order) => order.status === 'draft' || order.status === 'sent')
@@ -524,6 +576,43 @@ export default class AssistantToolsService {
                 lines: order.lines.map((line) => `${line.quantity} × ${line.itemName}`),
               })),
           }
+        },
+      },
+      {
+        name: ASSISTANT_TAGGED_OBJECTS_TOOL,
+        description:
+          'Objects of the fleet that carry a tag, all types in one call: total per type and a capped list (type, id, label, boat, tags). Use it for "what is tagged winterizing", "which engines are under warranty". Case and accents of the tag are ignored; an unknown tag returns the closest existing names. When truncated is true, only part of the objects is listed: narrow with type or boatId.',
+        parameters: {
+          type: 'object',
+          properties: {
+            tag: { type: 'string', description: 'Tag name' },
+            type: {
+              type: 'string',
+              enum: TAGGABLE_ENTITIES,
+              description: 'Only this type of object',
+            },
+            boatId: {
+              type: 'number',
+              description: 'Only the objects of this boat (inventory items belong to no boat)',
+            },
+          },
+          required: ['tag'],
+        },
+        capability: 'boats.view',
+        featureFlag: 'tags',
+        execute: async (user, args) => {
+          const tag = toStr(args.tag)
+          if (tag === null) return { error: 'tag is required' }
+          // Un filtre illisible est refusé : ignoré, la réponse passerait pour filtrée.
+          const type = toEnum(args.type, TAGGABLE_ENTITIES)
+          if (type === null && toStr(args.type) !== null) {
+            return { error: `Unknown type "${toStr(args.type)}"`, validTypes: TAGGABLE_ENTITIES }
+          }
+          const boatId = toInt(args.boatId)
+          if (boatId === null && toStr(args.boatId) !== null) {
+            return { error: 'boatId must be a boat id from the fleet roster' }
+          }
+          return this.taggedObjectsService.search(user, { tag, type, boatId })
         },
       },
       {

@@ -24,6 +24,7 @@ AiAssistantConversation (blob messages)      ← un seul save par tour
 ```
 
 - **Contexte injecté** : le roster (bateaux + moteurs) et le digest planning restent injectés dans le prompt système à chaque tour (`AssistantContextService`) — les questions simples se résolvent sans outil, donc sans surcoût. S'y ajoutent la **page courante** (`AssistantPageContextService`) et jusqu'à deux **playbooks** (`AssistantPlaybookService`) — voir §7.
+- **Catalogue de tags** (#1330) : `AssistantContextService.buildTagLine` ajoute les noms de tag de l'organisation, au plus 60 noms et 1200 caractères, avec le nombre de tags omis. Pas de section sans tag, ni quand `list_tagged_objects` n'est pas proposé (rôle, flag `tags` coupé).
 - **Boucle d'outils** (`#exchange`) : tant que le modèle renvoie des appels d'outils, ils sont exécutés et leurs résultats repoussés dans le fil. Bornes : `ASSISTANT_MAX_TOOL_ROUNDS` (3) et `ASSISTANT_MAX_TOOL_CALLS_PER_TURN` (6). Budget de conversation franchi en cours de boucle → un dernier appel **sans** outils obtient la réponse finale.
 - **Relance corrective** : une réponse finale hors contrat déclenche UNE relance (« réponds uniquement par l'objet JSON »), puis `AiInvalidResponseError` — rien n'est persisté en cas d'échec (invariant #602/#634).
 - **Échafaudage de tour** : les messages d'outils ne sont **jamais** stockés dans la conversation. Seuls le message utilisateur et la réponse finale entrent dans le blob (fenêtre d'historique de 12 messages préservée). Les tokens de tous les appels du tour sont sommés puis émargés une seule fois (`recordUsage`).
@@ -40,23 +41,37 @@ AiAssistantConversation (blob messages)      ← un seul save par tour
 
 Tolérance au petit modèle (`mistral-small-latest` par défaut) : arguments coercés (`"22"` → `22`), JSON d'arguments invalide dégradé en `{}`, nom d'outil inconnu → liste des noms valides, appel accompagné de texte traité comme un appel.
 
-## 3. Les onze outils (`AssistantToolsService`)
+## 3. Les treize outils (`AssistantToolsService`)
 
-| Outil                     | Enveloppe                                                                           | Garde                                      |
-| ------------------------- | ----------------------------------------------------------------------------------- | ------------------------------------------ |
-| `list_boats`              | `BoatListService.listForUser`                                                       | `boats.view`                               |
-| `get_boat`                | `BoatHullService.getFullDetailForUser` + conformité Division 240 + budget optionnel | `boats.view`                               |
-| `get_engine`              | moteur résolu borné org + pièces (`listForEngine`, `listLowStock`)                  | `boats.view`                               |
-| `list_maintenance`        | planning (`PlanningService`) ou historique (`BoatMaintenanceService`) selon `scope` | `maintenance.view`                         |
-| `fleet_overview`          | `DashboardService.getForUser`                                                       | `boats.view`                               |
-| `fleet_financial_report`  | `FleetReportingService.getReport` (#887) : totaux + 15 bateaux, tri par coût        | `reports.view` + `canViewReports`          |
-| `list_ports`              | `PortService.listWithSpotsForOrg`                                                   | `ports.view` + `canManagePorts`            |
-| `list_operations`         | journal / carburant / incidents selon `kind`                                        | `boats.view`                               |
-| `list_commercial`         | réservations / clients / factures selon `kind`                                      | `invoices.view` + un flag commercial actif |
-| `search_product_help`     | base de connaissance produit                                                        | aucune                                     |
-| `get_organization_status` | quotas effectifs + usage + abonnement                                               | `subscription.view`                        |
+| Outil                     | Enveloppe                                                                                                       | Garde                                                                       |
+| ------------------------- | --------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- |
+| `list_boats`              | `BoatListService.listForUser`                                                                                   | `boats.view`                                                                |
+| `get_boat`                | `BoatHullService.getFullDetailForUser` + conformité Division 240 + budget optionnel                             | `boats.view`                                                                |
+| `get_engine`              | moteur résolu borné org + pièces (`listForEngine`, `listLowStock`)                                              | `boats.view`                                                                |
+| `list_maintenance`        | planning (`PlanningService`) ou historique (`BoatMaintenanceService`) selon `scope`                             | `maintenance.view`                                                          |
+| `fleet_overview`          | `DashboardService.getForUser`                                                                                   | `boats.view`                                                                |
+| `fleet_financial_report`  | `FleetReportingService.getReport` (#887) : totaux + 15 bateaux, tri par coût                                    | `reports.view` + `canViewReports`                                           |
+| `inventory_status`        | `InventoryService.list` (articles et tags, sous le seuil d'abord) + commandes ouvertes (`PurchaseOrderService`) | `inventory.view` + `canManageInventory`                                     |
+| `list_tagged_objects`     | `AssistantTaggedObjectsService.search` (#1330) : objets qui portent un tag, tous types confondus                | `boats.view` + feature flag `tags` ; articles : gardes d'`inventory_status` |
+| `list_ports`              | `PortService.listWithSpotsForOrg`                                                                               | `ports.view` + `canManagePorts`                                             |
+| `list_operations`         | journal / carburant / incidents selon `kind`                                                                    | `boats.view`                                                                |
+| `list_commercial`         | réservations / clients / factures selon `kind`                                                                  | `invoices.view` + un flag commercial actif                                  |
+| `search_product_help`     | base de connaissance produit                                                                                    | aucune                                                                      |
+| `get_organization_status` | quotas effectifs + usage + abonnement                                                                           | `subscription.view`                                                         |
 
 **Cloisonnement** : l'utilisateur et l'organisation viennent toujours du contexte authentifié, jamais des arguments du modèle. Un id passé en argument est résolu par un service qui filtre déjà sur `organizationId` (`getFullDetailForUser` lève `BoatNotFoundError`) ou par une requête bornée aux bateaux de l'org. Aucun outil d'écriture. `definitionsFor(user)` filtre par capability du rôle ET par flags de plan **effectifs** (tier + modules + add-ons, via `OrganizationModuleService.getEffectiveQuotas`). `run()` ne lève jamais : toute erreur devient `{ error }` renvoyé au modèle.
+
+**Feature flag** : un outil qui déclare `featureFlag` n'existe pas quand le flag est coupé pour l'organisation. `definitionsFor` ne l'annonce pas, et `run` le traite comme un nom inconnu, absent aussi de `validTools`.
+
+**Objets par tag** (`list_tagged_objects`, #1330) :
+
+- Arguments : `tag` (comparé par `normalizeTagName`), `type` (une clé de `TAGGABLE_COLUMNS`) et `boatId`, tous deux facultatifs. Un `type` ou un `boatId` illisible est refusé plutôt qu'ignoré : la réponse passerait pour filtrée.
+- Résultat : `{ tag, total, totalsByType, truncated, objects }`, chaque objet portant type, id, libellé, bateau et tags. Au plus `ASSISTANT_TAGGED_OBJECTS_MAX` (40) objets, un de chaque type à tour de rôle, puis des lignes retirées jusqu'à tenir dans `ASSISTANT_TOOL_RESULT_MAX_CHARS`. Les totaux comptent tout.
+- Tag inconnu : `error`, `availableTags` (20 noms au plus, du plus proche au plus éloigné, `rankTagNames`) et `totalTags`.
+- Résolution par entité : `RESOLVERS`, un `Record<TaggableEntity, …>` exhaustif. Une entité ajoutée à `TAGGABLE_COLUMNS` sans résolution fait échouer le typecheck.
+- Périmètre : bateaux de l'organisation hors corbeille ; pour un `boat_owner`, ses seuls bateaux (pivot `boat_owners`). Ce rôle n'a pas `boats.view` : l'outil ne lui est pas proposé, la borne est une seconde barrière.
+
+`get_boat` (moteurs), `get_engine` (moteur et pièces) et `inventory_status` ajoutent un champ `tags` aux objets tagués, absent sinon. Avec le flag actif, `query` d'`inventory_status` cherche aussi dans les noms de tag.
 
 **Bornage** : formes compactes (listes plafonnées, champs explicites), sérialisation tronquée à `ASSISTANT_TOOL_RESULT_MAX_CHARS` (4000) avec `truncated: true`.
 
@@ -155,6 +170,7 @@ Sans réseau (état de connectivité ≠ `online`, #953), Mistral ne répondrait
 - `tests/unit/services/assistant_playbook_service.spec.ts` — sélection déterministe, bonus de page, gating de plan, bornes de contenu.
 - `tests/unit/services/assistant_page_context_service.spec.ts` — normalisation d'URL (pure).
 - `tests/functional/assistant/assistant_tools.spec.ts` — filtrage par rôle et par plan, cloisonnement inter-org, coercion.
+- `tests/functional/assistant/assistant_tags.spec.ts` (#1330) — objets par tag (types, filtres, tag inconnu, cloisonnement, corbeille, droits, borne de taille), tags des autres outils, catalogue du prompt, flag coupé.
 - `tests/functional/assistant/assistant_chat.spec.ts` — boucle scriptée (faux adaptateur `swapFakeAiProvider` en file de réponses, sous la vraie passerelle) : outil exécuté, bornes, relance corrective, tokens sommés, rien persisté en échec, `propose_action` rangé en pending, contexte de page dans le prompt.
 - `tests/functional/assistant/assistant_actions.spec.ts` — confirmation par kind (écriture réelle + audit + carte), Bouncer, plan re-vérifié, blob legacy sans `kind`, entité disparue.
 - `tests/functional/assistant/plan_downgrade.spec.ts` / `tests/inertia/assistant_panel_plan_downgrade.spec.ts` (#1195) — plan rétrogradé : refus et archivage possibles, le reste bloqué ; panneau en lecture.

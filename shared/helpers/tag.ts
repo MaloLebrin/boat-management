@@ -33,3 +33,27 @@ export function defaultTagColor(name: string): TagColor {
   }
   return TAG_COLORS[hash % TAG_COLORS.length]
 }
+
+/** Paires de lettres d'un nom normalisé ; un nom d'une lettre se compte lui-même. */
+function letterPairs(name: string): Set<string> {
+  const chars = [...normalizeTagName(name)]
+  if (chars.length === 1) return new Set(chars)
+  return new Set(chars.slice(1).map((char, index) => chars[index] + char))
+}
+
+/**
+ * Noms de tag du plus proche au plus éloigné d'une saisie (coefficient de Dice
+ * sur les paires de lettres) ; à égalité, l'ordre reçu est conservé.
+ */
+export function rankTagNames(input: string, names: readonly string[]): string[] {
+  const wanted = letterPairs(input)
+  const score = (name: string) => {
+    const pairs = letterPairs(name)
+    const common = [...pairs].filter((pair) => wanted.has(pair)).length
+    return (2 * common) / (pairs.size + wanted.size || 1)
+  }
+  return names
+    .map((name) => ({ name, score: score(name) }))
+    .sort((a, b) => b.score - a.score)
+    .map(({ name }) => name)
+}
