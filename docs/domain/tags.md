@@ -1,8 +1,8 @@
 # Tags des objets de la flotte
 
-Épopée #1156. Socle livré par #1157, articles d'inventaire par #1163, moteurs et pièces moteur par #1255.
+Épopée #1156. Socle livré par #1157, articles d'inventaire par #1163, moteurs et pièces moteur par #1255, les sept autres équipements du bateau par #1329.
 
-Un tag regroupe librement des objets de la flotte, par exemple « hivernage », « à commander » ou « sous garantie ». Les objets taggables sont les objets physiques et dénombrables : articles d'inventaire, moteurs, pièces moteur, équipements génériques, voiles, batteries, équipements de sécurité, réservoirs, gréement et appareils d'instruments. Chaque type est branché par un lot de l'épopée.
+Un tag regroupe librement des objets de la flotte, par exemple « hivernage », « à commander » ou « sous garantie ». Les objets taggables sont les objets physiques et dénombrables : articles d'inventaire, moteurs, pièces moteur, équipements génériques, voiles, batteries, équipements de sécurité, réservoirs, gréement et appareils d'instruments. Tous sont branchés.
 
 ## Modèle
 
@@ -53,11 +53,18 @@ L'écran liste les tags avec le nombre d'objets qui les portent, propose la cré
 
 ## Entités taggables
 
-| Entité                                   | Colonne de `taggings` | Lot   |
-| ---------------------------------------- | --------------------- | ----- |
-| Article d'inventaire (`inventory_items`) | `inventory_item_id`   | #1163 |
-| Moteur (`boat_engines`)                  | `boat_engine_id`      | #1255 |
-| Pièce moteur (`boat_engine_parts`)       | `boat_engine_part_id` | #1255 |
+| Entité                                             | Colonne de `taggings`       | Lot   |
+| -------------------------------------------------- | --------------------------- | ----- |
+| Article d'inventaire (`inventory_items`)           | `inventory_item_id`         | #1163 |
+| Moteur (`boat_engines`)                            | `boat_engine_id`            | #1255 |
+| Pièce moteur (`boat_engine_parts`)                 | `boat_engine_part_id`       | #1255 |
+| Équipement générique (`boat_generic_equipment`)    | `boat_generic_equipment_id` | #1329 |
+| Voile (`boat_sails`)                               | `boat_sail_id`              | #1329 |
+| Batterie (`boat_batteries`)                        | `boat_battery_id`           | #1329 |
+| Équipement de sécurité (`boat_safety_equipment`)   | `boat_safety_equipment_id`  | #1329 |
+| Réservoir (`boat_tanks`)                           | `boat_tank_id`              | #1329 |
+| Gréement (`boat_rigs`)                             | `boat_rig_id`               | #1329 |
+| Appareil d'instruments (`boat_instrument_devices`) | `boat_instrument_device_id` | #1329 |
 
 La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste toutes ces colonnes ; l'unicité `(tag_id, <colonne>)` empêche de poser deux fois un tag sur un objet.
 
@@ -74,8 +81,20 @@ La contrainte `taggings_one_target` (`CHECK (num_nonnulls(...) = 1)`) liste tout
 - **Saisie** : `tags` facultatif dans les validateurs moteur et pièce (`tagNames()`, `app/validators/tag.ts`). Absent, les tags ne changent pas ; une chaîne vide (`null` après le body parser) ou une liste vide les retire. `BoatEngineService` et `BoatEnginePartService` appellent `syncTags` dans leur transaction.
 - **Inventaire moteur** : `GET /engines?tag=<id>` filtre la liste (`0` ou un tag hors catalogue : tous). La recherche `q` trouve aussi un moteur par le nom d'un de ses tags. Les tags de ses pièces ne comptent pas.
 - **Pièces** : elles n'ont pas de liste transverse. L'onglet « Pièces » de la fiche moteur les filtre par tag, dans le navigateur.
-- **Fiche bateau** : `tagOptions` y est une prop différée (groupe `maintenance`), pour le formulaire d'ajout d'un moteur ; la carte « Moteurs » n'affiche pas les tags.
+- **Fiche bateau** : `tagOptions` y est une prop différée (groupe `maintenance`), pour les formulaires ; la carte « Moteurs » affiche les pastilles depuis #1329.
 - Supprimer un moteur supprime ses liens et ceux de ses pièces (cascade).
+
+### Autres équipements du bateau (#1329)
+
+Équipements génériques, voiles, batteries, sécurité, réservoirs, gréement et appareils d'instruments.
+
+- **Droit** : `BoatPolicy.edit`, comme pour les moteurs.
+- **Saisie** : `tags` facultatif dans les six validateurs (`tagNames()`), avec la même règle : absent, rien ne change ; vide, les tags sont retirés. Chaque service écrit l'objet et ses tags dans une même transaction : si le catalogue est plein, ni l'un ni l'autre n'est enregistré.
+- **Appareils d'instruments** : ils viennent de la boîte et n'ont pas de formulaire. `PATCH /boats/:boatId/instrument-devices/:deviceId/tags` (`boats.instrumentDevices.updateTags`) n'édite que leurs tags, depuis `InstrumentInventoryCard`. La route est gardée par le plan (module instruments) et par le flag `tags`. Un appareil d'un autre bateau lève `InstrumentDeviceNotFoundError`. `InstrumentInventoryService.sync` met à jour les lignes sans les recréer : un appareil garde donc ses tags, même disparu puis revenu.
+- **Fiche bateau** : `ObjectTagService.tagsForAll` charge les pastilles des équipements et des moteurs, avec une requête par type présent, quel que soit le nombre d'objets. Elles font partie de la réponse initiale, car elles préremplissent les formulaires : différées, un enregistrement trop rapide effacerait les tags. Les appareils portent les leurs dans la prop différée `inventory`.
+- **Filtre** : l'onglet « Équipements » filtre par tag dans le navigateur (`useBoatEquipmentFilter`), en plus du filtre par type. Il couvre aussi les moteurs, batteries et réservoirs, mais pas les appareils, qui sont dans l'onglet « Instruments ». Sous un tag, une section sans résultat disparaît, ainsi que le panneau de conformité, qui porte sur tout le bateau.
+- **Fiches** : pastilles sur les fiches équipement générique, voile, sécurité et gréement. Batteries, réservoirs et appareils n'ont pas de fiche.
+- Supprimer un équipement supprime ses liens (cascade), jamais les tags.
 
 ## Feature flag
 
@@ -84,6 +103,6 @@ Le flag **`tags`** est actif par défaut depuis #1163 ; il reste un interrupteur
 - l'écran et ses routes répondent 404 en lecture et flash `flash.featureFlags.unavailable` en écriture, et l'entrée « Tags » disparaît de la navigation Réglages (elle demande aussi `tags.view`) ;
 - l'inventaire n'envoie ni pastilles ni catalogue, ignore `?tag=` et ne cherche plus dans les noms de tag ;
 - le serveur ignore les `tags` envoyés à l'écriture d'un article, et le formulaire n'affiche ni n'envoie le champ ;
-- même règle pour les moteurs et les pièces, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `accept`), que les lots suivants réutilisent.
+- même règle pour les moteurs, les pièces et les autres équipements, portée par `ObjectTagService` (`TagService` derrière le flag : `options`, `tagsFor`, `tagsForAll`, `accept`).
 
 L'entrée `tags` de la base de connaissance du copilote (`product_knowledge.ts`) décrit la fonction, avec la cible de navigation `settings.tags`.

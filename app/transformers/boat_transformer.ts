@@ -33,6 +33,7 @@ import type {
 import type { BoatCategory } from '#shared/types/boat_catalog'
 import type { EngineStrokeType } from '#shared/types/engine_catalog'
 import type { ArmamentZone, SafetyComplianceReport } from '#shared/types/safety'
+import type { TaggableEntity, TagsByEntity, TagSummary } from '#shared/types/tag'
 import type {
   BoatComponentStatus,
   BoatMaintenanceEventRow,
@@ -101,6 +102,8 @@ export interface BoatShowShellContext {
    * contrôle : le panneau se contente alors d'inviter à renseigner la zone.
    */
   safetyCompliance: SafetyComplianceReport
+  /** Tags des équipements de la fiche (#1329) ; une entité absente n'a pas de tag. */
+  equipmentTags: TagsByEntity
 }
 
 export function toBoatOwnerSummary(boat: Boat): BoatOwnerBoatSummary {
@@ -282,8 +285,9 @@ function toFuelLog(log: BoatFuelLog): FuelLogRow {
 
 function toBoatDetail(
   boat: Boat,
-  ctx: Pick<BoatShowShellContext, 'positionHistory' | 'boatMedia'>
+  ctx: Pick<BoatShowShellContext, 'positionHistory' | 'boatMedia' | 'equipmentTags'>
 ): BoatShowDetail {
+  const tagsOf = (entity: TaggableEntity, id: number) => ctx.equipmentTags[entity]?.get(id) ?? []
   return {
     id: boat.id,
     name: boat.name,
@@ -310,12 +314,16 @@ function toBoatDetail(
     spotId: boat.spotId ?? null,
     spot: boat.spot ? toSpot(boat.spot) : null,
     positionHistory: ctx.positionHistory.map(toPositionHistoryEntry),
-    engines: boat.engines.map(toEngine),
-    sails: boat.sails.map(toSail),
-    rig: boat.rig ? toRig(boat.rig) : null,
+    engines: boat.engines.map((e) => toEngine(e, tagsOf('boatEngine', e.id))),
+    sails: boat.sails.map((s) => toSail(s, tagsOf('boatSail', s.id))),
+    rig: boat.rig ? toRig(boat.rig, tagsOf('boatRig', boat.rig.id)) : null,
     media: ctx.boatMedia.map(toMedia),
-    safetyEquipment: boat.safetyEquipment.map(toSafetyEquipmentItem),
-    genericEquipment: boat.genericEquipment.map(toGenericEquipmentItem),
+    safetyEquipment: boat.safetyEquipment.map((item) =>
+      toSafetyEquipmentItem(item, tagsOf('boatSafetyEquipment', item.id))
+    ),
+    genericEquipment: boat.genericEquipment.map((item) =>
+      toGenericEquipmentItem(item, tagsOf('boatGenericEquipment', item.id))
+    ),
   }
 }
 
@@ -348,7 +356,7 @@ function toPositionHistoryEntry(h: BoatPositionHistory): BoatPositionHistoryRow 
   }
 }
 
-function toEngine(e: Boat['engines'][number]): BoatShowEngineSummary {
+function toEngine(e: Boat['engines'][number], tags: TagSummary[]): BoatShowEngineSummary {
   return {
     id: e.id,
     kind: e.kind,
@@ -366,10 +374,11 @@ function toEngine(e: Boat['engines'][number]): BoatShowEngineSummary {
     // Synchro des heures par les instruments (#991) : prérempli à la clôture d'un trajet.
     instrumentKey: e.instrumentKey,
     status: e.status as BoatComponentStatus,
+    tags,
   }
 }
 
-function toSail(s: Boat['sails'][number]): BoatShowSail {
+function toSail(s: Boat['sails'][number], tags: TagSummary[]): BoatShowSail {
   return {
     id: s.id,
     sailType: s.sailType,
@@ -380,10 +389,11 @@ function toSail(s: Boat['sails'][number]): BoatShowSail {
     status: s.status as BoatComponentStatus,
     sailmaker: s.sailmaker,
     sailLoftId: s.sailLoftId,
+    tags,
   }
 }
 
-function toRig(rig: NonNullable<Boat['rig']>): BoatShowRig {
+function toRig(rig: NonNullable<Boat['rig']>, tags: TagSummary[]): BoatShowRig {
   return {
     id: rig.id,
     rigType: rig.rigType,
@@ -391,6 +401,7 @@ function toRig(rig: NonNullable<Boat['rig']>): BoatShowRig {
     mastCount: rig.mastCount,
     spreaders: rig.spreaders,
     status: rig.status as BoatComponentStatus,
+    tags,
   }
 }
 
@@ -409,7 +420,10 @@ function toMedia(m: Media): MediaRow {
   }
 }
 
-function toSafetyEquipmentItem(item: Boat['safetyEquipment'][number]): BoatShowSafetyEquipment {
+function toSafetyEquipmentItem(
+  item: Boat['safetyEquipment'][number],
+  tags: TagSummary[]
+): BoatShowSafetyEquipment {
   return {
     id: item.id,
     equipmentType: item.equipmentType,
@@ -419,10 +433,14 @@ function toSafetyEquipmentItem(item: Boat['safetyEquipment'][number]): BoatShowS
     notes: item.notes,
     purchasePrice: decimalColumnToNumber(item.purchasePrice),
     purchasedAt: item.purchasedAt?.toISODate() ?? null,
+    tags,
   }
 }
 
-function toGenericEquipmentItem(item: Boat['genericEquipment'][number]): BoatShowGenericEquipment {
+function toGenericEquipmentItem(
+  item: Boat['genericEquipment'][number],
+  tags: TagSummary[]
+): BoatShowGenericEquipment {
   return {
     id: item.id,
     category: item.category as GenericEquipmentCategory,
@@ -437,6 +455,7 @@ function toGenericEquipmentItem(item: Boat['genericEquipment'][number]): BoatSho
     notes: item.notes,
     purchasePrice: decimalColumnToNumber(item.purchasePrice),
     purchasedAt: item.purchasedAt?.toISODate() ?? null,
+    tags,
   }
 }
 

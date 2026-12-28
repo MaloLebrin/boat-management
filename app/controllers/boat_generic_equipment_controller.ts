@@ -3,6 +3,7 @@ import IncidentPolicy from '#policies/incident_policy'
 import BoatGenericEquipmentService from '#services/boat_generic_equipment_service'
 import { BoatEquipmentNotFoundError } from '#exceptions/boat_errors'
 import MediaService from '#services/media_service'
+import ObjectTagService from '#services/object_tag_service'
 import OrganizationService from '#services/organization_service'
 import BoatMaintenanceTaskService from '#services/boat_maintenance_task_service'
 import { toMaintenanceTaskRows } from '#transformers/boat_transformer'
@@ -26,7 +27,8 @@ export default class BoatGenericEquipmentController {
     private equipmentService: BoatGenericEquipmentService,
     private organizationService: OrganizationService,
     private mediaService: MediaService,
-    private taskService: BoatMaintenanceTaskService
+    private taskService: BoatMaintenanceTaskService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async show({ inertia, request, response, auth, params, bouncer, session, i18n }: HttpContext) {
@@ -45,13 +47,14 @@ export default class BoatGenericEquipmentController {
       return
     }
 
-    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions] =
+    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions, tags] =
       await Promise.all([
         bouncer.with(BoatPolicy).allows('edit', boat),
         bouncer.with(IncidentPolicy).allows('create', boat),
         this.mediaService.listForEntity('boat_generic_equipment', item.id),
         this.taskService.listForEquipment(boat.id, { type: 'generic', id: item.id }),
         maintenanceTaskPermissions(bouncer, boat),
+        this.objectTagService.tagsFor(boat.organizationId, 'boatGenericEquipment', [item.id]),
       ])
 
     return inertia.render('boats/generic_equipment_show', {
@@ -70,6 +73,7 @@ export default class BoatGenericEquipmentController {
         purchasePrice: item.purchasePrice ? Number.parseFloat(item.purchasePrice) : null,
         purchasedAt: item.purchasedAt ? item.purchasedAt.toISODate() : null,
         photos: media.filter((m) => m.kind === 'photo').map(toMediaRow),
+        tags: tags.get(item.id) ?? [],
       },
       canManage,
       canReportIncident,
@@ -88,10 +92,12 @@ export default class BoatGenericEquipmentController {
     const { equipmentModelId, ...body } = await request.validateUsing(
       createGenericEquipmentValidator
     )
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
     try {
       await this.equipmentService.create(user, boat, {
         ...body,
         equipmentModelId: parseEquipmentCatalogId(equipmentModelId),
+        tags,
       })
     } catch (error) {
       if (error instanceof BoatEquipmentNotFoundError) {
@@ -114,10 +120,12 @@ export default class BoatGenericEquipmentController {
     const { equipmentModelId, ...body } = await request.validateUsing(
       updateGenericEquipmentValidator
     )
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
     try {
       await this.equipmentService.update(user, boat, Number(params.itemId), {
         ...body,
         equipmentModelId: parseEquipmentCatalogId(equipmentModelId),
+        tags,
       })
     } catch (error) {
       if (error instanceof BoatEquipmentNotFoundError) {

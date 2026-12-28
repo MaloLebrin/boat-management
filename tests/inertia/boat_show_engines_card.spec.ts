@@ -56,6 +56,7 @@ function engine(overrides: Record<string, unknown> = {}) {
     documents: [],
     photos: [],
     parts: [],
+    tags: [],
     ...overrides,
   }
 }

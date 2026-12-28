@@ -595,6 +595,10 @@
     "confirmDelete": "Supprimer cet équipement ?",
     "viewDetail": "Voir le détail"
   },
+  "equipmentFilter": {
+    "noMatchTitle": "Aucun équipement ne porte ce tag",
+    "noMatchHint": "Choisissez un autre type ou un autre tag."
+  },
   "equipmentAddModal": {
     "title": "Nouvel équipement",
     "subtitle": "Sur {name} · l'équipement deviendra suivable pour la maintenance",

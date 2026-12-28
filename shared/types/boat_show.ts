@@ -59,6 +59,8 @@ export type BoatShowSafetyEquipment = {
   notes: string | null
   purchasePrice: number | null
   purchasedAt: string | null
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 /** Même règle que `BoatShowSafetyEquipment` pour les champs du formulaire. */
@@ -75,6 +77,8 @@ export type BoatShowGenericEquipment = {
   notes: string | null
   purchasePrice: number | null
   purchasedAt: string | null
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 export type MediaRow = {
@@ -163,6 +167,7 @@ export type BoatShowEngineSummary = Pick<
   | 'powerHp'
   | 'hours'
   | 'status'
+  | 'tags'
 > & {
   instrumentKey: string | null
 }
@@ -179,6 +184,8 @@ export type BoatShowSail = {
   sailmaker: string | null
   /** Rattachement facultatif au référentiel `sail_lofts` (#578). */
   sailLoftId: number | null
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 export type BoatShowRig = {
@@ -188,6 +195,8 @@ export type BoatShowRig = {
   mastCount: number | null
   spreaders: number | null
   status: BoatComponentStatus
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 /** Props of the equipment detail pages (`*_show.vue`), which expose a photo gallery. */

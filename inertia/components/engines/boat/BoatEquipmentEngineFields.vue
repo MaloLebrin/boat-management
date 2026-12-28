@@ -5,6 +5,7 @@ import BaseSelect from '~/components/base/BaseSelect.vue'
 import BoatEngineIdentityFields from '~/components/engines/boat/BoatEngineIdentityFields.vue'
 import TagFormField from '~/components/tags/TagFormField.vue'
 import { useT } from '~/composables/use_t'
+import { useTagsDraft } from '~/composables/use_tags_draft'
 import { useBoatOptions } from '~/composables/use_boat_options'
 import { useEngineCatalog } from '~/composables/use_engine_catalog'
 import { useEngineFormDraft } from '~/composables/use_engine_form_draft'
@@ -73,12 +74,7 @@ const serialNumber = ref('')
 const manufacturedAt = ref('')
 const powerHp = ref('')
 const status = ref('')
-// Noms de tags (#1255), en JSON : le brouillon ne range que des chaînes.
-const tagsDraft = ref('[]')
-const tags = computed<string[]>({
-  get: () => JSON.parse(tagsDraft.value),
-  set: (names) => (tagsDraft.value = JSON.stringify(names)),
-})
+const { draft: tagsDraft, tags } = useTagsDraft()
 
 function syncFromProps() {
   const e = props.engine

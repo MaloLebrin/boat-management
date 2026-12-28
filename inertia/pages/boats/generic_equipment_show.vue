@@ -10,6 +10,7 @@ import GenericShowTabInfo from '~/components/boats/equipment/show/tabs/GenericSh
 import GenericShowTabPhotos from '~/components/boats/equipment/show/tabs/GenericShowTabPhotos.vue'
 import EquipmentIncidentAction from '~/components/boats/incidents/EquipmentIncidentAction.vue'
 import EquipmentTasksSection from '~/components/boats/maintenance/EquipmentTasksSection.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useTabDeepLink } from '~/composables/use_tab_deep_link'
 import { useT } from '~/composables/use_t'
 import type { BoatGenericEquipmentDetail, MaintenanceTaskRow } from '~/types/boat_show'
@@ -74,6 +75,7 @@ const tab = useTabDeepLink<TabKey>({
               {{ t(`boats.options.genericEquipmentStatus.${item.status}`) }}
             </BaseBadge>
           </div>
+          <TagList :tags="item.tags" class="mt-3" />
         </div>
 
         <div class="flex flex-wrap items-center gap-2 justify-end">

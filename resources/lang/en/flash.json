@@ -653,6 +653,8 @@
     "ruleLimit": "Maximum number of rules reached for this boat.",
     "rulePathInvalid": "This instrument cannot carry a threshold rule.",
     "ruleNotFound": "This alert rule no longer exists.",
+    "deviceTagsSaved": "Device tags saved.",
+    "deviceNotFound": "This device no longer exists.",
     "ingestTokenIssued": "Plugin token generated. Copy it now: it will not be shown again.",
     "ingestTokenRevoked": "Plugin token revoked.",
     "ingestTokenNone": "No plugin token to revoke.",

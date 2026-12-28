@@ -8,6 +8,7 @@ import BaseCard from '~/components/base/BaseCard.vue'
 import EquipmentAddTaskButton from '~/components/boats/maintenance/EquipmentAddTaskButton.vue'
 import EquipmentReportIncidentButton from '~/components/boats/incidents/EquipmentReportIncidentButton.vue'
 import type { BoatShowRig } from '~/types/boat_show'
+import TagList from '~/components/tags/TagList.vue'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
 import { rigTypeLabel } from '~/utils/boat_enum_labels'
@@ -86,6 +87,7 @@ const { formatDate } = useDateFormat()
           </BaseButton>
         </div>
       </div>
+      <TagList :tags="rig.tags" class="mb-3" />
       <dl class="grid grid-cols-2 gap-x-6 gap-y-3 text-sm">
         <div>
           <dt class="text-fg-muted">{{ t('boats.rig.fields.rigType') }}</dt>

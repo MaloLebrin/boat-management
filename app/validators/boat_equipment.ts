@@ -136,6 +136,8 @@ const sailPayload = vine.object({
   // valeur aberrante doit se neutraliser en `null` plutôt que faire échouer la
   // saisie — `sailmaker` reste la source de vérité.
   sailLoftId: vine.string().trim().optional(),
+  // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 })
 
 export const storeBoatSailValidator = vine.create(sailPayload)
@@ -154,6 +156,7 @@ export type BoatSailFormBody = {
   purchasedAt?: DateTime | null
   sailmaker?: string
   sailLoftId?: string
+  tags?: string[] | null
 }
 
 const rigPayload = vine.object({
@@ -163,6 +166,8 @@ const rigPayload = vine.object({
   spreaders: vine.string().trim().optional(),
   status: vine.enum(equipmentStatuses).optional(),
   notes: vine.string().trim().maxLength(5000).optional(),
+  // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+  tags: tagNames().nullable().optional(),
 })
 
 export const upsertBoatRigValidator = vine.create(rigPayload)
@@ -199,6 +204,7 @@ export type BoatRigFormBody = {
   spreaders?: string
   status?: string
   notes?: string
+  tags?: string[] | null
 }
 
 function parseOptionalPositiveFloat(raw: string | undefined): number | null {

@@ -6,10 +6,12 @@ import type Boat from '#models/boat'
 import BoatTank from '#models/boat_tank'
 import type User from '#models/user'
 import InstrumentEntityAlertService from '#services/instrument_entity_alert_service'
+import TagService from '#services/tag_service'
 import type { BoatTankPayload } from '#shared/types/boat'
 import { assertBoatInUserOrg } from '#utils/boat_utils'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 /**
  * Réservoirs d'un bateau (#1037) — même patron que `boat_engine_service.ts` :
@@ -19,7 +21,10 @@ import db from '@adonisjs/lucid/services/db'
  */
 @inject()
 export default class BoatTankService {
-  constructor(private entityAlerts: InstrumentEntityAlertService) {}
+  constructor(
+    private entityAlerts: InstrumentEntityAlertService,
+    private tagService: TagService
+  ) {}
 
   async list(boat: Pick<Boat, 'id'>): Promise<BoatTank[]> {
     return BoatTank.query().where('boatId', boat.id).orderBy('type').orderBy('id')
@@ -56,6 +61,7 @@ export default class BoatTankService {
         { client: trx }
       )
       await this.entityAlerts.syncTank(boat, tank, trx)
+      await this.syncTags(boat, tank, payload.tags, trx)
       return tank
     })
   }
@@ -82,8 +88,21 @@ export default class BoatTankService {
       })
       await tank.save()
       await this.entityAlerts.syncTank(boat, tank, trx)
+      await this.syncTags(boat, tank, payload.tags, trx)
       return tank
     })
+  }
+
+  /** Remplace les tags de la cuve (#1329) ; `undefined` les laisse inchangés. */
+  private async syncTags(
+    boat: Boat,
+    tank: BoatTank,
+    names: string[] | undefined,
+    trx: TransactionClientContract
+  ) {
+    if (names === undefined) return
+    const target = { entity: 'boatTank', id: tank.id } as const
+    await this.tagService.syncTags(boat.organizationId, target, names, trx)
   }
 
   /** Relie (ou détache, avec `null`) une cuve à son identifiant Signal K. */

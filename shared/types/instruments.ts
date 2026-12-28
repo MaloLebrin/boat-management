@@ -1,3 +1,4 @@
+import type { TagSummary } from '#shared/types/tag'
 import type { DateTime } from 'luxon'
 import type { AisTarget } from '#shared/types/ais'
 import type { JsonValue } from '#shared/types/notification'
@@ -382,6 +383,8 @@ export interface InstrumentDevice {
   firstSeenAt: string
   lastSeenAt: string
   goneAt: string | null
+  /** Tags (#1329), triés par nom ; vide quand le flag `tags` est coupé. */
+  tags: TagSummary[]
 }
 
 /** Prop différée `inventory` : jamais `null` (#478). */

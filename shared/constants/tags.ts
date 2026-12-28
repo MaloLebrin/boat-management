@@ -25,4 +25,11 @@ export const TAGGABLE_COLUMNS = {
   inventoryItem: 'inventory_item_id',
   boatEngine: 'boat_engine_id',
   boatEnginePart: 'boat_engine_part_id',
+  boatGenericEquipment: 'boat_generic_equipment_id',
+  boatSail: 'boat_sail_id',
+  boatBattery: 'boat_battery_id',
+  boatSafetyEquipment: 'boat_safety_equipment_id',
+  boatTank: 'boat_tank_id',
+  boatRig: 'boat_rig_id',
+  boatInstrumentDevice: 'boat_instrument_device_id',
 } as const

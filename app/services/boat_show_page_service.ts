@@ -198,13 +198,29 @@ export default class BoatShowPageService {
       this.tankService.list(boat),
     ])
 
+    // Tags (#1329) dans la réponse initiale : ils préremplissent les formulaires
+    // d'édition ouverts depuis les cartes. Servis en différé, une modale ouverte
+    // avant leur arrivée les effacerait à l'enregistrement.
+    const idsOf = (rows: { id: number }[]) => rows.map((row) => row.id)
+    const equipmentTags = await this.objectTagService.tagsForAll(boat.organizationId, {
+      boatEngine: idsOf(boat.engines),
+      boatSail: idsOf(boat.sails),
+      boatRig: boat.rig ? [boat.rig.id] : [],
+      boatSafetyEquipment: idsOf(boat.safetyEquipment),
+      boatGenericEquipment: idsOf(boat.genericEquipment),
+      boatBattery: idsOf(batteries),
+      boatTank: idsOf(tanks),
+    })
+
     const { canManageInstruments, canIngestTelemetry, canManageMaintenance, ...rowAbilities } =
       abilities
 
     const props = {
       availability,
-      batteries: batteries.map(toBoatBatteryRow),
-      tanks: tanks.map(toBoatTankRow),
+      batteries: batteries.map((battery) =>
+        toBoatBatteryRow(battery, equipmentTags.boatBattery?.get(battery.id))
+      ),
+      tanks: tanks.map((tank) => toBoatTankRow(tank, equipmentTags.boatTank?.get(tank.id))),
       statusHistory: statusChanges.map(toBoatStatusChangeRow),
       ...toShowShellProps(boat, {
         positionHistory,
@@ -220,6 +236,7 @@ export default class BoatShowPageService {
         ...rowAbilities,
         initialTab: initialTabParam(ctx.request),
         safetyCompliance: this.safetyComplianceService.forBoat(boat),
+        equipmentTags,
       }),
       ...engineCatalog,
       ...equipmentCatalog,
@@ -414,8 +431,8 @@ export default class BoatShowPageService {
         }),
         'maintenance'
       ),
-      // Catalogue de tags (#1255) du formulaire moteur, ouvert à la demande :
-      // il n'alourdit pas la réponse initiale.
+      // Catalogue de tags (#1255) des formulaires d'équipement, ouverts à la
+      // demande : il n'alourdit pas la réponse initiale.
       tagOptions: inertia.defer(
         deferJson(() => this.objectTagService.options(boat.organizationId)),
         'maintenance'
@@ -504,7 +521,14 @@ export default class BoatShowPageService {
         deferJson(async () => {
           if (!instrumentsEnabled || !instrumentSource) return emptyInstrumentInventoryProps()
           const devices = await this.instrumentInventoryService.listForSource(instrumentSource)
-          return { devices: devices.map(toInstrumentDevice) }
+          const tags = await this.objectTagService.tagsFor(
+            boat.organizationId,
+            'boatInstrumentDevice',
+            devices.map((device) => device.id)
+          )
+          return {
+            devices: devices.map((device) => toInstrumentDevice(device, tags.get(device.id))),
+          }
         }),
         'instruments'
       ),

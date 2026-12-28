@@ -31,6 +31,7 @@ const rig = {
   mastCount: 1,
   spreaders: 2,
   status: 'operational' as const,
+  tags: [],
 }
 
 test('the rig card emits reportIncident with the rig reference (#813)', async () => {
@@ -68,6 +69,7 @@ test('the engines card emits one reference per engine', async () => {
           powerHp: null,
           hours: null,
           status: 'operational',
+          tags: [],
         } as never,
       ],
     },
@@ -95,6 +97,7 @@ test('a generic equipment row emits reportIncident whatever its status', async (
         quantity: null,
         status: 'ok',
         notes: null,
+        tags: [],
       } as never,
     },
   })

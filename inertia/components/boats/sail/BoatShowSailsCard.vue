@@ -11,6 +11,7 @@ import EquipmentAddTaskButton from '~/components/boats/maintenance/EquipmentAddT
 import EquipmentReportIncidentButton from '~/components/boats/incidents/EquipmentReportIncidentButton.vue'
 import type { BoatShowSail } from '~/types/boat_show'
 import BoatEquipmentSailFields from './BoatEquipmentSailFields.vue'
+import TagList from '~/components/tags/TagList.vue'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
 import { sailMaterialLabel, sailTypeLabel } from '~/utils/boat_enum_labels'
@@ -93,6 +94,8 @@ const isCreateOpen = ref(false)
                 {{ t('boats.sails.reef') }} {{ s.reefPoints }}
               </span>
             </div>
+
+            <TagList :tags="s.tags" class="mt-2" />
 
             <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-subtle">
               <span v-if="s.manufacturedAt"

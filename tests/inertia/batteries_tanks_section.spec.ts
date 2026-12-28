@@ -1,9 +1,10 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { beforeEach, describe, expect, test, vi } from 'vitest'
 
-const { post, put } = vi.hoisted(() => ({
+const { post, put, shared } = vi.hoisted(() => ({
   post: vi.fn(),
   put: vi.fn(),
+  shared: { featureFlags: ['tags'] as string[], tagOptions: [] },
 }))
 
 vi.mock('@adonisjs/inertia/vue', () => ({
@@ -15,6 +16,7 @@ vi.mock('@adonisjs/inertia/vue', () => ({
 }))
 
 vi.mock('@inertiajs/vue3', () => ({
+  usePage: () => ({ props: shared }),
   useForm: <T extends Record<string, unknown>>(initial: T) => {
     let transformFn: ((data: T) => unknown) | null = null
     const form = {
@@ -62,6 +64,7 @@ import type { BoatBatteryRow, BoatTankRow } from '../../shared/types/boat'
 beforeEach(() => {
   post.mockClear()
   put.mockClear()
+  shared.featureFlags = ['tags']
 })
 
 describe('BoatShowBatteriesSection (#1037)', () => {
@@ -75,6 +78,7 @@ describe('BoatShowBatteriesSection (#1037)', () => {
       lowVoltageV: 11.5,
       position: 0,
       instrumentKey: 'house',
+      tags: [{ id: 1, name: 'Hivernage', color: 'mint' }],
     },
   ]
 
@@ -87,6 +91,23 @@ describe('BoatShowBatteriesSection (#1037)', () => {
     expect(wrapper.text()).toContain('Servitude')
     expect(wrapper.text()).toContain('boats.batteries.chemistry.lithium')
     expect(wrapper.text()).toContain('200 Ah')
+  })
+
+  test('la ligne montre ses tags et la modification les renvoie, sauf flag coupé (#1329)', async () => {
+    const save = async () => {
+      const wrapper = mount(BoatShowBatteriesSection, {
+        props: { boatId: 7, batteries, canManage: true },
+      })
+      expect(wrapper.get('[data-testid="battery-row"]').text()).toContain('Hivernage')
+      await wrapper.get('[data-testid="battery-row"] button').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-testid="battery-edit-form"]').trigger('submit')
+      return put.mock.lastCall?.[1]
+    }
+
+    expect(await save()).toMatchObject({ tags: ['Hivernage'] })
+    shared.featureFlags = []
+    expect(await save()).not.toHaveProperty('tags')
   })
 
   test('empty state when no batteries', () => {
@@ -134,6 +155,7 @@ describe('BoatShowTanksSection (#1037)', () => {
       capacityL: 150,
       lowLevelPct: 20,
       instrumentKey: 'fuel.0',
+      tags: [{ id: 2, name: 'Urgent', color: 'coral' }],
     },
   ]
 
@@ -146,6 +168,23 @@ describe('BoatShowTanksSection (#1037)', () => {
     expect(wrapper.text()).toContain('Gasoil principal')
     expect(wrapper.text()).toContain('boats.tanks.type.fuel')
     expect(wrapper.text()).toContain('150 L')
+  })
+
+  test('la ligne montre ses tags et la modification les renvoie, sauf flag coupé (#1329)', async () => {
+    const save = async () => {
+      const wrapper = mount(BoatShowTanksSection, {
+        props: { boatId: 7, tanks, canManage: true },
+      })
+      expect(wrapper.get('[data-testid="tank-row"]').text()).toContain('Urgent')
+      await wrapper.get('[data-testid="tank-row"] button').trigger('click')
+      await flushPromises()
+      await wrapper.get('[data-testid="tank-edit-form"]').trigger('submit')
+      return put.mock.lastCall?.[1]
+    }
+
+    expect(await save()).toMatchObject({ tags: ['Urgent'] })
+    shared.featureFlags = []
+    expect(await save()).not.toHaveProperty('tags')
   })
 
   test('empty state when no tanks', () => {

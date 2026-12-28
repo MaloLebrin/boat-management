@@ -7,6 +7,7 @@ import type User from '#models/user'
 import BoatPolicy from '#policies/boat_policy'
 import BoatTankService from '#services/boat_tank_service'
 import BoatContextService from '#services/boat_context_service'
+import ObjectTagService from '#services/object_tag_service'
 import {
   tankInstrumentKeyValidator,
   boatTankValidator,
@@ -22,20 +23,23 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class BoatTanksController {
   constructor(
     private boatContext: BoatContextService,
-    private tankService: BoatTankService
+    private tankService: BoatTankService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async store(ctx: HttpContext) {
     return this.run(ctx, 'added', async (user, boat) => {
       const payload = await ctx.request.validateUsing(boatTankValidator)
-      await this.tankService.create(user, boat, payload)
+      const tags = await this.objectTagService.accept(boat.organizationId, payload.tags)
+      await this.tankService.create(user, boat, { ...payload, tags })
     })
   }
 
   async update(ctx: HttpContext) {
     return this.run(ctx, 'updated', async (user, boat) => {
       const payload = await ctx.request.validateUsing(boatTankValidator)
-      await this.tankService.update(user, boat, Number(ctx.params.tankId), payload)
+      const tags = await this.objectTagService.accept(boat.organizationId, payload.tags)
+      await this.tankService.update(user, boat, Number(ctx.params.tankId), { ...payload, tags })
     })
   }
 

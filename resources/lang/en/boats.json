@@ -1052,6 +1052,10 @@
       "cancel": "Cancel"
     }
   },
+  "equipmentFilter": {
+    "noMatchTitle": "No equipment matches this tag",
+    "noMatchHint": "Choose another type or another tag."
+  },
   "equipmentAddModal": {
     "title": "New equipment",
     "subtitle": "On {name} · the equipment will be trackable for maintenance",

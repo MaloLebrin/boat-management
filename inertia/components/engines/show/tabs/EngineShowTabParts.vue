@@ -7,6 +7,7 @@ import BaseSelect from '~/components/base/BaseSelect.vue'
 import EnginePartModal from '~/components/engines/show/EnginePartModal.vue'
 import TagList from '~/components/tags/TagList.vue'
 import { useNumberFormat } from '~/composables/use_number_format'
+import { useTagFilter } from '~/composables/use_tag_filter'
 import { useT } from '~/composables/use_t'
 import type { InventoryItemOption } from '#shared/types/inventory'
 import type { BoatShowEnginePart } from '~/types/boat_show'
@@ -32,24 +33,9 @@ const props = defineProps<{
 const { t } = useT()
 const { formatNumber } = useNumberFormat()
 
-// Filtre par tag (#1255), sur les pièces déjà chargées : seuls les tags portés
-// par une pièce de ce moteur sont proposés.
-const tagFilter = ref<string | number>('')
-const tagFilterOptions = computed(() => {
-  const tags = new Map(props.parts.flatMap((part) => part.tags).map((tag) => [tag.id, tag.name]))
-  return [...tags]
-    .map(([value, label]) => ({ value, label }))
-    .sort((a, b) => a.label.localeCompare(b.label))
-})
-// Un tag retiré de sa dernière pièce n'est plus proposé : la liste redevient complète.
-const activeTagId = computed(
-  () => tagFilterOptions.value.find((option) => option.value === Number(tagFilter.value))?.value
-)
-const visibleParts = computed(() =>
-  activeTagId.value === undefined
-    ? props.parts
-    : props.parts.filter((part) => part.tags.some((tag) => tag.id === activeTagId.value))
-)
+// Filtre par tag (#1255), sur les pièces déjà chargées.
+const { options: tagFilterOptions, activeTagId, select, matches } = useTagFilter(() => props.parts)
+const visibleParts = computed(() => props.parts.filter(matches))
 
 const isModalOpen = ref(false)
 const editingPart = ref<BoatShowEnginePart | null>(null)
@@ -91,7 +77,7 @@ function deletePart(partId: number) {
       :options="tagFilterOptions"
       :placeholder="t('common.tags.all')"
       allow-empty
-      @update:model-value="tagFilter = $event"
+      @update:model-value="select"
     />
 
     <div v-if="parts.length === 0" class="rounded-lg border border-dashed border-border p-8">

@@ -139,7 +139,11 @@ function makeHarness(options: Options = {}) {
     instrumentAlertRuleService: { listForBoat: stub('alertRules', ['rule']) },
     batteryService: { list: stub('batteries', []) },
     tankService: { list: stub('tanks', []) },
-    objectTagService: { options: stub('tagOptions', []) },
+    objectTagService: {
+      options: stub('tagOptions', []),
+      tagsForAll: stub('equipmentTags', {}),
+      tagsFor: stub('deviceTags', new Map()),
+    },
   }
 
   // Les faux sont rangés par **nom** de paramètre du constructeur : un
@@ -201,6 +205,8 @@ const INITIAL_READS = [
   'batteries',
   'tanks',
 ]
+/** Lue après le lot initial : il lui faut les identifiants des batteries et réservoirs (#1329). */
+const TAGS_READ = 'equipmentTags'
 
 test.group('BoatShowPageService (unit)', () => {
   test('renders exactly the props of the boats/show page', async ({ assert }) => {
@@ -290,6 +296,11 @@ test.group('BoatShowPageService (unit)', () => {
 
     release()
     await pending
+    assert.equal(calls.at(-1), TAGS_READ)
+    assert.lengthOf(
+      calls.filter((call) => call === TAGS_READ),
+      1
+    )
   })
 
   test('reads no tab data during the initial build', async ({ assert }) => {
@@ -297,7 +308,7 @@ test.group('BoatShowPageService (unit)', () => {
 
     await service.build(user, boat, ctx)
 
-    assert.sameMembers([...new Set(calls.slice(1))], INITIAL_READS)
+    assert.sameMembers([...new Set(calls.slice(1))], [...INITIAL_READS, TAGS_READ])
   })
 
   test('groups the deferred props as the page expects', async ({ assert }) => {

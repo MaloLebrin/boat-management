@@ -1,6 +1,7 @@
 import vine from '@vinejs/vine'
 import { safetyEquipmentStatuses, safetyEquipmentTypes } from '#validators/boat'
 import { equipmentPurchaseFields } from '#validators/equipment_purchase'
+import { tagNames } from '#validators/tag'
 
 export const createSafetyEquipmentValidator = vine.create(
   vine.object({
@@ -10,6 +11,8 @@ export const createSafetyEquipmentValidator = vine.create(
     status: vine.enum(safetyEquipmentStatuses).optional(),
     notes: vine.string().trim().nullable().optional(),
     ...equipmentPurchaseFields,
+    // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+    tags: tagNames().nullable().optional(),
   })
 )
 
@@ -21,5 +24,7 @@ export const updateSafetyEquipmentValidator = vine.create(
     status: vine.enum(safetyEquipmentStatuses).optional(),
     notes: vine.string().trim().nullable().optional(),
     ...equipmentPurchaseFields,
+    // Tags (#1329) : absent = inchangés, vide (`null`) = retirés.
+    tags: tagNames().nullable().optional(),
   })
 )

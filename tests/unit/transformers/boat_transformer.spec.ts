@@ -303,6 +303,7 @@ function makeShellContext(overrides: Partial<BoatShowShellContext> = {}): BoatSh
     canDeleteNavigationLogs: false,
     homePortId: null,
     initialTab: null,
+    equipmentTags: {},
     safetyCompliance: new BoatSafetyComplianceService().buildReport({
       armamentZone: null,
       maxPersons: null,

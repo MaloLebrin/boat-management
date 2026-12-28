@@ -6,6 +6,8 @@ import BaseButton from '~/components/base/BaseButton.vue'
 import BaseCard from '~/components/base/BaseCard.vue'
 import BaseModal from '~/components/base/BaseModal.vue'
 import TankFormFields from '~/components/boats/show/tabs/equipment/TankFormFields.vue'
+import TagList from '~/components/tags/TagList.vue'
+import { useFeatureFlags } from '~/composables/use_feature_flags'
 import { useT } from '~/composables/use_t'
 import type { BoatTankRow } from '~/types/boat_show'
 import type { TankType } from '#shared/constants/tanks'
@@ -16,6 +18,7 @@ interface TankFormData {
   capacityL: string
   lowLevelPct: string
   instrumentKey: string
+  tags: string[]
 }
 
 const props = defineProps<{
@@ -25,6 +28,7 @@ const props = defineProps<{
 }>()
 
 const { t } = useT()
+const { isEnabled } = useFeatureFlags()
 
 const isCreateOpen = ref(false)
 const editingTank = ref<BoatTankRow | null>(null)
@@ -35,6 +39,7 @@ const createForm = useForm<TankFormData>({
   capacityL: '',
   lowLevelPct: '',
   instrumentKey: '',
+  tags: [],
 })
 
 const editForm = useForm<TankFormData>({
@@ -43,6 +48,7 @@ const editForm = useForm<TankFormData>({
   capacityL: '',
   lowLevelPct: '',
   instrumentKey: '',
+  tags: [],
 })
 
 watch(editingTank, (tank) => {
@@ -52,6 +58,7 @@ watch(editingTank, (tank) => {
     editForm.capacityL = tank.capacityL?.toString() ?? ''
     editForm.lowLevelPct = tank.lowLevelPct?.toString() ?? ''
     editForm.instrumentKey = tank.instrumentKey ?? ''
+    editForm.tags = tank.tags.map((tag) => tag.name)
   }
 })
 
@@ -61,6 +68,7 @@ function resetCreateForm() {
   createForm.capacityL = ''
   createForm.lowLevelPct = ''
   createForm.instrumentKey = ''
+  createForm.tags = []
 }
 
 function transformForm(data: TankFormData) {
@@ -70,6 +78,8 @@ function transformForm(data: TankFormData) {
     capacityL: data.capacityL ? Number(data.capacityL) : null,
     lowLevelPct: data.lowLevelPct ? Number(data.lowLevelPct) : null,
     instrumentKey: data.instrumentKey || null,
+    // Flag coupé : le champ n'est ni affiché ni envoyé (#1329).
+    ...(isEnabled('tags') ? { tags: data.tags } : {}),
   }
 }
 
@@ -143,6 +153,7 @@ function submitEdit() {
                 {{ t('boats.tanks.lowLevelLabel', { pct: String(tank.lowLevelPct) }) }}
               </span>
             </div>
+            <TagList :tags="tank.tags" class="mt-2" />
           </div>
           <div v-if="canManage" class="flex flex-wrap items-center gap-2 md:justify-end">
             <BaseButton variant="ghost" size="sm" type="button" @click="editingTank = tank">
@@ -170,6 +181,7 @@ function submitEdit() {
           v-model:capacity-l="createForm.capacityL"
           v-model:low-level-pct="createForm.lowLevelPct"
           v-model:instrument-key="createForm.instrumentKey"
+          v-model:tags="createForm.tags"
           :errors="createForm.errors"
         />
         <div class="flex items-center justify-end gap-2 pt-2">
@@ -195,6 +207,7 @@ function submitEdit() {
           v-model:capacity-l="editForm.capacityL"
           v-model:low-level-pct="editForm.lowLevelPct"
           v-model:instrument-key="editForm.instrumentKey"
+          v-model:tags="editForm.tags"
           :errors="editForm.errors"
         />
         <div class="flex items-center justify-end gap-2 pt-2">

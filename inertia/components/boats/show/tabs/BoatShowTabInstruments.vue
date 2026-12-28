@@ -207,7 +207,14 @@ onBeforeUnmount(() => {
         :enabled="source.enabled"
         :last-seen-at="source.lastSeenAt"
       />
-      <InstrumentInventoryCard v-if="inventory" :devices="inventory.devices" :now="now" />
+      <!-- `can.ingest` est le droit `boats.edit`, le même que `BoatPolicy.edit`. -->
+      <InstrumentInventoryCard
+        v-if="inventory"
+        :boat-id="boatId"
+        :devices="inventory.devices"
+        :now="now"
+        :can-edit-tags="instruments.can.ingest"
+      />
       <InstrumentCategoryGrid
         v-if="readings.length > 0"
         :readings="readings"

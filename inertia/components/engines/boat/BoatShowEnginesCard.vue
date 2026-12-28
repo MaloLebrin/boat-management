@@ -12,6 +12,7 @@ import EquipmentAddTaskButton from '~/components/boats/maintenance/EquipmentAddT
 import EquipmentReportIncidentButton from '~/components/boats/incidents/EquipmentReportIncidentButton.vue'
 import { computed, ref } from 'vue'
 import { shouldReopenEngineForm } from '~/composables/use_engine_form_draft'
+import TagList from '~/components/tags/TagList.vue'
 import { useT } from '~/composables/use_t'
 import { useDateFormat } from '~/composables/use_date_format'
 import { engineFuelLabel, engineStrokeShortLabel } from '~/utils/boat_enum_labels'
@@ -116,6 +117,8 @@ const totalEngineHours = computed(() => {
                 {{ e.hours }} h
               </span>
             </div>
+
+            <TagList :tags="e.tags" class="mt-2" />
 
             <div class="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-subtle">
               <span v-if="e.manufacturedAt"

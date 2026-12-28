@@ -80,6 +80,7 @@ const BODIES: Record<string, Record<string, unknown>> = {
   // Catalogue de tags (#1157) : un corps valide, pour que le refus vienne du
   // cloisonnement et non de la validation.
   'PUT /settings/tags/:id': { name: 'sonde cross-org', color: 'mint' },
+  'PATCH /boats/:boatId/instrument-devices/:deviceId/tags': { tags: ['sonde cross-org'] },
 }
 
 const SAFE_STATUSES = new Set([403, 404, 422])
@@ -145,6 +146,7 @@ function valueFor(name: string, pattern: string, ids: CrossOrgIds): string | nul
     mediaId: ids.mediaId,
     incidentId: ids.incidentId,
     ruleId: ids.alertRuleId,
+    deviceId: ids.deviceId,
     taskId: ids.taskId,
     eventId: ids.eventId,
     documentId: ids.documentId,

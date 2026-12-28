@@ -28,6 +28,7 @@ function device(over: Partial<InstrumentDevice> = {}): InstrumentDevice {
     firstSeenAt: '2026-11-01T10:00:00Z',
     lastSeenAt: '2026-11-01T11:55:00Z',
     goneAt: null,
+    tags: [],
     ...over,
   }
 }
@@ -36,6 +37,8 @@ describe('InstrumentInventoryCard', () => {
   test('regroupe les appareils par fonction, dans l’ordre des rubriques', () => {
     const w = mount(InstrumentInventoryCard, {
       props: {
+        boatId: 7,
+        canEditTags: false,
         now: NOW,
         devices: [
           device({ id: 2, deviceId: 'tank', paths: ['tanks.fuel.0.currentLevel'], function: null }),
@@ -64,7 +67,9 @@ describe('InstrumentInventoryCard', () => {
   })
 
   test('affiche « vu il y a » depuis l’horloge fournie', () => {
-    const w = mount(InstrumentInventoryCard, { props: { now: NOW, devices: [device()] } })
+    const w = mount(InstrumentInventoryCard, {
+      props: { boatId: 7, canEditTags: false, now: NOW, devices: [device()] },
+    })
     expect(w.find('[data-testid="instrument-device-seen"]').text()).toContain(
       'instruments.inventory.seen.minutes{"count":"5"}'
     )
@@ -72,7 +77,12 @@ describe('InstrumentInventoryCard', () => {
 
   test('signale un appareil qui n’est plus annoncé', () => {
     const w = mount(InstrumentInventoryCard, {
-      props: { now: NOW, devices: [device({ goneAt: '2026-11-01T11:00:00Z' })] },
+      props: {
+        boatId: 7,
+        canEditTags: false,
+        now: NOW,
+        devices: [device({ goneAt: '2026-11-01T11:00:00Z' })],
+      },
     })
     expect(w.find('[data-testid="instrument-device-seen"]').text()).toContain(
       'instruments.inventory.gone'
@@ -81,7 +91,12 @@ describe('InstrumentInventoryCard', () => {
 
   test('liste les chemins fournis dans un détail repliable', () => {
     const w = mount(InstrumentInventoryCard, {
-      props: { now: NOW, devices: [device({ paths: ['a.b', 'c.d'] })] },
+      props: {
+        boatId: 7,
+        canEditTags: false,
+        now: NOW,
+        devices: [device({ paths: ['a.b', 'c.d'] })],
+      },
     })
     const details = w.find('details')
     expect(details.exists()).toBe(true)
@@ -92,7 +107,9 @@ describe('InstrumentInventoryCard', () => {
   })
 
   test('état vide : aucun appareil annoncé, avec les causes', () => {
-    const w = mount(InstrumentInventoryCard, { props: { now: NOW, devices: [] } })
+    const w = mount(InstrumentInventoryCard, {
+      props: { boatId: 7, canEditTags: false, now: NOW, devices: [] },
+    })
     const empty = w.find('[data-testid="instrument-inventory-empty"]')
     expect(empty.exists()).toBe(true)
     expect(empty.text()).toContain('instruments.inventory.empty.title')

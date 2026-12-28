@@ -6,10 +6,12 @@ import type Boat from '#models/boat'
 import BoatBattery from '#models/boat_battery'
 import type User from '#models/user'
 import InstrumentEntityAlertService from '#services/instrument_entity_alert_service'
+import TagService from '#services/tag_service'
 import type { BoatBatteryPayload } from '#shared/types/boat'
 import { assertBoatInUserOrg } from '#utils/boat_utils'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 
 /**
  * Batteries d'un bateau (#1037) — même patron que `boat_engine_service.ts` :
@@ -19,7 +21,10 @@ import db from '@adonisjs/lucid/services/db'
  */
 @inject()
 export default class BoatBatteryService {
-  constructor(private entityAlerts: InstrumentEntityAlertService) {}
+  constructor(
+    private entityAlerts: InstrumentEntityAlertService,
+    private tagService: TagService
+  ) {}
 
   async list(boat: Pick<Boat, 'id'>): Promise<BoatBattery[]> {
     return BoatBattery.query().where('boatId', boat.id).orderBy('position').orderBy('id')
@@ -61,6 +66,7 @@ export default class BoatBatteryService {
         { client: trx }
       )
       await this.entityAlerts.syncBattery(boat, battery, trx)
+      await this.syncTags(boat, battery, payload.tags, trx)
       return battery
     })
   }
@@ -88,8 +94,21 @@ export default class BoatBatteryService {
       })
       await battery.save()
       await this.entityAlerts.syncBattery(boat, battery, trx)
+      await this.syncTags(boat, battery, payload.tags, trx)
       return battery
     })
+  }
+
+  /** Remplace les tags de la batterie (#1329) ; `undefined` les laisse inchangés. */
+  private async syncTags(
+    boat: Boat,
+    battery: BoatBattery,
+    names: string[] | undefined,
+    trx: TransactionClientContract
+  ) {
+    if (names === undefined) return
+    const target = { entity: 'boatBattery', id: battery.id } as const
+    await this.tagService.syncTags(boat.organizationId, target, names, trx)
   }
 
   /** Relie (ou détache, avec `null`) une batterie à son identifiant Signal K. */

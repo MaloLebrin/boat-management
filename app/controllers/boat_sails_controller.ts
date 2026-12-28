@@ -9,6 +9,7 @@ import BoatEquipmentService from '#services/boat_equipment_service'
 import { BoatEquipmentNotFoundError } from '#exceptions/boat_errors'
 import BoatMaintenanceTaskService from '#services/boat_maintenance_task_service'
 import MediaService from '#services/media_service'
+import ObjectTagService from '#services/object_tag_service'
 import OrganizationService from '#services/organization_service'
 import SailLoftService from '#services/sail_loft_service'
 import {
@@ -34,7 +35,8 @@ export default class BoatSailsController {
     private taskService: BoatMaintenanceTaskService,
     private mediaService: MediaService,
     private organizationService: OrganizationService,
-    private sailLoftService: SailLoftService
+    private sailLoftService: SailLoftService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async storeSail({ request, response, auth, params, bouncer, session, i18n }: HttpContext) {
@@ -46,7 +48,11 @@ export default class BoatSailsController {
     await bouncer.with(BoatPolicy).authorize('edit', boat)
 
     const body = (await request.validateUsing(storeBoatSailValidator)) as BoatSailFormBody
-    await this.equipmentService.createSail(loaded.user, boat, equipmentBodyToSailPayload(body))
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
+    await this.equipmentService.createSail(loaded.user, boat, {
+      ...equipmentBodyToSailPayload(body),
+      tags,
+    })
 
     session.flash('success', i18n.t('flash.sail.added'))
     response.redirect(`/boats/${boat.id}`)
@@ -67,9 +73,15 @@ export default class BoatSailsController {
       return
     }
 
+    const [tags, tagOptions] = await Promise.all([
+      this.objectTagService.tagsFor(boat.organizationId, 'boatSail', [sail.id]),
+      this.objectTagService.options(boat.organizationId),
+    ])
+
     return inertia.render('boats/sail_edit', {
       boat: { id: boat.id, name: boat.name },
-      sail: toBoatSailFormRow(sail),
+      sail: toBoatSailFormRow(sail, tags.get(sail.id)),
+      tagOptions,
       ...(await this.sailLoftService.formProps(sail)),
     })
   }
@@ -99,13 +111,14 @@ export default class BoatSailsController {
       return
     }
 
-    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions] =
+    const [canManage, canReportIncident, media, maintenanceTasks, taskPermissions, tags] =
       await Promise.all([
         bouncer.with(BoatPolicy).allows('edit', boat),
         bouncer.with(IncidentPolicy).allows('create', boat),
         this.mediaService.listForEntity('boat_sail', sail.id),
         this.taskService.listForEquipment(boat.id, { type: 'sail', id: sail.id }),
         maintenanceTaskPermissions(bouncer, boat),
+        this.objectTagService.tagsFor(boat.organizationId, 'boatSail', [sail.id]),
       ])
 
     return inertia.render('boats/sail_show', {
@@ -123,6 +136,7 @@ export default class BoatSailsController {
         sailmaker: sail.sailmaker,
         sailLoftId: sail.sailLoftId,
         photos: media.filter((m) => m.kind === 'photo').map(toMediaRow),
+        tags: tags.get(sail.id) ?? [],
       },
       canManage,
       canReportIncident,
@@ -141,14 +155,13 @@ export default class BoatSailsController {
     await bouncer.with(BoatPolicy).authorize('edit', boat)
 
     const body = (await request.validateUsing(updateBoatSailValidator)) as BoatSailFormBody
+    const tags = await this.objectTagService.accept(boat.organizationId, body.tags)
 
     try {
-      await this.equipmentService.updateSail(
-        loaded.user,
-        boat,
-        Number(params.sailId),
-        equipmentBodyToSailPayload(body)
-      )
+      await this.equipmentService.updateSail(loaded.user, boat, Number(params.sailId), {
+        ...equipmentBodyToSailPayload(body),
+        tags,
+      })
     } catch (error) {
       if (error instanceof BoatEquipmentNotFoundError) {
         session.flash('error', i18n.t('flash.sail.notFound'))

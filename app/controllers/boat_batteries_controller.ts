@@ -7,6 +7,7 @@ import type User from '#models/user'
 import BoatPolicy from '#policies/boat_policy'
 import BoatBatteryService from '#services/boat_battery_service'
 import BoatContextService from '#services/boat_context_service'
+import ObjectTagService from '#services/object_tag_service'
 import {
   batteryInstrumentKeyValidator,
   boatBatteryValidator,
@@ -22,20 +23,24 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class BoatBatteriesController {
   constructor(
     private boatContext: BoatContextService,
-    private batteryService: BoatBatteryService
+    private batteryService: BoatBatteryService,
+    private objectTagService: ObjectTagService
   ) {}
 
   async store(ctx: HttpContext) {
     return this.run(ctx, 'added', async (user, boat) => {
       const payload = await ctx.request.validateUsing(boatBatteryValidator)
-      await this.batteryService.create(user, boat, payload)
+      const tags = await this.objectTagService.accept(boat.organizationId, payload.tags)
+      await this.batteryService.create(user, boat, { ...payload, tags })
     })
   }
 
   async update(ctx: HttpContext) {
     return this.run(ctx, 'updated', async (user, boat) => {
       const payload = await ctx.request.validateUsing(boatBatteryValidator)
-      await this.batteryService.update(user, boat, Number(ctx.params.batteryId), payload)
+      const tags = await this.objectTagService.accept(boat.organizationId, payload.tags)
+      const batteryId = Number(ctx.params.batteryId)
+      await this.batteryService.update(user, boat, batteryId, { ...payload, tags })
     })
   }
 
