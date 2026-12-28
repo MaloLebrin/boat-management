@@ -8,6 +8,9 @@ import SendSimulatorNurturingEmail, {
 import SendSimulatorReportJob from '#jobs/send_simulator_report_job'
 import SendEmail, { type SendEmailPayload } from '#jobs/send_email'
 import type QueueDedupService from '#services/queue_dedup_service'
+import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
+import SimulatorLeadService from '#services/simulator_lead_service'
+import { DateTime } from 'luxon'
 import { computeSimulatorCosts } from '#shared/simulator_costs'
 import { formatCurrency } from '#shared/helpers/number_format'
 
@@ -62,7 +65,11 @@ async function sendNurturing(scheduled: SendSimulatorNurturingEmailPayload[]) {
           return payload
         }
       }
-      await new TestJob(fakeDedup().dedup).execute()
+      await new TestJob(
+        fakeDedup().dedup,
+        new SimulatorLeadService(),
+        new SimulatorLeadLinkService()
+      ).execute()
     }
   } finally {
     SendEmail.dispatch = dispatch
@@ -71,7 +78,12 @@ async function sendNurturing(scheduled: SendSimulatorNurturingEmailPayload[]) {
 }
 
 async function runNurturing(locale: string) {
-  const lead = await SimulatorLeadFactory.merge({ locale, totalMin: 1200, totalMax: 3400 }).create()
+  const lead = await SimulatorLeadFactory.merge({
+    locale,
+    totalMin: 1200,
+    totalMax: 3400,
+    followUpConsentAt: DateTime.now(),
+  }).create()
   return { lead, enqueued: await sendNurturing(await scheduleNurturing(lead.id)) }
 }
 
@@ -93,7 +105,7 @@ async function runReport(locale: string, lengthM = 10) {
       return payload
     }
   }
-  await new TestJob(dedup).execute()
+  await new TestJob(dedup, new SimulatorLeadLinkService()).execute()
   return { lead, enqueued }
 }
 
@@ -141,6 +153,7 @@ test.group('Simulateur — relances J+3 / J+7 (SendSimulatorNurturingJob)', (gro
       locale: 'fr',
       totalMin: 1200,
       totalMax: 3400,
+      followUpConsentAt: DateTime.now(),
     }).create()
     const scheduled = await scheduleNurturing(lead.id)
 
@@ -153,7 +166,9 @@ test.group('Simulateur — relances J+3 / J+7 (SendSimulatorNurturingJob)', (gro
   })
 
   test('un lead supprimé entre-temps ne reçoit plus de relance', async ({ assert }) => {
-    const lead = await SimulatorLeadFactory.create()
+    const lead = await SimulatorLeadFactory.merge({
+      followUpConsentAt: DateTime.now(),
+    }).create()
     const scheduled = await scheduleNurturing(lead.id)
     await lead.delete()
 

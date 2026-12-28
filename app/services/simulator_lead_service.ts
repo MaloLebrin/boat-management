@@ -1,6 +1,8 @@
 import SimulatorLead from '#models/simulator_lead'
+import User from '#models/user'
 import SimulatorLeadCreated from '#events/simulator_lead_created'
 import { SIMULATOR_LEAD_RETENTION_DAYS } from '#shared/constants/data_retention'
+import { normalizeEmail } from '#shared/helpers/email'
 import { DateTime } from 'luxon'
 import type { SimulatorBenchmarkMap, SimulatorLeadPayload } from '#shared/types/simulator'
 import db from '@adonisjs/lucid/services/db'
@@ -12,6 +14,8 @@ export default class SimulatorLeadService {
       {
         boatType: payload.boatType,
         lengthM: payload.lengthM,
+        yearBuilt: payload.yearBuilt ?? null,
+        navigationCategory: payload.navigationCategory ?? null,
         hullWear: payload.hullWear ?? null,
         engineWear: payload.engineWear ?? null,
         safetyWear: payload.safetyWear ?? null,
@@ -20,6 +24,8 @@ export default class SimulatorLeadService {
         totalMin: payload.totalMin,
         totalMax: payload.totalMax,
         locale: payload.locale ?? 'fr',
+        // La dernière réponse vaut : une case laissée vide retire l'accord (#1314).
+        followUpConsentAt: payload.followUpConsent ? DateTime.now() : null,
         // `updatedAt` est poussé explicitement (#775). En `autoUpdate` seul,
         // Lucid ne sauvegarde que si un attribut a changé : un visiteur qui
         // refait **la même** simulation ne rendait la ligne dirty par aucun
@@ -33,6 +39,27 @@ export default class SimulatorLeadService {
     await SimulatorLeadCreated.dispatch(lead)
 
     return lead
+  }
+
+  /**
+   * Une relance n'est due qu'avec un accord, et tant qu'aucun compte n'existe à
+   * cette adresse (#1314). À vérifier au moment de l'envoi.
+   */
+  async canReceiveFollowUp(lead: SimulatorLead): Promise<boolean> {
+    if (lead.followUpConsentAt === null) return false
+    const account = await User.query()
+      .where('email', normalizeEmail(lead.email))
+      .select('id')
+      .first()
+    return account === null
+  }
+
+  /**
+   * Retire l'accord. Par requête, pour laisser `updatedAt` : se désinscrire n'est
+   * pas une nouvelle simulation, la rétention ne doit pas repartir.
+   */
+  async withdrawFollowUpConsent(lead: SimulatorLead): Promise<void> {
+    await SimulatorLead.query().where('id', lead.id).update({ followUpConsentAt: null })
   }
 
   /**

@@ -3271,6 +3271,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_lead_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'simulator.email_signup': {
+    methods: ["GET","HEAD"]
+    pattern: '/:locale/simulator/signup/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { locale: ParamValue; token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_controller').default['signupFromEmail']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_controller').default['signupFromEmail']>>>
+    }
+  }
+  'simulator.unsubscribe': {
+    methods: ["GET","HEAD"]
+    pattern: '/:locale/simulator/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { locale: ParamValue; token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['show']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['show']>>>
+    }
+  }
+  'simulator.unsubscribe.confirm': {
+    methods: ["POST"]
+    pattern: '/:locale/simulator/unsubscribe/:token'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { locale: ParamValue; token: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/simulator_unsubscribe_controller').default['store']>>>
+    }
+  }
   'public_diagnosis.start': {
     methods: ["POST"]
     pattern: '/diagnosis-ai/conversations'
@@ -5837,6 +5873,18 @@ export interface Registry {
       query: ExtractQuery<InferInput<(typeof import('#validators/instruments').attachInstrumentPairingValidator)>>
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_pairings_controller').default['store']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_pairings_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'boats.instrumentDevices.updateTags': {
+    methods: ["PATCH"]
+    pattern: '/boats/:boatId/instrument-devices/:deviceId/tags'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/instruments').instrumentDeviceTagsValidator)>>
+      paramsTuple: [ParamValue, ParamValue]
+      params: { boatId: ParamValue; deviceId: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/instruments').instrumentDeviceTagsValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/instrument_devices_controller').default['updateTags']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/instrument_devices_controller').default['updateTags']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
   'boats.telemetry.store': {

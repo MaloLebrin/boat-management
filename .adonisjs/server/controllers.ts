@@ -146,6 +146,7 @@ export const controllers = {
   Simulator: () => import('#controllers/simulator_controller'),
   SimulatorLead: () => import('#controllers/simulator_lead_controller'),
   SimulatorShare: () => import('#controllers/simulator_share_controller'),
+  SimulatorUnsubscribe: () => import('#controllers/simulator_unsubscribe_controller'),
   SparePartChat: () => import('#controllers/spare_part_chat_controller'),
   Spots: () => import('#controllers/spots_controller'),
   Sso: () => import('#controllers/sso_controller'),

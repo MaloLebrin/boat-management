@@ -19,9 +19,10 @@ const NURTURING_STEPS = [
 ] as const
 
 /**
- * Programme les relances J+3 et J+7, une seule séquence par adresse. Leur
- * contenu est rédigé à l'envoi par `SendSimulatorNurturingEmail` : rédigé ici,
- * il gardait les montants de la première simulation du visiteur.
+ * Programme les relances J+3 et J+7, une seule séquence par lead, si le visiteur
+ * a donné son accord (#1314). Leur contenu est rédigé à l'envoi par
+ * `SendSimulatorNurturingEmail` : rédigé ici, il gardait les montants de la
+ * première simulation du visiteur.
  */
 @inject()
 export default class SendSimulatorNurturingJob extends Job<Payload> {
@@ -41,8 +42,12 @@ export default class SendSimulatorNurturingJob extends Job<Payload> {
       return
     }
 
+    if (lead.followUpConsentAt === null) return
+
     for (const { step, delay } of NURTURING_STEPS) {
-      const key = `simulator-nurture-${step}:${lead.email}`
+      // Préfixe propre aux relances avec accord : la migration de #1314 a clos les
+      // clés `simulator-nurture-*`, programmées sans.
+      const key = `simulator-follow-up-${step}:${lead.id}`
       const payload: SendSimulatorNurturingEmailPayload = { leadId: lead.id, step, dedupKey: key }
 
       await this.dedup.enqueueUnique({

@@ -1,0 +1,57 @@
+import SimulatorLead from '#models/simulator_lead'
+import { toAppLocale } from '#shared/helpers/locale_path'
+import type { SimulatorBoatInput } from '#shared/types/simulator'
+import env from '#start/env'
+import { boatFromLead } from '#utils/simulator_lead_boat'
+import encryption from '@adonisjs/core/services/encryption'
+
+const UNSUBSCRIBE_PURPOSE = 'simulator_unsubscribe'
+const SIGNUP_PURPOSE = 'simulator_signup'
+
+/**
+ * Liens signés des e-mails du simulateur (#1314). Leur URL commence par la
+ * langue du lead : la page s'ouvre dans celle de l'e-mail, même sans cookie.
+ */
+export default class SimulatorLeadLinkService {
+  #url(lead: SimulatorLead, path: string): string {
+    return `${env.get('APP_URL')}/${toAppLocale(lead.locale)}/simulator/${path}`
+  }
+
+  unsubscribeToken(leadId: string): string {
+    return encryption.getMessageVerifier().sign({ leadId }, undefined, UNSUBSCRIBE_PURPOSE)
+  }
+
+  unsubscribeUrl(lead: SimulatorLead): string {
+    return this.#url(lead, `unsubscribe/${this.unsubscribeToken(lead.id)}`)
+  }
+
+  async resolveUnsubscribeToken(token: string): Promise<SimulatorLead | null> {
+    const payload = encryption
+      .getMessageVerifier()
+      .unsign<{ leadId?: unknown }>(token, UNSUBSCRIBE_PURPOSE)
+    if (!payload || typeof payload.leadId !== 'string') return null
+    return SimulatorLead.find(payload.leadId)
+  }
+
+  /**
+   * Inscription avec le bateau simulé. Le jeton porte le bateau, pas le lead :
+   * chaque e-mail garde le sien, même après une autre simulation ou la purge.
+   */
+  signupUrl(lead: SimulatorLead): string {
+    // Un lead antérieur à #1314 n'a pas de quoi créer un bateau exact.
+    if (lead.yearBuilt === null || lead.navigationCategory === null) {
+      return `${env.get('APP_URL')}/signup`
+    }
+    const token = encryption
+      .getMessageVerifier()
+      .sign({ boat: boatFromLead(lead) }, undefined, SIGNUP_PURPOSE)
+    return this.#url(lead, `signup/${token}`)
+  }
+
+  resolveSignupToken(token: string): SimulatorBoatInput | null {
+    const payload = encryption
+      .getMessageVerifier()
+      .unsign<{ boat?: SimulatorBoatInput }>(token, SIGNUP_PURPOSE)
+    return payload?.boat ?? null
+  }
+}

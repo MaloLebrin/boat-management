@@ -1167,6 +1167,8 @@ Contacts laissés dans le simulateur public, un par e-mail (`updateOrCreate`). V
 - `lengthM` : `double precision` (#1276) — la longueur saisie, décimales comprises, lue en nombre
 - `winteringZone` : `covered` | `outdoor` | `sea`, ou `null` sur un lead antérieur à #1277
 - `totalMin`, `totalMax` : `integer`, en euros entiers
+- `yearBuilt`, `navigationCategory` : pour recréer le bateau depuis l'e-mail, `null` sur un lead antérieur à #1314
+- `followUpConsentAt` : date de l'accord pour les relances J+3 et J+7, `null` sans accord (#1314)
 
 ### public_ai_usages
 

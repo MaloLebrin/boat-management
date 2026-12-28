@@ -36,6 +36,7 @@ export interface PageDecor {
   unsubscribeToken: string
   digestToken: string
   lifecycleToken: string
+  simulatorLeadToken: string
 }
 
 export interface PageEntry {
@@ -85,6 +86,10 @@ export const PAGES: readonly PageEntry[] = [
   guest('marketing/simulator', '/en/maintenance-cost-simulator'),
   guest('marketing/simulator', '/fr/simulateur-cout-entretien'),
   guest('marketing/simulator_share', (d) => `/simulator/r/${d.shareToken}`),
+  guest(
+    'marketing/simulator_unsubscribe',
+    (d) => `/en/simulator/unsubscribe/${d.simulatorLeadToken}`
+  ),
   guest('marketing/diagnosis_ai', '/en/engine-diagnosis-ai'),
   guest('marketing/parts_ai', '/en/engine-part-finder-ai'),
   guest('marketing/privacy', '/en/privacy'),

@@ -44,6 +44,17 @@ export interface SimulatorLeadPayload {
   totalMin: number
   totalMax: number
   locale?: string
+  /** Absents d'une page restée ouverte pendant le déploiement de #1314. */
+  yearBuilt?: number
+  navigationCategory?: SimulatorBoatInput['navigationCategory']
+  /** Case « relances », non cochée par défaut (#1314). */
+  followUpConsent?: boolean
+}
+
+/** Liens signés d'un e-mail du simulateur ; pas de désinscription sans accord (#1314). */
+export interface SimulatorEmailLinks {
+  signupUrl: string
+  unsubscribeUrl: string | null
 }
 
 export interface SimulatorBenchmarkEntry {

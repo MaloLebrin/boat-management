@@ -4,6 +4,7 @@ import ContactMessage from '#models/contact_message'
 import InventoryItem from '#models/inventory_item'
 import type User from '#models/user'
 import NotificationPreferenceService from '#services/notification_preference_service'
+import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatEnginePartFactory } from '#database/factories/boat_engine_part_factory'
 import { BoatGenericEquipmentFactory } from '#database/factories/boat_generic_equipment_factory'
@@ -17,6 +18,7 @@ import { CrewMemberFactory } from '#database/factories/crew_member_factory'
 import { InvoiceFactory } from '#database/factories/invoice_factory'
 import { InvoiceLineFactory } from '#database/factories/invoice_line_factory'
 import { NavigationLogFactory } from '#database/factories/navigation_log_factory'
+import { SimulatorLeadFactory } from '#database/factories/simulator_lead_factory'
 import { SimulatorShareFactory } from '#database/factories/simulator_share_factory'
 import {
   createBoatForUser,
@@ -111,6 +113,7 @@ async function createDecor(): Promise<{
     locale: 'fr',
   })
   const share = await SimulatorShareFactory.create()
+  const lead = await SimulatorLeadFactory.create()
 
   const mechanic = await createMechanicUser(organizationId)
   const boatOwner = await createBoatOwnerUser(organizationId)
@@ -149,6 +152,7 @@ async function createDecor(): Promise<{
       unsubscribeToken: preferences.unsubscribeToken(admin.id, 'fleet'),
       digestToken: preferences.fleetDigestUnsubscribeToken(admin.id, 'weekly'),
       lifecycleToken: preferences.lifecycleUnsubscribeToken(admin.id),
+      simulatorLeadToken: new SimulatorLeadLinkService().unsubscribeToken(lead.id),
     },
   }
 }

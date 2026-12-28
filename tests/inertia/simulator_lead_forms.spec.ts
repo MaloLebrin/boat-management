@@ -87,6 +87,31 @@ describe.each(leadForms)('$name — données du lead (#1277)', ({ render }) => {
   })
 })
 
+/** Accord pour les relances, distinct de l'envoi du rapport (#1314). */
+describe.each(leadForms)('$name — accord pour les relances (#1314)', ({ render }) => {
+  beforeEach(() => resetInertiaMock({ locale: 'fr' }))
+
+  test('la case n’est pas cochée, et le rapport part sans elle', async () => {
+    const wrapper = render(baseInput)
+    const box = wrapper.find<HTMLInputElement>('input[name="followUpConsent"]')
+    expect(box.element.checked).toBe(false)
+
+    await wrapper.find('form').trigger('submit')
+    expect(forms.at(-1)!.transformed()).toMatchObject({
+      followUpConsent: false,
+      yearBuilt: 2010,
+      navigationCategory: 'B',
+    })
+  })
+
+  test('cochée, elle part avec le formulaire', async () => {
+    const wrapper = render(baseInput)
+    await wrapper.find('input[name="followUpConsent"]').setValue(true)
+    await wrapper.find('form').trigger('submit')
+    expect(forms.at(-1)!.transformed()).toMatchObject({ followUpConsent: true })
+  })
+})
+
 describe.each(leadForms)('$name — incitation au compte (#1312)', ({ render }) => {
   beforeEach(() => resetInertiaMock({ locale: 'fr' }))
 

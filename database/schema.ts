@@ -4205,16 +4205,19 @@ export class SimulatorLeadSchema extends BaseModel {
     'createdAt',
     'email',
     'engineWear',
+    'followUpConsentAt',
     'hullWear',
     'id',
     'lengthM',
     'locale',
+    'navigationCategory',
     'riggingWear',
     'safetyWear',
     'totalMax',
     'totalMin',
     'updatedAt',
     'winteringZone',
+    'yearBuilt',
   ] as const
   $columns = SimulatorLeadSchema.$columns
   @column()
@@ -4225,6 +4228,8 @@ export class SimulatorLeadSchema extends BaseModel {
   declare email: string
   @column()
   declare engineWear: string | null
+  @column.dateTime()
+  declare followUpConsentAt: DateTime | null
   @column()
   declare hullWear: string | null
   @column({ isPrimary: true })
@@ -4233,6 +4238,8 @@ export class SimulatorLeadSchema extends BaseModel {
   declare lengthM: number
   @column()
   declare locale: string
+  @column()
+  declare navigationCategory: string | null
   @column()
   declare riggingWear: string | null
   @column()
@@ -4245,6 +4252,8 @@ export class SimulatorLeadSchema extends BaseModel {
   declare updatedAt: DateTime
   @column()
   declare winteringZone: string | null
+  @column()
+  declare yearBuilt: number | null
 }
 
 export class SimulatorShareSchema extends BaseModel {
