@@ -775,6 +775,21 @@ Suite de #845. Les pages moteur à l'échelle de la flotte vérifiaient `mainten
 - `GET /settings/members` et `/settings/org` répondaient 403 au `boat_owner` depuis #761 ; il est désormais renvoyé sur son portail, avant même `viewMembers`. Le `mechanic` y garde son 403.
 - Tests : `tests/functional/settings/boat_owner_settings_access.spec.ts`.
 
+### Copilote réservé aux rôles internes (#1333)
+
+Les routes `assistant/*` ne demandaient qu'une connexion et un plan avec IA. Un `boat_owner` qui les appelait directement obtenait une conversation dont le prompt porte le roster, le planning et les tags de toute l'organisation ; l'interface, elle, masquait seulement le panneau.
+
+| Surface                                          | `admin`, `member`, `mechanic` | `boat_owner`                                            |
+| ------------------------------------------------ | ----------------------------- | ------------------------------------------------------- |
+| `assistant.start`, `.message`, `.action.confirm` | oui, selon le plan            | refus : flash `flash.assistant.staffOnly` + retour      |
+| `assistant.action.dismiss`, `.archive`           | oui                           | oui, sur son propre fil : rien n'est lu ni envoyé       |
+| Prop partagée `assistantConversation`            | oui                           | vide : ni conversation, ni consommation, ni suggestions |
+
+- **Policy** : `OrganizationPolicy.useAssistant`, même frontière qu'`accessOrganizationSettings` (rôles de `STAFF_ROLES`, pas de capability dédiée). Elle passe avant `assertCanUseAI` : un rôle refusé n'est pas invité à souscrire et ne consomme rien.
+- La confirmation garde ensuite le Bouncer de chaque kind, seconde barrière.
+- **Fiche client dans le contexte de page** : `AssistantPageContextService` exige `clients.create`, le seuil de `ClientPolicy.view`. Un `mechanic` qui envoie `pageUrl=/clients/:id` n'obtient plus le nom du client.
+- Tests : `tests/functional/assistant/staff_only_access.spec.ts`.
+
 ### Facturation en lecture du mechanic (#1220)
 
 La page `/settings/billing` est ouverte au `mechanic` par `accessOrganizationSettings` (ci-dessus), mais `SettingsShell` n'en affichait l'onglet qu'à `subscription.view`, que le rôle n'avait pas : la page n'était joignable qu'en tapant l'URL. Option retenue (#843) : **le mechanic lit la facturation**.

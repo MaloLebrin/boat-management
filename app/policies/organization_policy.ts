@@ -16,8 +16,16 @@ export default class OrganizationPolicy extends OrgScopedPolicy {
    * Posée sur le groupe de routes par `middleware.staffSettings()`.
    */
   async accessOrganizationSettings(user: User): Promise<AuthorizerResponse> {
-    if (!user.organizationId) return false
-    return isStaffRole(await user.getEffectiveRoleInOrg(user.organizationId))
+    return this.#isStaff(user)
+  }
+
+  /**
+   * Copilote FleetAi (#1333) — réservé aux rôles internes. Son prompt porte
+   * les données de toute l'organisation (roster, planning, tags) : aucune
+   * capability ne les borne, la frontière est donc le rôle.
+   */
+  async useAssistant(user: User): Promise<AuthorizerResponse> {
+    return this.#isStaff(user)
   }
 
   async viewMembers(user: User): Promise<AuthorizerResponse> {
@@ -78,5 +86,10 @@ export default class OrganizationPolicy extends OrgScopedPolicy {
 
   async manageBilling(user: User): Promise<AuthorizerResponse> {
     return this.can(user, 'subscription.manage')
+  }
+
+  async #isStaff(user: User): Promise<boolean> {
+    if (!user.organizationId) return false
+    return isStaffRole(await user.getEffectiveRoleInOrg(user.organizationId))
   }
 }

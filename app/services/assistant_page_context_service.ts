@@ -14,7 +14,8 @@ import { inject } from '@adonisjs/core'
  *
  * Résolution : pages nommées via `ASSISTANT_NAV_TARGETS` inversé, pages
  * d'entité (`/boats/:id`, `/boats/:boatId/engines/:engineId`, `/clients/:id`)
- * via des requêtes bornées à l'organisation. JAMAIS bloquant : URL inconnue,
+ * via des requêtes bornées à l'organisation, la fiche client derrière la même
+ * capability que son écran. JAMAIS bloquant : URL inconnue,
  * id hors org ou erreur quelconque → `null`, le prompt n'a simplement pas de
  * section page.
  */
@@ -98,6 +99,9 @@ export default class AssistantPageContextService {
     locale: AiSuggestionLocale
   ): Promise<string | null> {
     if (user.organizationId === null) return null
+    // Même seuil que la fiche (`ClientPolicy.view`) : il n'existe pas de
+    // `clients.view`. Sans lui, un mechanic lirait un nom par `pageUrl` (#1333).
+    if (!(await user.hasPermission(user.organizationId, 'clients.create'))) return null
     const client = await Client.query()
       .select(['id', 'first_name', 'last_name'])
       .where('id', clientId)

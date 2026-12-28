@@ -115,3 +115,23 @@ test.group('OrganizationPolicy.accessOrganizationSettings (unit, #1188)', () => 
     assert.isFalse(await policy.accessOrganizationSettings(userWithRole(null, null)))
   })
 })
+
+/** Copilote (#1333) : même frontière, son prompt porte toute l'organisation. */
+test.group('OrganizationPolicy.useAssistant (unit, #1333)', () => {
+  for (const role of ['admin', 'member', 'mechanic'] as const) {
+    test(`useAssistant is granted to ${role}`, async ({ assert }) => {
+      const policy = new OrganizationPolicy()
+      assert.isTrue(await policy.useAssistant(userWithRole(1, role)))
+    })
+  }
+
+  test('useAssistant is denied to boat_owner', async ({ assert }) => {
+    const policy = new OrganizationPolicy()
+    assert.isFalse(await policy.useAssistant(userWithRole(1, 'boat_owner')))
+  })
+
+  test('useAssistant is denied without organization', async ({ assert }) => {
+    const policy = new OrganizationPolicy()
+    assert.isFalse(await policy.useAssistant(userWithRole(null, null)))
+  })
+})

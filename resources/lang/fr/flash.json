@@ -514,6 +514,7 @@
     "chatMaxMessages": "Cette conversation a atteint sa taille maximale. Démarrez une nouvelle recherche."
   },
   "assistant": {
+    "staffOnly": "L’assistant est réservé à l’équipe de l’organisation.",
     "chatNotFound": "Conversation introuvable.",
     "maxMessages": "Cette conversation a atteint sa limite de messages. Démarrez-en une nouvelle pour continuer.",
     "actionPending": "Une proposition de tâche attend votre réponse. Confirmez-la ou refusez-la pour continuer.",
