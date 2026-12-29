@@ -233,7 +233,7 @@ Les cartes de l'onglet Équipement exposent un lien « voir le détail » vers c
   - deux états vides distincts : flotte sans aucun moteur (CTA vers `/boats`) et recherche sans
     résultat (CTA « effacer les filtres »)
   - pastille de statut mutualisée avec la fiche bateau via `~/utils/engine_status`
-  - entrée de nav `nav.engines` (section FLOTTE, icône `engine` de `NavIcon.vue`), gardée par
+  - entrée de nav `nav.engines` (section FLOTTE, icône `engine` de `nav_icon_paths.ts`), gardée par
     `boats.view` comme `/boats`
 
 ### Ports (liste / création / édition)
@@ -649,7 +649,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 - Page : `inertia/pages/admin/dashboard.vue` (props `AdminDashboardProps`, `shared/types/admin.ts`) : grille de `BaseStatCard` (organisations, utilisateurs, actifs sur 30 j, abonnements actifs avec pastille d'alerte si retard de paiement, bateaux, messages à traiter — statut `new`, toutes dates confondues, pastille d'alerte s'il y en a, reçus sur 30 j en sous-titre ; la tuile, enveloppée dans un `<Link>`, ouvre `/admin/contact-messages?status=new` (#1125, #1136) —, tokens IA du mois — la tuile ouvre `/admin/ai-usage`, sur le mois courant (#1126) —, jobs en échec sur 24 h avec les tâches planifiées en retard en sous-titre, pastille d'alerte s'il y en a, la tuile ouvre `/admin/jobs` (#1159) —, suppressions programmées), puis `components/admin/dashboard/AdminPlanBreakdown.vue` (organisations par plan, barres en pourcentage) et `AdminRecentOrganizations.vue` (cinq dernières inscriptions, chacune liée à sa fiche organisation, #1123).
 - Coquille : `components/admin/AdminShell.vue` — bandeau « Back-office plateforme » ; chaque page admin s'y rend et garde son `h1`.
-- Navigation (#1170) : sur `/admin/*`, `AsideMenu` et `MobileSidebarDrawer` remplacent la navigation métier par `components/layout/AdminSidebarNav.vue` (tableau de bord, organisations, utilisateurs, messages, abonnements, IA, jobs, feature flags, journal — liste et état actif dans `composables/use_admin_nav.ts`) ; le pied ne garde que `AdminBackToAppLink.vue` (« Retour à l'application » → `dashboard`), le profil et la déconnexion. `MobileBottomNav` est masquée.
+- Navigation (#1170) : sur `/admin/*`, `AsideMenu` et `MobileSidebarDrawer` remplacent la navigation métier par `components/layout/AdminSidebarNav.vue` (tableau de bord, organisations, utilisateurs, messages, abonnements, IA, jobs, feature flags, journal — liste, icônes dédiées (#1174) et état actif dans `composables/use_admin_nav.ts`) ; le pied ne garde que `AdminBackToAppLink.vue` (« Retour à l'application » → `dashboard`), le profil et la déconnexion. `MobileBottomNav` est masquée.
 - Entrée : `components/layout/PlatformAdminNavItem.vue`, au pied de `AsideMenu` et de `MobileSidebarDrawer`, rendu si la prop partagée `isPlatformAdmin` vaut `true`.
 
 ### Back-office plateforme — organisations (`/admin/organizations`, #1123)
@@ -726,7 +726,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 
 ## Layout authentifié — navigation & notifications
 
-- Layout `inertia/layouts/default.vue` : sidebar desktop `AsideMenu.vue` (`hidden lg:flex`) + barre header mobile (`lg:hidden`, hamburger). Sections de nav construites par `use_nav_sections.ts`.
+- Layout `inertia/layouts/default.vue` : sidebar desktop `AsideMenu.vue` (`hidden lg:flex`) + barre header mobile (`lg:hidden`, hamburger). Sections de nav construites par `use_nav_sections.ts`. Icônes : une entrée de `components/layout/nav_icon_paths.ts` par icône, rendue par `NavIcon.vue` ; le type `NavIconName` en est tiré, un nom sans tracé échoue au `pnpm typecheck` (#1174).
 - **Bottom tab bar mobile** (#492) : `MobileBottomNav.vue` (`lg:hidden`), montée dans le flux du shell **hors du `<main>` scrollable** — jamais en `fixed`, donc aucun contenu recouvert — avec `pb-[env(safe-area-inset-bottom)]` pour l'indicateur home iOS (#484). 4 raccourcis max par rôle via `bottomNavItems` (`use_nav_sections.ts`, mêmes capabilities que la nav complète) : `mechanic` → Dashboard/Planning/Historique/Bateaux ; `admin`/`member` → Dashboard/Bateaux/Planning/Réservations ; `boat_owner` → barre masquée. Le drawer `MobileSidebarDrawer.vue` reste la navigation exhaustive — les deux coexistent.
 - Cloche de notifications : `NotificationBell.vue`, montée **dans la sidebar** (`AsideMenu.vue`, à côté du logo, `align="left"`) **et dans le header mobile** (`default.vue`, à côté du hamburger). Props `align` (`left`/`right`, sens d'ouverture du panneau) et `tone` (`default`/`onDark`, contraste sur fond navy).
   - Badge de non-lus + panneau déroulant `NotificationPanel.vue` (5 dernières notifs, lien « Voir toutes » → `/notifications`). État temps réel via `use_notifications.ts` (singleton + abonnement Transmit `notifications/:userId`).

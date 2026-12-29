@@ -1,7 +1,20 @@
 import { computed } from 'vue'
+import type { NavIconName } from '~/components/layout/nav_icon_paths'
 import { useT } from '~/composables/use_t'
 import { usePlan } from '~/composables/use_plan'
 import { usePermissions } from '~/composables/use_permissions'
+
+export interface NavSectionItem {
+  name: string
+  path: string
+  route: string | null
+  icon: NavIconName
+}
+
+export interface NavSection {
+  label: string
+  items: NavSectionItem[]
+}
 
 export function useNavSections() {
   const { t } = useT()
@@ -23,7 +36,7 @@ export function useNavSections() {
     () => effectiveQuotas.value?.canManageReservations === true
   )
 
-  const navSections = computed(() => {
+  const navSections = computed<NavSection[]>(() => {
     // Portail self-service : accès restreint à ses propres bateaux, aucune des
     // sections staff (flotte, activité, maintenance, business) n'est pertinente.
     if (isBoatOwner.value) {
@@ -38,9 +51,7 @@ export function useNavSections() {
     // Chaque item est gardé derrière la même capability que celle vérifiée
     // côté serveur sur la route correspondante — cf. #397 (liens morts pour
     // mechanic, dont les capabilities se limitent à maintenance.*).
-    // Type explicite : sans lui, l'inférence fige `route: string` sur le seul
-    // item du littéral et rejette les `route: null` poussés ensuite.
-    const fleetItems: { name: string; path: string; route: string | null; icon: string }[] = [
+    const fleetItems: NavSectionItem[] = [
       { name: t('nav.dashboard'), path: '/dashboard', route: 'dashboard', icon: 'house' },
     ]
     if (can('boats.view')) {
@@ -57,7 +68,7 @@ export function useNavSections() {
       fleetItems.push({ name: t('nav.crew'), path: '/crew', route: null, icon: 'people' })
     }
 
-    const activityItems: { name: string; path: string; route: null; icon: string }[] = []
+    const activityItems: NavSectionItem[] = []
     if (can('boats.view')) {
       activityItems.push(
         { name: t('nav.logbook'), path: '/navigation/logbook', route: null, icon: 'compass' },
@@ -73,7 +84,7 @@ export function useNavSections() {
       })
     }
 
-    const maintenanceItems: { name: string; path: string; route: null; icon: string }[] = []
+    const maintenanceItems: NavSectionItem[] = []
     if (can('maintenance.view')) {
       maintenanceItems.push(
         { name: t('nav.planning'), path: '/planning', route: null, icon: 'calendar' },
@@ -91,7 +102,7 @@ export function useNavSections() {
       })
     }
 
-    const businessItems: { name: string; path: string; route: null; icon: string }[] = []
+    const businessItems: NavSectionItem[] = []
     if (canManageReservations.value && can('boats.view')) {
       businessItems.push({
         name: t('nav.reservations'),
@@ -137,7 +148,7 @@ export function useNavSections() {
     ].filter((section) => section.items.length > 0)
   })
 
-  const settingsItem = computed(() => ({
+  const settingsItem = computed<NavSectionItem>(() => ({
     name: t('nav.settings'),
     path: '/settings',
     route: null,
@@ -149,11 +160,13 @@ export function useNavSections() {
    * les mêmes capabilities que la nav complète. Le drawer reste la navigation
    * exhaustive ; ceci n'est qu'un jeu de raccourcis par rôle.
    */
-  const bottomNavItems = computed(() => {
+  const bottomNavItems = computed<Omit<NavSectionItem, 'route'>[]>(() => {
     // Portail self-service : un seul écran pertinent, la barre n'apporte rien
     if (isBoatOwner.value) return []
 
-    const items = [{ name: t('nav.dashboard'), path: '/dashboard', icon: 'house' }]
+    const items: Omit<NavSectionItem, 'route'>[] = [
+      { name: t('nav.dashboard'), path: '/dashboard', icon: 'house' },
+    ]
 
     if (isMechanic.value) {
       // Terrain : alternance permanente planning ↔ fiche bateau
