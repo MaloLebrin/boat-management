@@ -44,7 +44,7 @@ const { isVisible } = useScrollReveal()
           <p class="mt-2 text-sm leading-relaxed text-fg-muted">{{ content.pluginDescription }}</p>
         </a>
         <a
-          href="#app"
+          href="#onboard-app"
           class="rounded-xl border border-border bg-surface p-6 transition hover:border-coral-300 hover:shadow-md"
           data-testid="install-path-app"
         >

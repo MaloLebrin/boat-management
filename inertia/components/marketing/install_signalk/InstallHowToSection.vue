@@ -3,6 +3,7 @@ import { ClockIcon } from '@heroicons/vue/24/outline'
 import { useScrollReveal } from '~/composables/use_scroll_reveal'
 import InstallSectionHeader from './InstallSectionHeader.vue'
 import InstallStepList from './InstallStepList.vue'
+import type { InstallSignalKAnchor } from '~/lib/signalk/install_page'
 import type { InstallSignalKMarketingContentProps } from '#shared/types/marketing_install_signalk'
 
 /**
@@ -11,7 +12,7 @@ import type { InstallSignalKMarketingContentProps } from '#shared/types/marketin
  */
 withDefaults(
   defineProps<{
-    id: string
+    id: InstallSignalKAnchor
     content: InstallSignalKMarketingContentProps['appHowTo']
     bgClass?: string
     testId?: string
