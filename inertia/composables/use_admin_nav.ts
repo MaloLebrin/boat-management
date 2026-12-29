@@ -1,5 +1,6 @@
 import type { InferRoutes, UserRegistry } from '@tuyau/core/types'
 import { computed } from 'vue'
+import type { NavIconName } from '~/components/layout/nav_icon_paths'
 import { useSharedProps } from '~/composables/use_shared_props'
 import { useT } from '~/composables/use_t'
 import { isNavPathActive } from '~/utils/nav_active'
@@ -13,7 +14,7 @@ export interface AdminNavLink {
   path: string
   route: keyof InferRoutes<UserRegistry>
   label: string
-  icon: string
+  icon: NavIconName
   /** `/admin` ne s'allume pas sur ses sous-écrans. */
   exact?: boolean
 }
@@ -39,7 +40,7 @@ export function useAdminNav() {
       path: '/admin/organizations',
       route: 'admin.organizations.index',
       label: t('admin.nav.organizations'),
-      icon: 'anchor',
+      icon: 'building',
     },
     {
       path: '/admin/users',
@@ -51,32 +52,32 @@ export function useAdminNav() {
       path: '/admin/contact-messages',
       route: 'admin.contactMessages.index',
       label: t('admin.nav.contactMessages'),
-      icon: 'box',
+      icon: 'mail',
     },
     {
       path: '/admin/subscriptions',
       route: 'admin.subscriptions.index',
       label: t('admin.nav.subscriptions'),
-      icon: 'receipt',
+      icon: 'credit-card',
     },
     {
       path: '/admin/ai-usage',
       route: 'admin.aiUsage.index',
       label: t('admin.nav.aiUsage'),
-      icon: 'compass',
+      icon: 'sparkles',
     },
-    { path: '/admin/jobs', route: 'admin.jobs.index', label: t('admin.nav.jobs'), icon: 'gear' },
+    { path: '/admin/jobs', route: 'admin.jobs.index', label: t('admin.nav.jobs'), icon: 'stack' },
     {
       path: '/admin/feature-flags',
       route: 'admin.featureFlags.index',
       label: t('admin.nav.featureFlags'),
-      icon: 'shield',
+      icon: 'sliders',
     },
     {
       path: '/admin/actions',
       route: 'admin.actions.index',
       label: t('admin.nav.actions'),
-      icon: 'clock',
+      icon: 'clipboard-list',
     },
   ])
 
