@@ -143,7 +143,7 @@ const howToSchema = computed(() =>
   />
 
   <InstallHowToSection
-    id="app"
+    id="onboard-app"
     :content="content.appHowTo"
     bg-class="bg-cream"
     test-id="install-app"

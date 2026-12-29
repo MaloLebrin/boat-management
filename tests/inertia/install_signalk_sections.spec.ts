@@ -113,7 +113,7 @@ describe('InstallPathsSection (#1022)', () => {
     const wrapper = mount(InstallPathsSection, { props: { content: paths } })
 
     expect(wrapper.find('[data-testid="install-path-plugin"]').attributes('href')).toBe('#plugin')
-    expect(wrapper.find('[data-testid="install-path-app"]').attributes('href')).toBe('#app')
+    expect(wrapper.find('[data-testid="install-path-app"]').attributes('href')).toBe('#onboard-app')
     expect(wrapper.text()).toContain('Recommandé')
     const rows = wrapper.findAll('[data-testid="install-paths-row"]')
     expect(rows).toHaveLength(2)
@@ -207,7 +207,7 @@ describe('installSignalKHowToSchema (#1022)', () => {
     })
     // Le chemin appli inclut les étapes HTTPS : une seule section pour tout le parcours.
     expect(sections[1].itemListElement).toHaveLength(3)
-    expect(sections[1].itemListElement[2].url).toBe('https://fleetai.fr/fr/guide#app')
+    expect(sections[1].itemListElement[2].url).toBe('https://fleetai.fr/fr/guide#onboard-app')
     expect(schema.supply).toHaveLength(3)
   })
 

@@ -1,3 +1,4 @@
+import type { InstallSignalKAnchor } from '~/lib/signalk/install_page'
 import type {
   InstallSignalKMarketingContentProps,
   InstallSignalKStep,
@@ -16,7 +17,7 @@ export function installSignalKHowToSchema(
 ): Record<string, unknown> {
   const section = (
     name: string,
-    anchor: string,
+    anchor: InstallSignalKAnchor,
     steps: InstallSignalKStep[]
   ): Record<string, unknown> => ({
     '@type': 'HowToSection',
@@ -45,7 +46,10 @@ export function installSignalKHowToSchema(
       })),
     'step': [
       section(content.pluginHowTo.title, 'plugin', content.pluginHowTo.steps),
-      section(content.appHowTo.title, 'app', [...content.appHowTo.steps, ...content.https.steps]),
+      section(content.appHowTo.title, 'onboard-app', [
+        ...content.appHowTo.steps,
+        ...content.https.steps,
+      ]),
     ],
   }
 }
