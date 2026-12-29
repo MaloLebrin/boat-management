@@ -27,7 +27,7 @@ export async function clickAndConfirm(page: Page, action: string, confirm: strin
 /** Ouvre une rubrique du back-office par sa barre latérale. */
 export async function openAdminSection(page: Page, name: string, path: string): Promise<void> {
   await page
-    .getByRole('navigation', { name: 'Back office sections' })
+    .getByRole('list', { name: 'Back office', exact: true })
     .getByRole('link', { name, exact: true })
     .click()
   await page.waitForURL(`**${path}`)
