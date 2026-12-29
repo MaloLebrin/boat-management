@@ -14,6 +14,7 @@ export const controllers = {
   AdminImpersonations: () => import('#controllers/admin_impersonations_controller'),
   AdminJobs: () => import('#controllers/admin_jobs_controller'),
   AdminOrganizations: () => import('#controllers/admin_organizations_controller'),
+  AdminSimulatorLeads: () => import('#controllers/admin_simulator_leads_controller'),
   AdminSubscriptions: () => import('#controllers/admin_subscriptions_controller'),
   AdminUsers: () => import('#controllers/admin_users_controller'),
   Ai: () => import('#controllers/ai_controller'),

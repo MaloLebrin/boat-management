@@ -54,6 +54,12 @@ export function useAdminNav() {
       icon: 'box',
     },
     {
+      path: '/admin/simulator-leads',
+      route: 'admin.simulatorLeads.index',
+      label: t('admin.nav.simulatorLeads'),
+      icon: 'boat',
+    },
+    {
       path: '/admin/subscriptions',
       route: 'admin.subscriptions.index',
       label: t('admin.nav.subscriptions'),

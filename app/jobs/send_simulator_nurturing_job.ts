@@ -5,6 +5,10 @@ import SendSimulatorNurturingEmail, {
   type SendSimulatorNurturingEmailPayload,
 } from '#jobs/send_simulator_nurturing_email'
 import QueueDedupService from '#services/queue_dedup_service'
+import {
+  SIMULATOR_FOLLOW_UP_DELAYS,
+  simulatorFollowUpKey,
+} from '#utils/simulator_follow_up_sequence'
 
 interface Payload {
   /** Absent d'un job mis en file avant #1314 : il n'y a alors pas d'accord. */
@@ -12,10 +16,7 @@ interface Payload {
 }
 
 /** Relances d'une simulation publique : conseils à J+3, rappel de l'estimation à J+7. */
-const NURTURING_STEPS = [
-  { step: 'd3', delay: '3d' },
-  { step: 'd7', delay: '7d' },
-] as const
+const NURTURING_STEPS = ['d3', 'd7'] as const
 
 /**
  * Programme les relances J+3 et J+7 à la confirmation d'un accord (#1314), une
@@ -38,10 +39,8 @@ export default class SendSimulatorNurturingJob extends Job<Payload> {
     const { consentId } = this.payload
     if (!consentId) return
 
-    for (const { step, delay } of NURTURING_STEPS) {
-      // Préfixe propre aux relances avec accord : la migration de #1314 a clos les
-      // clés `simulator-nurture-*`, programmées sans.
-      const key = `simulator-follow-up-${step}:${consentId}`
+    for (const step of NURTURING_STEPS) {
+      const key = simulatorFollowUpKey(step, consentId)
       const payload: SendSimulatorNurturingEmailPayload = { consentId, step, dedupKey: key }
 
       await this.dedup.enqueueUnique({
@@ -50,7 +49,7 @@ export default class SendSimulatorNurturingJob extends Job<Payload> {
         queue: 'emails',
         payload,
         dispatch: async (p) => {
-          await SendSimulatorNurturingEmail.dispatch(p).in(delay)
+          await SendSimulatorNurturingEmail.dispatch(p).in(`${SIMULATOR_FOLLOW_UP_DELAYS[step]}d`)
         },
       })
     }

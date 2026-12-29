@@ -9,6 +9,7 @@
     "organizations": "Organisations",
     "users": "Utilisateurs",
     "contactMessages": "Messages",
+    "simulatorLeads": "Leads du simulateur",
     "subscriptions": "Abonnements",
     "aiUsage": "IA",
     "jobs": "Jobs",
@@ -28,6 +29,7 @@
       "boats": "Bateaux",
       "contactMessagesUnhandled": "Messages à traiter",
       "contactMessagesReceived": "+{count} reçus en {days} jours",
+      "simulatorLeads": "Leads du simulateur",
       "aiTokens": "Tokens IA ce mois-ci",
       "aiTokensByok": "+{count} sur les clés des organisations",
       "pendingDeletion": "Suppressions programmées",
@@ -378,6 +380,82 @@
       "replySubject": "Re : {subject} — FleetAi"
     }
   },
+  "simulatorLeads": {
+    "title": "Leads du simulateur",
+    "intro": "Adresses laissées sur le simulateur public. Une adresse n'a qu'une ligne : elle montre sa dernière simulation.",
+    "count": "{count, plural, one {{formatted} lead} other {{formatted} leads}}",
+    "empty": "Aucun lead ne correspond à ces critères.",
+    "export": "Exporter en CSV",
+    "exportHint": "L'export reprend les filtres et est consigné au journal. N'écrivez qu'aux leads dont l'accord est confirmé.",
+    "overview": {
+      "label": "Indicateurs des leads",
+      "total": "Leads",
+      "newRecently": "+{count} en {days} jours",
+      "converted": "Convertis",
+      "conversionRate": "Taux de conversion",
+      "conversionRateHint": "{count, plural, one {Hors {formatted} déjà client} other {Hors {formatted} déjà clients}}",
+      "noRate": "—",
+      "consented": "Accord aux relances confirmé",
+      "sharesCreated": "Partages créés ({days} j)",
+      "sharesActive": "{count, plural, one {{formatted} lien encore valide} other {{formatted} liens encore valides}}",
+      "limits": "Un lead est converti si un compte à la même adresse a été créé après son premier contact. Une inscription avec une autre adresse n'est pas comptée, et un compte anonymisé n'est plus rapprochable. Les partages sont anonymes, sans lien avec un lead."
+    },
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "E-mail",
+      "period": "Dernier contact",
+      "allPeriods": "Toutes les périodes",
+      "boatType": "Type de bateau",
+      "allBoatTypes": "Tous les types",
+      "locale": "Langue",
+      "allLocales": "Toutes les langues",
+      "conversion": "Conversion",
+      "allConversions": "Toutes",
+      "consent": "Accord aux relances",
+      "allConsents": "Tous"
+    },
+    "periods": {
+      "recent": "{days} derniers jours"
+    },
+    "columns": {
+      "email": "E-mail",
+      "boat": "Bateau",
+      "estimate": "Estimation",
+      "locale": "Langue",
+      "firstContactAt": "Premier contact",
+      "lastContactAt": "Dernier contact",
+      "consent": "Accord",
+      "reminders": "Relances",
+      "conversion": "Conversion"
+    },
+    "locales": {
+      "en": "Anglais",
+      "fr": "Français"
+    },
+    "consents": {
+      "confirmed": "Confirmé",
+      "pending": "À confirmer",
+      "withdrawn": "Retiré",
+      "none": "Non demandé"
+    },
+    "reminderSteps": {
+      "d3": "J+3",
+      "d7": "J+7"
+    },
+    "reminders": {
+      "notScheduled": "Non programmée",
+      "scheduled": "Programmée",
+      "sent": "Envoyée",
+      "notSent": "Non envoyée",
+      "failed": "En échec"
+    },
+    "conversions": {
+      "converted": "Converti",
+      "existingCustomer": "Déjà client",
+      "notConverted": "Non converti"
+    },
+    "viewAccount": "Voir le compte"
+  },
   "subscriptions": {
     "title": "Abonnements",
     "intro": "Abonnements Stripe en lecture seule, toutes organisations confondues (démo exclue). Les chiffres viennent des données synchronisées par le webhook Stripe.",
@@ -597,7 +675,8 @@
       "organizationAiQuotaOverrideSet": "Surcharge du quota IA posée",
       "organizationAiQuotaOverrideRemoved": "Surcharge du quota IA retirée",
       "organizationCreated": "Organisation créée",
-      "organizationOwnerInvited": "Responsable invité"
+      "organizationOwnerInvited": "Responsable invité",
+      "simulatorLeadsExported": "Leads du simulateur exportés"
     },
     "impersonationEndReasons": {
       "exited": "Sortie par l'admin",
@@ -606,7 +685,8 @@
       "invalidated": "Interrompue (compte inéligible)"
     },
     "targets": {
-      "contactMessage": "Message {id}"
+      "contactMessage": "Message {id}",
+      "simulatorLeads": "Leads du simulateur"
     },
     "values": {
       "enabled": "Actif",
@@ -631,7 +711,8 @@
       "ip": "Adresse IP"
     },
     "until": "jusqu'au {date}",
-    "member": "Membre #{id}"
+    "member": "Membre #{id}",
+    "rows": "{count, plural, one {{formatted} ligne} other {{formatted} lignes}}"
   },
   "featureFlags": {
     "title": "Feature flags",

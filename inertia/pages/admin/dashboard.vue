@@ -19,6 +19,7 @@ import {
   ADMIN_CONTACT_MESSAGES_PATH,
   ADMIN_JOBS_PATH,
   ADMIN_JOBS_RECENT_FAILURE_HOURS,
+  ADMIN_SIMULATOR_LEADS_PATH,
   ADMIN_SUBSCRIPTIONS_PATH,
 } from '#shared/constants/admin'
 import type { AdminDashboardProps } from '#shared/types/admin'
@@ -52,6 +53,7 @@ const cards = computed<StatCard[]>(() => {
     boats,
     contactMessagesRecently,
     contactMessagesUnhandled,
+    simulatorLeads,
     aiTokens,
     jobs,
   } = props.overview
@@ -102,6 +104,14 @@ const cards = computed<StatCard[]>(() => {
       }),
       tone: contactMessagesUnhandled > 0 ? 'warning' : 'neutral',
       href: `${ADMIN_CONTACT_MESSAGES_PATH}?status=new`,
+    },
+    {
+      // Leads du simulateur public ; nouveaux en sous-titre (#1335).
+      key: 'simulatorLeads',
+      label: t('admin.dashboard.stats.simulatorLeads'),
+      value: formatNumber(simulatorLeads.total),
+      delta: recent(simulatorLeads.newRecently),
+      href: ADMIN_SIMULATOR_LEADS_PATH,
     },
     {
       key: 'aiTokens',

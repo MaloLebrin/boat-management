@@ -9,6 +9,7 @@
     "organizations": "Organizations",
     "users": "Users",
     "contactMessages": "Messages",
+    "simulatorLeads": "Simulator leads",
     "subscriptions": "Subscriptions",
     "aiUsage": "AI usage",
     "jobs": "Jobs",
@@ -28,6 +29,7 @@
       "boats": "Boats",
       "contactMessagesUnhandled": "Messages to handle",
       "contactMessagesReceived": "+{count} received in {days} days",
+      "simulatorLeads": "Simulator leads",
       "aiTokens": "AI tokens this month",
       "aiTokensByok": "+{count} on organizations’ own keys",
       "pendingDeletion": "Scheduled deletions",
@@ -378,6 +380,82 @@
       "replySubject": "Re: {subject} — FleetAi"
     }
   },
+  "simulatorLeads": {
+    "title": "Simulator leads",
+    "intro": "Addresses left on the public simulator. Each address has a single row, showing its latest simulation.",
+    "count": "{count, plural, one {{formatted} lead} other {{formatted} leads}}",
+    "empty": "No lead matches these filters.",
+    "export": "Export as CSV",
+    "exportHint": "The export uses the current filters and is recorded in the log. Only write to leads whose consent is confirmed.",
+    "overview": {
+      "label": "Lead figures",
+      "total": "Leads",
+      "newRecently": "+{count} in {days} days",
+      "converted": "Converted",
+      "conversionRate": "Conversion rate",
+      "conversionRateHint": "{count, plural, one {Excluding {formatted} existing customer} other {Excluding {formatted} existing customers}}",
+      "noRate": "—",
+      "consented": "Follow-up consent confirmed",
+      "sharesCreated": "Shares created ({days} d)",
+      "sharesActive": "{count, plural, one {{formatted} link still valid} other {{formatted} links still valid}}",
+      "limits": "A lead is converted when an account with the same address was created after its first contact. A signup with another address is not counted, and an anonymized account can no longer be matched. Shares are anonymous and not tied to a lead."
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Email",
+      "period": "Last contact",
+      "allPeriods": "All periods",
+      "boatType": "Boat type",
+      "allBoatTypes": "All types",
+      "locale": "Language",
+      "allLocales": "All languages",
+      "conversion": "Conversion",
+      "allConversions": "All",
+      "consent": "Follow-up consent",
+      "allConsents": "All"
+    },
+    "periods": {
+      "recent": "Last {days} days"
+    },
+    "columns": {
+      "email": "Email",
+      "boat": "Boat",
+      "estimate": "Estimate",
+      "locale": "Language",
+      "firstContactAt": "First contact",
+      "lastContactAt": "Last contact",
+      "consent": "Consent",
+      "reminders": "Follow-ups",
+      "conversion": "Conversion"
+    },
+    "locales": {
+      "en": "English",
+      "fr": "French"
+    },
+    "consents": {
+      "confirmed": "Confirmed",
+      "pending": "To confirm",
+      "withdrawn": "Withdrawn",
+      "none": "Not requested"
+    },
+    "reminderSteps": {
+      "d3": "D+3",
+      "d7": "D+7"
+    },
+    "reminders": {
+      "notScheduled": "Not scheduled",
+      "scheduled": "Scheduled",
+      "sent": "Sent",
+      "notSent": "Not sent",
+      "failed": "Failed"
+    },
+    "conversions": {
+      "converted": "Converted",
+      "existingCustomer": "Existing customer",
+      "notConverted": "Not converted"
+    },
+    "viewAccount": "View account"
+  },
   "subscriptions": {
     "title": "Subscriptions",
     "intro": "Stripe subscriptions, read-only, across all organisations (demo excluded). Figures come from the data synced by the Stripe webhook.",
@@ -597,7 +675,8 @@
       "organizationAiQuotaOverrideSet": "AI quota override set",
       "organizationAiQuotaOverrideRemoved": "AI quota override removed",
       "organizationCreated": "Organization created",
-      "organizationOwnerInvited": "Owner invited"
+      "organizationOwnerInvited": "Owner invited",
+      "simulatorLeadsExported": "Simulator leads exported"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",
@@ -606,7 +685,8 @@
       "invalidated": "Interrupted (account no longer eligible)"
     },
     "targets": {
-      "contactMessage": "Message {id}"
+      "contactMessage": "Message {id}",
+      "simulatorLeads": "Simulator leads"
     },
     "values": {
       "enabled": "On",
@@ -631,7 +711,8 @@
       "ip": "IP address"
     },
     "until": "until {date}",
-    "member": "Member #{id}"
+    "member": "Member #{id}",
+    "rows": "{count, plural, one {{formatted} row} other {{formatted} rows}}"
   },
   "featureFlags": {
     "title": "Feature flags",

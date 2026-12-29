@@ -1,3 +1,6 @@
+import type { AdminSimulatorLeadConsent, AdminSimulatorLeadConversion } from '#shared/types/admin'
+import type { SimulatorFollowUpReminderState } from '#shared/types/simulator'
+
 /**
  * Variantes de `BaseBadge` par statut métier (vague 3.3). Une seule
  * correspondance par vocabulaire, partagée par les cartes de la fiche bateau,
@@ -72,4 +75,24 @@ export function contactMessageStatusVariant(status: string): BadgeVariant {
   if (status === 'new') return 'warning'
   if (status === 'handled') return 'success'
   return 'neutral'
+}
+
+/** Accord d'un lead du simulateur aux relances (#1335) : seul « confirmé » permet de lui écrire. */
+export function simulatorConsentVariant(consent: AdminSimulatorLeadConsent): BadgeVariant {
+  if (consent === 'confirmed') return 'success'
+  if (consent === 'pending') return 'info'
+  return consent === 'withdrawn' ? 'warning' : 'neutral'
+}
+
+/** Relance d'un lead du simulateur (#1335). */
+export function simulatorReminderVariant(state: SimulatorFollowUpReminderState): BadgeVariant {
+  if (state === 'sent') return 'success'
+  if (state === 'scheduled') return 'info'
+  return state === 'failed' ? 'danger' : 'neutral'
+}
+
+/** Conversion d'un lead du simulateur en compte (#1335). */
+export function simulatorConversionVariant(conversion: AdminSimulatorLeadConversion): BadgeVariant {
+  if (conversion === 'converted') return 'success'
+  return conversion === 'existingCustomer' ? 'info' : 'neutral'
 }

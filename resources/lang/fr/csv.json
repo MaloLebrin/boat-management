@@ -106,6 +106,25 @@
     "gdprConsentAt": "consentement_rgpd_le",
     "createdAt": "créé_le"
   },
+  "simulatorLeads": {
+    "email": "email",
+    "boatType": "type_bateau",
+    "lengthM": "longueur_m",
+    "hullWear": "état_coque",
+    "engineWear": "état_moteur",
+    "safetyWear": "état_sécurité",
+    "riggingWear": "état_gréement",
+    "winteringZone": "hivernage",
+    "totalMin": "estimation_min",
+    "totalMax": "estimation_max",
+    "locale": "langue",
+    "firstContactAt": "premier_contact",
+    "lastContactAt": "dernier_contact",
+    "consent": "accord_relances",
+    "reminderD3": "relance_j3",
+    "reminderD7": "relance_j7",
+    "conversion": "conversion"
+  },
   "maintenanceHistory": {
     "date": "date",
     "boat": "bateau",

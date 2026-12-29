@@ -3114,6 +3114,18 @@ const routes = {
     tokens: [{"old":"/admin/contact-messages/:id/status","type":0,"val":"admin","end":""},{"old":"/admin/contact-messages/:id/status","type":0,"val":"contact-messages","end":""},{"old":"/admin/contact-messages/:id/status","type":1,"val":"id","end":""},{"old":"/admin/contact-messages/:id/status","type":0,"val":"status","end":""}],
     types: placeholder as Registry['admin.contactMessages.status.update']['types'],
   },
+  'admin.simulatorLeads.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/simulator-leads',
+    tokens: [{"old":"/admin/simulator-leads","type":0,"val":"admin","end":""},{"old":"/admin/simulator-leads","type":0,"val":"simulator-leads","end":""}],
+    types: placeholder as Registry['admin.simulatorLeads.index']['types'],
+  },
+  'admin.simulatorLeads.export': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/simulator-leads/export',
+    tokens: [{"old":"/admin/simulator-leads/export","type":0,"val":"admin","end":""},{"old":"/admin/simulator-leads/export","type":0,"val":"simulator-leads","end":""},{"old":"/admin/simulator-leads/export","type":0,"val":"export","end":""}],
+    types: placeholder as Registry['admin.simulatorLeads.export']['types'],
+  },
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/ai-usage',

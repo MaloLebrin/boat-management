@@ -106,6 +106,25 @@
     "gdprConsentAt": "gdpr_consent_on",
     "createdAt": "created_on"
   },
+  "simulatorLeads": {
+    "email": "email",
+    "boatType": "boat_type",
+    "lengthM": "length_m",
+    "hullWear": "hull_wear",
+    "engineWear": "engine_wear",
+    "safetyWear": "safety_wear",
+    "riggingWear": "rigging_wear",
+    "winteringZone": "wintering_zone",
+    "totalMin": "estimate_min",
+    "totalMax": "estimate_max",
+    "locale": "language",
+    "firstContactAt": "first_contact",
+    "lastContactAt": "last_contact",
+    "consent": "follow_up_consent",
+    "reminderD3": "follow_up_d3",
+    "reminderD7": "follow_up_d7",
+    "conversion": "conversion"
+  },
   "maintenanceHistory": {
     "date": "date",
     "boat": "boat",

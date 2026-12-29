@@ -46,3 +46,6 @@ export interface QueueStorageUpgradeResult {
   /** Dates de `queue_schedules` passées de `timestamptz` à l'epoch ms. */
   scheduleDatesConverted: boolean
 }
+
+/** Statut d'une clé de `queue_dedup_keys`. */
+export type QueueDedupKeyStatus = 'pending' | 'running' | 'completed' | 'failed'

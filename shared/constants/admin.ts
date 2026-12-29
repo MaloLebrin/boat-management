@@ -89,3 +89,12 @@ export const ADMIN_STRIPE_WEBHOOK_STALE_HOURS = 48
 
 /** Fenêtre du décompte des événements Stripe par type, en jours. */
 export const ADMIN_STRIPE_WEBHOOK_WINDOW_DAYS = 7
+
+/** Écran Leads du simulateur (#1335). */
+export const ADMIN_SIMULATOR_LEADS_PATH = '/admin/simulator-leads'
+
+/** Export CSV de cet écran, avec les mêmes filtres. */
+export const ADMIN_SIMULATOR_LEADS_EXPORT_PATH = '/admin/simulator-leads/export'
+
+/** Lignes par page de la liste des leads. */
+export const ADMIN_SIMULATOR_LEADS_PER_PAGE = 25

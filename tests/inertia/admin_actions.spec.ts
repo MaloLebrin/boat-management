@@ -259,6 +259,32 @@ describe('admin/actions/index', () => {
     ).toBe('admin.contactMessages.statuses.new → admin.contactMessages.statuses.handled')
   })
 
+  test('un export renvoie vers son écran et affiche son nombre de lignes (#1335)', () => {
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [
+            {
+              ...globalRow,
+              id: 4,
+              action: 'simulatorLeadsExported',
+              targetType: 'simulatorLeads',
+              targetId: 'all',
+              targetLabel: 'Leads du simulateur',
+              metadata: { before: null, after: null, count: 27 },
+            },
+          ],
+          meta: { total: 1, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+
+    expect(linksOf(wrapper, 4)[1].attributes('data-route')).toBe('admin.simulatorLeads.index')
+    expect(
+      wrapper.get('[data-testid="admin-action-row-4"] [data-testid="admin-action-change"]').text()
+    ).toBe('admin.actions.rows(27,27)')
+  })
+
   test('état vide sans résultat', () => {
     const wrapper = mount(ActionsIndex, {
       props: indexProps({
@@ -315,6 +341,7 @@ describe('admin/actions/index', () => {
       'organizationAiQuotaOverrideRemoved',
       'organizationCreated',
       'organizationOwnerInvited',
+      'simulatorLeadsExported',
     ])
 
     await admin.setValue('7')

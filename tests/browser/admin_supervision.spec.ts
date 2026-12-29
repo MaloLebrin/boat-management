@@ -1,8 +1,11 @@
 import { test } from '@japa/runner'
+import { DateTime } from 'luxon'
 import db from '@adonisjs/lucid/services/db'
 import ContactMessage from '#models/contact_message'
 import { OrganizationFactory } from '#database/factories/organization_factory'
+import { SimulatorLeadFactory } from '#database/factories/simulator_lead_factory'
 import { SubscriptionFactory } from '#database/factories/subscription_factory'
+import { UserFactory } from '#database/factories/user_factory'
 import { QUEUE_PRIORITY_SCORE_MULTIPLIER } from '#shared/helpers/queue_health'
 import { createPlatformAdmin, openAdminSection, selectOffering } from '#tests/browser/admin_helpers'
 import { truncateDb } from '#tests/utils/db'
@@ -142,5 +145,37 @@ test.group('E2E · Back-office : messages, abonnements, jobs et journal (#1272)'
     await table.getByText('Archive incomplète').waitFor({ state: 'detached' })
     await table.getByText('SMTP indisponible').waitFor()
     assert.equal(await table.locator('tbody tr').count(), 1)
+  })
+
+  test("filtrer les leads du simulateur et ouvrir le compte d'un lead converti", async ({
+    browserContext,
+    visit,
+    assert,
+  }) => {
+    await SimulatorLeadFactory.merge({
+      email: 'converti@example.com',
+      createdAt: DateTime.now().minus({ days: 5 }),
+    }).create()
+    await SimulatorLeadFactory.merge({ email: 'prospect@example.com' }).create()
+    const account = await UserFactory.merge({ email: 'converti@example.com' }).create()
+    await browserContext.loginAs(await createPlatformAdmin())
+
+    const page = await visit('/admin')
+    await page.waitForLoadState('networkidle')
+    await openAdminSection(page, 'Simulator leads', '/admin/simulator-leads')
+    const table = page.getByTestId('admin-simulator-leads-table')
+    await table.getByText('prospect@example.com').waitFor()
+
+    await page.getByLabel('Conversion').selectOption('converted')
+    await table.getByText('prospect@example.com').waitFor({ state: 'detached' })
+    assert.equal(await table.locator('tbody tr').count(), 1)
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByRole('link', { name: 'Export as CSV' }).click(),
+    ])
+    assert.match(download.suggestedFilename(), /^simulator-leads_.+\.csv$/)
+
+    await table.getByRole('link', { name: 'View account' }).click()
+    await page.waitForURL(`**/admin/users/${account.id}`)
   })
 })

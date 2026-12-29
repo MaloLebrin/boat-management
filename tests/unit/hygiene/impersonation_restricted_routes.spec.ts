@@ -30,6 +30,7 @@ const RESTRICTED_ROUTES: Record<string, string> = {
   'reports.export': 'export en masse des rapports',
   'maintenance.history.csv': 'audit export.run, ou job GenerateExport',
   'exports.download': 'téléchargement d’un export généré',
+  'admin.simulatorLeads.export': 'ligne `platform_admin_actions` simulatorLeadsExported',
   'settings.billing.onlinePayments.refresh': 'appel Stripe : crée le compte Connect',
   'settings.billing.onlinePayments.return': 'appel Stripe : met à jour le compte Connect',
   'email_verification.confirm': 'marque l’adresse vérifiée',

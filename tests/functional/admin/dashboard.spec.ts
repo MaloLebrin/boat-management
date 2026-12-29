@@ -5,6 +5,7 @@ import AiTokenUsage from '#models/ai_token_usage'
 import ContactMessage from '#models/contact_message'
 import Organization from '#models/organization'
 import AdminDashboardService from '#services/admin_dashboard_service'
+import { SimulatorLeadFactory } from '#database/factories/simulator_lead_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { SubscriptionFactory } from '#database/factories/subscription_factory'
@@ -119,6 +120,9 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     const oldMessage = await ContactMessage.create(contactMessage)
     await ContactMessage.query().where('id', oldMessage.id).update({ created_at: old.toSQL() })
 
+    await SimulatorLeadFactory.create()
+    await SimulatorLeadFactory.merge({ createdAt: old }).create()
+
     const service = await app.container.make(AdminDashboardService)
     const month = now.toFormat('yyyy-MM')
     await AiTokenUsage.create({ organizationId: pro.id, month, tokensUsed: 1200 })
@@ -148,6 +152,7 @@ test.group('Admin — indicateurs du tableau de bord (#1121)', (group) => {
     assert.equal(overview.contactMessagesRecently, 1)
     // Les deux messages sont à traiter, l'ancien compris (#1136).
     assert.equal(overview.contactMessagesUnhandled, 2)
+    assert.deepEqual(overview.simulatorLeads, { total: 2, newRecently: 1 })
     assert.deepEqual(overview.aiTokens, { month, used: 1500, byokUsed: 80 })
   })
 

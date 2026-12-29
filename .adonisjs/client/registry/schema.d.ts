@@ -6223,6 +6223,30 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_contact_messages_controller').default['updateStatus']>>> | { status: 422; response: { errors: SimpleError[] } }
     }
   }
+  'admin.simulatorLeads.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/simulator-leads'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_simulator_leads_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_simulator_leads_controller').default['index']>>>
+    }
+  }
+  'admin.simulatorLeads.export': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/simulator-leads/export'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_simulator_leads_controller').default['export']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_simulator_leads_controller').default['export']>>>
+    }
+  }
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/ai-usage'

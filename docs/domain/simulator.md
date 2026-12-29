@@ -225,7 +225,8 @@ séquence par accord confirmé, programmée par `SendSimulatorNurturingJob` et r
 - `SimulatorFollowUpService.leadToFollowUp()` est relu **à l'envoi** : accord non confirmé ou retiré,
   ou compte existant à cette adresse, la relance ne part pas.
 - L'adresse est enregistrée comme `users.email` (minuscules, sans espaces). `normalizeEmail()` de
-  VineJS retirait aussi les points et suffixes Gmail : le compte ne se retrouvait pas.
+  VineJS retirait aussi les points et suffixes Gmail ; le compte se retrouve désormais dans les deux cas
+  (`mailboxSql()`, #1335).
 - Relances, et rapport quand l'accord est demandé : lien de désinscription dans le corps et en-têtes
   `List-Unsubscribe`. Le `GET` demande confirmation, le `POST` retire l'accord sans effacer ses
   dates ; il est exempté de CSRF, le jeton signé fait foi. `updated_at` ne bouge pas : la rétention ne repart pas.
@@ -239,6 +240,37 @@ séquence par accord confirmé, programmée par `SendSimulatorNurturingJob` et r
   `simulator-nurture-*` sont closes par la migration (les plus anciennes, déjà rédigées en file, ne
   relisent pas le lead). Les nouvelles clés sont `simulator-follow-up-<étape>:<accord>`.
 - Tests : `tests/functional/simulator/simulator_follow_up.spec.ts`.
+
+**Suivi au back-office (#1335).** `/admin/simulator-leads`, en lecture seule, réservé aux admins plateforme
+(`AdminSimulatorLeadService`), avec export CSV des filtres en cours.
+
+- **Une ligne par adresse** : la liste montre la dernière simulation. L'historique et l'origine du lead ne
+  sont pas enregistrés.
+- **Rapprochement d'un lead et d'un compte** : `mailboxSql()` (`app/utils/email_mailbox.ts`), seule règle,
+  partagée avec `SimulatorFollowUpService.hasAccount()`. Sans casse, et pour Gmail sans points ni suffixe
+  `+…` : les leads d'avant #1314 ont été enregistrés sans eux.
+- **Conversion** : `converted` si le compte a été créé après le premier contact (`created_at`),
+  `existingCustomer` s'il l'a été avant, sinon `notConverted`. Le plus ancien compte vaut s'il y en a
+  plusieurs. Taux = convertis / (leads − déjà clients). Une inscription avec une autre adresse n'est pas
+  comptée, un compte anonymisé n'est plus rapprochable.
+- **Accord** : celui du dernier accord demandé — `confirmed`, `pending` (case cochée, e-mail non confirmé),
+  `withdrawn` ou `none`. Seul `confirmed` permet d'écrire au prospect.
+- **Relances** du dernier accord demandé (`followUpReminderState()`,
+  `app/utils/simulator_follow_up_sequence.ts`), d'après le statut de leur clé dans `queue_dedup_keys` :
+
+  | Clé         | État affiché                                                                                        |
+  | ----------- | --------------------------------------------------------------------------------------------------- |
+  | absente     | non programmée                                                                                      |
+  | `pending`   | programmée ; **non envoyée** si l'accord est retiré, si un compte existe ou après un jour de retard |
+  | `running`   | programmée                                                                                          |
+  | `completed` | envoyée                                                                                             |
+  | `failed`    | en échec (l'erreur n'est pas servie)                                                                |
+
+  Une relance abandonnée à l'envoi laisse sa clé `pending`, d'où la déduction. Les clés
+  `simulator-nurture-*` d'avant #1314 ne sont pas lues : closes par la migration, elles ne disent plus
+  si l'e-mail est parti.
+
+- **Partages** : de simples compteurs, un partage étant anonyme.
 
 ---
 

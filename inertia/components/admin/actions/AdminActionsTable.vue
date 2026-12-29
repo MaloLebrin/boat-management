@@ -115,6 +115,13 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
             >
               {{ action.targetLabel }}
             </Link>
+            <Link
+              v-else-if="action.targetType === 'simulatorLeads'"
+              route="admin.simulatorLeads.index"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
           </td>
           <td class="px-4 py-3 text-fg-muted">
             <template v-if="action.organizationId === null">
@@ -133,8 +140,19 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
             </template>
           </td>
           <td class="px-4 py-3 whitespace-nowrap" data-testid="admin-action-change">
-            {{ formatValue(action.metadata.before, action.targetType) }} →
-            {{ formatValue(action.metadata.after, action.targetType) }}
+            <!-- Un export n'a ni avant ni après : son nombre de lignes (#1335). -->
+            <template v-if="action.metadata.count !== undefined">
+              {{
+                t('admin.actions.rows', {
+                  count: String(action.metadata.count),
+                  formatted: formatNumber(action.metadata.count),
+                })
+              }}
+            </template>
+            <template v-else>
+              {{ formatValue(action.metadata.before, action.targetType) }} →
+              {{ formatValue(action.metadata.after, action.targetType) }}
+            </template>
             <span v-if="action.metadata.expiresAt" class="block text-xs text-fg-muted">
               {{ t('admin.actions.until', { date: formatDate(action.metadata.expiresAt) }) }}
             </span>
