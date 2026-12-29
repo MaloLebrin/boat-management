@@ -34,7 +34,9 @@ test.group('E2E · Equipment tags', (group) => {
     await page.locator('#sail-tags').fill('Hivernage')
     await page.locator('#sail-tags').press('Enter')
     await page.locator('main form button[type="submit"]').click()
-    await page.waitForURL(new RegExp(`/boats/${boat.id}`))
+    // Chemin exact : l’URL d’édition contient aussi `/boats/:id`, et partir avant
+    // la redirection couperait l’enregistrement en vol.
+    await page.waitForURL((url) => url.pathname === `/boats/${boat.id}`)
     await page.goto(sailUrl)
     await page.getByTestId('tag-list').getByText('Hivernage').waitFor()
 
