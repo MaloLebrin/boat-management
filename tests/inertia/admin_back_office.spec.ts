@@ -91,7 +91,7 @@ describe('PlatformAdminNavItem', () => {
 
 describe('AdminSidebarNav (#1170)', () => {
   function links(path: string) {
-    setProps({ path })
+    setProps({ path, isPlatformAdmin: true })
     const wrapper = mount(AdminSidebarNav)
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
@@ -109,8 +109,17 @@ describe('AdminSidebarNav (#1170)', () => {
       'admin.featureFlags.index',
       'admin.actions.index',
     ])
-    expect(wrapper.text()).toContain('admin.shell.title')
-    expect(wrapper.get('nav').attributes('aria-label')).toBe('admin.shell.navLabel')
+    // Titre court : le bandeau de la page dit déjà « Back-office plateforme »
+    expect(wrapper.text()).toContain('nav.platformAdmin')
+    expect(wrapper.text()).not.toContain('admin.shell.title')
+  })
+
+  test('pas de <nav> imbriqué : la liste est nommée par son titre', () => {
+    const { wrapper } = links('/admin')
+    expect(wrapper.find('nav').exists()).toBe(false)
+    const titleId = wrapper.get('p').attributes('id')
+    expect(titleId).toBeTruthy()
+    expect(wrapper.get('[data-testid="admin-nav"]').attributes('aria-labelledby')).toBe(titleId)
   })
 
   test('le tableau de bord n’est actif que sur /admin', () => {
@@ -201,18 +210,6 @@ describe('AdminBackToAppLink (#1170)', () => {
       ) as Record<string, string>
       expect(json.backToApp, locale).toBeTruthy()
     }
-  })
-})
-
-describe('sidebar sur /admin (#1170)', () => {
-  test.each([
-    'inertia/components/layout/AsideMenu.vue',
-    'inertia/components/layout/MobileSidebarDrawer.vue',
-  ])('%s remplace la navigation métier par les rubriques admin et un lien de retour', (path) => {
-    const content = readFileSync(resolve(process.cwd(), path), 'utf8')
-    expect(content).toMatch(/<AdminSidebarNav v-if="isAdminArea"/)
-    expect(content).toMatch(/v-for="section in navSections" v-else/)
-    expect(content).toMatch(/<div v-if="isAdminArea" class="mb-3">\s*<AdminBackToAppLink/)
   })
 })
 

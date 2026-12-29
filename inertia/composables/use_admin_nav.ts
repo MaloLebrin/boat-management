@@ -25,7 +25,13 @@ export function useAdminNav() {
   /** Chemin courant sans `/` final : `/admin/` doit allumer le tableau de bord. */
   const currentPath = computed(() => shared.value.path.replace(/(.)\/+$/, '$1'))
 
-  const isAdminArea = computed(() => isNavPathActive(currentPath.value, '/admin'))
+  // Le serveur répond 404 sur `/admin/*` à tout autre visiteur, avec un layout
+  // sans sidebar ; la garde sur `isPlatformAdmin` évite quand même d'exposer
+  // les rubriques si une page de ce préfixe passait un jour par le layout
+  // par défaut.
+  const isAdminArea = computed(
+    () => shared.value.isPlatformAdmin === true && isNavPathActive(currentPath.value, '/admin')
+  )
 
   const adminLinks = computed<AdminNavLink[]>(() => [
     {

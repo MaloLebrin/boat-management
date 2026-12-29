@@ -1,8 +1,7 @@
 {
   "shell": {
     "badge": "Platform",
-    "title": "Platform back office",
-    "navLabel": "Back office sections"
+    "title": "Platform back office"
   },
   "nav": {
     "dashboard": "Dashboard",
