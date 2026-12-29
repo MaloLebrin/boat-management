@@ -10,6 +10,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest'
 const mockRole = vi.hoisted(() => ({ value: 'mechanic' as string | null }))
 const mockCaps = vi.hoisted(() => ({ value: new Set<string>() }))
 const mockUrl = vi.hoisted(() => ({ value: '/dashboard' }))
+const mockPlatformAdmin = vi.hoisted(() => ({ value: true }))
 // Quotas effectifs mockés : les réservations sont gatées par le module
 // Location / plan Entreprise (#595), comme dans la nav complète.
 const mockQuotas = vi.hoisted(() => ({ value: { canManageReservations: true } }))
@@ -20,7 +21,12 @@ vi.mock('@inertiajs/vue3', () => ({
       return mockUrl.value
     },
     get props() {
-      return { appT: {}, locale: 'en', path: mockUrl.value }
+      return {
+        appT: {},
+        locale: 'en',
+        path: mockUrl.value,
+        isPlatformAdmin: mockPlatformAdmin.value,
+      }
     },
   }),
 }))
@@ -67,6 +73,7 @@ describe('MobileBottomNav (#492)', () => {
     mockRole.value = 'mechanic'
     mockCaps.value = new Set(ALL_CAPS)
     mockUrl.value = '/dashboard'
+    mockPlatformAdmin.value = true
     mockQuotas.value = { canManageReservations: true }
   })
 
@@ -122,6 +129,13 @@ describe('MobileBottomNav (#492)', () => {
     }
 
     mockUrl.value = '/administration'
+    expect(mount(MobileBottomNav).find('nav').exists()).toBe(true)
+  })
+
+  test('back office: a non platform admin keeps the bar, even on an /admin URL (#1170)', () => {
+    mockRole.value = 'admin'
+    mockPlatformAdmin.value = false
+    mockUrl.value = '/admin'
     expect(mount(MobileBottomNav).find('nav').exists()).toBe(true)
   })
 
