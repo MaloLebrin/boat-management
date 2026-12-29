@@ -4,6 +4,14 @@ import type {
   InstallSignalKStep,
 } from '#shared/types/marketing_install_signalk'
 
+interface AnchoredStep {
+  step: InstallSignalKStep
+  anchor: InstallSignalKAnchor
+}
+
+const anchored = (anchor: InstallSignalKAnchor, steps: InstallSignalKStep[]): AnchoredStep[] =>
+  steps.map((step) => ({ step, anchor }))
+
 /**
  * Schéma `HowTo` de la page « Installer Signal K à bord » (#1022) : deux
  * `HowToSection` (chemin plugin, chemin appli), chaque `HowToStep` ancrée sur
@@ -15,14 +23,10 @@ export function installSignalKHowToSchema(
   pageUrl: string,
   inLanguage: string
 ): Record<string, unknown> {
-  const section = (
-    name: string,
-    anchor: InstallSignalKAnchor,
-    steps: InstallSignalKStep[]
-  ): Record<string, unknown> => ({
+  const section = (name: string, steps: AnchoredStep[]): Record<string, unknown> => ({
     '@type': 'HowToSection',
     name,
-    'itemListElement': steps.map((step, index) => ({
+    'itemListElement': steps.map(({ step, anchor }, index) => ({
       '@type': 'HowToStep',
       'position': index + 1,
       'name': step.title,
@@ -45,10 +49,10 @@ export function installSignalKHowToSchema(
         name,
       })),
     'step': [
-      section(content.pluginHowTo.title, 'plugin', content.pluginHowTo.steps),
-      section(content.appHowTo.title, 'onboard-app', [
-        ...content.appHowTo.steps,
-        ...content.https.steps,
+      section(content.pluginHowTo.title, anchored('plugin', content.pluginHowTo.steps)),
+      section(content.appHowTo.title, [
+        ...anchored('onboard-app', content.appHowTo.steps),
+        ...anchored('https', content.https.steps),
       ]),
     ],
   }
