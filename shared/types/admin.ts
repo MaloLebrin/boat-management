@@ -7,7 +7,16 @@ import type { CurrencyCode } from './currency.js'
 import type { FeatureFlagKey } from './feature_flag.js'
 import type { FleetSize, OrganizationType, OrgRole } from './organization.js'
 import type { ModuleSource, PlanAddon, PlanModule, PlanTier } from './plan.js'
+import type { QueueDedupKeyStatus } from './queue.js'
+import type {
+  SimulatorBoatType,
+  SimulatorFollowUpReminderState,
+  SimulatorFollowUpStep,
+  SimulatorWearLevel,
+  SimulatorWinteringZone,
+} from './simulator.js'
 import type { SsoProvider } from './sso.js'
+import type { DateTime } from 'luxon'
 
 /**
  * Back-office plateforme (#1104, #1121) : types partagés entre les
@@ -35,6 +44,8 @@ export interface AdminDashboardOverview {
   contactMessagesRecently: number
   /** Messages au statut `new`, toutes dates confondues (#1136). */
   contactMessagesUnhandled: number
+  /** Leads du simulateur public (#1335). */
+  simulatorLeads: { total: number; newRecently: number }
   aiTokens: AdminAiTokens
   /** Santé des jobs (#1159). */
   jobs: AdminJobsSummary
@@ -554,6 +565,138 @@ export interface AdminAiUsageIndexProps {
   history: AdminAiUsageMonthTotal[]
 }
 
+/** Écran Leads du simulateur du back-office (#1335). */
+
+/** Période du dernier contact : `recent` = les `ADMIN_DASHBOARD_RECENT_DAYS` derniers jours. */
+export const ADMIN_SIMULATOR_LEAD_PERIODS = ['recent'] as const
+export type AdminSimulatorLeadPeriod = (typeof ADMIN_SIMULATOR_LEAD_PERIODS)[number]
+
+/**
+ * Rapprochement d'adresse avec les comptes : `converted`, compte créé après le
+ * premier contact ; `existingCustomer`, avant — exclu du taux de conversion.
+ */
+export const ADMIN_SIMULATOR_LEAD_CONVERSIONS = [
+  'converted',
+  'existingCustomer',
+  'notConverted',
+] as const
+export type AdminSimulatorLeadConversion = (typeof ADMIN_SIMULATOR_LEAD_CONVERSIONS)[number]
+
+/** Accord aux relances (#1314) : seul `confirmed` permet d'écrire au prospect. */
+export const ADMIN_SIMULATOR_LEAD_CONSENTS = ['confirmed', 'pending', 'withdrawn', 'none'] as const
+export type AdminSimulatorLeadConsent = (typeof ADMIN_SIMULATOR_LEAD_CONSENTS)[number]
+
+/** Les clés sont celles de la query string ; `''` : pas de filtre. */
+export interface AdminSimulatorLeadFilters {
+  /** Cherché dans l'adresse e-mail. */
+  q: string
+  period: AdminSimulatorLeadPeriod | ''
+  boatType: SimulatorBoatType | ''
+  locale: AppLocale | ''
+  conversion: AdminSimulatorLeadConversion | ''
+  consent: AdminSimulatorLeadConsent | ''
+  page: number
+}
+
+export interface AdminSimulatorLeadOverview {
+  total: number
+  newRecently: number
+  converted: number
+  existingCustomers: number
+  /** Convertis parmi les leads qui n'étaient pas déjà clients, de 0 à 1 ; `null` sans aucun. */
+  conversionRate: number | null
+  consented: number
+  /** Liens de partage : anonymes, sans rapport avec un lead. */
+  shares: { createdRecently: number; active: number }
+}
+
+/** Ligne brute de la liste, telle que PostgreSQL la rend. */
+export interface AdminSimulatorLeadListRow {
+  id: string
+  email: string
+  boat_type: SimulatorBoatType
+  length_m: number
+  hull_wear: SimulatorWearLevel | null
+  engine_wear: SimulatorWearLevel | null
+  safety_wear: SimulatorWearLevel | null
+  rigging_wear: SimulatorWearLevel | null
+  wintering_zone: SimulatorWinteringZone | null
+  total_min: number
+  total_max: number
+  locale: string
+  created_at: Date
+  updated_at: Date
+  confirmed_at: Date | null
+  user_id: number | null
+  d3_status: QueueDedupKeyStatus | null
+  d7_status: QueueDedupKeyStatus | null
+  consent: AdminSimulatorLeadConsent
+  conversion: AdminSimulatorLeadConversion
+}
+
+/** Un lead lu par `AdminSimulatorLeadService`, avant mise en forme (écran ou CSV). */
+export interface AdminSimulatorLeadRecord {
+  id: string
+  email: string
+  boatType: SimulatorBoatType
+  lengthM: number
+  hullWear: SimulatorWearLevel | null
+  engineWear: SimulatorWearLevel | null
+  safetyWear: SimulatorWearLevel | null
+  riggingWear: SimulatorWearLevel | null
+  winteringZone: SimulatorWinteringZone | null
+  totalMin: number
+  totalMax: number
+  locale: string
+  firstContactAt: DateTime
+  lastContactAt: DateTime
+  consent: AdminSimulatorLeadConsent
+  /** Relances du dernier accord demandé. */
+  reminders: Record<SimulatorFollowUpStep, SimulatorFollowUpReminderState>
+  conversion: AdminSimulatorLeadConversion
+  /** Compte de la même personne, `null` sans compte. */
+  userId: number | null
+}
+
+/** Ligne de la liste : la dernière simulation de cette adresse, dates en ISO 8601. */
+export interface AdminSimulatorLeadRow extends Pick<
+  AdminSimulatorLeadRecord,
+  | 'id'
+  | 'email'
+  | 'boatType'
+  | 'lengthM'
+  | 'totalMin'
+  | 'totalMax'
+  | 'locale'
+  | 'consent'
+  | 'reminders'
+  | 'conversion'
+  | 'userId'
+> {
+  firstContactAt: string
+  lastContactAt: string
+}
+
+export interface AdminSimulatorLeadPageMeta {
+  total: number
+  perPage: number
+  currentPage: number
+  lastPage: number
+}
+
+export interface AdminSimulatorLeadPage {
+  records: AdminSimulatorLeadRecord[]
+  meta: AdminSimulatorLeadPageMeta
+}
+
+/** Props de la page `admin/simulator_leads/index`. */
+export interface AdminSimulatorLeadsIndexProps {
+  overview: AdminSimulatorLeadOverview
+  leads: { data: AdminSimulatorLeadRow[]; meta: AdminSimulatorLeadPageMeta }
+  filters: AdminSimulatorLeadFilters
+  recentDays: number
+}
+
 /** Journal des actions admin du back-office (#1127). */
 
 /**
@@ -589,6 +732,8 @@ export const PLATFORM_ADMIN_ACTIONS = [
   // Création d'une organisation et invitation de son responsable (#1152).
   'organizationCreated',
   'organizationOwnerInvited',
+  // Export CSV des leads du simulateur : des données personnelles sortent (#1335).
+  'simulatorLeadsExported',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 
@@ -598,6 +743,7 @@ export const PLATFORM_ADMIN_TARGET_TYPES = [
   'contactMessage',
   'user',
   'organization',
+  'simulatorLeads',
 ] as const
 export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
 
@@ -611,6 +757,8 @@ export interface PlatformAdminActionMetadata {
   userId?: number
   /** Fin de la surcharge du quota IA posée (#1140), ISO 8601. */
   expiresAt?: string
+  /** Lignes d'un export (#1335) ; `before` et `after` sont alors `null`. */
+  count?: number
 }
 
 /** Auteur d'une écriture du back-office : l'admin connecté et l'IP de sa requête. */

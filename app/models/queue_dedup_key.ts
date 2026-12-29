@@ -1,17 +1,15 @@
 import { DateTime } from 'luxon'
 import { BaseModel, column } from '@adonisjs/lucid/orm'
+import type { QueueDedupKeyStatus } from '#shared/types/queue'
 
 export const QUEUE_DEDUP_KEY_STATUSES = {
   PENDING: 'pending',
   RUNNING: 'running',
   COMPLETED: 'completed',
   FAILED: 'failed',
-} as const
+} as const satisfies Record<string, QueueDedupKeyStatus>
 
 export const queueDedupKeyStatusValues = Object.values(QUEUE_DEDUP_KEY_STATUSES)
-
-export type QueueDedupKeyStatus =
-  (typeof QUEUE_DEDUP_KEY_STATUSES)[keyof typeof QUEUE_DEDUP_KEY_STATUSES]
 
 export default class QueueDedupKey extends BaseModel {
   static table = 'queue_dedup_keys'

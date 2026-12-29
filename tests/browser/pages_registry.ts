@@ -212,6 +212,7 @@ export const PAGES: readonly PageEntry[] = [
     'admin/contact_messages/show',
     (d) => `/admin/contact-messages/${d.contactMessageId}`
   ),
+  platformAdmin('admin/simulator_leads/index', '/admin/simulator-leads'),
   platformAdmin('admin/feature_flags/index', '/admin/feature-flags'),
   platformAdmin('admin/feature_flags/show', '/admin/feature-flags/tags'),
   platformAdmin('admin/subscriptions/index', '/admin/subscriptions'),

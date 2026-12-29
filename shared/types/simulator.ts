@@ -1,3 +1,6 @@
+import type { QueueDedupKeyStatus } from './queue.js'
+import type { DateTime } from 'luxon'
+
 export const SIMULATOR_BOAT_TYPES = ['motorboat', 'sailboat', 'catamaran', 'rib'] as const
 export type SimulatorBoatType = (typeof SIMULATOR_BOAT_TYPES)[number]
 
@@ -55,6 +58,27 @@ export interface SimulatorLeadPayload {
 export interface SimulatorEmailLinks {
   signupUrl: string
   unsubscribeUrl: string | null
+}
+
+/** Relances d'un accord confirmé : conseils à J+3, rappel de l'estimation à J+7 (#1314). */
+export type SimulatorFollowUpStep = 'd3' | 'd7'
+
+/** Ce qu'est devenue une relance ; `notSent` : abandonnée à l'envoi, ou qui le sera (#1335). */
+export type SimulatorFollowUpReminderState =
+  | 'notScheduled'
+  | 'scheduled'
+  | 'sent'
+  | 'notSent'
+  | 'failed'
+
+/** De quoi déduire l'état d'une relance (`followUpReminderState`). */
+export interface SimulatorFollowUpReminderInput {
+  step: SimulatorFollowUpStep
+  /** Statut de sa clé dans `queue_dedup_keys` ; `null` : pas de clé. */
+  keyStatus: QueueDedupKeyStatus | null
+  confirmedAt: DateTime | null
+  withdrawn: boolean
+  hasAccount: boolean
 }
 
 export interface SimulatorBenchmarkEntry {

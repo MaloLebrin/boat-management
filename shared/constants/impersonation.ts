@@ -43,6 +43,8 @@ export const IMPERSONATION_RESTRICTED_ROUTES: readonly string[] = [
   'reports.export',
   'maintenance.history.csv',
   'exports.download',
+  // Export du back-office, consigné au journal des actions admin (#1335).
+  'admin.simulatorLeads.export',
   // Paiements en ligne : appels Stripe qui créent ou mettent à jour le compte Connect.
   'settings.billing.onlinePayments.refresh',
   'settings.billing.onlinePayments.return',

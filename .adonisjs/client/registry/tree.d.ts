@@ -883,6 +883,10 @@ export interface ApiDefinition {
         update: typeof routes['admin.contactMessages.status.update']
       }
     }
+    simulatorLeads: {
+      index: typeof routes['admin.simulatorLeads.index']
+      export: typeof routes['admin.simulatorLeads.export']
+    }
     aiUsage: {
       index: typeof routes['admin.aiUsage.index']
     }

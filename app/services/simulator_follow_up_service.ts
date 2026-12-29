@@ -1,12 +1,12 @@
 import SimulatorFollowUpConsent from '#models/simulator_follow_up_consent'
 import SimulatorLead from '#models/simulator_lead'
-import User from '#models/user'
-import { normalizeEmail } from '#shared/helpers/email'
+import { mailboxSql } from '#utils/email_mailbox'
+import { SIMULATOR_FOLLOW_UP_DELAYS } from '#utils/simulator_follow_up_sequence'
 import db from '@adonisjs/lucid/services/db'
 import { DateTime } from 'luxon'
 
 /** Durée d'une séquence de relances : la dernière part à J+7. */
-const SEQUENCE_DAYS = 7
+const SEQUENCE_DAYS = SIMULATOR_FOLLOW_UP_DELAYS.d7
 
 /** Accord pour les relances du simulateur : demande, confirmation, retrait (#1314). */
 export default class SimulatorFollowUpService {
@@ -95,9 +95,12 @@ export default class SimulatorFollowUpService {
 
   /** Un compte existe à l'adresse du lead : on lui propose d'ajouter le bateau, pas de s'inscrire. */
   async hasAccount(lead: SimulatorLead): Promise<boolean> {
-    const account = await User.query()
-      .where('email', normalizeEmail(lead.email))
-      .select('id')
+    const account = await db
+      .from('users as u')
+      .joinRaw(`join simulator_leads l on ${mailboxSql('u.email')} = ${mailboxSql('l.email')}`)
+      .where('l.id', lead.id)
+      .whereNull('u.anonymized_at')
+      .select('u.id')
       .first()
     return account !== null
   }

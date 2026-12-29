@@ -41,6 +41,8 @@ export default class AdminDashboardService {
       boats,
       contactMessages,
       contactMessagesUnhandled,
+      simulatorLeads,
+      simulatorLeadsRecently,
       aiTokens,
       jobs,
     ] = await Promise.all([
@@ -51,6 +53,9 @@ export default class AdminDashboardService {
       this.#count(db.from('contact_messages').where('created_at', '>=', since)),
       // À traiter : statut `new`, quelle que soit la date de réception (#1136).
       this.#count(db.from('contact_messages').where('status', 'new')),
+      // Leads du simulateur (#1335).
+      this.#count(db.from('simulator_leads')),
+      this.#count(db.from('simulator_leads').where('created_at', '>=', since)),
       this.#aiTokens(month),
       // Santé des jobs (#1159) : échecs récents et tâches planifiées en retard.
       this.adminJobService.summary(now),
@@ -63,6 +68,7 @@ export default class AdminDashboardService {
       boats,
       contactMessagesRecently: contactMessages,
       contactMessagesUnhandled,
+      simulatorLeads: { total: simulatorLeads, newRecently: simulatorLeadsRecently },
       aiTokens: { month, ...aiTokens },
       jobs,
     }

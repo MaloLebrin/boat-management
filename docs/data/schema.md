@@ -1015,7 +1015,7 @@ d'`audit_logs`, que les clients lisent : celui-ci ne sort que par `/admin/action
   étrangère** pour la même raison
 - `metadata` (jsonb) — `{ before, after }`, `null` pour une valeur absente ;
   `userId` (membre promu) et `expiresAt` (fin de surcharge) pour les actions
-  sur une organisation (#1140)
+  sur une organisation (#1140) ; `count` (lignes) pour un export (#1335)
 - `ipAddress` (nullable) — IP de la requête de l'admin
 - `createdAt` (indexé)
 

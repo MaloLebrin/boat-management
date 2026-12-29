@@ -103,6 +103,13 @@ router
       .patch('contact-messages/:id/status', [controllers.AdminContactMessages, 'updateStatus'])
       .where('id', router.matchers.uuid())
       .as('admin.contactMessages.status.update')
+    // Leads du simulateur, en lecture seule, et leur export CSV (#1335).
+    router
+      .get('simulator-leads', [controllers.AdminSimulatorLeads, 'index'])
+      .as('admin.simulatorLeads.index')
+    router
+      .get('simulator-leads/export', [controllers.AdminSimulatorLeads, 'export'])
+      .as('admin.simulatorLeads.export')
     router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router.get('jobs', [controllers.AdminJobs, 'index']).as('admin.jobs.index')
     // Abonnements, en lecture seule (#1155).

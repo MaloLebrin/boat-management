@@ -827,6 +827,8 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                                           |
 | `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)                      |
 | `GET /admin/jobs`                                             | `AdminJobsController.index` — santé des jobs, lecture seule (#1159)               |
+| `GET /admin/simulator-leads`                                  | `AdminSimulatorLeadsController.index` — leads du simulateur (#1335)               |
+| `GET /admin/simulator-leads/export`                           | `export` — export CSV des leads, consigné au journal (#1335)                      |
 | `PATCH /admin/contact-messages/:id/status`                    | `AdminContactMessagesController.updateStatus` — traité, rouvert, archivé (#1136)  |
 | `POST /admin/users/:id/revoke-access`                         | `AdminUsersController.revokeAccess` — couper les accès (#1135)                    |
 | `POST /admin/users/:id/verification-email`                    | `sendVerificationEmail` — renvoyer la vérification (#1135)                        |
@@ -853,6 +855,12 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
   - une file dont le plus ancien job attend au-delà du seuil. L'âge se déduit de `score`, qui vaut `priorité × 1e13 + horodatage` ;
   - un job `active` dont le bail (`acquired_at`) n'a pas été renouvelé depuis ce seuil. Depuis `@adonisjs/queue` 0.8 (#1165), le worker renouvelle ce bail toutes les minutes tant que le job tourne : un job long n'y figure jamais, seul celui d'un worker tombé.
 - Aucune écriture pour l'instant : relancer ou supprimer un échec, mettre une tâche en pause viendront dans un lot à part, via `PlatformAdminActionService.record()`.
+
+### Leads du simulateur (#1335)
+
+`/admin/simulator-leads` (`AdminSimulatorLeadService`) lit `simulator_leads`, `simulator_follow_up_consents`, `queue_dedup_keys` et `users` en une requête par page, sans écriture. Les règles (conversion, accord, état des relances) sont dans `docs/domain/simulator.md`.
+
+`GET /admin/simulator-leads/export` sort des données personnelles : bien qu'en lecture, il est **consigné au journal** dans la transaction qui lit les lignes.
 
 ### Actions de support sur un compte (#1135)
 
@@ -929,7 +937,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 **Lecture seule.**
 
 - Toute requête autre que `GET`/`HEAD`/`OPTIONS` est refusée par `ImpersonationReadOnlyError` (`DomainError` `forbidden`) **avant** tout middleware nommé et tout contrôleur : formulaires, `router.*`, uploads, `/api/**` (403 JSON), abonnement Transmit. Seules exceptions : la sortie (`DELETE /admin/impersonation`, où l'admin n'est pas substitué) et la déconnexion.
-- **Lectures qui écrivent** : refusées, `HEAD` compris, par `ImpersonationRestrictedPageError` (retour au tableau de bord) quand leur **route résolue** est dans `IMPERSONATION_RESTRICTED_ROUTES` (par nom, jamais par l'URL : le routeur sert `/settings/me/export/` comme `/settings/me/export`, un motif de chemin laissait passer la variante) — exports (ligne `audit_logs`, job `GenerateExport`, données en masse), retour et rafraîchissement Stripe Connect, `/verify-email/confirm`, `/invitations/accept`. La liste est gardée par `tests/unit/hygiene/impersonation_restricted_routes.spec.ts`, qui lit la table de routage : chaque route refusée doit exister et rester couverte, et toute nouvelle route `GET` qui a l'allure d'un export, d'un téléchargement ou d'un lien d'e-mail doit être classée (refusée, ou passée en revue comme lecture pure). Les autres lectures à effet de bord sont neutralisées à la source : `listMembers(orgId, { repair: false })` (pas d'auto-réparation des adhésions), compteur de lancements PWA non incrémenté.
+- **Lectures qui écrivent** : refusées, `HEAD` compris, par `ImpersonationRestrictedPageError` (retour au tableau de bord) quand leur **route résolue** est dans `IMPERSONATION_RESTRICTED_ROUTES` (par nom, jamais par l'URL : le routeur sert `/settings/me/export/` comme `/settings/me/export`, un motif de chemin laissait passer la variante) — exports (ligne `audit_logs`, job `GenerateExport`, données en masse), export des leads du simulateur (#1335), retour et rafraîchissement Stripe Connect, `/verify-email/confirm`, `/invitations/accept`. La liste est gardée par `tests/unit/hygiene/impersonation_restricted_routes.spec.ts`, qui lit la table de routage : chaque route refusée doit exister et rester couverte, et toute nouvelle route `GET` qui a l'allure d'un export, d'un téléchargement ou d'un lien d'e-mail doit être classée (refusée, ou passée en revue comme lecture pure). Les autres lectures à effet de bord sont neutralisées à la source : `listMembers(orgId, { repair: false })` (pas d'auto-réparation des adhésions), compteur de lancements PWA non incrémenté.
 - **Côté client** : pas d'abonnement Transmit (`use_notifications`), pas de carte d'opt-in push, pas de rejeu de la file hors-ligne.
 
 **Secrets jamais exposés.**
@@ -956,6 +964,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Impersonation en lecture seule (#1141) : `userImpersonationStarted` (`after` = échéance), `userImpersonationEnded` (`before` = début, `after` = raison, libellée par `admin.actions.impersonationEndReasons.*`), cible `user`.
 - Gestion d'une organisation (#1140) : `organizationOwnershipTransferred` (`metadata.userId` = membre promu, lié à sa fiche ; rôles traduits), `organizationAiQuotaOverrideSet` (`metadata.expiresAt` affiché « jusqu'au … »), `organizationAiQuotaOverrideRemoved`, cible `organization` liée à la fiche (libellé : le nom actuel de l'organisation, l'id si elle a disparu).
 - Création d'une organisation (#1152) : `organizationCreated` (`after` = nom), `organizationOwnerInvited` (`before` / `after` = adresse invitée), cible `organization`.
+- Export des leads du simulateur (#1335) : `simulatorLeadsExported`, cible `simulatorLeads` (`target_id` = `all`, lien vers l'écran), `metadata.count` = nombre de lignes, `before` et `after` à `null`. Ni la recherche ni une adresse n'y entrent.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags
@@ -974,6 +983,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - `tests/functional/maintenance/fleet_capability_guard.spec.ts` — matrice des rôles sur les écrans et exports flotte (#845)
 - `tests/functional/maintenance/engine_tools_capability_guard.spec.ts` — matrice des rôles sur les pages moteur flotte et l'analyse IA flotte (#900)
 - `tests/functional/admin/impersonation.spec.ts` — impersonation en lecture seule (#1141) : cibles refusées, écritures refusées (formulaire, `/api`), expiration, sortie, déconnexion, journal ; `impersonation_secrets.spec.ts` : jeton Signal K, flux iCal et lien de paiement masqués, `HEAD` refusé, fin consignée une seule fois ; `tests/unit/hygiene/impersonation_restricted_routes.spec.ts` : classement des lectures à effet de bord
+- `tests/functional/admin/simulator_leads.spec.ts` — leads du simulateur (#1335) : accès, indicateurs, filtres, export et sa trace au journal
 - `tests/unit/permissions_taxonomy.spec.ts` — invariant `member ⊂ admin`, couverture de la taxonomie
 - `tests/integration/permissions/user_has_permission.spec.ts` — `User#hasPermission()` avec de vraies lignes DB
 - `tests/integration/permissions/policies_capabilities.spec.ts` — admin autorisé / member refusé / cross-org refusé sur plusieurs policies représentatives

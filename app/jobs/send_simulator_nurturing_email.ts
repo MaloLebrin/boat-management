@@ -10,13 +10,13 @@ import SendEmail from '#jobs/send_email'
 import QueueDedupService from '#services/queue_dedup_service'
 import SimulatorFollowUpService from '#services/simulator_follow_up_service'
 import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
-import type { SimulatorEmailLinks } from '#shared/types/simulator'
+import type { SimulatorEmailLinks, SimulatorFollowUpStep } from '#shared/types/simulator'
 import { formatCurrency } from '#shared/helpers/number_format'
 
 export interface SendSimulatorNurturingEmailPayload {
   /** Absent d'un job mis en file avant #1314 : il n'y a alors pas d'accord. */
   consentId?: string
-  step: 'd3' | 'd7'
+  step: SimulatorFollowUpStep
   dedupKey: string
 }
 
