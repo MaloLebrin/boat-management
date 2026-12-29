@@ -1,12 +1,13 @@
 <script setup lang="ts">
 import { Link } from '@adonisjs/inertia/vue'
 import NavIcon from '~/components/layout/NavIcon.vue'
+import type { NavIconName } from '~/components/layout/nav_icon_paths'
 
 defineProps<{
   name: string
   path: string
   route?: string | null
-  icon: string
+  icon: NavIconName
   isActive?: boolean
 }>()
 </script>
