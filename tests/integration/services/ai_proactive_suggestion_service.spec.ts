@@ -229,11 +229,14 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     cleanup(() => {
       Settings.now = () => Date.now()
     })
+    restoreFakeAiProvider()
+    calls = swapFakeAiProvider('{"suggestions":[]}')
     const { org, boat } = await createProOrgWithBoat()
     // Tâche du bateau seul : l'analyse du moteur, elle, ne doit pas bouger.
-    await BoatMaintenanceTaskFactory.merge({
+    const task = await BoatMaintenanceTaskFactory.merge({
       boatId: boat.id,
       title: 'Carénage',
+      status: 'open',
       dueAt: DateTime.now().startOf('day').plus({ days: 60 }),
     }).create()
     const svc = await app.container.make(AiProactiveSuggestionService)
@@ -254,6 +257,20 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     const soon = await svc.run(org.id)
     assert.equal(soon.generated, 1)
     assert.equal(soon.skippedUnchanged, 1)
+
+    // En retard (#1345) : même après un « rien à signaler », l'échéance relance.
+    inDays(28)
+    const overdue = await svc.run(org.id)
+    assert.equal(overdue.generated, 1)
+    assert.include(calls.at(-1)!.messages.at(-1)!.content, 'en retard de 3 j')
+
+    // Une tâche close ne relance plus rien, passé la mise à jour de l'empreinte.
+    await task.merge({ status: 'done' }).save()
+    inDays(10)
+    await svc.run(org.id)
+    inDays(10)
+    const last = await svc.run(org.id)
+    assert.equal(last.generated, 0)
   })
 
   test('a data change triggers a regeneration and a deduplicated notification', async ({

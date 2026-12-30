@@ -210,7 +210,9 @@ export default class AiProactiveSuggestionService {
 
   /**
    * Régénère un scope (bateau ou moteur) dans une locale si sa dernière
-   * analyse est assez ancienne ET que le contexte a changé.
+   * analyse est assez ancienne ET que le contexte a changé. Une échéance
+   * devenue proche ou dépassée change l'empreinte (#1346) : une analyse vide ne
+   * la tait donc pas pour toujours.
    *
    * @returns le nombre de suggestions de l'analyse enregistrée (0 quand le
    * modèle n'a rien à signaler), ou `null` si le scope a été sauté

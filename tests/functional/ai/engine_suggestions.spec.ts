@@ -173,7 +173,7 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
     }
   })
 
-  test('the deferred aiSuggestions prop resolves to [] without any analysis (#478)', async ({
+  test('the deferred aiSuggestions prop is never null without any analysis (#478)', async ({
     client,
     assert,
   }) => {
@@ -188,7 +188,7 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
 
     response.assertStatus(200)
     const props = response.inertiaProps as { aiSuggestions: unknown }
-    assert.deepEqual(props.aiSuggestions, [])
+    assert.deepEqual(props.aiSuggestions, { analyzed: false, suggestions: [] })
   })
 
   test('the deferred aiSuggestions prop surfaces a scheduled analysis (userId NULL)', async ({
@@ -220,7 +220,10 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
 
     response.assertStatus(200)
     const props = response.inertiaProps as { aiSuggestions: unknown }
-    assert.deepEqual(props.aiSuggestions, [{ text: 'Scheduled suggestion' }])
+    assert.deepEqual(props.aiSuggestions, {
+      analyzed: true,
+      suggestions: [{ text: 'Scheduled suggestion' }],
+    })
   })
 
   for (const plan of ['starter', 'pro'] as const) {

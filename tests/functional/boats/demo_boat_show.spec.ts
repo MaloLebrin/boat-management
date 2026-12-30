@@ -81,7 +81,7 @@ test.group('Demo boat show (#478)', (group) => {
       assert.deepEqual(props.maintenanceSheets, [])
       // Aucune analyse IA en base : la prop doit rester sérialisable (le
       // sérialiseur d'Inertia jette sur un `null` de premier niveau).
-      assert.deepEqual(props.aiSuggestions, [])
+      assert.deepEqual(props.aiSuggestions, { analyzed: false, suggestions: [] })
     }
   })
 

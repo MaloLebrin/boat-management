@@ -363,6 +363,16 @@ export interface FleetAnalysisInput {
   }
 }
 
+/**
+ * Prop différée `aiSuggestions` des pages bateau et moteur. `analyzed` sépare
+ * « aucune analyse » de « rien à signaler » (#1345) ; un objet, parce qu'une
+ * prop différée ne peut pas valoir `null` (#478).
+ */
+export interface AiSuggestionsPanelData {
+  analyzed: boolean
+  suggestions: AiSuggestion[]
+}
+
 export interface BoatSuggestionsInput {
   boat: {
     id: number

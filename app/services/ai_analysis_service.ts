@@ -37,16 +37,8 @@ import type {
 } from '#shared/types/ai'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
+import { parisDay } from '#utils/paris_day'
 import { isEngineFamily } from '#shared/types/engine_catalog'
-
-/**
- * Date du jour donnée au modèle (#1345). Lue ici, au moment de l'appel, et
- * passée aux prompt builders : elle n'entre pas dans l'input. L'empreinte n'en
- * garde que le palier de chaque échéance (#1346).
- */
-function todayIsoDate(): string {
-  return DateTime.now().toISODate()!
-}
 
 /** Instructions de l'organisation, puis prompt système de l'app. */
 function systemContentFor(locale: AiSuggestionLocale, orgSystemPrompt?: string | null): string {
@@ -60,7 +52,9 @@ function fingerprintContext(
   model?: string | null
 ): FingerprintContext {
   return {
-    today: todayIsoDate(),
+    // Date du jour (#1345) : lue à l'appel et passée aux builders, jamais dans
+    // l'input. L'empreinte n'en garde que le palier de chaque échéance (#1346).
+    today: parisDay(),
     systemContent: systemContentFor(locale, orgSystemPrompt),
     model,
   }

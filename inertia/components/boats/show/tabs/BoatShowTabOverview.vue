@@ -9,14 +9,14 @@ import BoatOverviewPositionCard from './overview/BoatOverviewPositionCard.vue'
 import BoatOverviewRecentActivity from './overview/BoatOverviewRecentActivity.vue'
 import BoatOverviewSpecsCard from './overview/BoatOverviewSpecsCard.vue'
 import type { BoatShowDetail, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
-import type { AiSuggestion } from '#shared/types/ai'
+import type { AiSuggestionsPanelData } from '#shared/types/ai'
 
 const props = defineProps<{
   boat: BoatShowDetail
   maintenanceTasks: MaintenanceTaskRow[]
   maintenanceEvents: BoatMaintenanceEventRow[]
   canManage: boolean
-  aiSuggestions: AiSuggestion[] | null
+  aiSuggestions: AiSuggestionsPanelData | null
 }>()
 
 const emit = defineEmits<{ 'go-to-tab': [tab: string] }>()

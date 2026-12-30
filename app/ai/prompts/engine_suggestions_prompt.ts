@@ -4,6 +4,7 @@ import {
   describeDueHours,
   describePastDate,
   parenthesized,
+  selectTasksForPrompt,
 } from '#ai/prompts/deadlines'
 import type { AiSuggestionLocale, EngineSuggestionsInput } from '#shared/types/ai'
 
@@ -36,6 +37,7 @@ interface EnginePromptLabels {
   dueDate: string
   dueHours: (hours: number) => string
   today: string
+  moreOpenTasks: (count: number) => string
   every: (months: number | null, engineHours: number | null) => string
   colon: string
 }
@@ -54,6 +56,7 @@ const LABELS: Record<AiSuggestionLocale, EnginePromptLabels> = {
     dueDate: 'échéance',
     dueHours: (hours) => `à ${hours}h`,
     today: 'Date du jour',
+    moreOpenTasks: (count) => `… et ${count} autre(s) tâche(s) ouverte(s)`,
     every: (months, engineHours) => {
       const intervals: string[] = []
       if (months !== null) intervals.push(`tous les ${months} mois`)
@@ -75,6 +78,7 @@ const LABELS: Record<AiSuggestionLocale, EnginePromptLabels> = {
     dueDate: 'due',
     dueHours: (hours) => `at ${hours}h`,
     today: "Today's date",
+    moreOpenTasks: (count) => `… and ${count} more open task(s)`,
     every: (months, engineHours) => {
       const intervals: string[] = []
       if (months !== null) intervals.push(`every ${months} months`)
@@ -121,25 +125,23 @@ export function buildEngineSuggestionsUserMessage(
       : l.noneFeminine
 
   const openTasks = maintenanceTasks.filter((task) => task.status === 'open')
-  const tasksList =
-    openTasks.length > 0
-      ? openTasks
-          .map((task) => {
-            const due: string[] = []
-            if (task.dueAt) {
-              due.push(
-                `${l.dueDate} ${task.dueAt}${parenthesized(describeDueDate(task.dueAt, today, locale))}`
-              )
-            }
-            if (task.dueEngineHours !== null) {
-              due.push(
-                `${l.dueHours(task.dueEngineHours)}${parenthesized(describeDueHours(task.dueEngineHours, engine.hours, locale))}`
-              )
-            }
-            return `- ${task.title}${due.length > 0 ? ` — ${due.join(', ')}` : ''}`
-          })
-          .join('\n')
-      : l.noneFeminine
+  const { listed, omitted } = selectTasksForPrompt(openTasks, today, () => engine.hours)
+  const tasksLines = listed.map((task) => {
+    const due: string[] = []
+    if (task.dueAt) {
+      due.push(
+        `${l.dueDate} ${task.dueAt}${parenthesized(describeDueDate(task.dueAt, today, locale))}`
+      )
+    }
+    if (task.dueEngineHours !== null) {
+      due.push(
+        `${l.dueHours(task.dueEngineHours)}${parenthesized(describeDueHours(task.dueEngineHours, engine.hours, locale))}`
+      )
+    }
+    return `- ${task.title}${due.length > 0 ? ` — ${due.join(', ')}` : ''}`
+  })
+  if (omitted > 0) tasksLines.push(l.moreOpenTasks(omitted))
+  const tasksList = tasksLines.length > 0 ? tasksLines.join('\n') : l.noneFeminine
 
   const eventsList =
     maintenanceEvents.length > 0

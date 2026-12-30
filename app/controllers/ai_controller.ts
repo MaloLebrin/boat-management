@@ -117,9 +117,8 @@ export default class AiController {
         input,
         toAppLocale(i18n.locale)
       )
-      // Liste vide = réponse valide (#1345). La prop différée porte l'absence
-      // d'analyse par `[]` (#478) : sans ce message, le panneau reviendrait à
-      // son état « aucune analyse » sans rien dire.
+      // Liste vide = réponse valide (#1345). Le panneau l'affiche ; ce message
+      // confirme que l'analyse a tourné quand il disait déjà la même chose.
       this.#flashRefresh({ session, i18n }, refresh)
     } catch (error) {
       if (error instanceof BoatNotFoundError) {

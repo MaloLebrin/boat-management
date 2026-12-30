@@ -7,7 +7,7 @@ import {
   fleetContextHash,
   type FingerprintContext,
 } from '#ai/prompts/context_fingerprint'
-import { OPEN_TASKS_PROMPT_LIMIT } from '#ai/prompts/suggestions_prompt'
+import { OPEN_TASKS_PROMPT_LIMIT } from '#ai/prompts/deadlines'
 import type {
   BoatSuggestionsInput,
   EngineSuggestionsInput,
@@ -125,8 +125,8 @@ test.group('Empreinte IA — paliers', () => {
   test('échéance datée : lointaine, bientôt, imminente, dépassée', ({ assert }) => {
     assert.equal(dueDateTier('2026-07-02', TODAY), 'later')
     assert.equal(dueDateTier('2026-07-01', TODAY), 'soon')
-    assert.equal(dueDateTier('2026-06-09', TODAY), 'soon')
-    assert.equal(dueDateTier('2026-06-08', TODAY), 'imminent')
+    assert.equal(dueDateTier('2026-06-16', TODAY), 'soon')
+    assert.equal(dueDateTier('2026-06-15', TODAY), 'imminent')
     assert.equal(dueDateTier(TODAY, TODAY), 'imminent')
     assert.equal(dueDateTier('2026-05-31', TODAY), 'overdue')
     assert.isNull(dueDateTier(null, TODAY))
@@ -222,6 +222,36 @@ test.group('Empreinte IA — bateau', () => {
       })
     assert.equal(boatContextHash(many('A'), on(TODAY)), boatContextHash(many('B'), on(TODAY)))
     assert.notEqual(boatContextHash(many('A'), on(TODAY)), boatContextHash(many('A', 1), on(TODAY)))
+  })
+
+  test('une tâche dépassée hors des premières de la liste compte : elle est détaillée', ({
+    assert,
+  }) => {
+    const input = (dueEngineHours: number) =>
+      boatInput((i) => {
+        i.maintenanceTasks = [
+          ...Array.from({ length: OPEN_TASKS_PROMPT_LIMIT }, () =>
+            boatTask({ dueAt: '2027-06-01' })
+          ),
+          boatTask({ title: 'Courroie', dueEngineHours, engineHours: 480 }),
+        ]
+      })
+    assert.notEqual(boatContextHash(input(470), on(TODAY)), boatContextHash(input(460), on(TODAY)))
+  })
+
+  test("l'ordre des heures restantes ne change rien dans une même tranche", ({ assert }) => {
+    const at = (engineHours: number) =>
+      boatContextHash(
+        boatInput((i) => {
+          i.maintenanceTasks = [
+            boatTask({ title: 'A', dueEngineHours: 700, engineHours }),
+            boatTask({ title: 'B', dueEngineHours: 650, engineHours: 480 }),
+          ]
+        }),
+        on(TODAY)
+      )
+    // Reste 220 h puis 160 h pour A, face à 170 h pour B : l'ordre du prompt s'inverse.
+    assert.equal(at(480), at(540))
   })
 
   test('consignes et modèle Mistral comptent, pas le modèle BYOK du copilote', ({ assert }) => {

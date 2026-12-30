@@ -27,16 +27,17 @@ L'analyse de flotte a son propre contexte, `AiFleetContextService.buildFleetInpu
 Signaux injectés :
 
 - **Flotte** : par bateau, équipements, tâches ouvertes **dont en retard** (date dépassée ou heures moteur atteintes), pièces moteur en stock bas (5 nommées au plus dans le prompt), écarts Division 240 (bloquants, alertes, prochaine échéance) ; en flotte, les maintenances urgentes du tableau de bord et le décompte de conformité (contrôlés, conformes, avec écarts, sans zone d'armement).
-- **Bateau** : identité, moteurs (famille, heures, `installHours`, pièces à remplacer, stock bas), voiles, gréement, équipements de sécurité avec expiration effective Division 240 (`resolveEffectiveExpiry`, #582), équipements divers, tâches (titre, échéance datée et en heures moteur, compteur du moteur visé) et 5 derniers événements. Le prompt détaille les `OPEN_TASKS_PROMPT_LIMIT` (15) premières tâches ouvertes et décompte le reste.
-- **Moteur** : identité/heures, pièces (usure, stock vs seuil, achat), tâches et événements du moteur, intervalles du catalogue d'opérations standard (#581) de sa famille de maintenance (`resolveMaintenanceEngineFamily(kind, fuel)` — distincte du vocabulaire catalogue `engine.family`).
+- **Bateau** : identité, moteurs (famille, heures, `installHours`, pièces à remplacer, stock bas), voiles, gréement, équipements de sécurité avec expiration effective Division 240 (`resolveEffectiveExpiry`, #582), équipements divers, tâches (titre, échéance datée et en heures moteur, compteur du moteur visé) et 5 derniers événements. Le prompt détaille les `OPEN_TASKS_PROMPT_LIMIT` (15) tâches ouvertes les plus urgentes et décompte le reste.
+- **Moteur** : identité/heures, pièces (usure, stock vs seuil, achat), tâches et événements du moteur, intervalles du catalogue d'opérations standard (#581) de sa famille de maintenance (`resolveMaintenanceEngineFamily(kind, fuel)` — distincte du vocabulaire catalogue `engine.family`). Même plafond de tâches que le bateau.
 
 Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions_prompt.ts`) restent purs : les labels du catalogue arrivent déjà localisés dans l'input.
 
 ### Date du jour et échéances pré-calculées (#1345)
 
-- La **date du jour** est un **paramètre** des trois builders (`buildFleetUserMessage`, `buildBoatUserMessage`, `buildEngineSuggestionsUserMessage`), lue par `AiAnalysisService` au moment de l'appel. Elle n'entre **jamais** dans l'input : son empreinte changerait chaque jour et le job régénérerait tout.
+- La **date du jour** est un **paramètre** des trois builders (`buildFleetUserMessage`, `buildBoatUserMessage`, `buildEngineSuggestionsUserMessage`), lue par `AiAnalysisService` au moment de l'appel — le jour de **Paris** (`parisDay`), pas celui du serveur en UTC. Elle n'entre **jamais** dans l'input : son empreinte changerait chaque jour et le job régénérerait tout.
 - Le modèle ne fait plus d'arithmétique : `app/ai/prompts/deadlines.ts` écrit le retard ou la marge à côté de chaque donnée brute — « échéance 2026-06-03 (en retard de 12 j) », « à 500h (reste 20h) », « expire 2026-03-01 (en retard de 106 j) », « 2025-06-15 (il y a 365 j) ». Sans compteur moteur ou avec une date illisible, la donnée brute reste seule.
 - **Non calculé** : la prochaine échéance d'une opération du catalogue (#581). Les événements de maintenance ne portent pas de clé d'opération : rien ne relie « Vidange » du catalogue à un événement passé. Les intervalles restent donnés comme repères.
+- **Ordre des tâches** (`selectTasksForPrompt`) : en retard, puis imminentes (14 jours ou 10 h, seuils du tableau de bord), puis plus tard, puis sans échéance. L'ordre de la base met les tâches en heures moteur en dernier : une vidange dépassée passerait sous le plafond. Le tri vit dans le builder, pas dans l'input.
 
 ### Empreinte (#1346)
 
@@ -46,14 +47,16 @@ Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions
 - **Heures moteur par tranche de 25 h** (`ENGINE_HOURS_STEP`) : 480 h et 499 h donnent la même empreinte.
 - **Palier de chaque échéance** : l'empreinte change quand une échéance se rapproche ou se dépasse, pas chaque jour.
 
-| Palier     | Date                            | Heures moteur |
-| ---------- | ------------------------------- | ------------- |
-| `overdue`  | dépassée                        | reste ≤ 0 h   |
-| `imminent` | dans 7 j ou moins, ou jour même | reste ≤ 10 h  |
-| `soon`     | dans 30 j ou moins              | reste ≤ 50 h  |
-| `later`    | au-delà                         | au-delà       |
+| Palier     | Date                             | Heures moteur |
+| ---------- | -------------------------------- | ------------- |
+| `overdue`  | dépassée                         | reste ≤ 0 h   |
+| `imminent` | dans 14 j ou moins, ou jour même | reste ≤ 10 h  |
+| `soon`     | dans 30 j ou moins               | reste ≤ 50 h  |
+| `later`    | au-delà                          | au-delà       |
 
 - **Consignes et modèle** : message système complet (`organizations.ai_system_prompt` compris) et `ai_model_override` s'il s'agit d'un modèle Mistral. Modifier le prompt système de l'app change donc toutes les empreintes une fois.
+
+Les seuils `imminent` sont ceux du tableau de bord et de l'ordre des tâches (`IMMINENT_DAYS`, `IMMINENT_HOURS`). Quand le plafond de 15 tâches joue, l'empreinte suit les tâches réellement détaillées et le nombre des autres.
 
 Une échéance donne au plus trois régénérations sur sa vie (bientôt, imminente, dépassée), toujours sous la cadence de 7 jours du job : un palier franchi moins de 7 jours après une analyse attend le run qui suit ce délai.
 
@@ -81,14 +84,14 @@ Une échéance donne au plus trois régénérations sur sa vie (bientôt, immine
 - **Appel** : température `AI_SUGGESTIONS_TEMPERATURE` (0,2) et sortie JSON (`jsonOutput`, le JSON mode de Mistral).
 - **Contrat** : le prompt demande `{"suggestions":[{"text":"…"}]}`. `parseSuggestionsResponse` lit cet objet, tolère un tableau nu, écarte les entrées non conformes ou au texte vide. `response_text` stocke toujours le tableau de `{text}`.
 - **Liste vide valide (#1345)** : `{"suggestions":[]}` signifie « rien à signaler ». Le parseur rend `[]`, **sans relance** ; l'analyse est **enregistrée** (`response_text = []`, `context_hash` posé). À ne pas confondre avec une sortie illisible : un tableau nu vide `[]`, ou des entrées toutes non conformes, restent une sortie ratée.
-- **Relance** : une sortie ratée est relancée **une fois**, dans la même session de passerelle (une réservation de quota, tokens des deux appels émargés). La relance rappelle que la liste vide est permise.
+- **Relance** : une sortie ratée est relancée **une fois**, dans la même session de passerelle (une réservation de quota, tokens des deux appels émargés). La relance demande de ne corriger que le format et **ne rappelle pas** la liste vide : elle servirait d'échappatoire.
 - **Échec** : `AiInvalidResponseError`, **aucune ligne enregistrée**. Le refresh manuel affiche `flash.ai.analysisError` ; le job journalise l'erreur, ne compte ni ne notifie le scope, et le retente au run suivant.
 
-| Sortie du modèle        | Ligne `ai_analyses` | Refresh manuel                                                                                       | Job planifié                                                    |
-| ----------------------- | ------------------- | ---------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
-| au moins une suggestion | oui                 | panneau rechargé                                                                                     | compté, notification                                            |
-| `{"suggestions":[]}`    | oui, liste vide     | bateau/moteur : flash `flash.ai.nothingToReport` ; flotte : le panneau affiche « aucune suggestion » | compté (`generated`, `generatedEmpty`), **pas** de notification |
-| illisible, deux fois    | non                 | flash `flash.ai.analysisError`                                                                       | journalisé, retenté au run suivant                              |
+| Sortie du modèle        | Ligne `ai_analyses` | Refresh manuel                                                                                    | Job planifié                                                    |
+| ----------------------- | ------------------- | ------------------------------------------------------------------------------------------------- | --------------------------------------------------------------- |
+| au moins une suggestion | oui                 | panneau rechargé                                                                                  | compté, notification                                            |
+| `{"suggestions":[]}`    | oui, liste vide     | le panneau affiche « rien à signaler » ; bateau/moteur : flash `flash.ai.nothingToReport` en plus | compté (`generated`, `generatedEmpty`), **pas** de notification |
+| illisible, deux fois    | non                 | flash `flash.ai.analysisError`                                                                    | journalisé, retenté au run suivant                              |
 
 Un scope dont le modèle échoue durablement est donc retenté chaque jour (deux appels), dans la limite du quota de tokens de l'organisation.
 
@@ -108,8 +111,8 @@ Un scope dont le modèle échoue durablement est donc retenté chaque jour (deux
 ## Affichage
 
 - Page bateau : prop différée `aiSuggestions` (groupe `maintenance`), panneau `BoatOverviewAiPanel`.
-- Page moteur : prop différée `aiSuggestions`, panneau `EngineAiSuggestionsPanel` (rail droit de l'onglet Aperçu). Un callback différé ne doit **jamais** résoudre `null` (#478) : l'absence d'analyse est `[]`.
-- Une analyse vide (#1345) et l'absence d'analyse donnent donc le même état de panneau (« lancer une analyse ») ; c'est le flash `flash.ai.nothingToReport` qui dit, au refresh manuel, que l'analyse a bien tourné. Le panneau du tableau de bord (`DashboardAiPanel`), lui, reçoit `null` sans analyse et distingue déjà la liste vide : pas de flash « rien à signaler » pour la flotte (seulement celui d'une analyse réutilisée, #1346).
+- Page moteur : prop différée `aiSuggestions`, panneau `EngineAiSuggestionsPanel` (rail droit de l'onglet Aperçu). Un callback différé ne doit **jamais** résoudre `null` (#478) : la prop est un objet `AiSuggestionsPanelData` `{ analyzed, suggestions }` (`toAiSuggestionsPanel`).
+- `analyzed: false` : aucune analyse (ou ligne illisible), le panneau invite à en lancer une. `analyzed: true` avec une liste vide : « Dernière analyse : rien à signaler. », y compris après le job planifié. Le panneau du tableau de bord (`DashboardAiPanel`) reçoit `null` sans analyse et fait la même distinction.
 
 ## Clé API
 

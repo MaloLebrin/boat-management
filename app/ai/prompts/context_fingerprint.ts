@@ -1,8 +1,10 @@
-import { daysUntil } from '#ai/prompts/deadlines'
 import {
-  FLEET_LOW_STOCK_PROMPT_LIMIT,
-  OPEN_TASKS_PROMPT_LIMIT,
-} from '#ai/prompts/suggestions_prompt'
+  daysUntil,
+  IMMINENT_DAYS,
+  IMMINENT_HOURS,
+  selectTasksForPrompt,
+} from '#ai/prompts/deadlines'
+import { FLEET_LOW_STOCK_PROMPT_LIMIT } from '#ai/prompts/suggestions_prompt'
 import { resolveEngineStrokeType } from '#shared/helpers/engine_stroke'
 import {
   modelBelongsToProvider,
@@ -35,9 +37,9 @@ import { computeContextHash } from '#utils/context_hash'
 export const ENGINE_HOURS_STEP = 25
 
 /** Bornes des paliers d'une échéance datée, en jours restants. */
-const DAY_TIERS = { imminent: 7, soon: 30 } as const
+const DAY_TIERS = { imminent: IMMINENT_DAYS, soon: 30 } as const
 /** Bornes des paliers d'une échéance en heures moteur, en heures restantes. */
-const HOUR_TIERS = { imminent: 10, soon: 50 } as const
+const HOUR_TIERS = { imminent: IMMINENT_HOURS, soon: 50 } as const
 
 export type DeadlineTier = 'overdue' | 'imminent' | 'soon' | 'later'
 
@@ -89,11 +91,44 @@ function hash(prompt: unknown, context: FingerprintContext): string {
   })
 }
 
+interface FingerprintTask {
+  title: string
+  status: string
+  dueAt: string | null
+  dueEngineHours: number | null
+}
+
+/**
+ * Tâches ouvertes que le prompt détaille, et nombre de celles qu'il décompte.
+ * L'ordre reste celui de l'input : celui du prompt dépend des heures restantes,
+ * il bougerait dans une même tranche.
+ */
+function openTasksPart<T extends FingerprintTask>(
+  tasks: T[],
+  today: string,
+  currentHoursOf: (task: T) => number | null
+) {
+  const open = tasks.filter((task) => task.status === 'open')
+  const { listed, omitted } = selectTasksForPrompt(open, today, currentHoursOf)
+  const detailed = new Set(listed)
+  return {
+    omitted,
+    listed: open
+      .filter((task) => detailed.has(task))
+      .map((task) => [
+        task.title,
+        task.dueAt,
+        dueDateTier(task.dueAt, today),
+        task.dueEngineHours,
+        dueHoursTier(task.dueEngineHours, currentHoursOf(task)),
+      ]),
+  }
+}
+
 /** Empreinte des suggestions d'un bateau. */
 export function boatContextHash(input: BoatSuggestionsInput, context: FingerprintContext): string {
   const { boat, maintenanceTasks, maintenanceEvents } = input
   const { today } = context
-  const openTasks = maintenanceTasks.filter((task) => task.status === 'open')
 
   return hash(
     {
@@ -130,16 +165,7 @@ export function boatContextHash(input: BoatSuggestionsInput, context: Fingerprin
         equipment.status,
         equipment.purchasedAt,
       ]),
-      openTasksCount: openTasks.length,
-      openTasks: openTasks
-        .slice(0, OPEN_TASKS_PROMPT_LIMIT)
-        .map((task) => [
-          task.title,
-          task.dueAt,
-          dueDateTier(task.dueAt, today),
-          task.dueEngineHours,
-          dueHoursTier(task.dueEngineHours, task.engineHours),
-        ]),
+      openTasks: openTasksPart(maintenanceTasks, today, (task) => task.engineHours),
       events: maintenanceEvents.map((event) => [event.performedAt, event.title]),
     },
     context
@@ -178,15 +204,7 @@ export function engineContextHash(
           : null,
         part.purchasedAt,
       ]),
-      openTasks: maintenanceTasks
-        .filter((task) => task.status === 'open')
-        .map((task) => [
-          task.title,
-          task.dueAt,
-          dueDateTier(task.dueAt, today),
-          task.dueEngineHours,
-          dueHoursTier(task.dueEngineHours, engine.hours),
-        ]),
+      openTasks: openTasksPart(maintenanceTasks, today, () => engine.hours),
       events: maintenanceEvents.map((event) => [event.performedAt, event.title]),
       catalog: catalogOperations.map((operation) => [
         operation.label,
