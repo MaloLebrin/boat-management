@@ -29,6 +29,9 @@ const RECENT_EVENTS_LIMIT = 5
  * Source unique pour le contrôleur (refresh manuel) ET le job planifié : les
  * deux chemins produisent exactement le même input, donc la même empreinte
  * (`computeContextHash`) — condition de la détection « rien n'a changé ».
+ * Aucune donnée relative à la date du jour ici (#1345) : retards et marges
+ * sont calculés par les prompt builders, sinon l'empreinte changerait chaque
+ * jour et le job régénérerait tout.
  * Requêtes directes façon `NotificationScanService` : le job n'a pas de `user`.
  */
 export default class AiSuggestionContextService {
@@ -63,6 +66,8 @@ export default class AiSuggestionContextService {
         .orderBy('performedAt', 'desc')
         .limit(RECENT_EVENTS_LIMIT),
     ])
+
+    const engineHoursById = new Map(boat.engines.map((engine) => [engine.id, engine.hours]))
 
     return {
       boat: {
@@ -117,6 +122,9 @@ export default class AiSuggestionContextService {
         subject: task.subject,
         dueAt: task.dueAt ? task.dueAt.toISODate() : null,
         status: task.status,
+        dueEngineHours: task.dueEngineHours,
+        engineHours:
+          task.boatEngineId === null ? null : (engineHoursById.get(task.boatEngineId) ?? null),
       })),
       maintenanceEvents: maintenanceEvents.map((event) => ({
         title: event.title,

@@ -6,6 +6,8 @@ import { UserFactory } from '#database/factories/user_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { createAdminUser, createMechanicUser } from '#tests/functional/helpers'
 import BoatHullService from '#services/boat_hull_service'
+import AiAnalysis from '#models/ai_analysis'
+import { restoreFakeAiProvider, swapFakeAiProvider } from '#tests/support/fakes'
 
 test.group('AI boat suggestions — boatSuggestions (functional)', (group) => {
   group.each.setup(() => truncateDb())
@@ -87,6 +89,86 @@ test.group('AI boat suggestions — boatSuggestions (functional)', (group) => {
       assert.property(response.flashMessages().errorsBag as object, 'E_AUTHORIZATION_FAILURE')
     })
   }
+
+  test("« rien à signaler » : analyse vide enregistrée et message d'information (#1345)", async ({
+    client,
+    assert,
+  }) => {
+    swapFakeAiProvider('{"suggestions":[]}')
+    try {
+      const admin = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/suggestions`)
+        .loginAs(admin)
+        .redirects(0)
+
+      response.assertStatus(302)
+      response.assertHeader('location', `/boats/${boat.id}`)
+      response.assertFlashMissing('error')
+      response.assertFlashMessage('info', 'Analysis complete: nothing to report for now.')
+
+      const analysis = await AiAnalysis.query()
+        .where('kind', 'boat_suggestions')
+        .where('boatId', boat.id)
+        .firstOrFail()
+      assert.deepEqual(JSON.parse(analysis.responseText), [])
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
+
+  test('des suggestions trouvées ne déclenchent pas le message « rien à signaler » (#1345)', async ({
+    client,
+  }) => {
+    swapFakeAiProvider('{"suggestions":[{"text":"Remplacer les fusées périmées"}]}')
+    try {
+      const admin = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/suggestions`)
+        .loginAs(admin)
+        .redirects(0)
+
+      response.assertStatus(302)
+      response.assertFlashMissing('info')
+      response.assertFlashMissing('error')
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
+
+  test("l'analyse de flotte part du contexte enrichi et accepte la liste vide (#1345)", async ({
+    client,
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider('{"suggestions":[]}')
+    try {
+      const admin = await createAdminUser()
+      await BoatFactory.merge({ organizationId: admin.organizationId!, name: 'Vaurien' }).create()
+
+      const response = await client.post('/ai/fleet-analysis').loginAs(admin).redirects(0)
+
+      response.assertStatus(302)
+      response.assertFlashMissing('error')
+      // Le panneau du tableau de bord affiche lui-même « aucune suggestion ».
+      response.assertFlashMissing('info')
+
+      const userMessage = calls[0].messages.find((message) => message.role === 'user')!.content
+      assert.include(userMessage, "Today's date:")
+      assert.include(userMessage, 'Safety compliance:')
+      assert.include(userMessage, 'Vaurien')
+      const analysis = await AiAnalysis.query()
+        .where('kind', 'fleet_analysis')
+        .where('userId', admin.id)
+        .firstOrFail()
+      assert.deepEqual(JSON.parse(analysis.responseText), [])
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
 
   test('a starter plan is refused with the quota flash when the role is allowed', async ({
     client,

@@ -296,6 +296,12 @@ export interface EngineDiagnosisInput {
   userText: string
 }
 
+/**
+ * Contexte de l'analyse de flotte (`kind: 'fleet_analysis'`), construit par
+ * `AiFleetContextService`. Depuis #1345 chaque bateau porte ses propres
+ * signaux (tâches ouvertes et en retard, stock bas, écarts de sécurité) : le
+ * modèle n'avait que des noms et des compteurs d'équipements.
+ */
 export interface FleetAnalysisInput {
   boats: Array<{
     name: string
@@ -303,6 +309,24 @@ export interface FleetAnalysisInput {
     enginesCount: number
     sailsCount: number
     hasRig: boolean
+    /** Tâches de maintenance ouvertes du bateau. */
+    openTasks: number
+    /** Dont en retard : date dépassée, ou heures moteur atteintes. */
+    overdueTasks: number
+    /** Désignations des pièces moteur sous leur seuil d'alerte de stock. */
+    lowStockParts: string[]
+    /**
+     * Écarts Division 240 du bateau. `null` : aucun écart, ou zone d'armement
+     * non renseignée (aucun contrôle possible) — le total de flotte tranche.
+     */
+    safety: {
+      /** Manquant, quantité insuffisante, périmé, révision en retard. */
+      blockingCount: number
+      /** Bientôt périmé, révision à prévoir. */
+      warningCount: number
+      /** Plus proche échéance (`YYYY-MM-DD`) parmi les écarts datés. */
+      nextDueDate: string | null
+    } | null
   }>
   urgentMaintenance: Array<{
     boatName: string
@@ -318,6 +342,14 @@ export interface FleetAnalysisInput {
     sails: number
     rigs: number
     urgentMaintenance: number
+  }
+  /** Conformité sécurité Division 240 de la flotte, en nombre de bateaux. */
+  safetyCompliance: {
+    /** Zone d'armement renseignée : les seuls bateaux contrôlés. */
+    checked: number
+    compliant: number
+    withIssues: number
+    withoutZone: number
   }
 }
 
@@ -377,6 +409,10 @@ export interface BoatSuggestionsInput {
     subject: string
     dueAt: string | null
     status: string
+    /** Échéance en heures moteur (#1345), `null` pour une tâche datée ou libre. */
+    dueEngineHours: number | null
+    /** Compteur courant du moteur visé par la tâche, `null` sans moteur ou sans compteur. */
+    engineHours: number | null
   }>
   maintenanceEvents: Array<{
     title: string

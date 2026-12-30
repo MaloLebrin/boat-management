@@ -33,6 +33,15 @@ import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
 import { isEngineFamily } from '#shared/types/engine_catalog'
 
+/**
+ * Date du jour donnée au modèle (#1345). Lue ici, au moment de l'appel, et
+ * passée aux prompt builders : elle n'entre pas dans l'input, donc pas dans
+ * son `contextHash`.
+ */
+function todayIsoDate(): string {
+  return DateTime.now().toISODate()!
+}
+
 @inject()
 export default class AiAnalysisService {
   constructor(private aiGateway: AiGateway) {}
@@ -133,7 +142,7 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildFleetUserMessage(input, locale)
+    const userMessage = buildFleetUserMessage(input, locale, todayIsoDate())
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
@@ -170,6 +179,10 @@ export default class AiAnalysisService {
    *
    * Lève `AiInvalidResponseError` si la relance ne donne rien non plus :
    * l'appelant n'enregistre alors aucune analyse.
+   *
+   * Une liste vide **déclarée** (`{"suggestions":[]}`, #1345) n'est pas une
+   * sortie inexploitable : elle est rendue telle quelle, sans relance, et
+   * l'appelant l'enregistre — le scope n'a rien à signaler.
    */
   async #exchangeSuggestions(
     session: AiGatewaySession,
@@ -203,6 +216,9 @@ export default class AiAnalysisService {
    * `userId: null` = génération planifiée (job quotidien) : la ligne
    * appartient à l'organisation. Le `contextHash` stocké permet au job de
    * sauter la régénération quand le contexte n'a pas changé.
+   *
+   * @returns les suggestions enregistrées — liste vide quand le modèle n'a
+   * rien à signaler (#1345), la ligne est alors enregistrée quand même.
    */
   async generateBoatSuggestions(
     userId: number | null,
@@ -213,7 +229,7 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildBoatUserMessage(input, locale)
+    const userMessage = buildBoatUserMessage(input, locale, todayIsoDate())
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
@@ -257,7 +273,7 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildEngineSuggestionsUserMessage(input, locale)
+    const userMessage = buildEngineSuggestionsUserMessage(input, locale, todayIsoDate())
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 

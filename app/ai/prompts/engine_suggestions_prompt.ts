@@ -1,14 +1,24 @@
 import { ENGINE_STROKE_SHORT_LABELS, resolveEngineStrokeType } from '#shared/helpers/engine_stroke'
+import {
+  describeDueDate,
+  describeDueHours,
+  describePastDate,
+  parenthesized,
+} from '#ai/prompts/deadlines'
 import type { AiSuggestionLocale, EngineSuggestionsInput } from '#shared/types/ai'
 
 /**
  * Prompt des suggestions IA d'un moteur (`kind: 'engine_suggestions'`).
  *
- * Même contrat de sortie que les suggestions bateau (tableau JSON de `{text}`,
+ * Même contrat de sortie que les suggestions bateau (objet `{suggestions:[{text}]}`,
  * cf. `buildSystemPrompt` de `suggestions_prompt.ts`, réutilisé tel quel) : seul
  * le message utilisateur change — identité et heures du moteur, pièces (usure,
  * stock, achat), tâches et derniers événements du moteur, intervalles du
  * catalogue d'opérations standard de sa famille (#581).
+ *
+ * Retards et marges des tâches (jours, heures moteur) sont calculés ici à
+ * partir de la date du jour passée en paramètre (#1345) — jamais dans l'input,
+ * dont l'empreinte doit rester stable d'un jour à l'autre.
  *
  * Builder pur (aucune dépendance Adonis) — les labels du catalogue arrivent
  * déjà localisés dans l'input (`AiSuggestionContextService`).
@@ -25,6 +35,7 @@ interface EnginePromptLabels {
   purchasedOn: string
   dueDate: string
   dueHours: (hours: number) => string
+  today: string
   every: (months: number | null, engineHours: number | null) => string
   colon: string
 }
@@ -42,6 +53,7 @@ const LABELS: Record<AiSuggestionLocale, EnginePromptLabels> = {
     purchasedOn: 'achetée le',
     dueDate: 'échéance',
     dueHours: (hours) => `à ${hours}h`,
+    today: 'Date du jour',
     every: (months, engineHours) => {
       const intervals: string[] = []
       if (months !== null) intervals.push(`tous les ${months} mois`)
@@ -62,6 +74,7 @@ const LABELS: Record<AiSuggestionLocale, EnginePromptLabels> = {
     purchasedOn: 'purchased on',
     dueDate: 'due',
     dueHours: (hours) => `at ${hours}h`,
+    today: "Today's date",
     every: (months, engineHours) => {
       const intervals: string[] = []
       if (months !== null) intervals.push(`every ${months} months`)
@@ -74,7 +87,8 @@ const LABELS: Record<AiSuggestionLocale, EnginePromptLabels> = {
 
 export function buildEngineSuggestionsUserMessage(
   input: EngineSuggestionsInput,
-  locale: AiSuggestionLocale
+  locale: AiSuggestionLocale,
+  today: string
 ): string {
   const { engine, parts, maintenanceTasks, maintenanceEvents, catalogOperations } = input
   const l = LABELS[locale]
@@ -112,8 +126,16 @@ export function buildEngineSuggestionsUserMessage(
       ? openTasks
           .map((task) => {
             const due: string[] = []
-            if (task.dueAt) due.push(`${l.dueDate} ${task.dueAt}`)
-            if (task.dueEngineHours !== null) due.push(l.dueHours(task.dueEngineHours))
+            if (task.dueAt) {
+              due.push(
+                `${l.dueDate} ${task.dueAt}${parenthesized(describeDueDate(task.dueAt, today, locale))}`
+              )
+            }
+            if (task.dueEngineHours !== null) {
+              due.push(
+                `${l.dueHours(task.dueEngineHours)}${parenthesized(describeDueHours(task.dueEngineHours, engine.hours, locale))}`
+              )
+            }
             return `- ${task.title}${due.length > 0 ? ` — ${due.join(', ')}` : ''}`
           })
           .join('\n')
@@ -122,7 +144,10 @@ export function buildEngineSuggestionsUserMessage(
   const eventsList =
     maintenanceEvents.length > 0
       ? maintenanceEvents
-          .map((event) => `- ${event.performedAt}${l.colon}${event.title}`)
+          .map(
+            (event) =>
+              `- ${event.performedAt}${parenthesized(describePastDate(event.performedAt, today, locale))}${l.colon}${event.title}`
+          )
           .join('\n')
       : l.noneMasculine
 
@@ -137,7 +162,9 @@ export function buildEngineSuggestionsUserMessage(
       : l.noneFeminine
 
   if (locale === 'en') {
-    return `Analyze this boat engine and generate specific maintenance suggestions:
+    return `Analyze this boat engine and report the maintenance actions its data justifies:
+
+${l.today}: ${today}
 
 Engine: ${engine.kind} ${engine.brand ?? ''} ${engine.model ?? ''}${strokeSuffix} (${engine.fuel ?? l.unknownFuel}${engine.powerHp !== null ? `, ${engine.powerHp}hp` : ''}${engine.manufacturedAt ? `, installed on ${engine.manufacturedAt}` : ''})
 Status: ${engine.status}, Hours: ${hoursInfo}
@@ -145,7 +172,7 @@ Status: ${engine.status}, Hours: ${hoursInfo}
 Parts:
 ${partsList}
 
-Open maintenance tasks:
+Open maintenance tasks (already planned):
 ${tasksList}
 
 Latest maintenance operations (5 max):
@@ -155,7 +182,9 @@ Standard maintenance intervals for this engine family:
 ${catalogList}`
   }
 
-  return `Analyse ce moteur de bateau et génère des suggestions de maintenance spécifiques :
+  return `Analyse ce moteur de bateau et signale les actions de maintenance que ses données justifient :
+
+${l.today} : ${today}
 
 Moteur : ${engine.kind} ${engine.brand ?? ''} ${engine.model ?? ''}${strokeSuffix} (${engine.fuel ?? l.unknownFuel}${engine.powerHp !== null ? `, ${engine.powerHp}ch` : ''}${engine.manufacturedAt ? `, installé le ${engine.manufacturedAt}` : ''})
 Statut : ${engine.status}, Heures : ${hoursInfo}
@@ -163,7 +192,7 @@ Statut : ${engine.status}, Heures : ${hoursInfo}
 Pièces :
 ${partsList}
 
-Tâches de maintenance ouvertes :
+Tâches de maintenance ouvertes (déjà planifiées) :
 ${tasksList}
 
 Dernières maintenances (5 max) :

@@ -62,6 +62,7 @@
   "ai": {
     "messagesRequired": "The messages field is required.",
     "chatQueued": "Your message has been sent.",
+    "nothingToReport": "Analysis complete: nothing to report for now.",
     "analysisError": "An error occurred while generating the analysis. Please try again.",
     "diagnosisInvalidResponse": "The AI assistant returned an unusable response. Please try again.",
     "timeout": "The AI assistant is taking too long to answer. Please try again in a moment."

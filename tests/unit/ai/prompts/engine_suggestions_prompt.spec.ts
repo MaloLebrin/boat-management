@@ -2,6 +2,9 @@ import { test } from '@japa/runner'
 import { buildEngineSuggestionsUserMessage } from '#ai/prompts/engine_suggestions_prompt'
 import type { EngineSuggestionsInput } from '#shared/types/ai'
 
+/** Date du jour passée au builder : un paramètre, jamais un champ de l'input (#1345). */
+const TODAY = '2026-09-01'
+
 const EMPTY_INPUT: EngineSuggestionsInput = {
   engine: {
     kind: 'outboard',
@@ -64,7 +67,7 @@ const FULL_INPUT: EngineSuggestionsInput = {
 
 test.group('engine_suggestions_prompt — user message', () => {
   test('the English message carries engine identity, hours and every section', ({ assert }) => {
-    const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
+    const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en', TODAY)
 
     assert.include(message, 'Analyze this boat engine')
     assert.include(message, 'outboard Yamaha F100')
@@ -74,15 +77,16 @@ test.group('engine_suggestions_prompt — user message', () => {
     assert.include(message, 'wear: to_replace')
     assert.include(message, 'stock 0 (threshold 1)')
     assert.include(message, 'purchased on 2023-04-15')
-    assert.include(message, 'Vidange — due 2026-10-01, at 500h')
-    assert.include(message, '2026-05-12: Changement bougies')
+    assert.include(message, 'Vidange — due 2026-10-01 (in 30 d), at 500h (20h left)')
+    assert.include(message, '2026-05-12 (112 d ago): Changement bougies')
+    assert.include(message, "Today's date: 2026-09-01")
     assert.include(message, 'Oil change: every 12 months / every 100h')
     assert.notInclude(message, 'usure')
     assert.notInclude(message, 'Analyse ce moteur')
   })
 
   test('the French message localizes every label', ({ assert }) => {
-    const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr')
+    const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr', TODAY)
 
     assert.include(message, 'Analyse ce moteur de bateau')
     assert.include(message, '100ch')
@@ -90,14 +94,16 @@ test.group('engine_suggestions_prompt — user message', () => {
     assert.include(message, 'usure : to_replace')
     assert.include(message, 'stock 0 (seuil 1)')
     assert.include(message, 'achetée le 2023-04-15')
-    assert.include(message, 'Vidange — échéance 2026-10-01, à 500h')
+    assert.include(message, 'Vidange — échéance 2026-10-01 (dans 30 j), à 500h (reste 20h)')
+    assert.include(message, '2026-05-12 (il y a 112 j) : Changement bougies')
+    assert.include(message, 'Date du jour : 2026-09-01')
     assert.include(message, 'Oil change : tous les 12 mois / toutes les 100h')
   })
 
   test('engine line includes stroke suffix when cycle is known', ({ assert }) => {
     // FULL_INPUT : strokeType '4_stroke' saisi → suffixe « 4T »
-    const en = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
-    const fr = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr')
+    const en = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en', TODAY)
+    const fr = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr', TODAY)
     assert.include(en, 'outboard Yamaha F100 4T')
     assert.include(fr, 'outboard Yamaha F100 4T')
 
@@ -114,7 +120,10 @@ test.group('engine_suggestions_prompt — user message', () => {
         model: 'D2-40',
       },
     }
-    assert.include(buildEngineSuggestionsUserMessage(dieselInput, 'en'), 'inboard Volvo D2-40 4T')
+    assert.include(
+      buildEngineSuggestionsUserMessage(dieselInput, 'en', TODAY),
+      'inboard Volvo D2-40 4T'
+    )
 
     // Hors-bord essence sans indice : pas de suffixe.
     const noStrokeInput: EngineSuggestionsInput = {
@@ -129,36 +138,66 @@ test.group('engine_suggestions_prompt — user message', () => {
         model: 'BF5',
       },
     }
-    const noStrokeMsg = buildEngineSuggestionsUserMessage(noStrokeInput, 'en')
+    const noStrokeMsg = buildEngineSuggestionsUserMessage(noStrokeInput, 'en', TODAY)
     assert.notInclude(noStrokeMsg, '2T')
     assert.notInclude(noStrokeMsg, '4T')
   })
 
   test('the engine date is an installation date, not a manufacturing one (#1251)', ({ assert }) => {
-    const en = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
+    const en = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en', TODAY)
     assert.include(en, '100hp, installed on 2019-03-01')
     assert.notInclude(en, 'manufactured')
 
-    const fr = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr')
+    const fr = buildEngineSuggestionsUserMessage(FULL_INPUT, 'fr', TODAY)
     assert.include(fr, '100ch, installé le 2019-03-01')
     assert.notInclude(fr, 'fabriqué')
   })
 
   test('closed tasks are excluded from the open-tasks section', ({ assert }) => {
-    const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en')
+    const message = buildEngineSuggestionsUserMessage(FULL_INPUT, 'en', TODAY)
 
     assert.notInclude(message, 'Tâche faite')
   })
 
   test('empty lists are localized', ({ assert }) => {
-    const en = buildEngineSuggestionsUserMessage(EMPTY_INPUT, 'en')
+    const en = buildEngineSuggestionsUserMessage(EMPTY_INPUT, 'en', TODAY)
     assert.include(en, 'Parts:\nNone')
-    assert.include(en, 'Open maintenance tasks:\nNone')
+    assert.include(en, 'Open maintenance tasks (already planned):\nNone')
     assert.include(en, 'unknown hours')
     assert.notInclude(en, 'Aucune')
 
-    const fr = buildEngineSuggestionsUserMessage(EMPTY_INPUT, 'fr')
+    const fr = buildEngineSuggestionsUserMessage(EMPTY_INPUT, 'fr', TODAY)
     assert.include(fr, 'Pièces :\nAucune')
     assert.include(fr, 'heures inconnues')
+  })
+
+  test('une échéance dépassée est annoncée comme telle, en jours et en heures (#1345)', ({
+    assert,
+  }) => {
+    const input: EngineSuggestionsInput = {
+      ...FULL_INPUT,
+      engine: { ...FULL_INPUT.engine, hours: 512.5 },
+    }
+
+    const fr = buildEngineSuggestionsUserMessage(input, 'fr', '2026-10-11')
+    assert.include(
+      fr,
+      'Vidange — échéance 2026-10-01 (en retard de 10 j), à 500h (dépassé de 12.5h)'
+    )
+
+    const en = buildEngineSuggestionsUserMessage(input, 'en', '2026-10-11')
+    assert.include(en, 'Vidange — due 2026-10-01 (10 d overdue), at 500h (12.5h overdue)')
+  })
+
+  test("sans compteur moteur, aucune marge en heures n'est inventée (#1345)", ({ assert }) => {
+    const input: EngineSuggestionsInput = {
+      ...FULL_INPUT,
+      engine: { ...FULL_INPUT.engine, hours: null },
+    }
+
+    assert.include(
+      buildEngineSuggestionsUserMessage(input, 'fr', TODAY),
+      'Vidange — échéance 2026-10-01 (dans 30 j), à 500h\n'
+    )
   })
 })
