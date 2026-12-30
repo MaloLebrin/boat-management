@@ -4,7 +4,9 @@ import {
   describeDueDate,
   describeDueHours,
   describePastDate,
+  hasCrossedDeadline,
   parenthesized,
+  selectTasksForPrompt,
 } from '#ai/prompts/deadlines'
 
 test.group('deadlines — échéances pré-calculées des prompts (#1345)', () => {
@@ -59,5 +61,55 @@ test.group('deadlines — échéances pré-calculées des prompts (#1345)', () =
   test('parenthesized ne laisse aucune parenthèse vide', ({ assert }) => {
     assert.equal(parenthesized('dans 3 j'), ' (dans 3 j)')
     assert.equal(parenthesized(null), '')
+  })
+})
+
+test.group('deadlines — ordre des tâches et seuils franchis (#1345)', () => {
+  test('retards, puis imminentes, puis lointaines, puis sans échéance', ({ assert }) => {
+    const task = (
+      title: string,
+      dueAt: string | null,
+      dueEngineHours: number | null = null,
+      engineHours: number | null = 100
+    ) => ({ title, dueAt, dueEngineHours, engineHours })
+    const { listed, omitted } = selectTasksForPrompt(
+      [
+        task('libre', null),
+        task('lointaine', '2026-12-01'),
+        task('sans compteur', null, 50, null),
+        task('imminente en heures', null, 105),
+        task('imminente en jours', '2026-06-20'),
+        task('seuil atteint', null, 100),
+        task('en retard', '2026-06-01'),
+        task('date lointaine, heures dépassées', '2026-12-31', 90),
+      ],
+      '2026-06-15',
+      (item) => item.engineHours
+    )
+
+    assert.deepEqual(
+      listed.map((item) => item.title),
+      [
+        'en retard',
+        'date lointaine, heures dépassées',
+        'seuil atteint',
+        'imminente en jours',
+        'imminente en heures',
+        'lointaine',
+        'sans compteur',
+        'libre',
+      ]
+    )
+    assert.equal(omitted, 0)
+  })
+
+  test('une échéance ne franchit que deux seuils : approche et retard', ({ assert }) => {
+    const due = ['2026-06-30']
+    assert.isFalse(hasCrossedDeadline(due, '2026-05-01', '2026-05-30'))
+    assert.isTrue(hasCrossedDeadline(due, '2026-05-01', '2026-05-31'))
+    assert.isFalse(hasCrossedDeadline(due, '2026-05-31', '2026-06-30'))
+    assert.isTrue(hasCrossedDeadline(due, '2026-06-30', '2026-07-01'))
+    assert.isFalse(hasCrossedDeadline(due, '2026-07-01', '2026-08-01'))
+    assert.isFalse(hasCrossedDeadline([null, 'illisible'], '2026-05-01', '2026-07-01'))
   })
 })

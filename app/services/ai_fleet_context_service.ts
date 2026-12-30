@@ -1,9 +1,9 @@
 import { inject } from '@adonisjs/core'
-import { DateTime } from 'luxon'
 import BoatEngine from '#models/boat_engine'
 import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import type User from '#models/user'
 import DashboardService from '#services/dashboard_service'
+import { parisDay } from '#utils/paris_day'
 import { isPartLow } from '#shared/helpers/inventory'
 import { isDueDateOverdue } from '#shared/helpers/maintenance'
 import type { FleetAnalysisInput } from '#shared/types/ai'
@@ -28,10 +28,7 @@ export default class AiFleetContextService {
   /**
    * @param today date de référence ISO (tests), défaut = aujourd'hui
    */
-  async buildFleetInput(
-    user: User,
-    today: string = DateTime.now().toISODate()!
-  ): Promise<FleetAnalysisInput> {
+  async buildFleetInput(user: User, today: string = parisDay()): Promise<FleetAnalysisInput> {
     const data = await this.dashboardService.getForUser(user)
     const { boatIds } = data
 
@@ -42,7 +39,20 @@ export default class AiFleetContextService {
         ? []
         : BoatEngine.query()
             .whereIn('boatId', boatIds)
-            .preload('parts', (query) => query.preload('inventoryItem').orderBy('id', 'asc'))
+            .select(['id', 'boatId', 'hours'])
+            .preload('parts', (query) =>
+              query
+                .select([
+                  'id',
+                  'boatEngineId',
+                  'designation',
+                  'stock',
+                  'minStockAlert',
+                  'inventoryItemId',
+                ])
+                .preload('inventoryItem', (item) => item.select(['id', 'quantity', 'minQuantity']))
+                .orderBy('id', 'asc')
+            )
             .orderBy('id', 'asc'),
       boatIds.length === 0
         ? []

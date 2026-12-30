@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import AiAnalysis from '#models/ai_analysis'
+import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import AiTokenUsage from '#models/ai_token_usage'
 import Notification from '#models/notification'
 import OrganizationMembership from '#models/organization_membership'
@@ -202,6 +203,42 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     await svc.run()
 
     assert.lengthOf(await orgAnalyses(org.id), analysesAfterFirst.length)
+  })
+
+  test('une échéance qui passe en retard relance une analyse au contexte inchangé (#1345)', async ({
+    assert,
+  }) => {
+    restoreFakeAiProvider()
+    calls = swapFakeAiProvider('{"suggestions":[]}')
+    const { org, boat } = await createProOrgWithBoat()
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    // Échue il y a 3 jours, encore à venir lors de l'analyse d'il y a 8 jours.
+    const task = await BoatMaintenanceTask.create({
+      boatId: boat.id,
+      subject: 'hull',
+      title: 'Carénage',
+      status: 'open',
+      dueAt: DateTime.now().minus({ days: 3 }),
+    })
+    await svc.run(org.id)
+    assert.lengthOf(calls, 2)
+    await backdateAnalyses(org.id)
+
+    const result = await svc.run(org.id)
+
+    // Le bateau seul : la tâche ne vise pas le moteur, qui reste inchangé.
+    assert.equal(result.generated, 1)
+    assert.equal(result.skippedUnchanged, 1)
+    assert.lengthOf(calls, 3)
+    assert.include(calls[2].messages.at(-1)!.content, 'en retard de 3 j')
+
+    // Une tâche close ne relance rien, passé la mise à jour de l'empreinte.
+    await task.merge({ status: 'done' }).save()
+    await backdateAnalyses(org.id)
+    await svc.run(org.id)
+    await backdateAnalyses(org.id)
+    const last = await svc.run(org.id)
+    assert.equal(last.generated, 0)
   })
 
   test('a data change triggers a regeneration and a deduplicated notification', async ({

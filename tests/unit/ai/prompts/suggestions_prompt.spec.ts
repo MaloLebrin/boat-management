@@ -4,9 +4,9 @@ import {
   buildFleetUserMessage,
   buildSuggestionsCorrectiveMessage,
   buildSystemPrompt,
-  OPEN_TASKS_PROMPT_LIMIT,
   parseSuggestionsResponse,
 } from '#ai/prompts/suggestions_prompt'
+import { OPEN_TASKS_PROMPT_LIMIT } from '#ai/prompts/deadlines'
 import type { BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
 
 /** Date du jour passée aux builders : un paramètre, jamais un champ de l'input (#1345). */
@@ -354,7 +354,8 @@ test.group('suggestions_prompt — parse (#1064)', () => {
     assert.include(buildSuggestionsCorrectiveMessage('fr'), 'Réponds uniquement')
     assert.include(buildSuggestionsCorrectiveMessage('en'), 'Reply only')
     for (const locale of ['en', 'fr'] as const) {
-      assert.include(buildSuggestionsCorrectiveMessage(locale), '{"suggestions":[]}')
+      // Rappeler la liste vide ici en ferait une échappatoire (#1345).
+      assert.notInclude(buildSuggestionsCorrectiveMessage(locale), '{"suggestions":[]}')
     }
   })
 })
@@ -481,6 +482,39 @@ test.group('suggestions_prompt — contexte pertinent (#1345)', () => {
     assert.notInclude(fr, `- Tâche ${OPEN_TASKS_PROMPT_LIMIT + 1}`)
     assert.include(fr, '… et 3 autre(s) tâche(s) ouverte(s)')
     assert.include(buildBoatUserMessage(input, 'en', TODAY), '… and 3 more open task(s)')
+  })
+
+  test('une tâche dépassée en heures moteur reste listée derrière 15 tâches datées', ({
+    assert,
+  }) => {
+    const dated = Array.from({ length: OPEN_TASKS_PROMPT_LIMIT }, (_, index) => ({
+      title: `Datée ${index + 1}`,
+      subject: 'hull',
+      dueAt: `2027-01-${String(index + 1).padStart(2, '0')}`,
+      status: 'open',
+      dueEngineHours: null,
+      engineHours: null,
+    }))
+    const input: BoatSuggestionsInput = {
+      ...EMPTY_BOAT_INPUT,
+      // Ordre de la base : `due_at` croissant, donc sans date en dernier.
+      maintenanceTasks: [
+        ...dated,
+        {
+          title: 'Vidange dépassée',
+          subject: 'engine',
+          dueAt: null,
+          status: 'open',
+          dueEngineHours: 450,
+          engineHours: 480,
+        },
+      ],
+    }
+
+    const fr = buildBoatUserMessage(input, 'fr', TODAY)
+    assert.include(fr, '- Vidange dépassée — à 450h (dépassé de 30h)\n- Datée 1 ')
+    assert.notInclude(fr, `- Datée ${OPEN_TASKS_PROMPT_LIMIT} `)
+    assert.include(fr, '… et 1 autre(s) tâche(s) ouverte(s)')
   })
 
   test('péremptions et dernières maintenances portent leur écart à la date du jour', ({

@@ -33,7 +33,7 @@ import {
 } from '#validators/boat_equipment'
 import { INCREMENT_ENGINE_HOURS_ACTION } from '#shared/constants/offline_queue'
 import { toAppLocale } from '#shared/helpers/locale_path'
-import type { AiSuggestion } from '#shared/types/ai'
+import { toAiSuggestionsPanel } from '#transformers/ai_suggestions_transformer'
 import { deferJson } from '#utils/inertia_defer'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -331,7 +331,7 @@ export default class BoatEnginesController {
       canReportIncident,
       // Jamais `null` ici : le serializer d'Inertia jette « Cannot serialize
       // an item with null value » quand un callback différé résout `null`
-      // (#478) — l'absence d'analyse est donc portée par la liste vide.
+      // (#478) — l'absence d'analyse est portée par `analyzed: false`.
       aiSuggestions: inertia.defer(
         deferJson(async () => {
           const latest = await this.aiAnalysisService.getLatestEngineSuggestions(
@@ -340,12 +340,7 @@ export default class BoatEnginesController {
             boat.organizationId,
             toAppLocale(i18n.locale)
           )
-          if (!latest) return []
-          try {
-            return JSON.parse(latest.responseText) as AiSuggestion[]
-          } catch {
-            return []
-          }
+          return toAiSuggestionsPanel(latest)
         })
       ),
     })

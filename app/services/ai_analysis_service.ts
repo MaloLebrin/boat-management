@@ -31,16 +31,8 @@ import type {
 } from '#shared/types/ai'
 import { inject } from '@adonisjs/core'
 import { DateTime } from 'luxon'
+import { parisDay } from '#utils/paris_day'
 import { isEngineFamily } from '#shared/types/engine_catalog'
-
-/**
- * Date du jour donnée au modèle (#1345). Lue ici, au moment de l'appel, et
- * passée aux prompt builders : elle n'entre pas dans l'input, donc pas dans
- * son `contextHash`.
- */
-function todayIsoDate(): string {
-  return DateTime.now().toISODate()!
-}
 
 @inject()
 export default class AiAnalysisService {
@@ -142,7 +134,9 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildFleetUserMessage(input, locale, todayIsoDate())
+    // Date du jour (#1345) : lue à l'appel et passée au builder, jamais dans
+    // l'input — son `contextHash` changerait chaque jour. Idem bateau et moteur.
+    const userMessage = buildFleetUserMessage(input, locale, parisDay())
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
@@ -229,7 +223,7 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildBoatUserMessage(input, locale, todayIsoDate())
+    const userMessage = buildBoatUserMessage(input, locale, parisDay())
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
@@ -273,7 +267,7 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildEngineSuggestionsUserMessage(input, locale, todayIsoDate())
+    const userMessage = buildEngineSuggestionsUserMessage(input, locale, parisDay())
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 

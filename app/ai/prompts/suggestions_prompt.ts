@@ -5,6 +5,7 @@ import {
   describeDueHours,
   describePastDate,
   parenthesized,
+  selectTasksForPrompt,
 } from '#ai/prompts/deadlines'
 import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import type {
@@ -30,9 +31,6 @@ import { aiSuggestionValidator } from '#validators/ai_output'
  * les retards et marges à côté des dates brutes, sans entrer dans l'input ni
  * donc dans son empreinte.
  */
-
-/** Tâches ouvertes détaillées dans le prompt bateau ; au-delà, un simple décompte. */
-export const OPEN_TASKS_PROMPT_LIMIT = 15
 
 /** Pièces en stock bas nommées par bateau dans le prompt de flotte. */
 export const FLEET_LOW_STOCK_PROMPT_LIMIT = 5
@@ -296,7 +294,11 @@ export function buildBoatUserMessage(
   // Titres et échéances des tâches ouvertes (#1345) : un simple compteur
   // laissait le modèle reproposer ce qui est déjà planifié.
   const openTasks = maintenanceTasks.filter((t) => t.status === 'open')
-  const listedTasks = openTasks.slice(0, OPEN_TASKS_PROMPT_LIMIT)
+  const { listed: listedTasks, omitted } = selectTasksForPrompt(
+    openTasks,
+    today,
+    (task) => task.engineHours
+  )
   const tasksLines = listedTasks.map((task) => {
     const due: string[] = []
     if (task.dueAt) {
@@ -311,9 +313,7 @@ export function buildBoatUserMessage(
     }
     return `- ${task.title}${due.length > 0 ? ` — ${due.join(', ')}` : ''}`
   })
-  if (openTasks.length > listedTasks.length) {
-    tasksLines.push(l.moreOpenTasks(openTasks.length - listedTasks.length))
-  }
+  if (omitted > 0) tasksLines.push(l.moreOpenTasks(omitted))
   const tasksList = tasksLines.length > 0 ? tasksLines.join('\n') : l.noneFeminine
 
   const recentEvents = maintenanceEvents.slice(0, 5)
@@ -387,11 +387,15 @@ ${eventsList}`
 }
 
 const CORRECTIVE_MESSAGES: Record<AiSuggestionLocale, string> = {
-  fr: 'Ta réponse est inexploitable. Réponds uniquement par l\'objet JSON demandé — {"suggestions":[{"text":"…"}]} — sans aucun texte autour. S\'il n\'y a rien à signaler, réponds {"suggestions":[]}.',
-  en: 'Your answer cannot be used. Reply only with the requested JSON object — {"suggestions":[{"text":"…"}]} — with no text around it. If there is nothing to report, reply {"suggestions":[]}.',
+  fr: 'Ta réponse est inexploitable. Réponds uniquement par l\'objet JSON demandé — {"suggestions":[{"text":"…"}]} — sans aucun texte autour. Garde le même contenu : ne corrige que le format.',
+  en: 'Your answer cannot be used. Reply only with the requested JSON object — {"suggestions":[{"text":"…"}]} — with no text around it. Keep the same content: fix the format only.',
 }
 
-/** Message de la relance corrective (#1344), dans la langue du prompt. */
+/**
+ * Message de la relance corrective (#1344), dans la langue du prompt. Il ne
+ * rappelle pas la liste vide : après une sortie ratée, elle servirait
+ * d'échappatoire et serait enregistrée comme un vrai « rien à signaler ».
+ */
 export function buildSuggestionsCorrectiveMessage(locale: AiSuggestionLocale): string {
   return CORRECTIVE_MESSAGES[locale]
 }

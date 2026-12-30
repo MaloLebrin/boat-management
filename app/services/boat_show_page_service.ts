@@ -42,7 +42,7 @@ import NavigationLogPolicy from '#policies/navigation_log_policy'
 import { TELEMETRY_SERIES_DEFAULT_RANGE } from '#shared/constants/instruments'
 import { parseSeriesQuery } from '#shared/helpers/instruments'
 import { toAppLocale } from '#shared/helpers/locale_path'
-import type { AiSuggestion } from '#shared/types/ai'
+import { toAiSuggestionsPanel } from '#transformers/ai_suggestions_transformer'
 import type { BoatShowPageScope } from '#shared/types/boat_context'
 import { toBoatBatteryRow, toBoatTankRow } from '#transformers/boat_battery_transformer'
 import { toBoatPricingRow } from '#transformers/boat_pricing_transformer'
@@ -417,17 +417,17 @@ export default class BoatShowPageService {
       ),
       // Jamais `null` ici : le serializer d'Inertia jette « Cannot serialize
       // an item with null value » quand un callback différé résout `null`
-      // (#478) — l'absence d'analyse est donc portée par la liste vide.
+      // (#478) — l'absence d'analyse est portée par `analyzed: false`.
       aiSuggestions: inertia.defer(
         deferJson(async () => {
-          if (!user.organizationId) return []
+          if (!user.organizationId) return toAiSuggestionsPanel(null)
           const latest = await this.aiAnalysisService.getLatestBoatSuggestions(
             user.id,
             boat.id,
             user.organizationId,
             toAppLocale(i18n.locale)
           )
-          return latest ? (JSON.parse(latest.responseText) as AiSuggestion[]) : []
+          return toAiSuggestionsPanel(latest)
         }),
         'maintenance'
       ),

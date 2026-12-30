@@ -12,6 +12,7 @@ import type AdminDashboardTransformer from '#transformers/admin_dashboard_transf
 import type AdminOrganizationTransformer from '#transformers/admin_organization_transformer'
 import type AdminSimulatorLeadTransformer from '#transformers/admin_simulator_lead_transformer'
 import type AdminUserTransformer from '#transformers/admin_user_transformer'
+import type AiSuggestionsTransformer from '#transformers/ai_suggestions_transformer'
 import type AssistantTransformer from '#transformers/assistant_transformer'
 import type BoatBatteryTransformer from '#transformers/boat_battery_transformer'
 import type BoatEngineTransformer from '#transformers/boat_engine_transformer'
@@ -78,6 +79,10 @@ export namespace Data {
   export type AdminUser = InferData<AdminUserTransformer>
   export namespace AdminUser {
     export type Variants = InferVariants<AdminUserTransformer>
+  }
+  export type AiSuggestions = InferData<AiSuggestionsTransformer>
+  export namespace AiSuggestions {
+    export type Variants = InferVariants<AiSuggestionsTransformer>
   }
   export type Assistant = InferData<AssistantTransformer>
   export namespace Assistant {

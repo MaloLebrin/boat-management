@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { AiSuggestion } from '#shared/types/ai'
+import type { AiSuggestionsPanelData } from '#shared/types/ai'
 import BaseCard from '~/components/base/BaseCard.vue'
 import EngineHoursQuickAddForm from '~/components/engines/boat/EngineHoursQuickAddForm.vue'
 import EngineAiSuggestionsPanel from '~/components/engines/show/EngineAiSuggestionsPanel.vue'
@@ -21,7 +21,7 @@ defineProps<{
   isOverThreshold: boolean
   sortedOpenTasks: MaintenanceTaskRow[]
   canManage: boolean
-  aiSuggestions: AiSuggestion[] | null
+  aiSuggestions: AiSuggestionsPanelData | null
 }>()
 </script>
 

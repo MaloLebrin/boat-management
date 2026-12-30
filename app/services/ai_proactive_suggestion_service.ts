@@ -15,7 +15,9 @@ import QuotaService from '#services/quota_service'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import type { AiSuggestion, AiSuggestionLocale } from '#shared/types/ai'
+import { hasCrossedDeadline } from '#ai/prompts/deadlines'
 import { computeContextHash } from '#utils/context_hash'
+import { parisDay } from '#utils/paris_day'
 
 /** Cadence : pas de régénération d'une analyse plus récente que N jours. */
 const MIN_AGE_DAYS = 7
@@ -55,7 +57,8 @@ interface RegeneratedBoat {
  * Parcourt les organisations éligibles (`canUseAI`, quota de tokens non
  * épuisé, hors démo) et régénère les analyses dont le contexte a changé —
  * comparaison de `contextHash` avec la dernière analyse du scope, cadence
- * minimale de {@link MIN_AGE_DAYS} jours. Les lignes créées portent
+ * minimale de {@link MIN_AGE_DAYS} jours — ou dont une échéance datée a franchi
+ * un seuil depuis (`hasCrossedDeadline`, #1345). Les lignes créées portent
  * `userId: null` : elles appartiennent à l'organisation. Chaque bateau
  * régénéré **avec au moins une suggestion** vaut une notification
  * `ai.suggestions_ready` aux admins de l'org (anti-spam `createIfNotRecent`,
@@ -210,7 +213,10 @@ export default class AiProactiveSuggestionService {
 
   /**
    * Régénère un scope (bateau ou moteur) dans une locale si sa dernière
-   * analyse est assez ancienne ET que le contexte a changé.
+   * analyse est assez ancienne ET que le contexte a changé, ou qu'une échéance
+   * datée est devenue proche ou dépassée : le contexte est alors identique,
+   * mais une analyse vide ne doit pas taire cette échéance pour toujours. Les
+   * échéances en heures n'ont pas ce besoin, le compteur est dans le contexte.
    *
    * @returns le nombre de suggestions de l'analyse enregistrée (0 quand le
    * modèle n'a rien à signaler), ou `null` si le scope a été sauté
@@ -237,7 +243,11 @@ export default class AiProactiveSuggestionService {
     let suggestions: AiSuggestion[]
     if (scope.kind === 'boat_suggestions') {
       const input = await this.contextService.buildBoatInput(boat.id)
-      if (latest?.contextHash === computeContextHash(input)) {
+      const dates = [
+        ...openTaskDates(input.maintenanceTasks),
+        ...input.boat.safetyEquipment.map((item) => item.effectiveExpiryDate ?? item.expiryDate),
+      ]
+      if (isUpToDate(latest, input, dates)) {
         result.skippedUnchanged++
         return null
       }
@@ -253,7 +263,7 @@ export default class AiProactiveSuggestionService {
     } else {
       const engine = boat.engines.find((e) => e.id === scope.engineId)!
       const input = await this.contextService.buildEngineInput(boat, engine, locale)
-      if (latest?.contextHash === computeContextHash(input)) {
+      if (isUpToDate(latest, input, openTaskDates(input.maintenanceTasks))) {
         result.skippedUnchanged++
         return null
       }
@@ -354,4 +364,21 @@ export default class AiProactiveSuggestionService {
       .where('role', 'admin')
       .preload('user')
   }
+}
+
+/** Échéances datées des tâches encore ouvertes. */
+function openTaskDates(
+  tasks: Array<{ status: string; dueAt: string | null }>
+): Array<string | null> {
+  return tasks.filter((task) => task.status === 'open').map((task) => task.dueAt)
+}
+
+/** Même contexte que la dernière analyse, et aucune échéance franchie depuis. */
+function isUpToDate(
+  latest: AiAnalysis | null,
+  input: unknown,
+  dates: Array<string | null>
+): boolean {
+  if (latest?.contextHash !== computeContextHash(input)) return false
+  return !hasCrossedDeadline(dates, parisDay(latest.createdAt), parisDay())
 }

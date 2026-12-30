@@ -316,7 +316,7 @@ test.group('Boats (functional)', (group) => {
 
     response.assertStatus(200)
     const props = response.inertiaProps as { aiSuggestions: unknown }
-    assert.deepEqual(props.aiSuggestions, [])
+    assert.deepEqual(props.aiSuggestions, { analyzed: false, suggestions: [] })
   })
 
   test("GET /boats/:id?tab=… expose l'onglet demandé au rendu serveur (#463)", async ({

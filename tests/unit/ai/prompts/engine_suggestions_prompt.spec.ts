@@ -1,4 +1,5 @@
 import { test } from '@japa/runner'
+import { OPEN_TASKS_PROMPT_LIMIT } from '#ai/prompts/deadlines'
 import { buildEngineSuggestionsUserMessage } from '#ai/prompts/engine_suggestions_prompt'
 import type { EngineSuggestionsInput } from '#shared/types/ai'
 
@@ -198,6 +199,39 @@ test.group('engine_suggestions_prompt — user message', () => {
     assert.include(
       buildEngineSuggestionsUserMessage(input, 'fr', TODAY),
       'Vidange — échéance 2026-10-01 (dans 30 j), à 500h\n'
+    )
+  })
+})
+
+test.group('engine_suggestions_prompt — plafond des tâches ouvertes (#1345)', () => {
+  test('les plus urgentes sont détaillées, le reste est décompté', ({ assert }) => {
+    const input: EngineSuggestionsInput = {
+      ...FULL_INPUT,
+      maintenanceTasks: [
+        ...Array.from({ length: OPEN_TASKS_PROMPT_LIMIT + 1 }, (_, index) => ({
+          title: `Libre ${index + 1}`,
+          subject: 'engine',
+          status: 'open',
+          dueAt: null,
+          dueEngineHours: null,
+        })),
+        {
+          title: 'Turbine',
+          subject: 'engine',
+          status: 'open',
+          dueAt: null,
+          dueEngineHours: 470,
+        },
+      ],
+    }
+
+    const fr = buildEngineSuggestionsUserMessage(input, 'fr', TODAY)
+    assert.include(fr, '- Turbine — à 470h (dépassé de 10h)\n- Libre 1\n')
+    assert.notInclude(fr, `- Libre ${OPEN_TASKS_PROMPT_LIMIT}\n`)
+    assert.include(fr, '… et 2 autre(s) tâche(s) ouverte(s)')
+    assert.include(
+      buildEngineSuggestionsUserMessage(input, 'en', TODAY),
+      '… and 2 more open task(s)'
     )
   })
 })

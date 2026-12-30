@@ -15,7 +15,7 @@ import { useBoatShowTabs } from '~/composables/use_boat_show_tabs'
 import { useKeptDeferredProps } from '~/composables/use_kept_deferred_props'
 import { usePlan } from '~/composables/use_plan'
 import { useT } from '~/composables/use_t'
-import type { AiSuggestion } from '#shared/types/ai'
+import type { AiSuggestionsPanelData } from '#shared/types/ai'
 import type { BoatBatteryRow, BoatTankRow } from '#shared/types/boat'
 import type {
   BoatCreateIntent,
@@ -61,7 +61,7 @@ const props = defineProps<{
   mappingProposals?: BoatShowMappingProposals
   portOptions?: NavigationLogPortOption[]
   crewMemberOptions?: CrewMemberOption[]
-  aiSuggestions?: AiSuggestion[] | null
+  aiSuggestions?: AiSuggestionsPanelData | null
   initialTab?: string | null
   positionHistory: BoatShowShellProps['positionHistory']
   latestGpsPosition: BoatShowShellProps['latestGpsPosition']
