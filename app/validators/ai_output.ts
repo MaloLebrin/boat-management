@@ -169,4 +169,4 @@ export const sparePartPartReplyValidator = compileLlmObject({
 // --- Suggestions flotte/bateau/moteur (suggestions_prompt.ts) ---------------
 
 /** Une suggestion ; une entrée non conforme est écartée, pas fatale. */
-export const aiSuggestionValidator = compileLlmObject({ text: vine.string() })
+export const aiSuggestionValidator = compileLlmObject({ text: llmText() })

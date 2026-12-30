@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import {
   buildBoatUserMessage,
   buildFleetUserMessage,
+  buildSuggestionsCorrectiveMessage,
   buildSystemPrompt,
   parseSuggestionsResponse,
 } from '#ai/prompts/suggestions_prompt'
@@ -61,9 +62,11 @@ test.group('suggestions_prompt — system prompt (#460)', () => {
     assert.include(prompt, 'Tu es un expert en maintenance marine')
   })
 
-  test('both prompts constrain the answer to a JSON array of "text" objects', ({ assert }) => {
+  test('both prompts constrain the answer to a JSON object of "text" suggestions', ({ assert }) => {
     for (const locale of ['en', 'fr'] as const) {
       assert.include(buildSystemPrompt(locale), '"text"')
+      // Le « JSON mode » de Mistral rend un objet, jamais un tableau nu (#1344).
+      assert.include(buildSystemPrompt(locale), '{"suggestions":[{"text":')
     }
   })
 })
@@ -302,8 +305,26 @@ test.group('suggestions_prompt — parse (#1064)', () => {
     ])
   })
 
-  test('une sortie illisible donne une liste vide, sans lever', async ({ assert }) => {
-    assert.deepEqual(await parseSuggestionsResponse('je ne sais pas'), [])
-    assert.deepEqual(await parseSuggestionsResponse('{"text":"pas une liste"}'), [])
+  test("lit l'objet { suggestions } demandé au modèle (#1344)", async ({ assert }) => {
+    const raw = '{"suggestions":[{"text":" Vidanger "},{"text":""},{"label":"x"}]}'
+    assert.deepEqual(await parseSuggestionsResponse(raw), [{ text: 'Vidanger' }])
+  })
+
+  test('une sortie sans aucune suggestion exploitable lève (#1344)', async ({ assert }) => {
+    for (const raw of [
+      'je ne sais pas',
+      '',
+      '{"text":"pas une liste"}',
+      '{"suggestions":[]}',
+      '{"suggestions":"aucune"}',
+      '[{"label":"x"}]',
+    ]) {
+      await assert.rejects(() => parseSuggestionsResponse(raw), /Suggestions response/)
+    }
+  })
+
+  test('la relance corrective est rédigée dans la langue du prompt (#1344)', ({ assert }) => {
+    assert.include(buildSuggestionsCorrectiveMessage('fr'), 'Réponds uniquement')
+    assert.include(buildSuggestionsCorrectiveMessage('en'), 'Reply only')
   })
 })

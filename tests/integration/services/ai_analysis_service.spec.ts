@@ -1,8 +1,8 @@
 import { test } from '@japa/runner'
 import AiAnalysis from '#models/ai_analysis'
 import AiTokenUsage from '#models/ai_token_usage'
-import { AiProviderTimeoutError } from '#exceptions/ai_errors'
-import { AI_ANALYSIS_TIMEOUT_MS } from '#shared/constants/ai'
+import { AiInvalidResponseError, AiProviderTimeoutError } from '#exceptions/ai_errors'
+import { AI_ANALYSIS_TIMEOUT_MS, AI_SUGGESTIONS_TEMPERATURE } from '#shared/constants/ai'
 import { AiAnalysisFactory } from '#database/factories/ai_analysis_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
@@ -316,6 +316,95 @@ test.group('AiAnalysisService — generation honours the caller locale (#460)', 
     const system = calls.at(-1)!.messages.find((m) => m.role === 'system')!.content
     assert.isTrue(system.startsWith('Focus on safety equipment.'))
     assert.include(system, 'Write every suggestion in English')
+  })
+})
+
+test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group) => {
+  group.each.teardown(() => restoreFakeAiProvider())
+
+  const VALID = '{"suggestions":[{"text":"Vidanger le moteur"}]}'
+
+  async function setup() {
+    const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const user = await UserFactory.merge({ organizationId: org.id }).create()
+    const boat = await BoatFactory.merge({ organizationId: org.id }).create()
+    const svc = await app.container.make(AiAnalysisService)
+    return { org, user, boat, svc }
+  }
+
+  test('les suggestions partent en température basse et en sortie JSON', async ({ assert }) => {
+    const calls = swapFakeAiProvider(VALID)
+    const { org, user, boat, svc } = await setup()
+
+    const suggestions = await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.deepEqual(suggestions, [{ text: 'Vidanger le moteur' }])
+    assert.lengthOf(calls, 1)
+    assert.equal(calls[0].temperature, AI_SUGGESTIONS_TEMPERATURE)
+    assert.isTrue(calls[0].jsonOutput)
+
+    // Le format stocké reste le tableau lu par les panneaux.
+    const stored = await AiAnalysis.query().where('boatId', boat.id).firstOrFail()
+    assert.deepEqual(JSON.parse(stored.responseText), [{ text: 'Vidanger le moteur' }])
+  })
+
+  test('une sortie illisible est relancée une fois, avec la réponse fautive dans le fil', async ({
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider(['Voici mes idées : vidanger.', VALID], 10)
+    const { org, user, boat, svc } = await setup()
+
+    const suggestions = await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.deepEqual(suggestions, [{ text: 'Vidanger le moteur' }])
+    assert.lengthOf(calls, 2)
+    const retry = calls[1].messages
+    assert.equal(retry.at(-2)!.role, 'assistant')
+    assert.equal(retry.at(-2)!.content, 'Voici mes idées : vidanger.')
+    assert.equal(retry.at(-1)!.role, 'user')
+    assert.include(retry.at(-1)!.content, 'Réponds uniquement')
+
+    // Les tokens des deux appels sont émargés.
+    const usage = await AiTokenUsage.query().where('organizationId', org.id).firstOrFail()
+    assert.equal(usage.tokensUsed, 20)
+  })
+
+  test('une réponse vide est relancée depuis le prompt seul', async ({ assert }) => {
+    const calls = swapFakeAiProvider(['', VALID])
+    const { org, user, boat, svc } = await setup()
+
+    await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.lengthOf(calls, 2)
+    assert.deepEqual(calls[1].messages, calls[0].messages)
+  })
+
+  test("deux sorties inexploitables : l'appel lève, rien n'est enregistré, les tokens sont dus", async ({
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider(['pas du JSON', '{"suggestions":[]}'], 10)
+    const { org, user, boat, svc } = await setup()
+
+    await assert.rejects(
+      () => svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr'),
+      AiInvalidResponseError
+    )
+
+    assert.lengthOf(calls, 2)
+    assert.isNull(await AiAnalysis.query().where('boatId', boat.id).first())
+    const usage = await AiTokenUsage.query().where('organizationId', org.id).firstOrFail()
+    assert.equal(usage.tokensUsed, 20)
+  })
+
+  test("l'analyse de flotte suit le même chemin", async ({ assert }) => {
+    swapFakeAiProvider('rien')
+    const { org, user, svc } = await setup()
+
+    await assert.rejects(
+      () => svc.generateFleetAnalysis(user.id, org, FLEET_INPUT, 'fr'),
+      AiInvalidResponseError
+    )
+    assert.isNull(await AiAnalysis.query().where('userId', user.id).first())
   })
 })
 

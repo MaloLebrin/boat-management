@@ -84,6 +84,36 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     assert.include(notifications[0].title, boat.name)
   })
 
+  test("une sortie inexploitable n'enregistre rien, ne compte pas et ne notifie pas (#1344)", async ({
+    assert,
+  }) => {
+    restoreFakeAiProvider()
+    calls = swapFakeAiProvider('pas du JSON')
+    const { org, admin } = await createProOrgWithBoat()
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    // Bateau + moteur, chacun avec sa relance corrective.
+    assert.lengthOf(calls, 4)
+    assert.equal(result.generated, 0)
+    assert.equal(result.notified, 0)
+    assert.lengthOf(await orgAnalyses(org.id), 0)
+    const notifications = await Notification.query()
+      .where('userId', admin.id)
+      .where('type', 'ai.suggestions_ready')
+    assert.lengthOf(notifications, 0)
+
+    // Sans ligne enregistrée, le run suivant retente le scope au lieu de le
+    // tenir pour traité.
+    restoreFakeAiProvider()
+    swapFakeAiProvider('{"suggestions":[{"text":"Suggestion planifiée"}]}')
+    // Le service garde le registre résolu à sa construction : on en refait un.
+    const retried = await app.container.make(AiProactiveSuggestionService)
+    const second = await retried.run(org.id)
+    assert.equal(second.generated, 2)
+  })
+
   test('an immediate second run regenerates nothing (cadence)', async ({ assert }) => {
     const { org } = await createProOrgWithBoat()
 

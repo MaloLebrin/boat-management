@@ -57,6 +57,19 @@ export function toMistralMessages(messages: AiModelMessage[]): FunctionDialectMe
  *
  * Seul fichier du dépôt qui importe `@mistralai/mistralai`.
  */
+/**
+ * Options d'échantillonnage et de format (#1344), absentes quand l'appelant
+ * ne les demande pas : le défaut de Mistral s'applique alors.
+ */
+export function mistralSamplingOptions(
+  request: Pick<AiProviderRequest, 'temperature' | 'jsonOutput'>
+): { temperature?: number; responseFormat?: { type: 'json_object' } } {
+  return {
+    ...(request.temperature === undefined ? {} : { temperature: request.temperature }),
+    ...(request.jsonOutput ? { responseFormat: { type: 'json_object' as const } } : {}),
+  }
+}
+
 @inject()
 export default class MistralProvider implements AiProviderAdapter {
   readonly name = 'mistral' as const
@@ -79,6 +92,7 @@ export default class MistralProvider implements AiProviderAdapter {
           typeof client.chat.complete
         >[0]['messages'],
         ...(request.tools.length ? { tools: toFunctionDialectTools(request.tools) } : {}),
+        ...mistralSamplingOptions(request),
       },
       { timeoutMs: request.timeoutMs, signal: request.signal }
     )

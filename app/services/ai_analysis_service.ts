@@ -3,6 +3,7 @@ import AiGateway from '#services/ai/ai_gateway'
 import {
   buildBoatUserMessage,
   buildFleetUserMessage,
+  buildSuggestionsCorrectiveMessage,
   buildSystemPrompt,
   parseSuggestionsResponse,
 } from '#ai/prompts/suggestions_prompt'
@@ -13,8 +14,12 @@ import {
   buildEngineDiagnosisUserMessage,
   parseEngineDiagnosisResponse,
 } from '#ai/prompts/engine_diagnosis_prompt'
+import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import type Organization from '#models/organization'
+import { AI_SUGGESTIONS_TEMPERATURE } from '#shared/constants/ai'
 import type {
+  AiGatewaySession,
+  AiModelMessage,
   AiSuggestion,
   AiSuggestionLocale,
   BoatSuggestionsInput,
@@ -132,17 +137,17 @@ export default class AiAnalysisService {
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-    const { content: rawResponse } = await this.aiGateway.run(
-      org,
-      'fleet_analysis',
-      [
-        { role: 'system', content: systemContent },
-        { role: 'user', content: userMessage },
-      ],
-      { model: orgModelOverride }
+    const suggestions = await this.aiGateway.session(org, 'fleet_analysis', (session) =>
+      this.#exchangeSuggestions(
+        session,
+        [
+          { role: 'system', content: systemContent },
+          { role: 'user', content: userMessage },
+        ],
+        locale,
+        orgModelOverride
+      )
     )
-
-    const suggestions = await parseSuggestionsResponse(rawResponse)
 
     await AiAnalysis.create({
       userId,
@@ -155,6 +160,43 @@ export default class AiAnalysisService {
     })
 
     return suggestions
+  }
+
+  /**
+   * Appel du modèle pour une liste de suggestions (#1344) : température
+   * basse, sortie JSON, et UNE relance corrective quand la réponse est
+   * inexploitable. Les deux appels partagent une session — une seule
+   * réservation de quota, tokens des deux émargés même si la relance échoue.
+   *
+   * Lève `AiInvalidResponseError` si la relance ne donne rien non plus :
+   * l'appelant n'enregistre alors aucune analyse.
+   */
+  async #exchangeSuggestions(
+    session: AiGatewaySession,
+    messages: AiModelMessage[],
+    locale: AiSuggestionLocale,
+    model?: string | null
+  ): Promise<AiSuggestion[]> {
+    const options = { model, temperature: AI_SUGGESTIONS_TEMPERATURE, jsonOutput: true }
+
+    const first = await session.chat(messages, options)
+    try {
+      return await parseSuggestionsResponse(first.content)
+    } catch (error) {
+      if (!(error instanceof AiInvalidResponseError)) throw error
+    }
+
+    // Une réponse vide ne se rejoue pas dans le fil (message assistant
+    // vide refusé par les fournisseurs) : la relance repart du prompt seul.
+    const retryMessages: AiModelMessage[] = first.content.trim()
+      ? [
+          ...messages,
+          { role: 'assistant', content: first.content },
+          { role: 'user', content: buildSuggestionsCorrectiveMessage(locale) },
+        ]
+      : messages
+    const retry = await session.chat(retryMessages, options)
+    return parseSuggestionsResponse(retry.content)
   }
 
   /**
@@ -175,17 +217,17 @@ export default class AiAnalysisService {
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-    const { content: rawResponse } = await this.aiGateway.run(
-      org,
-      'boat_suggestions',
-      [
-        { role: 'system', content: systemContent },
-        { role: 'user', content: userMessage },
-      ],
-      { model: orgModelOverride }
+    const suggestions = await this.aiGateway.session(org, 'boat_suggestions', (session) =>
+      this.#exchangeSuggestions(
+        session,
+        [
+          { role: 'system', content: systemContent },
+          { role: 'user', content: userMessage },
+        ],
+        locale,
+        orgModelOverride
+      )
     )
-
-    const suggestions = await parseSuggestionsResponse(rawResponse)
 
     await AiAnalysis.create({
       userId,
@@ -219,17 +261,17 @@ export default class AiAnalysisService {
     const systemPrompt = buildSystemPrompt(locale)
     const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
 
-    const { content: rawResponse } = await this.aiGateway.run(
-      org,
-      'engine_suggestions',
-      [
-        { role: 'system', content: systemContent },
-        { role: 'user', content: userMessage },
-      ],
-      { model: orgModelOverride }
+    const suggestions = await this.aiGateway.session(org, 'engine_suggestions', (session) =>
+      this.#exchangeSuggestions(
+        session,
+        [
+          { role: 'system', content: systemContent },
+          { role: 'user', content: userMessage },
+        ],
+        locale,
+        orgModelOverride
+      )
     )
-
-    const suggestions = await parseSuggestionsResponse(rawResponse)
 
     await AiAnalysis.create({
       userId,

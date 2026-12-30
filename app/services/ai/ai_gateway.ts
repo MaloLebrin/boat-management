@@ -130,6 +130,8 @@ export default class AiGateway {
             tools: options.tools ?? [],
             timeoutMs,
             signal,
+            temperature: options.temperature,
+            jsonOutput: options.jsonOutput,
           })
         )
         tokensUsed += reply.tokensUsed

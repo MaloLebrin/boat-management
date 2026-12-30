@@ -33,6 +33,13 @@ export const AI_ANALYSIS_TIMEOUT_MS = 120_000
 export const AI_SDK_MAX_RETRIES = 1
 
 /**
+ * Température des suggestions flotte/bateau/moteur (#1344). Basse : on attend
+ * un constat sur des données, reproductible d'une génération à l'autre, pas
+ * une rédaction créative.
+ */
+export const AI_SUGGESTIONS_TEMPERATURE = 0.2
+
+/**
  * Délai de chaque feature IA (#1064). Les chats tournent dans une requête
  * HTTP : marge courte. Les analyses et la queue `ai` rédigent un JSON long,
  * hors du chemin interactif : marge large.
