@@ -9,8 +9,8 @@ import type { AiSuggestionLocale } from '#shared/types/ai'
  * donnée brute.
  *
  * Fonctions pures : la date du jour est un **paramètre** des prompt builders,
- * jamais un champ de l'input. L'input reste donc stable d'un jour à l'autre, et
- * son empreinte (`computeContextHash`) aussi.
+ * jamais un champ de l'input. L'empreinte (`context_fingerprint.ts`, #1346) ne
+ * retient d'elle que le palier de chaque échéance.
  */
 
 const MS_PER_DAY = 86_400_000
@@ -127,12 +127,12 @@ export function parenthesized(detail: string | null): string {
 /** Tâches ouvertes détaillées dans un prompt ; au-delà, un simple décompte. */
 export const OPEN_TASKS_PROMPT_LIMIT = 15
 
-/** Échéance imminente, pour l'ordre des tâches — seuils du tableau de bord. */
-const IMMINENT_DAYS = 14
-const IMMINENT_HOURS = 10
-
-/** Une échéance « approche » à partir de ce délai : elle justifie une nouvelle analyse. */
-export const DEADLINE_ALERT_DAYS = 30
+/**
+ * Échéance imminente — seuils du tableau de bord. Servent à l'ordre des tâches
+ * et aux paliers de l'empreinte (`context_fingerprint.ts`, #1346).
+ */
+export const IMMINENT_DAYS = 14
+export const IMMINENT_HOURS = 10
 
 interface TaskDeadline {
   dueAt: string | null
@@ -181,23 +181,4 @@ export function selectTasksForPrompt<T extends TaskDeadline>(
 function compareNullsLast(a: number | null, b: number | null): number {
   if (a === null || b === null) return Number(a === null) - Number(b === null)
   return a - b
-}
-
-/**
- * Vrai si une des dates a franchi un seuil depuis `sinceIso` : entrée dans les
- * `DEADLINE_ALERT_DAYS` jours, ou passage en retard. Chaque date ne franchit
- * que deux seuils : au plus deux analyses de plus par échéance.
- */
-export function hasCrossedDeadline(
-  dates: Array<string | null>,
-  sinceIso: string,
-  todayIso: string
-): boolean {
-  return dates.some((date) => {
-    if (date === null) return false
-    const before = daysUntil(date, sinceIso)
-    const now = daysUntil(date, todayIso)
-    if (before === null || now === null) return false
-    return (before > DEADLINE_ALERT_DAYS && now <= DEADLINE_ALERT_DAYS) || (before >= 0 && now < 0)
-  })
 }

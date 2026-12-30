@@ -94,6 +94,11 @@ function props(over: Partial<AdminAiUsageIndexProps> = {}): AdminAiUsageIndexPro
       data: [enterprise, pro],
       meta: { total: 2, perPage: 25, currentPage: 1, lastPage: 1 },
     },
+    features: [
+      { feature: 'boat_suggestions', tokensUsed: 750, byokTokensUsed: 0 },
+      { feature: 'assistant', tokensUsed: 0, byokTokensUsed: 40 },
+      { feature: 'unattributed', tokensUsed: 250, byokTokensUsed: 0 },
+    ],
     public: {
       totals: { diagnosis: { conversations: 5, tokensUsed: 40_000 }, part_search: zero },
       days: [
@@ -301,5 +306,20 @@ describe('admin/ai_usage/index', () => {
     expect(bars[0].attributes('style')).toContain('width: 75%')
     expect(bars[1].attributes('style')).toContain('width: 25%')
     expect(items[0].findAll('.h-full')[0].attributes('style')).toContain('width: 0%')
+  })
+
+  test('ventilation par feature : tokens, part du total, clé BYOK à part (#1346)', () => {
+    const rows = mount(AiUsageIndex, { props: props() }).findAll(
+      '[data-testid="admin-ai-usage-features"] tbody tr'
+    )
+    expect(rows).toHaveLength(3)
+    expect(rows[0].text()).toContain('admin.aiUsage.features.names.boat_suggestions')
+    expect(rows[0].text()).toContain('75%')
+    expect(rows[0].text()).not.toContain('admin.aiUsage.byokTokens')
+    expect(rows[1].text()).toContain('admin.aiUsage.byokTokens(40)')
+    expect(rows[2].text()).toContain('admin.aiUsage.features.names.unattributed')
+
+    const empty = mount(AiUsageIndex, { props: props({ features: [] }) })
+    expect(empty.find('[data-testid="admin-ai-usage-features"]').exists()).toBe(false)
   })
 })

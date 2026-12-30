@@ -14,7 +14,9 @@ import QuotaService from '#services/quota_service'
 import { AiInvalidResponseError, AiProviderTimeoutError } from '#exceptions/ai_errors'
 import { QuotaExceededError, quotaFlashKey } from '#exceptions/quota_errors'
 import { aiChatValidator, engineDiagnosisValidator } from '#validators/ai'
+import { formatDateLong } from '#shared/helpers/date_format'
 import { toAppLocale } from '#shared/helpers/locale_path'
+import type { AiSuggestionsRefresh } from '#shared/types/ai'
 import { errors as bouncerErrors } from '@adonisjs/bouncer'
 import { inject } from '@adonisjs/core'
 import type { HttpContext } from '@adonisjs/core/http'
@@ -64,16 +66,17 @@ export default class AiController {
 
     try {
       const input = await this.fleetContextService.buildFleetInput(user)
-      await this.aiAnalysisService.generateFleetAnalysis(
+      const { reusedFrom } = await this.aiAnalysisService.refreshFleetAnalysis(
         user.id,
         user.organization,
         input,
-        toAppLocale(i18n.locale),
-        user.organization.aiSystemPrompt,
-        user.organization.aiModelOverride
+        toAppLocale(i18n.locale)
       )
       // Une liste vide (#1345) n'appelle aucun flash ici : le panneau du
       // tableau de bord distingue déjà « aucune suggestion » de « pas d'analyse ».
+      // Une analyse réutilisée (#1346), elle, doit se dire : rien d'autre ne
+      // change à l'écran.
+      if (reusedFrom) this.#flashReused({ session, i18n }, reusedFrom)
     } catch (error) {
       if (error instanceof QuotaExceededError) {
         session.flash('error', i18n.t(quotaFlashKey(error)))
@@ -107,18 +110,16 @@ export default class AiController {
       // deux chemins produisent le même input, donc le même `contextHash`.
       const input = await this.suggestionContextService.buildBoatInput(boat.id)
 
-      const suggestions = await this.aiAnalysisService.generateBoatSuggestions(
+      const refresh = await this.aiAnalysisService.refreshBoatSuggestions(
         user.id,
         boat.id,
         user.organization,
         input,
-        toAppLocale(i18n.locale),
-        user.organization.aiSystemPrompt,
-        user.organization.aiModelOverride
+        toAppLocale(i18n.locale)
       )
       // Liste vide = réponse valide (#1345). Le panneau l'affiche ; ce message
       // confirme que l'analyse a tourné quand il disait déjà la même chose.
-      if (suggestions.length === 0) session.flash('info', i18n.t('flash.ai.nothingToReport'))
+      this.#flashRefresh({ session, i18n }, refresh)
     } catch (error) {
       if (error instanceof BoatNotFoundError) {
         // no flash — boat not found is handled silently
@@ -164,17 +165,15 @@ export default class AiController {
       const locale = toAppLocale(i18n.locale)
       const input = await this.suggestionContextService.buildEngineInput(boat, engine, locale)
 
-      const suggestions = await this.aiAnalysisService.generateEngineSuggestions(
+      const refresh = await this.aiAnalysisService.refreshEngineSuggestions(
         user.id,
         boat.id,
         engine.id,
         user.organization,
         input,
-        locale,
-        user.organization.aiSystemPrompt,
-        user.organization.aiModelOverride
+        locale
       )
-      if (suggestions.length === 0) session.flash('info', i18n.t('flash.ai.nothingToReport'))
+      this.#flashRefresh({ session, i18n }, refresh)
     } catch (error) {
       if (error instanceof BoatNotFoundError) {
         // no flash — boat not found is handled silently
@@ -257,5 +256,24 @@ export default class AiController {
     }
 
     return response.redirect().back()
+  }
+
+  /** Message d'un refresh bateau ou moteur : réutilisé, vide, ou rien à dire. */
+  #flashRefresh(ctx: Pick<HttpContext, 'session' | 'i18n'>, refresh: AiSuggestionsRefresh) {
+    if (refresh.reusedFrom) {
+      this.#flashReused(ctx, refresh.reusedFrom, refresh.suggestions.length === 0)
+    } else if (refresh.suggestions.length === 0) {
+      ctx.session.flash('info', ctx.i18n.t('flash.ai.nothingToReport'))
+    }
+  }
+
+  /** « Rien n'a changé depuis l'analyse du … » (#1346) : aucun appel au modèle. */
+  #flashReused(
+    { session, i18n }: Pick<HttpContext, 'session' | 'i18n'>,
+    reusedFrom: string,
+    empty = false
+  ) {
+    const key = empty ? 'flash.ai.unchangedNothingToReport' : 'flash.ai.unchanged'
+    session.flash('info', i18n.t(key, { date: formatDateLong(reusedFrom, i18n.locale) }))
   }
 }

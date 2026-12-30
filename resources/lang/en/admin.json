@@ -563,6 +563,24 @@
       "diagnosis": "Breakdown diagnosis",
       "part_search": "Part search"
     },
+    "features": {
+      "title": "Tokens by feature",
+      "feature": "Feature",
+      "share": "Share of total",
+      "note": "Organizations only, tokens paid by the platform. Anonymous visitors are counted under public AI chats.",
+      "names": {
+        "fleet_analysis": "Fleet analysis",
+        "boat_suggestions": "Boat suggestions",
+        "engine_suggestions": "Engine suggestions",
+        "engine_diagnosis": "Engine diagnosis",
+        "assistant": "Copilot",
+        "spare_part_chat": "Part search (app)",
+        "public_diagnosis": "Breakdown diagnosis (public page)",
+        "public_part_search": "Part search (public page)",
+        "queue_chat": "Queued chat",
+        "unattributed": "Not broken down (before per-feature tracking)"
+      }
+    },
     "public": {
       "title": "Public AI chats",
       "counters": "{conversations} conv. · {tokens} tokens",

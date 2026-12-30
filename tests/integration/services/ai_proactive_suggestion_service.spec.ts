@@ -1,14 +1,14 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
-import { DateTime } from 'luxon'
+import { DateTime, Settings } from 'luxon'
 import AiAnalysis from '#models/ai_analysis'
-import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import AiTokenUsage from '#models/ai_token_usage'
 import Notification from '#models/notification'
 import OrganizationMembership from '#models/organization_membership'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatEnginePartFactory } from '#database/factories/boat_engine_part_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
+import { BoatMaintenanceTaskFactory } from '#database/factories/boat_maintenance_task_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
@@ -205,38 +205,70 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     assert.lengthOf(await orgAnalyses(org.id), analysesAfterFirst.length)
   })
 
-  test('une échéance qui passe en retard relance une analyse au contexte inchangé (#1345)', async ({
+  test('quelques heures moteur de plus ne régénèrent rien (#1346)', async ({ assert }) => {
+    const { org, engine } = await createProOrgWithBoat()
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+    await backdateAnalyses(org.id)
+
+    // 480h → 495h : même tranche de 25h.
+    await engine.merge({ hours: 495 }).save()
+    const second = await svc.run(org.id)
+    assert.equal(second.generated, 0)
+    assert.equal(second.skippedUnchanged, 2)
+
+    await engine.merge({ hours: 500 }).save()
+    const third = await svc.run(org.id)
+    assert.equal(third.generated, 2)
+  })
+
+  test('une échéance qui change de palier régénère, à données inchangées (#1346)', async ({
     assert,
+    cleanup,
   }) => {
+    cleanup(() => {
+      Settings.now = () => Date.now()
+    })
     restoreFakeAiProvider()
     calls = swapFakeAiProvider('{"suggestions":[]}')
     const { org, boat } = await createProOrgWithBoat()
-    const svc = await app.container.make(AiProactiveSuggestionService)
-    // Échue il y a 3 jours, encore à venir lors de l'analyse d'il y a 8 jours.
-    const task = await BoatMaintenanceTask.create({
+    // Tâche du bateau seul : l'analyse du moteur, elle, ne doit pas bouger.
+    const task = await BoatMaintenanceTaskFactory.merge({
       boatId: boat.id,
-      subject: 'hull',
       title: 'Carénage',
       status: 'open',
-      dueAt: DateTime.now().minus({ days: 3 }),
-    })
+      dueAt: DateTime.now().startOf('day').plus({ days: 60 }),
+    }).create()
+    const svc = await app.container.make(AiProactiveSuggestionService)
     await svc.run(org.id)
-    assert.lengthOf(calls, 2)
-    await backdateAnalyses(org.id)
 
-    const result = await svc.run(org.id)
+    const inDays = (days: number) => {
+      const target = DateTime.now().plus({ days }).toMillis()
+      Settings.now = () => target
+    }
+    // Dans 50 j d'échéance : toujours « lointaine ».
+    inDays(10)
+    const far = await svc.run(org.id)
+    assert.equal(far.generated, 0)
+    assert.equal(far.skippedUnchanged, 2)
 
-    // Le bateau seul : la tâche ne vise pas le moteur, qui reste inchangé.
-    assert.equal(result.generated, 1)
-    assert.equal(result.skippedUnchanged, 1)
-    assert.lengthOf(calls, 3)
-    assert.include(calls[2].messages.at(-1)!.content, 'en retard de 3 j')
+    // 25 j plus tard, l'échéance est à 25 j : palier « bientôt ».
+    inDays(25)
+    const soon = await svc.run(org.id)
+    assert.equal(soon.generated, 1)
+    assert.equal(soon.skippedUnchanged, 1)
 
-    // Une tâche close ne relance rien, passé la mise à jour de l'empreinte.
+    // En retard (#1345) : même après un « rien à signaler », l'échéance relance.
+    inDays(28)
+    const overdue = await svc.run(org.id)
+    assert.equal(overdue.generated, 1)
+    assert.include(calls.at(-1)!.messages.at(-1)!.content, 'en retard de 3 j')
+
+    // Une tâche close ne relance plus rien, passé la mise à jour de l'empreinte.
     await task.merge({ status: 'done' }).save()
-    await backdateAnalyses(org.id)
+    inDays(10)
     await svc.run(org.id)
-    await backdateAnalyses(org.id)
+    inDays(10)
     const last = await svc.run(org.id)
     assert.equal(last.generated, 0)
   })

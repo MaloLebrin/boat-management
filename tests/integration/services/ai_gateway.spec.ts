@@ -6,6 +6,7 @@ import { AiPayerNotAllowedError, AiSessionClosedError } from '#exceptions/ai_err
 import { PublicAiDailyBudgetExhaustedError } from '#exceptions/public_ai_budget_errors'
 import { QuotaExceededError } from '#exceptions/quota_errors'
 import AiTokenThresholdCrossed from '#events/ai_token_threshold_crossed'
+import AiFeatureTokenUsage from '#models/ai_feature_token_usage'
 import AiTokenUsage from '#models/ai_token_usage'
 import type Organization from '#models/organization'
 import OrganizationAiKey from '#models/organization_ai_key'
@@ -86,6 +87,16 @@ async function byokUsed(org: Organization): Promise<number> {
   return Number(row?.byokTokensUsed ?? 0)
 }
 
+/** Ventilation par feature du mois (#1346) : `{ feature: [app, byok] }`. */
+async function byFeature(org: Organization): Promise<Record<string, [number, number]>> {
+  const rows = await AiFeatureTokenUsage.query()
+    .where('organizationId', org.id)
+    .where('month', MONTH())
+  return Object.fromEntries(
+    rows.map((row) => [row.feature, [Number(row.tokensUsed), Number(row.byokTokensUsed)]])
+  )
+}
+
 /**
  * La transaction globale de la suite n'est annulée qu'à la fin de la suite :
  * le budget public, compteur global du jour, fuit d'un test au suivant. Un
@@ -131,6 +142,7 @@ test.group('AiGateway — le quota est contrôlé ici, pour chaque feature', (gr
       assert.equal(calls[0].timeoutMs, AI_FEATURE_TIMEOUT_MS[feature])
       assert.deepEqual(calls[0].messages, MESSAGES)
       assert.deepEqual(await usageRow(org), { used: 1050, reserved: 0 })
+      assert.deepEqual(await byFeature(org), { [feature]: [50, 0] })
     })
 
     if (AI_FEATURES_WITH_BYOK.includes(feature)) {
@@ -185,6 +197,55 @@ test.group('AiGateway — le quota est contrôlé ici, pour chaque feature', (gr
     await gateway.run(org, 'fleet_analysis', MESSAGES)
 
     assert.deepEqual(await usageRow(org), { used: 50, reserved: 0 })
+  })
+})
+
+test.group('AiGateway — ventilation par feature (#1346)', (group) => {
+  group.each.teardown(() => restoreFakeAiProvider())
+
+  test('chaque feature cumule les siens ; leur somme égale le compteur du quota', async ({
+    assert,
+  }) => {
+    const org = await proOrg(0)
+    swapFakeAiProvider('réponse', 50)
+    const gateway = await app.container.make(AiGateway)
+
+    await gateway.run(org, 'fleet_analysis', MESSAGES)
+    await gateway.run(org, 'fleet_analysis', MESSAGES)
+    await gateway.run(org, 'boat_suggestions', MESSAGES)
+
+    assert.deepEqual(await byFeature(org), {
+      fleet_analysis: [100, 0],
+      boat_suggestions: [50, 0],
+    })
+    assert.deepEqual(await usageRow(org), { used: 150, reserved: 0 })
+  })
+
+  test('les tokens BYOK sont ventilés à part', async ({ assert }) => {
+    const org = await proOrg(0)
+    await activateByok(org, 'anthropic', 'sk-ant-org-key')
+    swapFakeAiProvider('réponse', 50)
+    const gateway = await app.container.make(AiGateway)
+
+    await gateway.run(org, 'assistant', MESSAGES)
+    await gateway.run(org, 'boat_suggestions', MESSAGES)
+
+    assert.deepEqual(await byFeature(org), { assistant: [0, 50], boat_suggestions: [50, 0] })
+  })
+
+  test('un tour en échec est ventilé comme il est émargé', async ({ assert }) => {
+    const org = await proOrg(0)
+    swapFakeAiProvider('inexploitable', 30)
+    const gateway = await app.container.make(AiGateway)
+
+    await assert.rejects(() =>
+      gateway.session(org, 'boat_suggestions', async (ai) => {
+        await ai.chat(MESSAGES)
+        throw new Error('réponse invalide')
+      })
+    )
+
+    assert.deepEqual(await byFeature(org), { boat_suggestions: [30, 0] })
   })
 })
 

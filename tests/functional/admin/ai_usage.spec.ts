@@ -1,6 +1,7 @@
 import type { ApiClient } from '@japa/api-client'
 import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
+import AiFeatureTokenUsage from '#models/ai_feature_token_usage'
 import AiTokenUsage from '#models/ai_token_usage'
 import OrganizationAiKey from '#models/organization_ai_key'
 import PublicAiUsage from '#models/public_ai_usage'
@@ -15,6 +16,7 @@ import {
   PUBLIC_AI_GLOBAL_SURFACE,
 } from '#shared/constants/public_ai_budget'
 import type { AdminAiUsageIndexProps } from '#shared/types/admin'
+import type { AiFeature } from '#shared/types/ai'
 import { PLAN_LIMITS } from '#shared/types/plan'
 import { createAdminUser } from '#tests/functional/helpers'
 import { truncateDb } from '#tests/utils/db'
@@ -245,6 +247,63 @@ test.group('Admin — consommation IA : organisations (#1126)', (group) => {
     const beyond = await show(client, admin, { page: 99 })
     assert.equal(beyond.filters.page, 2)
     assert.equal(beyond.organizations.meta.currentPage, 2)
+  })
+})
+
+test.group('Admin — consommation IA : ventilation par feature (#1346)', (group) => {
+  group.each.setup(() => truncateDb())
+
+  async function featureUsage(
+    organizationId: number,
+    feature: AiFeature,
+    tokensUsed: number,
+    byokTokensUsed = 0,
+    month = monthOf(0)
+  ) {
+    return AiFeatureTokenUsage.create({
+      organizationId,
+      month,
+      feature,
+      tokensUsed,
+      byokTokensUsed,
+    })
+  }
+
+  test('somme par feature sur le mois, démo et autres mois exclus, reste non ventilé', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const [first, second] = await OrganizationFactory.createMany(2)
+    const demo = await OrganizationFactory.merge({ slug: DEMO_ORG_SLUG }).create()
+
+    await usage(first.id, 1_000, monthOf(0), 70)
+    await usage(second.id, 500)
+    await usage(demo.id, 9_000)
+    await featureUsage(first.id, 'fleet_analysis', 300)
+    await featureUsage(first.id, 'assistant', 100, 70)
+    await featureUsage(second.id, 'boat_suggestions', 450)
+    await featureUsage(second.id, 'fleet_analysis', 50)
+    await featureUsage(demo.id, 'fleet_analysis', 9_000)
+    await featureUsage(first.id, 'fleet_analysis', 777, 0, monthOf(-1))
+
+    const props = await show(client, admin)
+
+    assert.deepEqual(props.features, [
+      { feature: 'boat_suggestions', tokensUsed: 450, byokTokensUsed: 0 },
+      { feature: 'fleet_analysis', tokensUsed: 350, byokTokensUsed: 0 },
+      { feature: 'assistant', tokensUsed: 100, byokTokensUsed: 70 },
+      { feature: 'unattributed', tokensUsed: 600, byokTokensUsed: 0 },
+    ])
+    assert.equal(
+      props.features.reduce((sum, row) => sum + row.tokensUsed, 0),
+      props.organizationTokens
+    )
+  })
+
+  test('aucune consommation : aucune ligne', async ({ client, assert }) => {
+    const props = await show(client, await createPlatformAdmin())
+    assert.deepEqual(props.features, [])
   })
 })
 

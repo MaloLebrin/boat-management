@@ -9,7 +9,7 @@
 | `engine_suggestions` | `boat_engine_id`              | `AiSuggestion[]`          | bouton page moteur **+ job planifié** |
 | `engine_diagnosis`   | `boat_engine_id`              | `EngineDiagnosisResult`   | page diagnostic (#516)                |
 
-Chaque ligne est estampillée `locale` (#460 — un texte généré ne se traduit pas après coup) et, pour les kinds « suggestions », `context_hash`.
+Chaque ligne est estampillée `locale` (#460 — un texte généré ne se traduit pas après coup) et, pour les kinds « suggestions » (flotte comprise depuis #1346), `context_hash`.
 
 ## `user_id` nullable : lignes personnelles vs lignes d'organisation
 
@@ -20,9 +20,9 @@ Chaque ligne est estampillée `locale` (#460 — un texte généré ne se tradui
 
 ## Contexte et `context_hash`
 
-`AiSuggestionContextService` est la **source unique** des inputs (`buildBoatInput`, `buildEngineInput`) pour le contrôleur ET le job : les deux chemins produisent le même objet, donc la même empreinte `computeContextHash` (sha256 du `JSON.stringify`, `app/utils/context_hash.ts`), persistée par `AiAnalysisService.generate*`.
+`AiSuggestionContextService` est la **source unique** des inputs (`buildBoatInput`, `buildEngineInput`) pour le contrôleur ET le job : les deux chemins produisent le même objet, donc la même empreinte (cf. « Empreinte » ci-dessous), persistée par `AiAnalysisService.generate*`.
 
-L'analyse de flotte a son propre contexte, `AiFleetContextService.buildFleetInput(user)` (#1345) : elle n'a ni `context_hash` ni génération planifiée.
+L'analyse de flotte a son propre contexte, `AiFleetContextService.buildFleetInput(user)` (#1345) : elle a son `context_hash` (#1346) mais pas de génération planifiée.
 
 Signaux injectés :
 
@@ -38,7 +38,36 @@ Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions
 - Le modèle ne fait plus d'arithmétique : `app/ai/prompts/deadlines.ts` écrit le retard ou la marge à côté de chaque donnée brute — « échéance 2026-06-03 (en retard de 12 j) », « à 500h (reste 20h) », « expire 2026-03-01 (en retard de 106 j) », « 2025-06-15 (il y a 365 j) ». Sans compteur moteur ou avec une date illisible, la donnée brute reste seule.
 - **Non calculé** : la prochaine échéance d'une opération du catalogue (#581). Les événements de maintenance ne portent pas de clé d'opération : rien ne relie « Vidange » du catalogue à un événement passé. Les intervalles restent donnés comme repères.
 - **Ordre des tâches** (`selectTasksForPrompt`) : en retard, puis imminentes (14 jours ou 10 h, seuils du tableau de bord), puis plus tard, puis sans échéance. L'ordre de la base met les tâches en heures moteur en dernier : une vidange dépassée passerait sous le plafond. Le tri vit dans le builder, pas dans l'input.
-- **Échéance franchie** (`hasCrossedDeadline`) : à contexte inchangé, le job régénère quand même si une tâche ouverte datée — ou, pour un bateau, une péremption d'équipement de sécurité — est entrée dans les 30 jours (`DEADLINE_ALERT_DAYS`) ou passée en retard depuis la dernière analyse. Sans cela, un « rien à signaler » aurait tu l'échéance pour toujours. Au plus deux régénérations par échéance (et par locale), et jamais avant 7 jours. Les échéances en heures n'en ont pas besoin : le compteur est dans l'empreinte.
+
+### Empreinte (#1346)
+
+`app/ai/prompts/context_fingerprint.ts` (`boatContextHash`, `engineContextHash`, `fleetContextHash`) ne condense pas l'input brut mais **ce qui peut changer la réponse du modèle** (sha256, `app/utils/context_hash.ts`) :
+
+- **Champs écrits dans le prompt, et eux seuls.** `boat.id`, `installHours`, la date de fabrication d'une voile, la date de péremption brute (seule l'effective est écrite), les tâches closes ou le stock d'une pièce sans seuil d'alerte n'y entrent pas. ⚠️ **Tout champ ajouté à un prompt builder s'ajoute aussi ici**, sinon le modifier ne déclenche aucune analyse.
+- **Heures moteur par tranche de 25 h** (`ENGINE_HOURS_STEP`) : 480 h et 499 h donnent la même empreinte.
+- **Palier de chaque échéance** : l'empreinte change quand une échéance se rapproche ou se dépasse, pas chaque jour.
+
+| Palier     | Date                             | Heures moteur |
+| ---------- | -------------------------------- | ------------- |
+| `overdue`  | dépassée                         | reste ≤ 0 h   |
+| `imminent` | dans 14 j ou moins, ou jour même | reste ≤ 10 h  |
+| `soon`     | dans 30 j ou moins               | reste ≤ 50 h  |
+| `later`    | au-delà                          | au-delà       |
+
+- **Consignes et modèle** : message système complet (`organizations.ai_system_prompt` compris) et `ai_model_override` s'il s'agit d'un modèle Mistral. Modifier le prompt système de l'app change donc toutes les empreintes une fois.
+
+Les seuils `imminent` sont ceux du tableau de bord et de l'ordre des tâches (`IMMINENT_DAYS`, `IMMINENT_HOURS`). Quand le plafond de 15 tâches joue, l'empreinte suit les tâches réellement détaillées et le nombre des autres.
+
+Une échéance donne au plus trois régénérations sur sa vie (bientôt, imminente, dépassée), toujours sous la cadence de 7 jours du job : un palier franchi moins de 7 jours après une analyse attend le run qui suit ce délai.
+
+### Refresh manuel sans changement (#1346)
+
+`AiAnalysisService.refreshFleetAnalysis` / `refreshBoatSuggestions` / `refreshEngineSuggestions` comparent l'empreinte du jour à celle de la **dernière** analyse, dans la langue de l'utilisateur. Identique → l'analyse est réutilisée : **aucun appel au modèle, aucun token, aucune réservation** (donc possible quota épuisé). Une empreinte absente ou une ligne illisible régénère.
+
+- **Bateau, moteur** : la dernière analyse compte quel que soit son auteur. Celle d'un collègue, que les lectures d'écran ne montrent pas, est recopiée au nom de l'utilisateur **avec sa date d'origine**.
+- **Flotte** : seule la dernière analyse de l'utilisateur compte — l'input dépend de lui.
+- **Retour à l'écran** : flash d'information `flash.ai.unchanged` (ou `flash.ai.unchangedNothingToReport` si l'analyse était vide), avec la date de l'analyse réutilisée.
+- **Limite** : il n'y a pas d'âge maximal. Un texte réutilisé garde les délais du jour où il a été écrit (« en retard de 12 j ») ; d'où la date dans le message.
 
 ### Consignes du prompt système (#1345)
 
@@ -73,7 +102,7 @@ Un scope dont le modèle échoue durablement est donc retenté chaque jour (deux
 - `AiProactiveSuggestionService.run(organizationId?)` (une seule org depuis le job unitaire) :
   1. skip org démo (`DEMO_ORG_SLUG`), `!canUseAI`, quota mensuel de tokens épuisé ;
   2. une génération par (bateau|moteur) × **locale distincte des membres** ;
-  3. skip si dernière analyse < `MIN_AGE_DAYS` (7 j) ou `context_hash` inchangé sans échéance franchie depuis ;
+  3. skip si dernière analyse < `MIN_AGE_DAYS` (7 j) ou empreinte inchangée (paliers d'échéance compris, #1346) ;
   4. une analyse vide (« rien à signaler », #1345) est enregistrée et comptée, mais son bateau n'est pas notifié — sauf si un autre de ses scopes a rendu des suggestions ;
   5. `QuotaExceededError` en cours de route → org abandonnée, run poursuivi ; toute autre erreur (dont `AiInvalidResponseError`) → log + scope suivant, sans ligne enregistrée ;
   6. plafond `MAX_GENERATIONS_PER_DAY` (200) **par jour, toutes organisations confondues** : chaque run en déduit les analyses proactives (`userId: null`) déjà créées depuis minuit (Paris).

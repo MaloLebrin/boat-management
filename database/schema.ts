@@ -124,6 +124,36 @@ export class AiDiagnosisConversationSchema extends BaseModel {
   declare userId: number | null
 }
 
+export class AiFeatureTokenUsageSchema extends BaseModel {
+  static $columns = [
+    'byokTokensUsed',
+    'createdAt',
+    'feature',
+    'id',
+    'month',
+    'organizationId',
+    'tokensUsed',
+    'updatedAt',
+  ] as const
+  $columns = AiFeatureTokenUsageSchema.$columns
+  @column()
+  declare byokTokensUsed: bigint | number
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column()
+  declare feature: string
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare month: string
+  @column()
+  declare organizationId: number
+  @column()
+  declare tokensUsed: bigint | number
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class AiPartSearchConversationSchema extends BaseModel {
   static $columns = [
     'boatEngineId',

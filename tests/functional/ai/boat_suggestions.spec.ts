@@ -170,6 +170,64 @@ test.group('AI boat suggestions — boatSuggestions (functional)', (group) => {
     }
   })
 
+  for (const [label, reply, message] of [
+    [
+      'avec suggestions',
+      '{"suggestions":[{"text":"Remplacer les fusées périmées"}]}',
+      'it still applies',
+    ],
+    ['vide', '{"suggestions":[]}', 'still nothing to report'],
+  ] as const) {
+    test(`refresh sans changement (analyse ${label}) : réutilisée, et l'écran le dit (#1346)`, async ({
+      client,
+      assert,
+    }) => {
+      const calls = swapFakeAiProvider(reply)
+      try {
+        const admin = await createAdminUser()
+        const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
+        const refresh = () =>
+          client.post(`/ai/boats/${boat.id}/suggestions`).loginAs(admin).redirects(0)
+        await refresh()
+
+        const response = await refresh()
+
+        response.assertStatus(302)
+        response.assertHeader('location', `/boats/${boat.id}`)
+        response.assertFlashMissing('error')
+        const info = String(response.flashMessages().info)
+        assert.include(info, 'Nothing has changed since the')
+        assert.include(info, message)
+        assert.include(info, 'no tokens were used')
+        assert.lengthOf(calls, 1)
+      } finally {
+        restoreFakeAiProvider()
+      }
+    })
+  }
+
+  test("l'analyse de flotte inchangée est réutilisée, avec un message (#1346)", async ({
+    client,
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider('{"suggestions":[{"text":"Contrôler Vaurien"}]}')
+    try {
+      const admin = await createAdminUser()
+      await BoatFactory.merge({ organizationId: admin.organizationId!, name: 'Vaurien' }).create()
+      const refresh = () => client.post('/ai/fleet-analysis').loginAs(admin).redirects(0)
+      const first = await refresh()
+      first.assertFlashMissing('info')
+
+      const second = await refresh()
+
+      second.assertHeader('location', '/')
+      assert.include(String(second.flashMessages().info), 'Nothing has changed since the')
+      assert.lengthOf(calls, 1)
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
+
   test('a starter plan is refused with the quota flash when the role is allowed', async ({
     client,
   }) => {

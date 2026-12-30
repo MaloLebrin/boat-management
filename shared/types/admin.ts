@@ -1,6 +1,6 @@
 import type { PublicAiSurface } from '../constants/public_ai_budget.js'
 import type { AppLocale } from '../helpers/locale_path.js'
-import type { AiProvider } from './ai.js'
+import type { AiFeature, AiProvider } from './ai.js'
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
 import type { ContactFleetSize, ContactMessageStatus, ContactSubject } from './contact.js'
 import type { CurrencyCode } from './currency.js'
@@ -539,6 +539,18 @@ export interface AdminAiUsagePublic {
   days: AdminAiUsagePublicDay[]
 }
 
+/**
+ * Tokens des organisations sur le mois pour une feature IA (#1346).
+ * `unattributed` : tokens émargés avant la ventilation par feature.
+ */
+export interface AdminAiUsageFeatureRow {
+  feature: AiFeature | 'unattributed'
+  /** Tokens payés par la plateforme. */
+  tokensUsed: number
+  /** Tokens payés par les clés BYOK des organisations (copilote), hors quota. */
+  byokTokensUsed: number
+}
+
 /** Total plateforme d'un mois de l'évolution. */
 export interface AdminAiUsageMonthTotal {
   /** `yyyy-MM`. */
@@ -557,6 +569,8 @@ export interface AdminAiUsageIndexProps {
   /** Tokens du copilote payés par les clés BYOK des organisations, hors quota (#1132). */
   organizationByokTokens: number
   organizations: AdminAiUsageOrganizationsPaginated
+  /** Par feature, la plus consommatrice d'abord ; `unattributed` en dernier (#1346). */
+  features: AdminAiUsageFeatureRow[]
   public: AdminAiUsagePublic
   /**
    * Les `ADMIN_AI_USAGE_HISTORY_MONTHS` mois qui finissent au mois choisi, du

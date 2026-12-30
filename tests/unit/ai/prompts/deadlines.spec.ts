@@ -4,7 +4,6 @@ import {
   describeDueDate,
   describeDueHours,
   describePastDate,
-  hasCrossedDeadline,
   parenthesized,
   selectTasksForPrompt,
 } from '#ai/prompts/deadlines'
@@ -64,7 +63,7 @@ test.group('deadlines — échéances pré-calculées des prompts (#1345)', () =
   })
 })
 
-test.group('deadlines — ordre des tâches et seuils franchis (#1345)', () => {
+test.group('deadlines — ordre des tâches (#1345)', () => {
   test('retards, puis imminentes, puis lointaines, puis sans échéance', ({ assert }) => {
     const task = (
       title: string,
@@ -101,15 +100,5 @@ test.group('deadlines — ordre des tâches et seuils franchis (#1345)', () => {
       ]
     )
     assert.equal(omitted, 0)
-  })
-
-  test('une échéance ne franchit que deux seuils : approche et retard', ({ assert }) => {
-    const due = ['2026-06-30']
-    assert.isFalse(hasCrossedDeadline(due, '2026-05-01', '2026-05-30'))
-    assert.isTrue(hasCrossedDeadline(due, '2026-05-01', '2026-05-31'))
-    assert.isFalse(hasCrossedDeadline(due, '2026-05-31', '2026-06-30'))
-    assert.isTrue(hasCrossedDeadline(due, '2026-06-30', '2026-07-01'))
-    assert.isFalse(hasCrossedDeadline(due, '2026-07-01', '2026-08-01'))
-    assert.isFalse(hasCrossedDeadline([null, 'illisible'], '2026-05-01', '2026-07-01'))
   })
 })

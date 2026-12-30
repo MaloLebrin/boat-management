@@ -6,6 +6,7 @@ export default { layout: DefaultLayout }
 <script setup lang="ts">
 import { Head } from '@inertiajs/vue3'
 import AdminShell from '~/components/admin/AdminShell.vue'
+import AdminAiUsageFeatures from '~/components/admin/ai_usage/AdminAiUsageFeatures.vue'
 import AdminAiUsageHistory from '~/components/admin/ai_usage/AdminAiUsageHistory.vue'
 import AdminAiUsageMonthSelect from '~/components/admin/ai_usage/AdminAiUsageMonthSelect.vue'
 import AdminAiUsageOrganizationsTable from '~/components/admin/ai_usage/AdminAiUsageOrganizationsTable.vue'
@@ -70,6 +71,8 @@ function onPageChange(page: number) {
         />
       </template>
     </section>
+
+    <AdminAiUsageFeatures :features="features" />
 
     <div class="grid gap-6 lg:grid-cols-2">
       <AdminAiUsagePublic :usage="props.public" />

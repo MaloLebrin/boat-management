@@ -1,6 +1,7 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
+import AiFeatureTokenUsage from '#models/ai_feature_token_usage'
 import AiTokenUsage from '#models/ai_token_usage'
 import ResetAiTokenUsage from '#jobs/reset_ai_token_usage'
 import { OrganizationFactory } from '#database/factories/organization_factory'
@@ -79,5 +80,28 @@ test.group('ResetAiTokenUsage (cron mensuel)', () => {
     await run()
 
     assert.deepEqual(await monthsLeft(first.id, second.id), [monthOf(0)])
+  })
+
+  test('the per-feature breakdown follows the same retention (#1346)', async ({ assert }) => {
+    const org = await OrganizationFactory.create()
+    const kept = [monthOf(0), monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS)]
+    for (const month of [...kept, monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS - 1)]) {
+      await AiFeatureTokenUsage.create({
+        organizationId: org.id,
+        month,
+        feature: 'fleet_analysis',
+        tokensUsed: 10,
+      })
+    }
+
+    await run()
+
+    const rows = await AiFeatureTokenUsage.query()
+      .where('organizationId', org.id)
+      .orderBy('month', 'desc')
+    assert.deepEqual(
+      rows.map((row) => row.month),
+      kept
+    )
   })
 })

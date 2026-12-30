@@ -20,6 +20,7 @@ export default class AdminAiUsageController {
       this.adminAiUsageService.publicUsage(filters.month),
       this.adminAiUsageService.history(filters.month),
     ])
+    const features = await this.adminAiUsageService.features(filters.month, organizationTokens)
     const props: AdminAiUsageIndexProps = {
       // La page servie peut différer de la page demandée (au-delà de la dernière).
       filters: { ...filters, page: organizations.meta.currentPage },
@@ -27,6 +28,7 @@ export default class AdminAiUsageController {
       organizationTokens: organizationTokens.used,
       organizationByokTokens: organizationTokens.byokUsed,
       organizations,
+      features,
       public: publicUsage,
       history,
     }
