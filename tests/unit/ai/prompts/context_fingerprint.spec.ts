@@ -277,11 +277,6 @@ test.group('Empreinte IA — moteur et flotte', () => {
       at((i) => (i.engine.hours = 500)),
       base
     )
-    // Échéance à 600h : 550h la fait passer « bientôt » dans la même tranche que 560h.
-    assert.notEqual(
-      at((i) => (i.engine.hours = 550)),
-      at((i) => (i.engine.hours = 549))
-    )
     // Sans seuil d'alerte, le stock n'est pas écrit dans le prompt.
     assert.equal(
       at((i) => (i.parts[0].stock = 1)),
@@ -295,6 +290,35 @@ test.group('Empreinte IA — moteur et flotte', () => {
       at((i) => (i.catalogOperations[0].intervalEngineHours = 50)),
       base
     )
+  })
+
+  test('échéance en heures franchie à l’intérieur d’une même tranche de compteur', ({ assert }) => {
+    const engineAt = (hours: number, dueEngineHours: number | null) =>
+      engineContextHash(
+        engineInput((i) => {
+          i.engine.hours = hours
+          i.maintenanceTasks[0].dueEngineHours = dueEngineHours
+        }),
+        on(TODAY)
+      )
+    const boatAt = (hours: number, dueEngineHours: number | null) =>
+      boatContextHash(
+        boatInput((i) => {
+          i.boat.engines[0].hours = hours
+          i.maintenanceTasks = [boatTask({ dueEngineHours, engineHours: hours })]
+        }),
+        on(TODAY)
+      )
+
+    // Échéance à 610h : bientôt à 560h, imminente à 600h, dépassée à 610h.
+    // 559/560 et 609/610 sont dans la même tranche de 25h.
+    for (const hashAt of [engineAt, boatAt]) {
+      assert.notEqual(hashAt(559, 610), hashAt(560, 610))
+      assert.notEqual(hashAt(609, 610), hashAt(610, 610))
+      // Témoin : sans échéance en heures, ces mêmes compteurs ne changent rien.
+      assert.equal(hashAt(559, null), hashAt(560, null))
+      assert.equal(hashAt(609, null), hashAt(610, null))
+    }
   })
 
   test('flotte : heures d’une tâche urgente par palier, retards et échéances comptés', ({
