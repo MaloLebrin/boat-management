@@ -15,6 +15,7 @@ import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_serv
 import type { AiModelMessage } from '#shared/types/ai'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
+import { parisDay } from '#utils/paris_day'
 
 /**
  * Fixture standard : org `pro` + admin (locale fr) + bateau + moteur.
@@ -237,13 +238,15 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
       boatId: boat.id,
       title: 'Carénage',
       status: 'open',
-      dueAt: DateTime.now().startOf('day').plus({ days: 60 }),
+      // Jour de Paris, comme le service : en fin de soirée UTC, c'est déjà demain.
+      dueAt: DateTime.fromISO(parisDay()).plus({ days: 60 }),
     }).create()
     const svc = await app.container.make(AiProactiveSuggestionService)
     await svc.run(org.id)
 
     const inDays = (days: number) => {
-      const target = DateTime.now().plus({ days }).toMillis()
+      // À heure de Paris constante : un changement d'heure ne décale pas le jour.
+      const target = DateTime.now().setZone('Europe/Paris').plus({ days }).toMillis()
       Settings.now = () => target
     }
     // Dans 50 j d'échéance : toujours « lointaine ».

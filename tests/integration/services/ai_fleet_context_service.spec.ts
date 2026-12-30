@@ -10,8 +10,9 @@ import { UserFactory } from '#database/factories/user_factory'
 import AiFleetContextService from '#services/ai_fleet_context_service'
 import AiSuggestionContextService from '#services/ai_suggestion_context_service'
 import { computeContextHash } from '#utils/context_hash'
+import { parisDay } from '#utils/paris_day'
 
-const TODAY = DateTime.now().toISODate()!
+const TODAY = parisDay()
 
 async function createOrgUser() {
   const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
