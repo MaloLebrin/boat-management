@@ -11,7 +11,9 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatMaintenanceTaskFactory } from '#database/factories/boat_maintenance_task_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { UserFactory } from '#database/factories/user_factory'
+import AiAnalysisService from '#services/ai_analysis_service'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
+import AiSuggestionContextService from '#services/ai_suggestion_context_service'
 import type { AiModelMessage } from '#shared/types/ai'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
@@ -33,6 +35,27 @@ async function createProOrgWithBoat(locale = 'fr') {
     hours: 480,
   }).create()
   return { org, admin, boat, engine }
+}
+
+/** Ajoute un membre dont l'adhésion date de `joinedAt`. */
+async function addMember(
+  orgId: number,
+  locale: 'fr' | 'en',
+  role: 'admin' | 'member',
+  joinedAt: DateTime = DateTime.now()
+) {
+  const user = await UserFactory.merge({ organizationId: orgId, locale }).create()
+  await OrganizationMembership.create({
+    userId: user.id,
+    organizationId: orgId,
+    role,
+    createdAt: joinedAt,
+  })
+  return user
+}
+
+function suggestionNotifications(userId: number) {
+  return Notification.query().where('userId', userId).where('type', 'ai.suggestions_ready')
 }
 
 function orgAnalyses(orgId: number) {
@@ -303,24 +326,6 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     assert.lengthOf(notifications, 1)
   })
 
-  test('one analysis per distinct member locale', async ({ assert }) => {
-    const { org, boat } = await createProOrgWithBoat('fr')
-    const englishMember = await UserFactory.merge({ organizationId: org.id, locale: 'en' }).create()
-    await OrganizationMembership.create({
-      userId: englishMember.id,
-      organizationId: org.id,
-      role: 'member',
-    })
-
-    const svc = await app.container.make(AiProactiveSuggestionService)
-    await svc.run()
-
-    const boatAnalyses = await orgAnalyses(org.id)
-      .where('kind', 'boat_suggestions')
-      .where('boatId', boat.id)
-    assert.deepEqual(boatAnalyses.map((analysis) => analysis.locale).sort(), ['en', 'fr'])
-  })
-
   test('a starter org is left untouched', async ({ assert }) => {
     const org = await OrganizationFactory.merge({ plan: 'starter' }).create()
     const user = await UserFactory.merge({ organizationId: org.id }).create()
@@ -348,6 +353,155 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     await svc.run()
 
     assert.lengthOf(await orgAnalyses(org.id), 0)
+  })
+})
+
+test.group('AiProactiveSuggestionService — une langue par organisation (#1350)', (group) => {
+  let calls: FakeAiCall[] = []
+
+  group.each.setup(() => {
+    calls = swapFakeAiProvider('{"suggestions":[{"text":"Suggestion planifiée"}]}')
+    return () => restoreFakeAiProvider()
+  })
+
+  /** Org `pro` avec un bateau sans moteur (un seul scope), sans membre. */
+  async function createOrgWithoutMembers() {
+    const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const boat = await BoatFactory.merge({ organizationId: org.id }).create()
+    return { org, boat }
+  }
+
+  async function generatedLocales(orgId: number) {
+    const analyses = await orgAnalyses(orgId)
+    return analyses.map((analysis) => analysis.locale)
+  }
+
+  test('organisation mixte : une seule langue, une génération par scope', async ({ assert }) => {
+    const { org } = await createProOrgWithBoat('fr')
+    await addMember(org.id, 'en', 'member')
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    // Bateau + moteur, une fois chacun.
+    assert.lengthOf(calls, 2)
+    assert.equal(result.generated, 2)
+    assert.deepEqual(await generatedLocales(org.id), ['fr', 'fr'])
+  })
+
+  test("l'admin le plus ancien l'emporte sur un membre plus ancien et un admin plus récent", async ({
+    assert,
+  }) => {
+    const { org } = await createOrgWithoutMembers()
+    // Ordre d'insertion inverse de l'ancienneté : c'est la date qui compte.
+    await addMember(org.id, 'fr', 'admin', DateTime.now().minus({ days: 1 }))
+    await addMember(org.id, 'en', 'admin', DateTime.now().minus({ days: 10 }))
+    await addMember(org.id, 'fr', 'member', DateTime.now().minus({ days: 100 }))
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+
+    assert.deepEqual(await generatedLocales(org.id), ['en'])
+  })
+
+  test("à dates d'adhésion égales, la première adhésion créée l'emporte", async ({ assert }) => {
+    const { org } = await createOrgWithoutMembers()
+    const joinedAt = DateTime.now().minus({ days: 5 })
+    await addMember(org.id, 'en', 'admin', joinedAt)
+    await addMember(org.id, 'fr', 'admin', joinedAt)
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+
+    assert.deepEqual(await generatedLocales(org.id), ['en'])
+  })
+
+  test('sans admin, la langue est celle du membre le plus ancien', async ({ assert }) => {
+    const { org } = await createOrgWithoutMembers()
+    await addMember(org.id, 'fr', 'member', DateTime.now().minus({ days: 1 }))
+    await addMember(org.id, 'en', 'member', DateTime.now().minus({ days: 10 }))
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    assert.deepEqual(await generatedLocales(org.id), ['en'])
+    assert.equal(result.notified, 0)
+  })
+
+  test('sans membre, rien n’est généré', async ({ assert }) => {
+    const { org } = await createOrgWithoutMembers()
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    assert.lengthOf(calls, 0)
+    assert.equal(result.generated, 0)
+  })
+
+  test('seuls les admins qui lisent la langue générée sont prévenus', async ({ assert }) => {
+    const { org, admin } = await createProOrgWithBoat('fr')
+    const frenchAdmin = await addMember(org.id, 'fr', 'admin')
+    const englishAdmin = await addMember(org.id, 'en', 'admin')
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    assert.equal(result.notified, 2)
+    assert.lengthOf(await suggestionNotifications(admin.id), 1)
+    assert.lengthOf(await suggestionNotifications(frenchAdmin.id), 1)
+    assert.lengthOf(await suggestionNotifications(englishAdmin.id), 0)
+  })
+
+  test("l'autre langue reste disponible par le refresh manuel, sans toucher à l'analyse planifiée", async ({
+    assert,
+  }) => {
+    const { org, admin, boat } = await createProOrgWithBoat('fr')
+    const englishMember = await addMember(org.id, 'en', 'member')
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+
+    const analyses = await app.container.make(AiAnalysisService)
+    const readEnglish = () =>
+      analyses.getLatestBoatSuggestions(englishMember.id, boat.id, org.id, 'en')
+    assert.isNull(await readEnglish())
+
+    const context = await app.container.make(AiSuggestionContextService)
+    const refresh = await analyses.refreshBoatSuggestions(
+      englishMember.id,
+      boat.id,
+      org,
+      await context.buildBoatInput(boat.id),
+      'en'
+    )
+
+    // Rien à réutiliser dans cette langue : le modèle est bien appelé.
+    assert.isNull(refresh.reusedFrom)
+    assert.lengthOf(calls, 3)
+    const english = await readEnglish()
+    assert.equal(english?.userId, englishMember.id)
+    const french = await analyses.getLatestBoatSuggestions(admin.id, boat.id, org.id, 'fr')
+    assert.isNull(french!.userId)
+  })
+
+  test('une analyse déjà enregistrée dans une autre langue reste lisible', async ({ assert }) => {
+    const { org, boat } = await createProOrgWithBoat('fr')
+    const englishMember = await addMember(org.id, 'en', 'member')
+    const previous = await AiAnalysis.create({
+      organizationId: org.id,
+      userId: null,
+      boatId: boat.id,
+      kind: 'boat_suggestions',
+      locale: 'en',
+      responseText: '[{"text":"Former suggestion"}]',
+      createdAt: DateTime.now().minus({ days: 30 }),
+    })
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+
+    const analyses = await app.container.make(AiAnalysisService)
+    const latest = await analyses.getLatestBoatSuggestions(englishMember.id, boat.id, org.id, 'en')
+    assert.equal(latest?.id, previous.id)
   })
 })
 
