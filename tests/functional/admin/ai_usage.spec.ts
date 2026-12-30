@@ -97,13 +97,19 @@ test.group('Admin — consommation IA : accès (#1126)', (group) => {
     assert.equal(props.months.at(-1), monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS))
   })
 
-  for (const month of [
-    '2026-13',
-    'abc',
-    monthOf(1),
-    monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS - 1),
-  ]) {
-    test(`mois refusé « ${month} » : flash et retour au mois courant`, async ({ client }) => {
+  // Mois calculés dans le test : au chargement, « le mois prochain » peut être
+  // devenu le mois courant quand le test s'exécute.
+  const REFUSED_MONTHS: { label: string; month: () => string }[] = [
+    { label: '2026-13', month: () => '2026-13' },
+    { label: 'abc', month: () => 'abc' },
+    { label: 'mois prochain', month: () => monthOf(1) },
+    { label: 'mois purgé', month: () => monthOf(-AI_TOKEN_USAGE_RETENTION_MONTHS - 1) },
+  ]
+  for (const refused of REFUSED_MONTHS) {
+    test(`mois refusé « ${refused.label} » : flash et retour au mois courant`, async ({
+      client,
+    }) => {
+      const month = refused.month()
       const admin = await createPlatformAdmin()
       const response = await client.get(PATH).qs({ month }).loginAs(admin).redirects(0)
 
