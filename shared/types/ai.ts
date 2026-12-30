@@ -145,12 +145,6 @@ export const AI_FEATURES = [
 ] as const
 export type AiFeature = (typeof AI_FEATURES)[number]
 
-/** Features dont la sortie est une liste de suggestions (`AiSuggestion[]`). */
-export type SuggestionsFeature = Extract<
-  AiFeature,
-  'fleet_analysis' | 'boat_suggestions' | 'engine_suggestions'
->
-
 /**
  * Qui paie un appel IA — c'est ce qui décide du contrôle avant l'appel et de
  * l'émargement après (#1064) :
