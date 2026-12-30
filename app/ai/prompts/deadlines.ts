@@ -9,8 +9,8 @@ import type { AiSuggestionLocale } from '#shared/types/ai'
  * donnée brute.
  *
  * Fonctions pures : la date du jour est un **paramètre** des prompt builders,
- * jamais un champ de l'input. L'input reste donc stable d'un jour à l'autre, et
- * son empreinte (`computeContextHash`) aussi.
+ * jamais un champ de l'input. L'empreinte (`context_fingerprint.ts`, #1346) ne
+ * retient d'elle que le palier de chaque échéance.
  */
 
 const MS_PER_DAY = 86_400_000

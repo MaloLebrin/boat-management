@@ -176,7 +176,7 @@ test.group('AiSuggestionContextService — tâches ouvertes du bateau (#1345)', 
     assert.match(hull.dueAt ?? '', /^\d{4}-\d{2}-\d{2}$/)
   })
 
-  test("l'input ne contient pas la date du jour : son empreinte tient d'un jour à l'autre", async ({
+  test("l'input ne contient pas la date du jour et se reconstruit à l'identique", async ({
     assert,
   }) => {
     const { org } = await createOrgUser()

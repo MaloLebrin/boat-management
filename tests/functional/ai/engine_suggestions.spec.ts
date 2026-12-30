@@ -123,6 +123,32 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
     }
   })
 
+  test('refresh sans changement : analyse réutilisée, et le message le dit (#1346)', async ({
+    client,
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider('[{"text":"Vérifier la turbine"}]')
+    try {
+      const user = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+      const engine = await BoatEngineFactory.merge({ boatId: boat.id }).create()
+      const refresh = () =>
+        client
+          .post(`/ai/boats/${boat.id}/engines/${engine.id}/suggestions`)
+          .loginAs(user)
+          .redirects(0)
+      await refresh()
+
+      const response = await refresh()
+
+      response.assertFlashMissing('error')
+      assert.include(String(response.flashMessages().info), 'Nothing has changed since the')
+      assert.lengthOf(calls, 1)
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
+
   test("une sortie illisible reste une erreur : rien d'enregistré, pas de « rien à signaler » (#1345)", async ({
     client,
     assert,

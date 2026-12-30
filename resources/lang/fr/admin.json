@@ -563,6 +563,24 @@
       "diagnosis": "Diagnostic de panne",
       "part_search": "Recherche de pièce"
     },
+    "features": {
+      "title": "Tokens par fonctionnalité",
+      "feature": "Fonctionnalité",
+      "share": "Part du total",
+      "note": "Organisations uniquement, tokens payés par la plateforme. Les visiteurs anonymes sont comptés dans les chats IA publics.",
+      "names": {
+        "fleet_analysis": "Analyse de flotte",
+        "boat_suggestions": "Suggestions par bateau",
+        "engine_suggestions": "Suggestions par moteur",
+        "engine_diagnosis": "Diagnostic moteur",
+        "assistant": "Copilote",
+        "spare_part_chat": "Recherche de pièce (application)",
+        "public_diagnosis": "Diagnostic de panne (page publique)",
+        "public_part_search": "Recherche de pièce (page publique)",
+        "queue_chat": "Chat en file d'attente",
+        "unattributed": "Non ventilé (avant le suivi par fonctionnalité)"
+      }
+    },
     "public": {
       "title": "Chats IA publics",
       "counters": "{conversations} conv. · {tokens} tokens",

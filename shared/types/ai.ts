@@ -233,6 +233,16 @@ export interface AiSuggestion {
   text: string
 }
 
+/** Résultat d'un refresh manuel de suggestions (#1346). */
+export interface AiSuggestionsRefresh {
+  suggestions: AiSuggestion[]
+  /**
+   * Date ISO de l'analyse réutilisée parce que le contexte n'a pas changé —
+   * aucun appel au modèle, aucun token. `null` : analyse générée à l'instant.
+   */
+  reusedFrom: string | null
+}
+
 /**
  * Diagnostic de panne moteur assisté par IA (#516) — hors-bord 2 temps.
  *

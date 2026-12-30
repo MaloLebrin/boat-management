@@ -1,6 +1,6 @@
 import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
-import { DateTime } from 'luxon'
+import { DateTime, Settings } from 'luxon'
 import AiAnalysis from '#models/ai_analysis'
 import AiTokenUsage from '#models/ai_token_usage'
 import Notification from '#models/notification'
@@ -8,6 +8,7 @@ import OrganizationMembership from '#models/organization_membership'
 import { BoatEngineFactory } from '#database/factories/boat_engine_factory'
 import { BoatEnginePartFactory } from '#database/factories/boat_engine_part_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
+import { BoatMaintenanceTaskFactory } from '#database/factories/boat_maintenance_task_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import { UserFactory } from '#database/factories/user_factory'
 import AiProactiveSuggestionService from '#services/ai_proactive_suggestion_service'
@@ -202,6 +203,57 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     await svc.run()
 
     assert.lengthOf(await orgAnalyses(org.id), analysesAfterFirst.length)
+  })
+
+  test('quelques heures moteur de plus ne régénèrent rien (#1346)', async ({ assert }) => {
+    const { org, engine } = await createProOrgWithBoat()
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+    await backdateAnalyses(org.id)
+
+    // 480h → 495h : même tranche de 25h.
+    await engine.merge({ hours: 495 }).save()
+    const second = await svc.run(org.id)
+    assert.equal(second.generated, 0)
+    assert.equal(second.skippedUnchanged, 2)
+
+    await engine.merge({ hours: 500 }).save()
+    const third = await svc.run(org.id)
+    assert.equal(third.generated, 2)
+  })
+
+  test('une échéance qui change de palier régénère, à données inchangées (#1346)', async ({
+    assert,
+    cleanup,
+  }) => {
+    cleanup(() => {
+      Settings.now = () => Date.now()
+    })
+    const { org, boat } = await createProOrgWithBoat()
+    // Tâche du bateau seul : l'analyse du moteur, elle, ne doit pas bouger.
+    await BoatMaintenanceTaskFactory.merge({
+      boatId: boat.id,
+      title: 'Carénage',
+      dueAt: DateTime.now().startOf('day').plus({ days: 60 }),
+    }).create()
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    await svc.run(org.id)
+
+    const inDays = (days: number) => {
+      const target = DateTime.now().plus({ days }).toMillis()
+      Settings.now = () => target
+    }
+    // Dans 50 j d'échéance : toujours « lointaine ».
+    inDays(10)
+    const far = await svc.run(org.id)
+    assert.equal(far.generated, 0)
+    assert.equal(far.skippedUnchanged, 2)
+
+    // 25 j plus tard, l'échéance est à 25 j : palier « bientôt ».
+    inDays(25)
+    const soon = await svc.run(org.id)
+    assert.equal(soon.generated, 1)
+    assert.equal(soon.skippedUnchanged, 1)
   })
 
   test('a data change triggers a regeneration and a deduplicated notification', async ({

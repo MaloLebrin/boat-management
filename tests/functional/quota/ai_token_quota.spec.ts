@@ -69,7 +69,7 @@ test.group('AiTokenQuota (functional)', (group) => {
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const svc = await app.container.make(AiTokenQuotaService)
 
-    await svc.recordUsage(org, 1000)
+    await svc.recordUsage(org, 1000, 'fleet_analysis')
 
     const month = svc.currentMonthKey()
     const row = await AiTokenUsage.query()
@@ -87,7 +87,7 @@ test.group('AiTokenQuota (functional)', (group) => {
 
     await AiTokenUsage.create({ organizationId: org.id, month, tokensUsed: 5000 })
 
-    await svc.recordUsage(org, 3000)
+    await svc.recordUsage(org, 3000, 'fleet_analysis')
 
     const row = await AiTokenUsage.query()
       .where('organizationId', org.id)
@@ -100,7 +100,7 @@ test.group('AiTokenQuota (functional)', (group) => {
     const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
     const svc = await app.container.make(AiTokenQuotaService)
 
-    await svc.recordUsage(org, 0)
+    await svc.recordUsage(org, 0, 'fleet_analysis')
 
     const rows = await AiTokenUsage.query().where('organizationId', org.id)
     assert.equal(rows.length, 0)

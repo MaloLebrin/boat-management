@@ -8,7 +8,12 @@ import {
   parseSuggestionsResponse,
 } from '#ai/prompts/suggestions_prompt'
 import { buildEngineSuggestionsUserMessage } from '#ai/prompts/engine_suggestions_prompt'
-import { computeContextHash } from '#utils/context_hash'
+import {
+  boatContextHash,
+  engineContextHash,
+  fleetContextHash,
+  type FingerprintContext,
+} from '#ai/prompts/context_fingerprint'
 import {
   buildEngineDiagnosisSystemPrompt,
   buildEngineDiagnosisUserMessage,
@@ -22,6 +27,7 @@ import type {
   AiModelMessage,
   AiSuggestion,
   AiSuggestionLocale,
+  AiSuggestionsRefresh,
   BoatSuggestionsInput,
   EngineDiagnosisInput,
   EngineDiagnosisPanelData,
@@ -35,11 +41,39 @@ import { isEngineFamily } from '#shared/types/engine_catalog'
 
 /**
  * Date du jour donnée au modèle (#1345). Lue ici, au moment de l'appel, et
- * passée aux prompt builders : elle n'entre pas dans l'input, donc pas dans
- * son `contextHash`.
+ * passée aux prompt builders : elle n'entre pas dans l'input. L'empreinte n'en
+ * garde que le palier de chaque échéance (#1346).
  */
 function todayIsoDate(): string {
   return DateTime.now().toISODate()!
+}
+
+/** Instructions de l'organisation, puis prompt système de l'app. */
+function systemContentFor(locale: AiSuggestionLocale, orgSystemPrompt?: string | null): string {
+  const systemPrompt = buildSystemPrompt(locale)
+  return orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+}
+
+function fingerprintContext(
+  locale: AiSuggestionLocale,
+  orgSystemPrompt?: string | null,
+  model?: string | null
+): FingerprintContext {
+  return {
+    today: todayIsoDate(),
+    systemContent: systemContentFor(locale, orgSystemPrompt),
+    model,
+  }
+}
+
+/** Suggestions enregistrées, ou `null` si la ligne est illisible (ligne ancienne). */
+function storedSuggestions(analysis: AiAnalysis): AiSuggestion[] | null {
+  try {
+    const parsed: unknown = JSON.parse(analysis.responseText)
+    return Array.isArray(parsed) ? (parsed as AiSuggestion[]) : null
+  } catch {
+    return null
+  }
 }
 
 @inject()
@@ -134,6 +168,145 @@ export default class AiAnalysisService {
     return query.first()
   }
 
+  /**
+   * Refresh manuel de l'analyse de flotte (#1346) : contexte inchangé depuis la
+   * dernière analyse de l'utilisateur → elle est rendue telle quelle, sans
+   * appel au modèle ni token consommé.
+   */
+  async refreshFleetAnalysis(
+    userId: number,
+    org: Organization,
+    input: FleetAnalysisInput,
+    locale: AiSuggestionLocale
+  ): Promise<AiSuggestionsRefresh> {
+    const latest = await this.getLatestFleetAnalysis(userId, org.id, locale)
+    const context = fingerprintContext(locale, org.aiSystemPrompt, org.aiModelOverride)
+    const reused = await this.#reuse(latest, fleetContextHash(input, context), userId)
+    if (reused) return reused
+
+    const suggestions = await this.generateFleetAnalysis(
+      userId,
+      org,
+      input,
+      locale,
+      org.aiSystemPrompt,
+      org.aiModelOverride
+    )
+    return { suggestions, reusedFrom: null }
+  }
+
+  /**
+   * Refresh manuel des suggestions d'un bateau (#1346). La dernière analyse du
+   * bateau compte quel que soit son auteur : le job planifié ou un collègue a
+   * déjà payé cette réponse.
+   */
+  async refreshBoatSuggestions(
+    userId: number,
+    boatId: number,
+    org: Organization,
+    input: BoatSuggestionsInput,
+    locale: AiSuggestionLocale
+  ): Promise<AiSuggestionsRefresh> {
+    const latest = await this.getLatestForScope('boat_suggestions', org.id, { boatId }, locale)
+    const reused = await this.#reuse(latest, this.boatContextHash(org, input, locale), userId)
+    if (reused) return reused
+
+    const suggestions = await this.generateBoatSuggestions(
+      userId,
+      boatId,
+      org,
+      input,
+      locale,
+      org.aiSystemPrompt,
+      org.aiModelOverride
+    )
+    return { suggestions, reusedFrom: null }
+  }
+
+  /** Refresh manuel des suggestions d'un moteur — cf. `refreshBoatSuggestions`. */
+  async refreshEngineSuggestions(
+    userId: number,
+    boatId: number,
+    engineId: number,
+    org: Organization,
+    input: EngineSuggestionsInput,
+    locale: AiSuggestionLocale
+  ): Promise<AiSuggestionsRefresh> {
+    const latest = await this.getLatestForScope('engine_suggestions', org.id, { engineId }, locale)
+    const reused = await this.#reuse(latest, this.engineContextHash(org, input, locale), userId)
+    if (reused) return reused
+
+    const suggestions = await this.generateEngineSuggestions(
+      userId,
+      boatId,
+      engineId,
+      org,
+      input,
+      locale,
+      org.aiSystemPrompt,
+      org.aiModelOverride
+    )
+    return { suggestions, reusedFrom: null }
+  }
+
+  /** Empreinte du jour d'un bateau, avec les réglages IA de l'organisation. */
+  boatContextHash(
+    org: Organization,
+    input: BoatSuggestionsInput,
+    locale: AiSuggestionLocale
+  ): string {
+    return boatContextHash(
+      input,
+      fingerprintContext(locale, org.aiSystemPrompt, org.aiModelOverride)
+    )
+  }
+
+  /** Empreinte du jour d'un moteur, avec les réglages IA de l'organisation. */
+  engineContextHash(
+    org: Organization,
+    input: EngineSuggestionsInput,
+    locale: AiSuggestionLocale
+  ): string {
+    return engineContextHash(
+      input,
+      fingerprintContext(locale, org.aiSystemPrompt, org.aiModelOverride)
+    )
+  }
+
+  /**
+   * Rend la dernière analyse si son empreinte est celle du contexte actuel,
+   * `null` s'il faut en générer une (empreinte absente ou différente, ligne
+   * illisible).
+   *
+   * Les lectures d'écran ne montrent que ses propres analyses et celles du job
+   * (`userId NULL`). L'analyse d'un collègue est donc recopiée au nom de
+   * l'utilisateur, avec sa date d'origine : c'est de ce jour-là qu'elle date.
+   */
+  async #reuse(
+    latest: AiAnalysis | null,
+    currentHash: string,
+    userId: number
+  ): Promise<AiSuggestionsRefresh | null> {
+    if (!latest || latest.contextHash !== currentHash) return null
+    const suggestions = storedSuggestions(latest)
+    if (suggestions === null) return null
+
+    if (latest.userId !== null && latest.userId !== userId) {
+      await AiAnalysis.create({
+        userId,
+        organizationId: latest.organizationId,
+        boatId: latest.boatId,
+        boatEngineId: latest.boatEngineId,
+        kind: latest.kind,
+        locale: latest.locale,
+        responseText: latest.responseText,
+        contextHash: latest.contextHash,
+        createdAt: latest.createdAt,
+      })
+    }
+    return { suggestions, reusedFrom: latest.createdAt.toISO()! }
+  }
+
   async generateFleetAnalysis(
     userId: number,
     org: Organization,
@@ -142,15 +315,14 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildFleetUserMessage(input, locale, todayIsoDate())
-    const systemPrompt = buildSystemPrompt(locale)
-    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const context = fingerprintContext(locale, orgSystemPrompt, orgModelOverride)
+    const userMessage = buildFleetUserMessage(input, locale, context.today)
 
     const suggestions = await this.aiGateway.session(org, 'fleet_analysis', (session) =>
       this.#exchangeSuggestions(
         session,
         [
-          { role: 'system', content: systemContent },
+          { role: 'system', content: context.systemContent },
           { role: 'user', content: userMessage },
         ],
         locale,
@@ -165,6 +337,7 @@ export default class AiAnalysisService {
       kind: 'fleet_analysis',
       locale,
       responseText: JSON.stringify(suggestions),
+      contextHash: fleetContextHash(input, context),
       createdAt: DateTime.now(),
     })
 
@@ -229,15 +402,14 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildBoatUserMessage(input, locale, todayIsoDate())
-    const systemPrompt = buildSystemPrompt(locale)
-    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const context = fingerprintContext(locale, orgSystemPrompt, orgModelOverride)
+    const userMessage = buildBoatUserMessage(input, locale, context.today)
 
     const suggestions = await this.aiGateway.session(org, 'boat_suggestions', (session) =>
       this.#exchangeSuggestions(
         session,
         [
-          { role: 'system', content: systemContent },
+          { role: 'system', content: context.systemContent },
           { role: 'user', content: userMessage },
         ],
         locale,
@@ -252,7 +424,7 @@ export default class AiAnalysisService {
       kind: 'boat_suggestions',
       locale,
       responseText: JSON.stringify(suggestions),
-      contextHash: computeContextHash(input),
+      contextHash: boatContextHash(input, context),
       createdAt: DateTime.now(),
     })
 
@@ -273,15 +445,14 @@ export default class AiAnalysisService {
     orgSystemPrompt?: string | null,
     orgModelOverride?: string | null
   ): Promise<AiSuggestion[]> {
-    const userMessage = buildEngineSuggestionsUserMessage(input, locale, todayIsoDate())
-    const systemPrompt = buildSystemPrompt(locale)
-    const systemContent = orgSystemPrompt ? `${orgSystemPrompt}\n\n${systemPrompt}` : systemPrompt
+    const context = fingerprintContext(locale, orgSystemPrompt, orgModelOverride)
+    const userMessage = buildEngineSuggestionsUserMessage(input, locale, context.today)
 
     const suggestions = await this.aiGateway.session(org, 'engine_suggestions', (session) =>
       this.#exchangeSuggestions(
         session,
         [
-          { role: 'system', content: systemContent },
+          { role: 'system', content: context.systemContent },
           { role: 'user', content: userMessage },
         ],
         locale,
@@ -297,7 +468,7 @@ export default class AiAnalysisService {
       kind: 'engine_suggestions',
       locale,
       responseText: JSON.stringify(suggestions),
-      contextHash: computeContextHash(input),
+      contextHash: engineContextHash(input, context),
       createdAt: DateTime.now(),
     })
 

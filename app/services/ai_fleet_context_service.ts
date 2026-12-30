@@ -18,8 +18,9 @@ type FleetBoatSafety = FleetAnalysisInput['boats'][number]['safety']
  * tâches ouvertes et en retard, les pièces en stock bas et les écarts de
  * conformité Division 240 — de quoi désigner le bateau à traiter d'abord.
  *
- * L'analyse de flotte n'a ni `contextHash` ni génération planifiée : ses
- * compteurs peuvent dépendre de la date du jour (retards) sans rien régénérer.
+ * L'analyse de flotte n'est jamais planifiée. Son empreinte (#1346) sert au
+ * refresh manuel : les compteurs qui dépendent du jour (retards) la font bouger
+ * quand une échéance se dépasse, pas chaque jour.
  */
 @inject()
 export default class AiFleetContextService {

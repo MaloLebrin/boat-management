@@ -52,6 +52,9 @@ const NOT_A_SECRET: Record<string, string> = {
   'ai_assistant_conversation.tokensUsed': 'compteur de tokens consommés',
   'ai_diagnosis_conversation.tokensUsed': 'compteur de tokens consommés',
   'ai_part_search_conversation.tokensUsed': 'compteur de tokens consommés',
+  'ai_feature_token_usage.tokensUsed': 'compteur de tokens consommés',
+  'ai_feature_token_usage.byokTokensUsed':
+    'compteur de tokens consommés sur la clé de l’organisation',
   'ai_token_usage.tokensUsed': 'compteur de tokens consommés',
   'ai_token_usage.reservedTokens': 'compteur de tokens réservés pour un appel en vol',
   'ai_token_usage.byokTokensUsed': 'compteur de tokens consommés sur la clé de l’organisation',

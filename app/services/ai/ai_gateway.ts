@@ -146,19 +146,21 @@ export default class AiGateway {
       closed = true
       // L'erreur qui compte est celle du tour : un échec d'émargement est
       // journalisé, il ne la masque pas.
-      await this.#recordUsage(resolvedPayer, funding, tokensUsed).catch((recordError: unknown) => {
-        logger.error(
-          { err: recordError, feature, tokensUsed },
-          'AiGateway: usage non émargé après un tour en échec'
-        )
-      })
+      await this.#recordUsage(resolvedPayer, feature, funding, tokensUsed).catch(
+        (recordError: unknown) => {
+          logger.error(
+            { err: recordError, feature, tokensUsed },
+            'AiGateway: usage non émargé après un tour en échec'
+          )
+        }
+      )
       await funding.release()
       throw error
     }
 
     closed = true
     try {
-      await this.#recordUsage(resolvedPayer, funding, tokensUsed)
+      await this.#recordUsage(resolvedPayer, feature, funding, tokensUsed)
     } finally {
       await funding.release()
     }
@@ -218,17 +220,19 @@ export default class AiGateway {
   /**
    * Étape 4. En BYOK l'usage reste mesuré, mais à part (#1132) : payé par la
    * clé de l'org, il ne doit ni entamer le quota de l'app ni déclencher la
-   * notification de seuil.
+   * notification de seuil. L'usage d'une organisation est ventilé par feature
+   * (#1346) ; celui des visiteurs l'est déjà par surface publique.
    */
   async #recordUsage(
     payer: AiPayer<Organization>,
+    feature: AiFeature,
     funding: AiFunding,
     tokensUsed: number
   ): Promise<void> {
     if (payer.kind === 'organization') {
       await (funding.byok
-        ? this.aiTokenQuotaService.recordByokUsage(payer.organization, tokensUsed)
-        : this.aiTokenQuotaService.recordUsage(payer.organization, tokensUsed))
+        ? this.aiTokenQuotaService.recordByokUsage(payer.organization, tokensUsed, feature)
+        : this.aiTokenQuotaService.recordUsage(payer.organization, tokensUsed, feature))
     } else if (payer.kind === 'public') {
       await this.publicAiBudgetService.recordTokens(payer.surface, payer.ip, tokensUsed)
     }

@@ -114,6 +114,12 @@ Migration : `database/migrations/1793000000000_create_ai_token_usages_table.ts`
 
 Contrainte unique : `(organization_id, month)` — une seule ligne par organisation par mois.
 
+### Table `ai_feature_token_usages` (#1346)
+
+Migration : `database/migrations/1920000000000_create_ai_feature_token_usages.ts`. Ventilation des mêmes tokens par feature IA : `organization_id` (FK cascade), `month`, `feature` (valeur d'`AI_FEATURES`), `tokens_used`, `byok_tokens_used`. Unique `(organization_id, month, feature)`.
+
+Elle est écrite **dans la même instruction SQL** que `ai_token_usages` (CTE) : les deux totaux ne peuvent pas diverger. Le quota ne la lit jamais ; elle ne sert qu'au back-office. Les tokens d'avant #1346 n'ont pas de feature : `AdminAiUsageService.features()` rend l'écart avec le total du mois sur une ligne `unattributed`. Restent en dehors : les visiteurs anonymes (`public_ai_usages`, déjà ventilé par surface) et les appels `unmetered` d'un compte starter sur les outils publics, qu'aucun compteur ne mesure.
+
 ### Modèle Lucid
 
 `app/models/ai_token_usage.ts` — relation `belongsTo Organization`.
@@ -146,11 +152,11 @@ Plafond en vigueur (#1140) : la surcharge active du back-office, sinon `PLAN_LIM
 
 Lecture seule, sans réservation : `true` si le plan est illimité ou si `tokens_used < limit`. Sert de filtre aux traitements par lots, via `AiGateway.hasCapacity` — ce n'est pas le contrôle opposable.
 
-### `recordUsage(org, tokensUsed): Promise<void>`
+### `recordUsage(org, tokensUsed, feature): Promise<void>`
 
 Ignore les appels à `tokensUsed <= 0`.
 
-Exécute un **upsert atomique PostgreSQL** :
+Exécute un **upsert atomique PostgreSQL** (précédé, dans la même instruction, de l'upsert de `ai_feature_token_usages`, #1346) :
 
 ```sql
 INSERT INTO ai_token_usages (organization_id, month, tokens_used, created_at, updated_at)
@@ -175,7 +181,7 @@ si oldPercent < 100 && newPercent >= 100 → dispatch AiTokenThresholdCrossed(or
 
 Les deux seuils peuvent être déclenchés dans le même appel si l'incrément est suffisamment grand.
 
-### `recordByokUsage(org, tokensUsed): Promise<void>`
+### `recordByokUsage(org, tokensUsed, feature): Promise<void>`
 
 Émarge dans `byok_tokens_used` les tokens payés par la clé BYOK de l'organisation (#1132), par le même upsert atomique que `recordUsage`. **Aucun seuil n'est évalué** et `tokens_used` ne bouge pas : l'org paie ces tokens chez son fournisseur, ils ne doivent ni entamer le quota de l'app (qui couvre les analyses, le diagnostic, les suggestions…) ni déclencher la notification 80 % / 100 %. Ils restent mesurés pour le back-office (`/admin`, fiche organisation).
 
@@ -183,7 +189,7 @@ Avant #1132, l'usage BYOK allait dans `tokens_used` : une org `pro` qui parlait 
 
 ### `purgeBefore(oldestKeptMonth): Promise<number>`
 
-Supprime les lignes de `ai_token_usages` des mois **antérieurs** à `oldestKeptMonth` (`yyyy-MM`) et rend leur nombre. Appelé par `ResetAiTokenUsage` le 1er de chaque mois (#1126).
+Supprime les lignes de `ai_token_usages` des mois **antérieurs** à `oldestKeptMonth` (`yyyy-MM`) et rend leur nombre ; purge aussi `ai_feature_token_usages` (#1346). Appelé par `ResetAiTokenUsage` le 1er de chaque mois (#1126).
 
 ---
 

@@ -11,7 +11,7 @@ import app from '@adonisjs/core/services/app'
 import AiAnalysisService from '#services/ai_analysis_service'
 import type { AiModelMessage } from '#shared/types/ai'
 import type { BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
-import { computeContextHash } from '#utils/context_hash'
+import { PLAN_LIMITS } from '#shared/types/plan'
 import { DateTime } from 'luxon'
 import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
 
@@ -412,7 +412,7 @@ test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group
     assert.lengthOf(calls, 1)
     const stored = await AiAnalysis.query().where('boatId', boat.id).firstOrFail()
     assert.deepEqual(JSON.parse(stored.responseText), [])
-    assert.equal(stored.contextHash, computeContextHash(BOAT_INPUT))
+    assert.equal(stored.contextHash, svc.boatContextHash(org, BOAT_INPUT, 'fr'))
   })
 
   test('une liste vide obtenue à la relance est enregistrée elle aussi (#1345)', async ({
@@ -439,9 +439,10 @@ test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group
 
     const userMessage = calls[0].messages.find((message) => message.role === 'user')!.content
     assert.include(userMessage, `Date du jour : ${today}`)
-    // L'empreinte ne dépend que de l'input : identique demain, à données égales.
+    // Sans échéance qui change de palier, l'empreinte tient d'un jour à
+    // l'autre (#1346) : `context_fingerprint.spec.ts` le couvre jour par jour.
     const stored = await AiAnalysis.query().where('boatId', boat.id).firstOrFail()
-    assert.equal(stored.contextHash, computeContextHash(BOAT_INPUT))
+    assert.equal(stored.contextHash, svc.boatContextHash(org, BOAT_INPUT, 'fr'))
     assert.notInclude(JSON.stringify(BOAT_INPUT), today)
   })
 
@@ -454,6 +455,144 @@ test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group
       AiInvalidResponseError
     )
     assert.isNull(await AiAnalysis.query().where('userId', user.id).first())
+  })
+})
+
+test.group('AiAnalysisService — refresh manuel sans changement (#1346)', (group) => {
+  group.each.teardown(() => restoreFakeAiProvider())
+
+  const VALID = '{"suggestions":[{"text":"Vidanger le moteur"}]}'
+  const SUGGESTIONS = [{ text: 'Vidanger le moteur' }]
+
+  async function setup() {
+    const calls = swapFakeAiProvider(VALID)
+    const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const user = await UserFactory.merge({ organizationId: org.id }).create()
+    const boat = await BoatFactory.merge({ organizationId: org.id }).create()
+    const svc = await app.container.make(AiAnalysisService)
+    return { calls, org, user, boat, svc }
+  }
+
+  async function tokensUsed(orgId: number): Promise<number> {
+    const usage = await AiTokenUsage.query().where('organizationId', orgId).first()
+    return Number(usage?.tokensUsed ?? 0)
+  }
+
+  test('bateau : le second refresh rend la même analyse, sans appel ni token', async ({
+    assert,
+  }) => {
+    const { calls, org, user, boat, svc } = await setup()
+
+    const first = await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+    assert.deepEqual(first, { suggestions: SUGGESTIONS, reusedFrom: null })
+    const spent = await tokensUsed(org.id)
+
+    const second = await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.deepEqual(second.suggestions, SUGGESTIONS)
+    assert.isString(second.reusedFrom)
+    assert.lengthOf(calls, 1)
+    assert.equal(await tokensUsed(org.id), spent)
+    assert.lengthOf(await AiAnalysis.query().where('boatId', boat.id), 1)
+  })
+
+  test('quota épuisé : une analyse inchangée reste servie', async ({ assert }) => {
+    const { calls, org, user, boat, svc } = await setup()
+    await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+    await AiTokenUsage.query()
+      .where('organizationId', org.id)
+      .update({ tokensUsed: PLAN_LIMITS.pro.aiTokensPerMonth })
+
+    const again = await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.isNotNull(again.reusedFrom)
+    assert.lengthOf(calls, 1)
+  })
+
+  test('contexte modifié, consignes modifiées ou autre langue : nouvelle analyse', async ({
+    assert,
+  }) => {
+    const { calls, org, user, boat, svc } = await setup()
+    const reusedFrom = async (input: BoatSuggestionsInput, locale: 'fr' | 'en' = 'fr') => {
+      const refresh = await svc.refreshBoatSuggestions(user.id, boat.id, org, input, locale)
+      return refresh.reusedFrom
+    }
+    await reusedFrom(BOAT_INPUT)
+
+    const renamed = { ...BOAT_INPUT, boat: { ...BOAT_INPUT.boat, name: 'Renommé' } }
+    assert.isNull(await reusedFrom(renamed))
+    org.aiSystemPrompt = 'Priorité à la sécurité.'
+    assert.isNull(await reusedFrom(renamed))
+    assert.isNull(await reusedFrom(renamed, 'en'))
+    assert.lengthOf(calls, 4)
+  })
+
+  test('une analyse planifiée est réutilisée sans être recopiée', async ({ assert }) => {
+    const { calls, org, user, boat, svc } = await setup()
+    await svc.generateBoatSuggestions(null, boat.id, org, BOAT_INPUT, 'fr')
+
+    const refresh = await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.isNotNull(refresh.reusedFrom)
+    assert.lengthOf(calls, 1)
+    assert.lengthOf(await AiAnalysis.query().where('boatId', boat.id), 1)
+  })
+
+  test("l'analyse d'un collègue est recopiée avec sa date : elle devient visible", async ({
+    assert,
+  }) => {
+    const { calls, org, user, boat, svc } = await setup()
+    const colleague = await UserFactory.merge({ organizationId: org.id }).create()
+    await svc.generateBoatSuggestions(colleague.id, boat.id, org, BOAT_INPUT, 'fr')
+    const original = await AiAnalysis.query().where('boatId', boat.id).firstOrFail()
+    assert.isNull(await svc.getLatestBoatSuggestions(user.id, boat.id, org.id, 'fr'))
+
+    await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.lengthOf(calls, 1)
+    const visible = await svc.getLatestBoatSuggestions(user.id, boat.id, org.id, 'fr')
+    assert.equal(visible!.responseText, original.responseText)
+    assert.equal(visible!.createdAt.toMillis(), original.createdAt.toMillis())
+  })
+
+  test("l'analyse d'une autre organisation n'est jamais réutilisée", async ({ assert }) => {
+    const { calls, org, user, boat, svc } = await setup()
+    await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+    const other = await OrganizationFactory.merge({ plan: 'pro' }).create()
+    const stranger = await UserFactory.merge({ organizationId: other.id }).create()
+
+    const refresh = await svc.refreshBoatSuggestions(stranger.id, boat.id, other, BOAT_INPUT, 'fr')
+
+    assert.isNull(refresh.reusedFrom)
+    assert.lengthOf(calls, 2)
+  })
+
+  test('une analyse sans empreinte ou illisible est régénérée', async ({ assert }) => {
+    const { calls, org, user, boat, svc } = await setup()
+    await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    await AiAnalysis.query().where('boatId', boat.id).update({ responseText: 'pas du JSON' })
+    await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+    assert.lengthOf(calls, 2)
+
+    await AiAnalysis.query().where('boatId', boat.id).update({ contextHash: null })
+    await svc.refreshBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+    assert.lengthOf(calls, 3)
+  })
+
+  test('flotte : réutilisée pour le même utilisateur seulement', async ({ assert }) => {
+    const { calls, org, user, svc } = await setup()
+    await svc.refreshFleetAnalysis(user.id, org, FLEET_INPUT, 'fr')
+
+    const again = await svc.refreshFleetAnalysis(user.id, org, FLEET_INPUT, 'fr')
+    assert.deepEqual(again.suggestions, SUGGESTIONS)
+    assert.isNotNull(again.reusedFrom)
+    assert.lengthOf(calls, 1)
+
+    const colleague = await UserFactory.merge({ organizationId: org.id }).create()
+    const other = await svc.refreshFleetAnalysis(colleague.id, org, FLEET_INPUT, 'fr')
+    assert.isNull(other.reusedFrom)
+    assert.lengthOf(calls, 2)
   })
 })
 

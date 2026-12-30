@@ -710,6 +710,7 @@ Résultats de génération de l'assistant IA : suggestions de flotte (dashboard)
 - `kind` : `fleet_analysis | boat_suggestions | engine_diagnosis`
 - `locale` (`fr` par défaut, #460) — langue dans laquelle les suggestions ont été rédigées. Le texte étant produit librement par le modèle, il est intraduisible après coup : les lectures filtrent dessus pour ne jamais servir des suggestions françaises à une UI anglaise (et inversement)
 - `responseText` (JSON sérialisé : `[{ "text": "…" }]` pour les suggestions ; objet `{ summary, recommendedSheet, causes[], nextStep }` pour un `engine_diagnosis`)
+- `contextHash` (nullable) — empreinte du contexte des suggestions (#1346, voir `docs/domain/ai-suggestions.md`)
 - `createdAt`
 - index sur `(organization_id, kind)`, `(organization_id, kind, locale)` et `(boat_engine_id, kind, locale)`
 
@@ -738,6 +739,20 @@ Compteur mensuel de tokens Mistral par organisation, adossé au plafond du plan
   tokens payés par la clé de l'app
 - `createdAt`, `updatedAt`
 - unique sur `(organization_id, month)` — la clé du `ON CONFLICT`
+
+### ai_feature_token_usages
+
+Ventilation par feature IA des compteurs d'`ai_token_usages` (#1346), écrite dans
+la même instruction SQL. Lue par le seul back-office (`/admin/ai-usage`), jamais
+par le quota.
+
+- `id`
+- `organizationId` (FK `organizations` cascade)
+- `month` (`yyyy-MM`)
+- `feature` — valeur d'`AI_FEATURES` (`shared/types/ai.ts`)
+- `tokensUsed`, `byokTokensUsed` — comme dans `ai_token_usages`
+- `createdAt`, `updatedAt`
+- unique sur `(organization_id, month, feature)` ; index sur `(month, feature)`
 
 ### ai_diagnosis_conversations
 

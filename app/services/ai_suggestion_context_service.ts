@@ -28,7 +28,7 @@ const RECENT_EVENTS_LIMIT = 5
  *
  * Source unique pour le contrôleur (refresh manuel) ET le job planifié : les
  * deux chemins produisent exactement le même input, donc la même empreinte
- * (`computeContextHash`) — condition de la détection « rien n'a changé ».
+ * (`app/ai/prompts/context_fingerprint.ts`) — condition de la détection « rien n'a changé ».
  * Aucune donnée relative à la date du jour ici (#1345) : retards et marges
  * sont calculés par les prompt builders, sinon l'empreinte changerait chaque
  * jour et le job régénérerait tout.
@@ -64,6 +64,9 @@ export default class AiSuggestionContextService {
       BoatMaintenanceEvent.query()
         .where('boatId', boat.id)
         .orderBy('performedAt', 'desc')
+        // Départage stable : sinon deux événements du même jour permutent et
+        // changent l'empreinte sans que rien n'ait changé (#1346).
+        .orderBy('id', 'desc')
         .limit(RECENT_EVENTS_LIMIT),
     ])
 
@@ -158,6 +161,9 @@ export default class AiSuggestionContextService {
         .where('boatId', boat.id)
         .where('boatEngineId', engine.id)
         .orderBy('performedAt', 'desc')
+        // Départage stable : sinon deux événements du même jour permutent et
+        // changent l'empreinte sans que rien n'ait changé (#1346).
+        .orderBy('id', 'desc')
         .limit(RECENT_EVENTS_LIMIT),
     ])
 

@@ -15,7 +15,6 @@ import QuotaService from '#services/quota_service'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import { toAppLocale } from '#shared/helpers/locale_path'
 import type { AiSuggestion, AiSuggestionLocale } from '#shared/types/ai'
-import { computeContextHash } from '#utils/context_hash'
 
 /** Cadence : pas de régénération d'une analyse plus récente que N jours. */
 const MIN_AGE_DAYS = 7
@@ -54,7 +53,8 @@ interface RegeneratedBoat {
  *
  * Parcourt les organisations éligibles (`canUseAI`, quota de tokens non
  * épuisé, hors démo) et régénère les analyses dont le contexte a changé —
- * comparaison de `contextHash` avec la dernière analyse du scope, cadence
+ * comparaison de `contextHash` avec la dernière analyse du scope (une échéance
+ * qui change de palier compte comme un changement, #1346), cadence
  * minimale de {@link MIN_AGE_DAYS} jours. Les lignes créées portent
  * `userId: null` : elles appartiennent à l'organisation. Chaque bateau
  * régénéré **avec au moins une suggestion** vaut une notification
@@ -237,7 +237,7 @@ export default class AiProactiveSuggestionService {
     let suggestions: AiSuggestion[]
     if (scope.kind === 'boat_suggestions') {
       const input = await this.contextService.buildBoatInput(boat.id)
-      if (latest?.contextHash === computeContextHash(input)) {
+      if (latest?.contextHash === this.aiAnalysisService.boatContextHash(org, input, locale)) {
         result.skippedUnchanged++
         return null
       }
@@ -253,7 +253,7 @@ export default class AiProactiveSuggestionService {
     } else {
       const engine = boat.engines.find((e) => e.id === scope.engineId)!
       const input = await this.contextService.buildEngineInput(boat, engine, locale)
-      if (latest?.contextHash === computeContextHash(input)) {
+      if (latest?.contextHash === this.aiAnalysisService.engineContextHash(org, input, locale)) {
         result.skippedUnchanged++
         return null
       }

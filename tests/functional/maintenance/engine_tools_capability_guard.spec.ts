@@ -85,9 +85,9 @@ test.group('Analyse IA flotte — garde par capability (#900)', (group) => {
       AiAnalysisService,
       () =>
         ({
-          generateFleetAnalysis: async () => {
+          refreshFleetAnalysis: async () => {
             calls++
-            return []
+            return { suggestions: [], reusedFrom: null }
           },
         }) as unknown as AiAnalysisService
     )

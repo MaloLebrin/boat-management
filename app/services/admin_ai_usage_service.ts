@@ -9,9 +9,10 @@ import {
   type PublicAiSurface,
 } from '#shared/constants/public_ai_budget'
 import { clampInt, toIntegerOrUndefined, toTrimmedStringOrUndefined } from '#shared/helpers/query'
-import type { AiProvider } from '#shared/types/ai'
+import type { AiFeature, AiProvider } from '#shared/types/ai'
 import type {
   AdminAiUsageCounters,
+  AdminAiUsageFeatureRow,
   AdminAiUsageFilters,
   AdminAiUsageMonthTotal,
   AdminAiUsageOrganizationRow,
@@ -40,6 +41,12 @@ interface OrganizationUsageRow {
   override_expires_at: Date | null
 }
 
+interface FeatureSumRow {
+  feature: AiFeature
+  used: string | number | null
+  byok_used: string | number | null
+}
+
 interface PublicUsageRow {
   day: Date | string
   surface: PublicAiSurface
@@ -54,8 +61,8 @@ interface MonthSumRow {
 
 /**
  * Écran Consommation IA du back-office plateforme (#1126), en lecture seule :
- * classement des organisations sur un mois, usage des surfaces publiques et
- * évolution sur `ADMIN_AI_USAGE_HISTORY_MONTHS` mois.
+ * classement des organisations sur un mois, ventilation par feature (#1346),
+ * usage des surfaces publiques et évolution sur `ADMIN_AI_USAGE_HISTORY_MONTHS` mois.
  *
  * La démo publique est exclue, comme sur le tableau de bord. L'usage public
  * se lit sur les lignes agrégées (client `global`) de `public_ai_usages` :
@@ -131,6 +138,51 @@ export default class AdminAiUsageService {
         lastPage: paginator.lastPage,
       },
     }
+  }
+
+  /**
+   * Tokens des organisations par feature sur le mois (#1346), démo exclue, la
+   * plus consommatrice d'abord. L'écart avec le total du mois — des tokens
+   * émargés avant la ventilation — est rendu à part (`unattributed`), pour que
+   * la somme des lignes reste celle affichée en tête d'écran.
+   */
+  async features(
+    month: string,
+    total: { used: number; byokUsed: number }
+  ): Promise<AdminAiUsageFeatureRow[]> {
+    const sums: FeatureSumRow[] = await db
+      .from('ai_feature_token_usages as f')
+      .join('organizations as o', 'o.id', 'f.organization_id')
+      .whereNot('o.slug', DEMO_ORG_SLUG)
+      .where('f.month', month)
+      .select('f.feature')
+      .sum('f.tokens_used as used')
+      .sum('f.byok_tokens_used as byok_used')
+      .groupBy('f.feature')
+
+    const rows: AdminAiUsageFeatureRow[] = sums
+      .map((row) => ({
+        feature: row.feature,
+        tokensUsed: Number(row.used ?? 0),
+        byokTokensUsed: Number(row.byok_used ?? 0),
+      }))
+      .sort(
+        (a, b) =>
+          b.tokensUsed - a.tokensUsed ||
+          b.byokTokensUsed - a.byokTokensUsed ||
+          a.feature.localeCompare(b.feature)
+      )
+
+    const tokensUsed = total.used - rows.reduce((sum, row) => sum + row.tokensUsed, 0)
+    const byokTokensUsed = total.byokUsed - rows.reduce((sum, row) => sum + row.byokTokensUsed, 0)
+    if (tokensUsed > 0 || byokTokensUsed > 0) {
+      rows.push({
+        feature: 'unattributed',
+        tokensUsed: Math.max(tokensUsed, 0),
+        byokTokensUsed: Math.max(byokTokensUsed, 0),
+      })
+    }
+    return rows
   }
 
   /** Usage des surfaces publiques sur le mois : totaux et détail par jour. */

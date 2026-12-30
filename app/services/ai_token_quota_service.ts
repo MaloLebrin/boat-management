@@ -1,8 +1,10 @@
 import { QuotaExceededError } from '#exceptions/quota_errors'
+import AiFeatureTokenUsage from '#models/ai_feature_token_usage'
 import AiTokenUsage from '#models/ai_token_usage'
 import type Organization from '#models/organization'
 import AiTokenThresholdCrossed from '#events/ai_token_threshold_crossed'
 import type { AdminAiQuotaOverride } from '#shared/types/admin'
+import type { AiFeature } from '#shared/types/ai'
 import { PLAN_LIMITS, getUpgradeTier } from '#shared/types/plan'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
@@ -204,20 +206,33 @@ export default class AiTokenQuotaService {
     return (await this.getUsage(org.id)) < limit
   }
 
-  async recordUsage(org: Organization, tokensUsed: number): Promise<void> {
+  /**
+   * Émarge les tokens payés par la clé de l'app : compteur du quota et
+   * ventilation par feature (#1346), dans une seule instruction pour que les
+   * deux totaux ne puissent pas diverger.
+   */
+  async recordUsage(org: Organization, tokensUsed: number, feature: AiFeature): Promise<void> {
     if (tokensUsed <= 0) return
 
     const month = this.currentMonthKey()
     const limit = await this.monthlyLimit(org)
 
     const result = await db.rawQuery<{ rows: [{ tokens_used: string }] }>(
-      `INSERT INTO ai_token_usages (organization_id, month, tokens_used, created_at, updated_at)
+      `WITH by_feature AS (
+         INSERT INTO ai_feature_token_usages
+           (organization_id, month, feature, tokens_used, created_at, updated_at)
+         VALUES (?, ?, ?, ?, NOW(), NOW())
+         ON CONFLICT (organization_id, month, feature)
+         DO UPDATE SET tokens_used = ai_feature_token_usages.tokens_used + EXCLUDED.tokens_used,
+                      updated_at = NOW()
+       )
+       INSERT INTO ai_token_usages (organization_id, month, tokens_used, created_at, updated_at)
        VALUES (?, ?, ?, NOW(), NOW())
        ON CONFLICT (organization_id, month)
        DO UPDATE SET tokens_used = ai_token_usages.tokens_used + EXCLUDED.tokens_used,
                     updated_at = NOW()
        RETURNING tokens_used`,
-      [org.id, month, tokensUsed]
+      [org.id, month, feature, tokensUsed, org.id, month, tokensUsed]
     )
 
     if (limit !== null) {
@@ -242,25 +257,37 @@ export default class AiTokenQuotaService {
    * notification ne lisent que `tokens_used`, donc l'usage du copilote sur la
    * clé de l'org ne prive pas les autres fonctions IA du quota de l'app.
    */
-  async recordByokUsage(org: Organization, tokensUsed: number): Promise<void> {
+  async recordByokUsage(org: Organization, tokensUsed: number, feature: AiFeature): Promise<void> {
     if (tokensUsed <= 0) return
 
+    const month = this.currentMonthKey()
     await db.rawQuery(
-      `INSERT INTO ai_token_usages (organization_id, month, byok_tokens_used, created_at, updated_at)
+      `WITH by_feature AS (
+         INSERT INTO ai_feature_token_usages
+           (organization_id, month, feature, byok_tokens_used, created_at, updated_at)
+         VALUES (?, ?, ?, ?, NOW(), NOW())
+         ON CONFLICT (organization_id, month, feature)
+         DO UPDATE SET byok_tokens_used = ai_feature_token_usages.byok_tokens_used + EXCLUDED.byok_tokens_used,
+                      updated_at = NOW()
+       )
+       INSERT INTO ai_token_usages (organization_id, month, byok_tokens_used, created_at, updated_at)
        VALUES (?, ?, ?, NOW(), NOW())
        ON CONFLICT (organization_id, month)
        DO UPDATE SET byok_tokens_used = ai_token_usages.byok_tokens_used + EXCLUDED.byok_tokens_used,
                     updated_at = NOW()`,
-      [org.id, this.currentMonthKey(), tokensUsed]
+      [org.id, month, feature, tokensUsed, org.id, month, tokensUsed]
     )
   }
 
   /**
    * Supprime les mois **antérieurs** à `oldestKeptMonth` (`yyyy-MM`, comparé
    * comme une chaîne). Les mois gardés servent l'historique du back-office
-   * (#1126) ; le quota, lui, ne lit que le mois courant. Rend le nombre de lignes.
+   * (#1126) ; le quota, lui, ne lit que le mois courant. La ventilation par
+   * feature (#1346) suit la même rétention. Rend le nombre de lignes de
+   * `ai_token_usages` supprimées.
    */
   async purgeBefore(oldestKeptMonth: string): Promise<number> {
+    await AiFeatureTokenUsage.query().where('month', '<', oldestKeptMonth).delete()
     const deleted = await AiTokenUsage.query().where('month', '<', oldestKeptMonth).delete()
     return Number(deleted[0] ?? 0)
   }
