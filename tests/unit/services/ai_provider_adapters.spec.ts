@@ -18,7 +18,7 @@ import {
   toGoogleContents,
   toGoogleTools,
 } from '#services/ai/providers/google_provider'
-import { toMistralMessages } from '#services/ai/providers/mistral_provider'
+import { mistralSamplingOptions, toMistralMessages } from '#services/ai/providers/mistral_provider'
 import { toOpenAiMessages } from '#services/ai/providers/openai_provider'
 import type { AiModelMessage, AiToolDefinition } from '#shared/types/ai'
 
@@ -309,5 +309,23 @@ test.group('Adaptateurs IA — délai des appels fournisseur (#853)', () => {
   test("un tour de chat a moins de marge qu'une analyse", ({ assert }) => {
     assert.isBelow(AI_CHAT_TIMEOUT_MS, AI_ANALYSIS_TIMEOUT_MS)
     assert.equal(AI_SDK_MAX_RETRIES, 1)
+  })
+})
+
+test.group('Adaptateur Mistral — température et sortie JSON (#1344)', () => {
+  test("rien n'est transmis quand l'appelant ne demande rien", ({ assert }) => {
+    assert.deepEqual(mistralSamplingOptions({}), {})
+    assert.deepEqual(mistralSamplingOptions({ jsonOutput: false }), {})
+  })
+
+  test('la température passe telle quelle, zéro compris', ({ assert }) => {
+    assert.deepEqual(mistralSamplingOptions({ temperature: 0 }), { temperature: 0 })
+  })
+
+  test('la sortie JSON active le JSON mode', ({ assert }) => {
+    assert.deepEqual(mistralSamplingOptions({ temperature: 0.2, jsonOutput: true }), {
+      temperature: 0.2,
+      responseFormat: { type: 'json_object' },
+    })
   })
 })

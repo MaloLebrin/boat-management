@@ -29,6 +29,17 @@ Signaux injectés :
 
 Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions_prompt.ts`) restent purs : les labels du catalogue arrivent déjà localisés dans l'input.
 
+## Appel du modèle et sortie invalide (#1344)
+
+`AiAnalysisService.#requestSuggestions` est le chemin unique des trois kinds « suggestions » :
+
+- **Appel** : température `AI_SUGGESTIONS_TEMPERATURE` (0,2) et sortie JSON (`jsonOutput`, le JSON mode de Mistral).
+- **Contrat** : le prompt demande `{"suggestions":[{"text":"…"}]}`. `parseSuggestionsResponse` lit cet objet, tolère un tableau nu, écarte les entrées non conformes ou au texte vide. `response_text` stocke toujours le tableau de `{text}`.
+- **Relance** : une sortie dont il ne reste aucune suggestion est relancée **une fois**, dans la même session de passerelle (une réservation de quota, tokens des deux appels émargés).
+- **Échec** : `AiInvalidResponseError`, **aucune ligne enregistrée**. Le refresh manuel affiche `flash.ai.analysisError` ; le job journalise l'erreur, ne compte ni ne notifie le scope, et le retente au run suivant.
+
+Un scope dont le modèle échoue durablement est donc retenté chaque jour (deux appels), dans la limite du quota de tokens de l'organisation.
+
 ## Job planifié `GenerateAiSuggestions`
 
 - Cron `0 5 * * *` Europe/Paris (`start/scheduler.ts`), queue `ai`. Le job ne fait que **distribuer** (#1068) : un `GenerateAiSuggestionsForOrg` par organisation éligible (hors démo, `canUseAI`, quota de tokens restant), clé de dédup `generate_ai_suggestions:org:<id>:<jour>` (`OrganizationJobFanOutService`). Un second lancement le même jour ne remet en file que les organisations en échec.
@@ -37,7 +48,7 @@ Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions
   1. skip org démo (`DEMO_ORG_SLUG`), `!canUseAI`, quota mensuel de tokens épuisé ;
   2. une génération par (bateau|moteur) × **locale distincte des membres** ;
   3. skip si dernière analyse < `MIN_AGE_DAYS` (7 j) ou `context_hash` inchangé ;
-  4. `QuotaExceededError` en cours de route → org abandonnée, run poursuivi ; toute autre erreur → log + bateau suivant ;
+  4. `QuotaExceededError` en cours de route → org abandonnée, run poursuivi ; toute autre erreur (dont `AiInvalidResponseError`) → log + scope suivant, sans ligne enregistrée ;
   5. plafond `MAX_GENERATIONS_PER_DAY` (200) **par jour, toutes organisations confondues** : chaque run en déduit les analyses proactives (`userId: null`) déjà créées depuis minuit (Paris).
 - Notifications : une `ai.suggestions_ready` par bateau régénéré × admin, locale de l'admin, `createIfNotRecent` (`metadataKey: 'boatId'`, 6 jours) — cf. `docs/domain/notifications.md`.
 

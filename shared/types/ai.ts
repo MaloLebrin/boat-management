@@ -106,6 +106,10 @@ export interface AiProviderRequest {
   timeoutMs: number
   /** Annulé par la passerelle à l'échéance : à transmettre au SDK. */
   signal: AbortSignal
+  /** Cf. `AiGatewayCallOptions.temperature`. */
+  temperature?: number
+  /** Cf. `AiGatewayCallOptions.jsonOutput`. */
+  jsonOutput?: boolean
 }
 
 /**
@@ -141,6 +145,12 @@ export const AI_FEATURES = [
 ] as const
 export type AiFeature = (typeof AI_FEATURES)[number]
 
+/** Features dont la sortie est une liste de suggestions (`AiSuggestion[]`). */
+export type SuggestionsFeature = Extract<
+  AiFeature,
+  'fleet_analysis' | 'boat_suggestions' | 'engine_suggestions'
+>
+
 /**
  * Qui paie un appel IA — c'est ce qui décide du contrôle avant l'appel et de
  * l'émargement après (#1064) :
@@ -173,6 +183,18 @@ export interface AiGatewayCallOptions {
    */
   model?: string | null
   tools?: AiToolDefinition[]
+  /**
+   * Température d'échantillonnage (#1344). Absente : défaut du fournisseur.
+   * Seul l'adaptateur Mistral la transmet — les features qui la fixent
+   * partent toutes sur la clé de l'app.
+   */
+  temperature?: number
+  /**
+   * Demande au fournisseur une sortie JSON garantie parsable (#1344) : le
+   * « JSON mode » de Mistral, qui rend un **objet**. Le prompt doit lui-même
+   * demander du JSON. Ignoré par les autres adaptateurs.
+   */
+  jsonOutput?: boolean
 }
 
 /**

@@ -212,6 +212,8 @@ export interface FakeAiCall {
   /** `null` quand aucun outil n'est proposé au modèle. */
   tools: AiToolDefinition[] | null
   timeoutMs: number
+  temperature: number | null
+  jsonOutput: boolean
 }
 
 /**
@@ -247,6 +249,8 @@ export function swapFakeAiProvider(
         apiKey: request.apiKey,
         tools: request.tools.length > 0 ? request.tools : null,
         timeoutMs: request.timeoutMs,
+        temperature: request.temperature ?? null,
+        jsonOutput: request.jsonOutput ?? false,
       })
       const turn = turns[Math.min(calls.length - 1, turns.length - 1)]
       if (turn.error) throw turn.error

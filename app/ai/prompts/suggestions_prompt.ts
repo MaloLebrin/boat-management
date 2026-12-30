@@ -1,5 +1,6 @@
 import { ENGINE_STROKE_SHORT_LABELS, resolveEngineStrokeType } from '#shared/helpers/engine_stroke'
-import { extractLlmJsonArray } from '#ai/llm_output'
+import { extractLlmJsonArray, extractLlmJsonObject } from '#ai/llm_output'
+import { AiInvalidResponseError } from '#exceptions/ai_errors'
 import type {
   AiSuggestion,
   AiSuggestionLocale,
@@ -20,17 +21,19 @@ import { aiSuggestionValidator } from '#validators/ai_output'
  * ni base de données.
  */
 
+const WHAT = 'Suggestions response'
+
 const SYSTEM_PROMPTS: Record<AiSuggestionLocale, string> = {
   fr: `Tu es un expert en maintenance marine pour une application de gestion de flotte.
-Réponds UNIQUEMENT avec un tableau JSON valide d'objets. Chaque objet a une seule clé "text" contenant une suggestion courte et concrète rédigée en français (maximum 120 caractères).
+Réponds UNIQUEMENT avec un objet JSON valide, qui a une seule clé "suggestions" : un tableau d'objets. Chaque objet a une seule clé "text" contenant une suggestion courte et concrète rédigée en français (maximum 120 caractères).
 Rédige toutes les suggestions en français, quelle que soit la langue des données fournies.
-Retourne entre 2 et 5 suggestions. N'inclus aucun texte en dehors du tableau JSON.
-Exemple: [{"text":"Vérifier l'antifouling — dernière application il y a 13 mois"},{"text":"Vidange moteur à planifier — 490h atteintes"}]`,
+Retourne entre 2 et 5 suggestions. N'inclus aucun texte en dehors de l'objet JSON.
+Exemple: {"suggestions":[{"text":"Vérifier l'antifouling — dernière application il y a 13 mois"},{"text":"Vidange moteur à planifier — 490h atteintes"}]}`,
   en: `You are a marine maintenance expert working on a fleet management application.
-Reply ONLY with a valid JSON array of objects. Each object has a single "text" key holding a short, concrete suggestion written in English (120 characters max).
+Reply ONLY with a valid JSON object holding a single "suggestions" key: an array of objects. Each object has a single "text" key holding a short, concrete suggestion written in English (120 characters max).
 Write every suggestion in English, whatever the language of the data provided.
-Return between 2 and 5 suggestions. Do not include any text outside the JSON array.
-Example: [{"text":"Check the antifouling — last applied 13 months ago"},{"text":"Schedule an engine oil change — 490h reached"}]`,
+Return between 2 and 5 suggestions. Do not include any text outside the JSON object.
+Example: {"suggestions":[{"text":"Check the antifouling — last applied 13 months ago"},{"text":"Schedule an engine oil change — 490h reached"}]}`,
 }
 
 interface PromptLabels {
@@ -277,28 +280,49 @@ Dernières maintenances (5 max) :
 ${eventsList}`
 }
 
+const CORRECTIVE_MESSAGES: Record<AiSuggestionLocale, string> = {
+  fr: 'Ta réponse est inexploitable. Réponds uniquement par l\'objet JSON demandé — {"suggestions":[{"text":"…"}]} — sans aucun texte autour.',
+  en: 'Your answer cannot be used. Reply only with the requested JSON object — {"suggestions":[{"text":"…"}]} — with no text around it.',
+}
+
+/** Message de la relance corrective (#1344), dans la langue du prompt. */
+export function buildSuggestionsCorrectiveMessage(locale: AiSuggestionLocale): string {
+  return CORRECTIVE_MESSAGES[locale]
+}
+
+/**
+ * Entrées brutes de la réponse : le tableau `suggestions` de l'objet demandé,
+ * ou — tolérance au petit modèle et à l'ancien contrat — un tableau nu.
+ */
+function extractSuggestionItems(raw: string): unknown[] {
+  try {
+    const { suggestions } = extractLlmJsonObject(raw, WHAT)
+    if (Array.isArray(suggestions)) return suggestions
+  } catch {
+    // Pas d'objet lisible : on tente le tableau nu.
+  }
+  return extractLlmJsonArray(raw, WHAT)
+}
+
 /**
  * Parse la réponse du modèle en liste de suggestions (flotte, bateau, moteur).
  *
- * Contrairement aux diagnostics, une sortie inexploitable n'est pas fatale :
- * un JSON illisible donne une liste vide, et chaque entrée qui ne passe pas
- * `aiSuggestionValidator` (#1064) est écartée — les autres sont gardées.
+ * Une entrée qui ne passe pas `aiSuggestionValidator` (#1064) est écartée, les
+ * autres sont gardées. Une sortie dont il ne reste **rien** — JSON illisible,
+ * ou aucune entrée conforme — lève `AiInvalidResponseError` (#1344) : rendre
+ * une liste vide la faisait enregistrer comme une analyse aboutie.
  */
 export async function parseSuggestionsResponse(raw: string): Promise<AiSuggestion[]> {
-  let items: unknown[]
-  try {
-    items = extractLlmJsonArray(raw, 'Suggestions response')
-  } catch {
-    return []
-  }
-
   const suggestions: AiSuggestion[] = []
-  for (const item of items) {
+  for (const item of extractSuggestionItems(raw)) {
     try {
       suggestions.push(await aiSuggestionValidator.validate(item))
     } catch {
       // Entrée non conforme : écartée, les autres suggestions restent.
     }
+  }
+  if (suggestions.length === 0) {
+    throw new AiInvalidResponseError(`${WHAT} holds no usable suggestion`)
   }
   return suggestions
 }
