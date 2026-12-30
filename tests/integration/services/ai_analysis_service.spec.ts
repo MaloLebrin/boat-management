@@ -11,6 +11,7 @@ import app from '@adonisjs/core/services/app'
 import AiAnalysisService from '#services/ai_analysis_service'
 import type { AiModelMessage } from '#shared/types/ai'
 import type { BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
+import { computeContextHash } from '#utils/context_hash'
 import { DateTime } from 'luxon'
 import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
 
@@ -202,6 +203,10 @@ const FLEET_INPUT: FleetAnalysisInput = {
       enginesCount: 1,
       sailsCount: 2,
       hasRig: true,
+      openTasks: 1,
+      overdueTasks: 0,
+      lowStockParts: [],
+      safety: null,
     },
   ],
   urgentMaintenance: [
@@ -215,6 +220,7 @@ const FLEET_INPUT: FleetAnalysisInput = {
     },
   ],
   stats: { boats: 1, engines: 1, sails: 2, rigs: 1, urgentMaintenance: 1 },
+  safetyCompliance: { checked: 1, compliant: 1, withIssues: 0, withoutZone: 0 },
 }
 
 const BOAT_INPUT: BoatSuggestionsInput = {
@@ -382,7 +388,7 @@ test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group
   test("deux sorties inexploitables : l'appel lève, rien n'est enregistré, les tokens sont dus", async ({
     assert,
   }) => {
-    const calls = swapFakeAiProvider(['pas du JSON', '{"suggestions":[]}'], 10)
+    const calls = swapFakeAiProvider(['pas du JSON', '[]'], 10)
     const { org, user, boat, svc } = await setup()
 
     await assert.rejects(
@@ -394,6 +400,49 @@ test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group
     assert.isNull(await AiAnalysis.query().where('boatId', boat.id).first())
     const usage = await AiTokenUsage.query().where('organizationId', org.id).firstOrFail()
     assert.equal(usage.tokensUsed, 20)
+  })
+
+  test('« rien à signaler » est enregistré tel quel, sans relance (#1345)', async ({ assert }) => {
+    const calls = swapFakeAiProvider('{"suggestions":[]}')
+    const { org, user, boat, svc } = await setup()
+
+    const suggestions = await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    assert.deepEqual(suggestions, [])
+    assert.lengthOf(calls, 1)
+    const stored = await AiAnalysis.query().where('boatId', boat.id).firstOrFail()
+    assert.deepEqual(JSON.parse(stored.responseText), [])
+    assert.equal(stored.contextHash, computeContextHash(BOAT_INPUT))
+  })
+
+  test('une liste vide obtenue à la relance est enregistrée elle aussi (#1345)', async ({
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider(['pas du JSON', '{"suggestions":[]}'])
+    const { org, user, svc } = await setup()
+
+    assert.deepEqual(await svc.generateFleetAnalysis(user.id, org, FLEET_INPUT, 'fr'), [])
+
+    assert.lengthOf(calls, 2)
+    const stored = await AiAnalysis.query().where('userId', user.id).firstOrFail()
+    assert.deepEqual(JSON.parse(stored.responseText), [])
+  })
+
+  test("la date du jour part au modèle sans entrer dans l'empreinte (#1345)", async ({
+    assert,
+  }) => {
+    const calls = swapFakeAiProvider(VALID)
+    const { org, user, boat, svc } = await setup()
+    const today = DateTime.now().toISODate()!
+
+    await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
+
+    const userMessage = calls[0].messages.find((message) => message.role === 'user')!.content
+    assert.include(userMessage, `Date du jour : ${today}`)
+    // L'empreinte ne dépend que de l'input : identique demain, à données égales.
+    const stored = await AiAnalysis.query().where('boatId', boat.id).firstOrFail()
+    assert.equal(stored.contextHash, computeContextHash(BOAT_INPUT))
+    assert.notInclude(JSON.stringify(BOAT_INPUT), today)
   })
 
   test("l'analyse de flotte suit le même chemin", async ({ assert }) => {

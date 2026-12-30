@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import { DateTime } from 'luxon'
 import AiAnalysis from '#models/ai_analysis'
+import BoatMaintenanceTask from '#models/boat_maintenance_task'
 import AiTokenUsage from '#models/ai_token_usage'
 import Notification from '#models/notification'
 import OrganizationMembership from '#models/organization_membership'
@@ -114,6 +115,67 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     assert.equal(second.generated, 2)
   })
 
+  test('« rien à signaler » : analyse enregistrée et comptée, aucune notification (#1345)', async ({
+    assert,
+  }) => {
+    restoreFakeAiProvider()
+    calls = swapFakeAiProvider('{"suggestions":[]}')
+    const { org, admin, boat } = await createProOrgWithBoat()
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    // Bateau + moteur, un seul appel chacun : une liste vide ne se relance pas.
+    assert.lengthOf(calls, 2)
+    assert.equal(result.generated, 2)
+    assert.equal(result.generatedEmpty, 2)
+    assert.equal(result.notified, 0)
+
+    const boatAnalysis = await orgAnalyses(org.id)
+      .where('kind', 'boat_suggestions')
+      .where('boatId', boat.id)
+      .firstOrFail()
+    assert.deepEqual(JSON.parse(boatAnalysis.responseText), [])
+    assert.match(boatAnalysis.contextHash ?? '', /^[0-9a-f]{64}$/)
+    const notifications = await Notification.query()
+      .where('userId', admin.id)
+      .where('type', 'ai.suggestions_ready')
+    assert.lengthOf(notifications, 0)
+
+    // Le scope est traité : passé la cadence, un contexte inchangé ne rappelle
+    // pas le modèle — contrairement à une sortie illisible, retentée.
+    await backdateAnalyses(org.id)
+    const second = await svc.run(org.id)
+    assert.lengthOf(calls, 2)
+    assert.equal(second.generated, 0)
+    assert.equal(second.skippedUnchanged, 2)
+  })
+
+  test('un bateau sans suggestion ne notifie pas, son moteur qui en a une si (#1345)', async ({
+    assert,
+  }) => {
+    restoreFakeAiProvider()
+    // Ordre des scopes : bateau d'abord, puis moteur.
+    calls = swapFakeAiProvider([
+      '{"suggestions":[]}',
+      '{"suggestions":[{"text":"Remplacer la turbine"}]}',
+    ])
+    const { org, admin } = await createProOrgWithBoat()
+
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    const result = await svc.run(org.id)
+
+    assert.equal(result.generated, 2)
+    assert.equal(result.generatedEmpty, 1)
+    assert.equal(result.notified, 1)
+    const notifications = await Notification.query()
+      .where('userId', admin.id)
+      .where('type', 'ai.suggestions_ready')
+    assert.lengthOf(notifications, 1)
+    // Le compteur de la notification ne compte que l'analyse qui a un contenu.
+    assert.equal(notifications[0].metadata?.count, 1)
+  })
+
   test('an immediate second run regenerates nothing (cadence)', async ({ assert }) => {
     const { org } = await createProOrgWithBoat()
 
@@ -141,6 +203,42 @@ test.group('AiProactiveSuggestionService — scheduled generation', (group) => {
     await svc.run()
 
     assert.lengthOf(await orgAnalyses(org.id), analysesAfterFirst.length)
+  })
+
+  test('une échéance qui passe en retard relance une analyse au contexte inchangé (#1345)', async ({
+    assert,
+  }) => {
+    restoreFakeAiProvider()
+    calls = swapFakeAiProvider('{"suggestions":[]}')
+    const { org, boat } = await createProOrgWithBoat()
+    const svc = await app.container.make(AiProactiveSuggestionService)
+    // Échue il y a 3 jours, encore à venir lors de l'analyse d'il y a 8 jours.
+    const task = await BoatMaintenanceTask.create({
+      boatId: boat.id,
+      subject: 'hull',
+      title: 'Carénage',
+      status: 'open',
+      dueAt: DateTime.now().minus({ days: 3 }),
+    })
+    await svc.run(org.id)
+    assert.lengthOf(calls, 2)
+    await backdateAnalyses(org.id)
+
+    const result = await svc.run(org.id)
+
+    // Le bateau seul : la tâche ne vise pas le moteur, qui reste inchangé.
+    assert.equal(result.generated, 1)
+    assert.equal(result.skippedUnchanged, 1)
+    assert.lengthOf(calls, 3)
+    assert.include(calls[2].messages.at(-1)!.content, 'en retard de 3 j')
+
+    // Une tâche close ne relance rien, passé la mise à jour de l'empreinte.
+    await task.merge({ status: 'done' }).save()
+    await backdateAnalyses(org.id)
+    await svc.run(org.id)
+    await backdateAnalyses(org.id)
+    const last = await svc.run(org.id)
+    assert.equal(last.generated, 0)
   })
 
   test('a data change triggers a regeneration and a deduplicated notification', async ({

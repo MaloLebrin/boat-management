@@ -391,7 +391,7 @@ test.group('BoatShowPageService (unit)', () => {
     assert.isFalse(props.pricingEnabled)
     assert.isNull(instrumentSource)
     assert.notInclude(calls, 'pricingEnabled')
-    assert.deepEqual(await lazy(props, 'aiSuggestions').fn(), [])
+    assert.deepEqual(await lazy(props, 'aiSuggestions').fn(), { analyzed: false, suggestions: [] })
   })
 
   test('does not read the instrument source when the plan has no instruments', async ({
@@ -439,7 +439,10 @@ test.group('BoatShowPageService (unit)', () => {
 
     assert.deepEqual(await lazy(props, 'maintenanceAssignees').fn(), [{ id: 3, fullName: 'Ada' }])
     assert.deepEqual(await lazy(props, 'portOptions').fn(), [{ id: 12, name: 'Nice' }])
-    assert.deepEqual(await lazy(props, 'aiSuggestions').fn(), [{ title: 'Vidange' }])
+    assert.deepEqual(await lazy(props, 'aiSuggestions').fn(), {
+      analyzed: true,
+      suggestions: [{ title: 'Vidange' }],
+    })
     assert.deepEqual(await lazy(props, 'navigationLogs').fn(), [])
     assert.deepEqual(calls, [
       'maintenanceAssignees',

@@ -94,7 +94,60 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
     }
   })
 
-  test('the deferred aiSuggestions prop resolves to [] without any analysis (#478)', async ({
+  test("« rien à signaler » : analyse vide enregistrée, message d'information, pas d'erreur (#1345)", async ({
+    client,
+    assert,
+  }) => {
+    swapFakeAiProvider('{"suggestions":[]}')
+    try {
+      const user = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+      const engine = await BoatEngineFactory.merge({ boatId: boat.id }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/engines/${engine.id}/suggestions`)
+        .loginAs(user)
+        .redirects(0)
+
+      response.assertStatus(302)
+      response.assertFlashMissing('error')
+      response.assertFlashMessage('info', 'Analysis complete: nothing to report for now.')
+
+      const analysis = await AiAnalysis.query()
+        .where('kind', 'engine_suggestions')
+        .where('boatEngineId', engine.id)
+        .firstOrFail()
+      assert.deepEqual(JSON.parse(analysis.responseText), [])
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
+
+  test("une sortie illisible reste une erreur : rien d'enregistré, pas de « rien à signaler » (#1345)", async ({
+    client,
+    assert,
+  }) => {
+    swapFakeAiProvider('pas du JSON')
+    try {
+      const user = await createAdminUser()
+      const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+      const engine = await BoatEngineFactory.merge({ boatId: boat.id }).create()
+
+      const response = await client
+        .post(`/ai/boats/${boat.id}/engines/${engine.id}/suggestions`)
+        .loginAs(user)
+        .redirects(0)
+
+      response.assertStatus(302)
+      response.assertFlashMissing('info')
+      assert.property(response.flashMessages(), 'error')
+      assert.isNull(await AiAnalysis.query().where('boatEngineId', engine.id).first())
+    } finally {
+      restoreFakeAiProvider()
+    }
+  })
+
+  test('the deferred aiSuggestions prop is never null without any analysis (#478)', async ({
     client,
     assert,
   }) => {
@@ -109,7 +162,7 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
 
     response.assertStatus(200)
     const props = response.inertiaProps as { aiSuggestions: unknown }
-    assert.deepEqual(props.aiSuggestions, [])
+    assert.deepEqual(props.aiSuggestions, { analyzed: false, suggestions: [] })
   })
 
   test('the deferred aiSuggestions prop surfaces a scheduled analysis (userId NULL)', async ({
@@ -141,7 +194,10 @@ test.group('AI engine suggestions — engineSuggestions (functional)', (group) =
 
     response.assertStatus(200)
     const props = response.inertiaProps as { aiSuggestions: unknown }
-    assert.deepEqual(props.aiSuggestions, [{ text: 'Scheduled suggestion' }])
+    assert.deepEqual(props.aiSuggestions, {
+      analyzed: true,
+      suggestions: [{ text: 'Scheduled suggestion' }],
+    })
   })
 
   for (const plan of ['starter', 'pro'] as const) {

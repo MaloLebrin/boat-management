@@ -9,7 +9,7 @@ import { EngineNotDiagnosticEligibleError } from '#exceptions/diagnostic_errors'
 import AiSuggestionContextService from '#services/ai_suggestion_context_service'
 import BoatHullService from '#services/boat_hull_service'
 import { BoatNotFoundError } from '#exceptions/boat_errors'
-import DashboardService from '#services/dashboard_service'
+import AiFleetContextService from '#services/ai_fleet_context_service'
 import QuotaService from '#services/quota_service'
 import { AiInvalidResponseError, AiProviderTimeoutError } from '#exceptions/ai_errors'
 import { QuotaExceededError, quotaFlashKey } from '#exceptions/quota_errors'
@@ -23,7 +23,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 export default class AiController {
   constructor(
     private aiQueueService: AiQueueService,
-    private dashboardService: DashboardService,
+    private fleetContextService: AiFleetContextService,
     private aiAnalysisService: AiAnalysisService,
     private boatService: BoatHullService,
     private suggestionContextService: AiSuggestionContextService,
@@ -63,15 +63,17 @@ export default class AiController {
     this.quotaService.assertCanUseAI(user.organization)
 
     try {
-      const data = await this.dashboardService.getForUser(user)
+      const input = await this.fleetContextService.buildFleetInput(user)
       await this.aiAnalysisService.generateFleetAnalysis(
         user.id,
         user.organization,
-        data,
+        input,
         toAppLocale(i18n.locale),
         user.organization.aiSystemPrompt,
         user.organization.aiModelOverride
       )
+      // Une liste vide (#1345) n'appelle aucun flash ici : le panneau du
+      // tableau de bord distingue déjà « aucune suggestion » de « pas d'analyse ».
     } catch (error) {
       if (error instanceof QuotaExceededError) {
         session.flash('error', i18n.t(quotaFlashKey(error)))
@@ -105,7 +107,7 @@ export default class AiController {
       // deux chemins produisent le même input, donc le même `contextHash`.
       const input = await this.suggestionContextService.buildBoatInput(boat.id)
 
-      await this.aiAnalysisService.generateBoatSuggestions(
+      const suggestions = await this.aiAnalysisService.generateBoatSuggestions(
         user.id,
         boat.id,
         user.organization,
@@ -114,6 +116,9 @@ export default class AiController {
         user.organization.aiSystemPrompt,
         user.organization.aiModelOverride
       )
+      // Liste vide = réponse valide (#1345). Le panneau l'affiche ; ce message
+      // confirme que l'analyse a tourné quand il disait déjà la même chose.
+      if (suggestions.length === 0) session.flash('info', i18n.t('flash.ai.nothingToReport'))
     } catch (error) {
       if (error instanceof BoatNotFoundError) {
         // no flash — boat not found is handled silently
@@ -159,7 +164,7 @@ export default class AiController {
       const locale = toAppLocale(i18n.locale)
       const input = await this.suggestionContextService.buildEngineInput(boat, engine, locale)
 
-      await this.aiAnalysisService.generateEngineSuggestions(
+      const suggestions = await this.aiAnalysisService.generateEngineSuggestions(
         user.id,
         boat.id,
         engine.id,
@@ -169,6 +174,7 @@ export default class AiController {
         user.organization.aiSystemPrompt,
         user.organization.aiModelOverride
       )
+      if (suggestions.length === 0) session.flash('info', i18n.t('flash.ai.nothingToReport'))
     } catch (error) {
       if (error instanceof BoatNotFoundError) {
         // no flash — boat not found is handled silently

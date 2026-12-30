@@ -34,7 +34,7 @@ import type {
   NavigationLogPortOption,
   NavigationLogRow,
 } from '~/types/boat_show'
-import type { AiSuggestion } from '#shared/types/ai'
+import type { AiSuggestionsPanelData } from '#shared/types/ai'
 import type { BoatShowTabKey } from '~/composables/use_boat_show_tabs'
 import { isTabDataReady } from '~/utils/boat_show_tab_data'
 import type { BoatPricingRow } from '../../../../shared/types/boat_pricing'
@@ -65,7 +65,7 @@ const props = defineProps<{
   mappingProposals?: BoatShowMappingProposals
   portOptions?: NavigationLogPortOption[]
   crewMemberOptions?: CrewMemberOption[]
-  aiSuggestions?: AiSuggestion[] | null
+  aiSuggestions?: AiSuggestionsPanelData | null
   positionHistory: BoatPositionHistoryRow[]
   latestGpsPosition: BoatPositionHistoryRow | null
   canManageMaintenance: boolean

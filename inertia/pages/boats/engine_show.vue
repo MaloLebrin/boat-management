@@ -24,7 +24,7 @@ import type { InventoryItemOption } from '#shared/types/inventory'
 import { useTabDeepLink } from '~/composables/use_tab_deep_link'
 import { useT } from '~/composables/use_t'
 import { engineDisplayTitle } from '~/utils/boat_enum_labels'
-import type { AiSuggestion } from '#shared/types/ai'
+import type { AiSuggestionsPanelData } from '#shared/types/ai'
 import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 import type { MaintenanceTaskPermissions, TaskEquipmentSource } from '#shared/types/maintenance'
 
@@ -42,7 +42,7 @@ const props = defineProps<{
   /** Droit `incidents.create` : bouton « Incident » de l'en-tête (#813). */
   canReportIncident: boolean
   /** Prop différée (deferJson) — `undefined` tant qu'Inertia ne l'a pas résolue. */
-  aiSuggestions?: AiSuggestion[] | null
+  aiSuggestions?: AiSuggestionsPanelData | null
   /** `?tab=` vu par le serveur : le rendu SSR part du bon onglet (#463). */
   initialTab?: string | null
   /** Articles du stock central (#892), `null` si le plan ou le rôle ne l'ouvre pas. */

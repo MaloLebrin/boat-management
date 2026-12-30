@@ -14,8 +14,10 @@ import NotificationService from '#services/notification_service'
 import QuotaService from '#services/quota_service'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import { toAppLocale } from '#shared/helpers/locale_path'
-import type { AiSuggestionLocale } from '#shared/types/ai'
+import type { AiSuggestion, AiSuggestionLocale } from '#shared/types/ai'
+import { hasCrossedDeadline } from '#ai/prompts/deadlines'
 import { computeContextHash } from '#utils/context_hash'
+import { parisDay } from '#utils/paris_day'
 
 /** Cadence : pas de régénération d'une analyse plus récente que N jours. */
 const MIN_AGE_DAYS = 7
@@ -32,7 +34,10 @@ const MAX_GENERATIONS_PER_DAY = 200
 const PROACTIVE_KINDS = ['boat_suggestions', 'engine_suggestions'] as const
 
 export interface ProactiveRunResult {
+  /** Analyses enregistrées, listes vides comprises. */
   generated: number
+  /** Dont celles où le modèle n'a rien eu à signaler (#1345) : aucune notification. */
+  generatedEmpty: number
   skippedRecent: number
   skippedUnchanged: number
   notified: number
@@ -52,10 +57,13 @@ interface RegeneratedBoat {
  * Parcourt les organisations éligibles (`canUseAI`, quota de tokens non
  * épuisé, hors démo) et régénère les analyses dont le contexte a changé —
  * comparaison de `contextHash` avec la dernière analyse du scope, cadence
- * minimale de {@link MIN_AGE_DAYS} jours. Les lignes créées portent
+ * minimale de {@link MIN_AGE_DAYS} jours — ou dont une échéance datée a franchi
+ * un seuil depuis (`hasCrossedDeadline`, #1345). Les lignes créées portent
  * `userId: null` : elles appartiennent à l'organisation. Chaque bateau
- * régénéré vaut une notification `ai.suggestions_ready` aux admins de l'org
- * (anti-spam `createIfNotRecent`, cf. `NotificationScanService`).
+ * régénéré **avec au moins une suggestion** vaut une notification
+ * `ai.suggestions_ready` aux admins de l'org (anti-spam `createIfNotRecent`,
+ * cf. `NotificationScanService`). Une analyse vide (#1345) est enregistrée —
+ * le scope est traité, son empreinte posée — sans prévenir personne.
  *
  * Orgs et analyses sont traitées séquentiellement : le verrou d'org du quota
  * est mono-processus et Mistral limite le débit — paralléliser n'apporterait
@@ -95,6 +103,7 @@ export default class AiProactiveSuggestionService {
   async run(organizationId?: number): Promise<ProactiveRunResult> {
     const result: ProactiveRunResult = {
       generated: 0,
+      generatedEmpty: 0,
       skippedRecent: 0,
       skippedUnchanged: 0,
       notified: 0,
@@ -176,8 +185,11 @@ export default class AiProactiveSuggestionService {
           if (result.generated >= budget) return
 
           try {
-            const generated = await this.generateScopeIfStale(org, boat, scope, locale, result)
-            if (generated) this.recordRegeneratedBoat(regeneratedBoats, boat)
+            const suggestions = await this.generateScopeIfStale(org, boat, scope, locale, result)
+            // « Rien à signaler » ne mérite pas une notification (#1345).
+            if (suggestions !== null && suggestions > 0) {
+              this.recordRegeneratedBoat(regeneratedBoats, boat)
+            }
           } catch (error) {
             if (error instanceof QuotaExceededError) {
               // Quota de tokens atteint en cours de route : on abandonne
@@ -201,9 +213,13 @@ export default class AiProactiveSuggestionService {
 
   /**
    * Régénère un scope (bateau ou moteur) dans une locale si sa dernière
-   * analyse est assez ancienne ET que le contexte a changé.
+   * analyse est assez ancienne ET que le contexte a changé, ou qu'une échéance
+   * datée est devenue proche ou dépassée : le contexte est alors identique,
+   * mais une analyse vide ne doit pas taire cette échéance pour toujours. Les
+   * échéances en heures n'ont pas ce besoin, le compteur est dans le contexte.
    *
-   * @returns `true` si une analyse a été générée
+   * @returns le nombre de suggestions de l'analyse enregistrée (0 quand le
+   * modèle n'a rien à signaler), ou `null` si le scope a été sauté
    */
   private async generateScopeIfStale(
     org: Organization,
@@ -211,7 +227,7 @@ export default class AiProactiveSuggestionService {
     scope: { kind: 'boat_suggestions' | 'engine_suggestions'; engineId?: number },
     locale: AiSuggestionLocale,
     result: ProactiveRunResult
-  ): Promise<boolean> {
+  ): Promise<number | null> {
     const latest = await this.aiAnalysisService.getLatestForScope(
       scope.kind,
       org.id,
@@ -221,16 +237,21 @@ export default class AiProactiveSuggestionService {
 
     if (latest && latest.createdAt > DateTime.now().minus({ days: MIN_AGE_DAYS })) {
       result.skippedRecent++
-      return false
+      return null
     }
 
+    let suggestions: AiSuggestion[]
     if (scope.kind === 'boat_suggestions') {
       const input = await this.contextService.buildBoatInput(boat.id)
-      if (latest?.contextHash === computeContextHash(input)) {
+      const dates = [
+        ...openTaskDates(input.maintenanceTasks),
+        ...input.boat.safetyEquipment.map((item) => item.effectiveExpiryDate ?? item.expiryDate),
+      ]
+      if (isUpToDate(latest, input, dates)) {
         result.skippedUnchanged++
-        return false
+        return null
       }
-      await this.aiAnalysisService.generateBoatSuggestions(
+      suggestions = await this.aiAnalysisService.generateBoatSuggestions(
         null,
         boat.id,
         org,
@@ -242,11 +263,11 @@ export default class AiProactiveSuggestionService {
     } else {
       const engine = boat.engines.find((e) => e.id === scope.engineId)!
       const input = await this.contextService.buildEngineInput(boat, engine, locale)
-      if (latest?.contextHash === computeContextHash(input)) {
+      if (isUpToDate(latest, input, openTaskDates(input.maintenanceTasks))) {
         result.skippedUnchanged++
-        return false
+        return null
       }
-      await this.aiAnalysisService.generateEngineSuggestions(
+      suggestions = await this.aiAnalysisService.generateEngineSuggestions(
         null,
         boat.id,
         engine.id,
@@ -259,7 +280,8 @@ export default class AiProactiveSuggestionService {
     }
 
     result.generated++
-    return true
+    if (suggestions.length === 0) result.generatedEmpty++
+    return suggestions.length
   }
 
   private recordRegeneratedBoat(map: Map<number, RegeneratedBoat>, boat: Boat): void {
@@ -342,4 +364,21 @@ export default class AiProactiveSuggestionService {
       .where('role', 'admin')
       .preload('user')
   }
+}
+
+/** Échéances datées des tâches encore ouvertes. */
+function openTaskDates(
+  tasks: Array<{ status: string; dueAt: string | null }>
+): Array<string | null> {
+  return tasks.filter((task) => task.status === 'open').map((task) => task.dueAt)
+}
+
+/** Même contexte que la dernière analyse, et aucune échéance franchie depuis. */
+function isUpToDate(
+  latest: AiAnalysis | null,
+  input: unknown,
+  dates: Array<string | null>
+): boolean {
+  if (latest?.contextHash !== computeContextHash(input)) return false
+  return !hasCrossedDeadline(dates, parisDay(latest.createdAt), parisDay())
 }
