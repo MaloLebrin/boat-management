@@ -43,6 +43,7 @@ const RULE_META: Record<string, string[]> = {
   'array.maxLength': ['max'],
   'distinct': ['fields'],
   'date': [],
+  'date.beforeOrEqual': ['expectedValue', 'compare'],
   'date.afterField': ['otherField', 'expectedValue', 'compare'],
   'date.afterOrSameAs': ['otherField', 'expectedValue', 'compare'],
   'file': [],

@@ -1,6 +1,11 @@
 import { middleware } from '#start/kernel'
 import { controllers } from '#generated/controllers'
+import { isSharedCatalogKind } from '#shared/constants/admin_catalog'
+import { ADMIN_CATALOG_KINDS } from '#shared/types/admin_catalog'
 import router from '@adonisjs/core/services/router'
+
+const oneOf = (values: readonly string[]) => new RegExp(`^(?:${values.join('|')})$`)
+const SHARED_CATALOG = oneOf(ADMIN_CATALOG_KINDS.filter(isSharedCatalogKind))
 
 /**
  * Back-office plateforme (#1104). `platformAdmin` répond 404 à tout autre
@@ -136,6 +141,30 @@ router
     router
       .get('simulator-leads/export', [controllers.AdminSimulatorLeads, 'export'])
       .as('admin.simulatorLeads.export')
+    // Référentiels partagés (#1362). Les ports appartiennent aux organisations :
+    // ils se consultent, sans route d'écriture.
+    router
+      .get('catalogs/:kind?', [controllers.AdminCatalogs, 'index'])
+      .where('kind', oneOf(ADMIN_CATALOG_KINDS))
+      .as('admin.catalogs.index')
+    router
+      .get('catalogs/:kind/create', [controllers.AdminCatalogs, 'create'])
+      .where('kind', SHARED_CATALOG)
+      .as('admin.catalogs.create')
+    router
+      .post('catalogs/:kind', [controllers.AdminCatalogs, 'store'])
+      .where('kind', SHARED_CATALOG)
+      .as('admin.catalogs.store')
+    router
+      .get('catalogs/:kind/:id/edit', [controllers.AdminCatalogs, 'edit'])
+      .where('kind', SHARED_CATALOG)
+      .where('id', /^\d+$/)
+      .as('admin.catalogs.edit')
+    router
+      .put('catalogs/:kind/:id', [controllers.AdminCatalogs, 'update'])
+      .where('kind', SHARED_CATALOG)
+      .where('id', /^\d+$/)
+      .as('admin.catalogs.update')
     router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router.get('jobs', [controllers.AdminJobs, 'index']).as('admin.jobs.index')
     // Abonnements, en lecture seule (#1155).

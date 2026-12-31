@@ -20,6 +20,9 @@ service `migrator` en production (`pnpm migrate:prod`). Ils font `updateOrCreate
 être référencé par un bateau ou un moteur existant. Le contenu vit dans `database/data/<catalogue>/`,
 règles de saisie dans le `README.md` de chaque dossier.
 
+Une entrée ajoutée ou corrigée depuis `/admin/catalogs` porte `admin_edited_at` : ces seeders ne la
+réécrivent plus (`upsertCatalogRow`, #1362). Une correction du corpus n'a donc pas d'effet sur elle.
+
 ---
 
 ## `malo_seeder.ts`

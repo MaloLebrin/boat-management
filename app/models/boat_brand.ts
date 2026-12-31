@@ -46,6 +46,10 @@ export default class BoatBrand extends BaseModel {
   @column()
   declare isActive: boolean
 
+  /** Écrite depuis `/admin/catalogs` (#1362) : les seeders ne la réécrivent plus. */
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

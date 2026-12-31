@@ -46,7 +46,8 @@
     "consent": {
       "required": "You must agree to your information being processed so we can reply to you.",
       "accepted": "You must agree to your information being processed so we can reply to you."
-    }
+    },
+    "date.beforeOrEqual": "The {field} field cannot be in the future."
   },
   "settings": {
     "wrongCurrentPassword": "The current password is incorrect.",
@@ -72,7 +73,31 @@
     "consent": "consent",
     "promoCode": "promo code",
     "purchasePrice": "purchase price",
-    "purchasedAt": "purchase date"
+    "purchasedAt": "purchase date",
+    "country": "country",
+    "categories": "categories",
+    "category": "category",
+    "families": "families",
+    "family": "family",
+    "aliases": "aliases",
+    "foundedYear": "founding year",
+    "discontinuedYear": "closing year",
+    "isActive": "status",
+    "lengthM": "length",
+    "productionStartYear": "production start",
+    "productionEndYear": "production end",
+    "modelCode": "plate code",
+    "powerHp": "power",
+    "displacementCc": "displacement",
+    "cylinders": "cylinders",
+    "strokeType": "stroke",
+    "fuel": "fuel",
+    "partKey": "part",
+    "reference": "reference",
+    "sourceLabel": "source",
+    "sourceUrl": "source address",
+    "verifiedAt": "verification date",
+    "parentId": "brand or model"
   },
   "twoFactor": {
     "invalidCode": "Invalid or already used code."

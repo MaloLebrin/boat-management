@@ -31,8 +31,8 @@ export default class EngineCatalogService {
    * alphabétique. `q` restreint sur le nom ou le slug.
    */
   async listBrands(options: ListEngineBrandsOptions = {}): Promise<EngineBrandOption[]> {
-    // Le catalogue n'est écrit que par les seeders : la liste complète (sans
-    // recherche ni limite) sort du cache du process (#1063), en copie pour que
+    // Le catalogue ne change que par les seeders et `/admin/catalogs` (#1362) :
+    // la liste complète (sans recherche ni limite) sort du cache du process (#1063), en copie pour que
     // le tri par famille ne touche pas l'entrée partagée.
     const rows =
       options.q || options.limit !== undefined

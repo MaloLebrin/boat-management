@@ -96,7 +96,14 @@ describe('AdminSidebarNav (#1170)', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les abonnements, l’IA, les jobs, les feature flags et le journal', () => {
+  /** Routes allumées : par nom, une rubrique ajoutée ne décale rien. */
+  function current(items: ReturnType<typeof links>['items']) {
+    return items
+      .filter((item) => item.attributes('aria-current') === 'page')
+      .map((item) => item.attributes('data-route'))
+  }
+
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les référentiels, les abonnements, l’IA, les jobs, les feature flags et le journal', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -104,6 +111,7 @@ describe('AdminSidebarNav (#1170)', () => {
       'admin.users.index',
       'admin.contactMessages.index',
       'admin.simulatorLeads.index',
+      'admin.catalogs.index',
       'admin.subscriptions.index',
       'admin.aiUsage.index',
       'admin.jobs.index',
@@ -132,31 +140,36 @@ describe('AdminSidebarNav (#1170)', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[8].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.featureFlags.index'])
   })
 
   test('le journal des actions allume l’entrée Journal (#1127)', () => {
     const { items } = links('/admin/actions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[9].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.actions.index'])
   })
 
   test('l’écran Santé des jobs allume l’entrée Jobs (#1159)', () => {
     const { items } = links('/admin/jobs')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[7].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.jobs.index'])
   })
 
   test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {
     const { items } = links('/admin/ai-usage')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[6].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.aiUsage.index'])
   })
 
   test('l’écran Abonnements allume l’entrée Abonnements (#1155)', () => {
     const { items } = links('/admin/subscriptions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[5].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.subscriptions.index'])
+  })
+
+  test('la correction d’une entrée allume l’entrée Référentiels (#1362)', () => {
+    const { items } = links('/admin/catalogs/engine-models/7/edit')
+    expect(current(items)).toEqual(['admin.catalogs.index'])
   })
 
   test('une fiche organisation allume l’entrée Organisations (#1123)', () => {

@@ -9,6 +9,7 @@
     "users": "Users",
     "contactMessages": "Messages",
     "simulatorLeads": "Simulator leads",
+    "catalogs": "Catalogs",
     "subscriptions": "Subscriptions",
     "aiUsage": "AI usage",
     "jobs": "Jobs",
@@ -499,6 +500,112 @@
     },
     "viewAccount": "View account"
   },
+  "catalogs": {
+    "title": "Catalogs",
+    "intro": "Catalogs shared by every customer: a correction or an addition is visible to all organizations.",
+    "portsIntro": "Each port belongs to one organization: there is no shared port catalog. This list is for reference and cannot be corrected here.",
+    "count": "{count, plural, =0 {No entries} one {{formatted} entry} other {{formatted} entries}}",
+    "empty": "No entry matches these criteria.",
+    "add": "Add an entry",
+    "edit": "Correct",
+    "editEntry": "Correct {name}",
+    "aliases": "Aliases: {list}",
+    "kinds": {
+      "boat-brands": "Boat brands",
+      "boat-models": "Boat models",
+      "engine-brands": "Engine brands",
+      "engine-models": "Engine models",
+      "engine-part-references": "Part references",
+      "equipment-brands": "Equipment brands",
+      "equipment-models": "Equipment models",
+      "ports": "Ports"
+    },
+    "parents": {
+      "boat-models": "Brand",
+      "engine-models": "Brand",
+      "engine-part-references": "Engine model",
+      "equipment-models": "Brand",
+      "ports": "Organization"
+    },
+    "tags": {
+      "boat-brands": "Categories",
+      "boat-models": "Category",
+      "engine-brands": "Families",
+      "engine-models": "Family",
+      "engine-part-references": "Part",
+      "equipment-brands": "Categories",
+      "equipment-models": "Category",
+      "ports": "Country"
+    },
+    "columns": {
+      "name": "Name",
+      "usage": "Usage",
+      "state": "Status",
+      "actions": "Actions"
+    },
+    "states": {
+      "edited": "Edited here",
+      "inactive": "Inactive"
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Name, alias, code…",
+      "state": "Status",
+      "all": "All"
+    },
+    "usage": {
+      "linked": "{count, plural, one {{formatted} linked} other {{formatted} linked}}",
+      "matched": "{count, plural, one {{formatted} with matching text} other {{formatted} with matching text}}",
+      "organizations": "{count, plural, one {{formatted} organization} other {{formatted} organizations}}",
+      "total": "{count, plural, one {{formatted} item} other {{formatted} items}}",
+      "none": "None",
+      "hint": "“Linked”: engines and equipment attached to the entry. “With matching text”: free-text values equal to its name or one of its aliases; a boat only ever holds text. Boats in the trash and the public demo are excluded."
+    },
+    "form": {
+      "back": "Back: {catalog}",
+      "createTitle": "Add an entry",
+      "editTitle": "Correct “{name}”",
+      "errorSummary": "The entry was not saved",
+      "save": "Save the correction",
+      "create": "Add to the catalog",
+      "aliasesHint": "One per line: former names and spellings seen in the wild. They are used to recognize free text.",
+      "activeHint": "An inactive brand is no longer offered in forms. Nothing is deleted from customer data."
+    },
+    "notice": {
+      "create": "This entry will be offered to every customer.",
+      "edit": "This entry is shared: the correction will be visible to every customer.",
+      "usage": "Current usage: {list}.",
+      "unused": "No customer record uses it today.",
+      "text": "Text already saved by customers is not rewritten. If you change the name, the former one becomes an alias.",
+      "frozen": "Once saved here, the entry is no longer updated by the catalog shipped with the application."
+    },
+    "fields": {
+      "name": "Name",
+      "country": "Country",
+      "categories": "Categories",
+      "category": "Category",
+      "families": "Families",
+      "family": "Family",
+      "aliases": "Aliases",
+      "foundedYear": "Founded in",
+      "discontinuedYear": "Closed in",
+      "isActive": "Offered in forms",
+      "lengthM": "Length (m)",
+      "productionStartYear": "Production start",
+      "productionEndYear": "Production end",
+      "modelCode": "Plate code",
+      "powerHp": "Power (hp)",
+      "displacementCc": "Displacement (cc)",
+      "cylinders": "Cylinders",
+      "strokeType": "Stroke",
+      "fuel": "Fuel",
+      "partKey": "Part",
+      "reference": "Manufacturer reference",
+      "sourceLabel": "Source",
+      "sourceUrl": "Source address",
+      "verifiedAt": "Verified on"
+    }
+  },
   "subscriptions": {
     "title": "Subscriptions",
     "intro": "Stripe subscriptions, read-only, across all organisations (demo excluded). Figures come from the data synced by the Stripe webhook.",
@@ -742,7 +849,9 @@
       "organizationFreePeriodGranted": "Free months offered",
       "organizationModuleGranted": "Module granted",
       "organizationModuleRevoked": "Granted module removed",
-      "simulatorLeadsExported": "Simulator leads exported"
+      "simulatorLeadsExported": "Simulator leads exported",
+      "catalogEntryCreated": "Catalog entry added",
+      "catalogEntryUpdated": "Catalog entry corrected"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",
@@ -778,7 +887,8 @@
     },
     "until": "until {date}",
     "member": "Member #{id}",
-    "rows": "{count, plural, one {{formatted} row} other {{formatted} rows}}"
+    "rows": "{count, plural, one {{formatted} row} other {{formatted} rows}}",
+    "fields": "Fields: {fields}"
   },
   "featureFlags": {
     "title": "Feature flags",

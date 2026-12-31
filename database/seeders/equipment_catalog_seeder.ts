@@ -4,13 +4,15 @@ import {
 } from '#database/data/equipment_catalog/index'
 import EquipmentBrand from '#models/equipment_brand'
 import EquipmentModel from '#models/equipment_model'
+import { upsertCatalogRow } from '#database/seeders_support/catalog_upsert'
 import logger from '@adonisjs/core/services/logger'
 import { BaseSeeder } from '@adonisjs/lucid/seeders'
 
 /**
  * Corpus v1 du catalogue de marques et modèles d'équipements (#577).
  *
- * **Idempotent** : `updateOrCreate` sur le slug, jamais de `delete`. Rejouer le
+ * **Idempotent** : `upsertCatalogRow` sur le slug, jamais de `delete`. Une entrée
+ * corrigée ou ajoutée depuis `/admin/catalogs` (#1362) n'est pas réécrite. Rejouer le
  * seeder met le corpus à jour sans créer de doublon et **sans supprimer** les
  * marques ou modèles qui ne seraient plus dans les fichiers de données — une
  * ligne peut être référencée par `boat_generic_equipment.equipment_model_id`.
@@ -38,7 +40,8 @@ export default class EquipmentCatalogSeeder extends BaseSeeder {
    * centaines de lignes.
    */
   private async seedBrand(seed: (typeof EQUIPMENT_CATALOG_BRANDS)[number]): Promise<number> {
-    const brand = await EquipmentBrand.updateOrCreate(
+    const brand = await upsertCatalogRow(
+      EquipmentBrand,
       { slug: seed.slug },
       {
         name: seed.name,
@@ -57,7 +60,8 @@ export default class EquipmentCatalogSeeder extends BaseSeeder {
     ]
     await Promise.all(
       models.map((model) =>
-        EquipmentModel.updateOrCreate(
+        upsertCatalogRow(
+          EquipmentModel,
           { equipmentBrandId: brand.id, slug: model.slug },
           {
             name: model.name,

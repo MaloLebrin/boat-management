@@ -396,6 +396,7 @@ export class BoatBatterySchema extends BaseModel {
 
 export class BoatBrandSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'aliases',
     'categories',
     'country',
@@ -409,6 +410,8 @@ export class BoatBrandSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = BoatBrandSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column()
   declare aliases: any | null
   @column()
@@ -1450,6 +1453,7 @@ export class BoatMaintenanceTaskSchema extends BaseModel {
 
 export class BoatModelSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'aliases',
     'boatBrandId',
     'category',
@@ -1463,6 +1467,8 @@ export class BoatModelSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = BoatModelSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column()
   declare aliases: any | null
   @column()
@@ -2354,6 +2360,7 @@ export class EmailVerificationTokenSchema extends BaseModel {
 
 export class EngineBrandSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'aliases',
     'country',
     'createdAt',
@@ -2368,6 +2375,8 @@ export class EngineBrandSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = EngineBrandSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column()
   declare aliases: any | null
   @column()
@@ -2396,6 +2405,7 @@ export class EngineBrandSchema extends BaseModel {
 
 export class EngineModelSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'aliases',
     'createdAt',
     'cylinders',
@@ -2414,6 +2424,8 @@ export class EngineModelSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = EngineModelSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column()
   declare aliases: any | null
   @column.dateTime({ autoCreate: true })
@@ -2450,6 +2462,7 @@ export class EngineModelSchema extends BaseModel {
 
 export class EnginePartReferenceSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'createdAt',
     'engineModelId',
     'id',
@@ -2461,6 +2474,8 @@ export class EnginePartReferenceSchema extends BaseModel {
     'verifiedAt',
   ] as const
   $columns = EnginePartReferenceSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
   @column()
@@ -2483,6 +2498,7 @@ export class EnginePartReferenceSchema extends BaseModel {
 
 export class EquipmentBrandSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'aliases',
     'categories',
     'country',
@@ -2494,6 +2510,8 @@ export class EquipmentBrandSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = EquipmentBrandSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column()
   declare aliases: any | null
   @column()
@@ -2516,6 +2534,7 @@ export class EquipmentBrandSchema extends BaseModel {
 
 export class EquipmentModelSchema extends BaseModel {
   static $columns = [
+    'adminEditedAt',
     'aliases',
     'category',
     'createdAt',
@@ -2528,6 +2547,8 @@ export class EquipmentModelSchema extends BaseModel {
     'updatedAt',
   ] as const
   $columns = EquipmentModelSchema.$columns
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
   @column()
   declare aliases: any | null
   @column()

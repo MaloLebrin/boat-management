@@ -46,6 +46,10 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   if (typeof value === 'string' && ISO_DATETIME.test(value)) return formatDateTime(value)
   return String(value)
 }
+
+function catalogFields(fields: string[]): string {
+  return fields.map((field) => t(`admin.catalogs.fields.${field}`)).join(', ')
+}
 </script>
 
 <template>
@@ -126,6 +130,14 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
             >
               {{ action.targetLabel }}
             </Link>
+            <Link
+              v-else-if="action.targetType === 'catalogEntry' && action.metadata.catalog"
+              route="admin.catalogs.edit"
+              :params="{ kind: action.metadata.catalog, id: action.targetId }"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
           </td>
           <td class="px-4 py-3 text-fg-muted">
             <template v-if="action.organizationId === null">
@@ -152,6 +164,16 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
                   formatted: formatNumber(action.metadata.count),
                 })
               }}
+            </template>
+            <!-- Entrée de référentiel (#1362) : ses champs corrigés, et son nom s'il a changé. -->
+            <template v-else-if="action.metadata.fields">
+              {{ t('admin.actions.fields', { fields: catalogFields(action.metadata.fields) }) }}
+              <span
+                v-if="action.metadata.before !== action.metadata.after"
+                class="block text-xs text-fg-muted"
+              >
+                {{ action.metadata.before }} → {{ action.metadata.after }}
+              </span>
             </template>
             <template v-else>
               {{ formatValue(action.metadata.before, action.targetType) }} →

@@ -35,6 +35,10 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'simulatorLeads') {
     return i18n.t('admin.actions.targets.simulatorLeads')
   }
+  // Entrée de référentiel (#1362) : référentiel et nom au moment de l'action.
+  if (record.targetType === 'catalogEntry' && record.metadata.catalog) {
+    return `${i18n.t(`admin.catalogs.kinds.${record.metadata.catalog}`)} · ${record.metadata.after}`
+  }
   // Compte cible (#1135) : son e-mail actuel, l'id s'il a disparu depuis.
   if (record.targetType === 'user' && record.targetUserEmail !== null) {
     return record.targetUserEmail

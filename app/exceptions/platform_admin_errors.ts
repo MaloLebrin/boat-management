@@ -5,6 +5,7 @@ import {
   ADMIN_ORGANIZATIONS_PATH,
   ADMIN_USERS_PATH,
 } from '#shared/constants/admin'
+import { ADMIN_CATALOGS_PATH } from '#shared/constants/admin_catalog'
 
 /**
  * Erreurs du back-office plateforme. Celles de la commande `admin:grant`
@@ -419,4 +420,52 @@ export class AdminModuleUnchangedError extends DomainError {
   name = 'AdminModuleUnchangedError'
   readonly kind = 'conflict'
   readonly flashKey = 'flash.admin.organizationSubscription.moduleUnchanged'
+}
+
+/** `/admin/catalogs/:kind/:id` : l'entrée n'existe pas (#1362). */
+export class AdminCatalogEntryNotFoundError extends DomainError {
+  name = 'AdminCatalogEntryNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.admin.catalogs.notFound'
+  readonly redirectTo = ADMIN_CATALOGS_PATH
+}
+
+/** Marque ou modèle moteur choisi à la création, absent en base. */
+export class AdminCatalogParentNotFoundError extends DomainError {
+  name = 'AdminCatalogParentNotFoundError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.catalogs.parentNotFound'
+}
+
+/** Le nom ou un alias désigne déjà une autre entrée du même référentiel. */
+export class AdminCatalogDuplicateError extends DomainError {
+  name = 'AdminCatalogDuplicateError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.catalogs.duplicate'
+  readonly flashParams: Record<string, string>
+  constructor(entryName: string) {
+    super('Catalog entry already exists')
+    this.flashParams = { name: entryName }
+  }
+}
+
+/** Nom sans aucune lettre latine ni chiffre : aucun slug n'en est dérivable. */
+export class AdminCatalogInvalidNameError extends DomainError {
+  name = 'AdminCatalogInvalidNameError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.catalogs.invalidName'
+}
+
+/** Fin de production ou d'activité antérieure au début. */
+export class AdminCatalogInvalidPeriodError extends DomainError {
+  name = 'AdminCatalogInvalidPeriodError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.catalogs.invalidPeriod'
+}
+
+/** Correction qui ne change rien : ni écriture, ni entrée au journal. */
+export class AdminCatalogUnchangedError extends DomainError {
+  name = 'AdminCatalogUnchangedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.catalogs.unchanged'
 }
