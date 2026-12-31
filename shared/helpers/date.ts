@@ -2,11 +2,11 @@ import { DateTime } from 'luxon'
 
 /**
  * Normalises a datetime input to a UTC Luxon DateTime, so the result does not
- * depend on the server's local timezone (prod runs in UTC, dev machines don't).
+ * depend on the process's local timezone (Paris, see `start/time_zone.ts`).
  *
  * Naive datetimes (no offset — e.g. `2024-01-01T10:00` from a `datetime-local`
  * input) are treated as UTC wall-clock:
- *   - `Date` values coming from VineJS are parsed in the server's local zone, so
+ *   - `Date` values coming from VineJS are parsed in the process's local zone, so
  *     we recover that wall-clock and re-label it as UTC (`keepLocalTime`);
  *   - naive ISO strings are parsed directly as UTC.
  * A datetime that carries an explicit offset keeps its instant.
@@ -32,12 +32,21 @@ export function toDateTime(value: Date | string | DateTime): DateTime {
  *
  * `tzOffsetMinutes` is optional on purpose: older clients, offline replays and
  * API callers that post an absolute datetime simply get the previous behaviour.
+ *
+ * VineJS hands over a `DateTime` in the process's zone (`start/validator.ts`),
+ * built from the naive wall-clock: it must be re-labelled as UTC like a `Date`,
+ * otherwise the server's own offset is subtracted on top of the browser's
+ * (#1356). A `DateTime` carrying an explicit zone keeps its instant.
  */
 export function toUtcFromLocalInput(
   value: Date | string | DateTime,
   tzOffsetMinutes?: number | null
 ): DateTime {
-  return toDateTime(value).plus({ minutes: tzOffsetMinutes ?? 0 })
+  const isServerWallClock = DateTime.isDateTime(value) && value.zone.type === 'system'
+  const wallClock = isServerWallClock
+    ? value.setZone('utc', { keepLocalTime: true })
+    : toDateTime(value)
+  return wallClock.plus({ minutes: tzOffsetMinutes ?? 0 })
 }
 
 /**

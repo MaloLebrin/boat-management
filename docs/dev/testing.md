@@ -17,6 +17,20 @@ avec `pnpm test:e2e`. En CI elle tourne en shards parallèles, agrégés par le 
 La base de test est le service `postgres_test` du `docker-compose.yml` (profil `test`, port
 hôte `5432`) : `pnpm test:db:up` avant, `pnpm test:db:down` après. Voir `docs/dev/setup.md`.
 
+### Fuseau des tests (#1356)
+
+Les suites Japa tournent à l'heure de Paris, comme la production : `bin/test.ts` importe
+`start/time_zone.ts` en premier. La CI garde `TZ: UTC` exprès, pour vérifier que cette variable
+n'a pas d'effet. Conséquences pour un test :
+
+- un `DateTime` lu en base ou construit sans fuseau s'écrit avec le décalage de Paris :
+  comparer à une valeur littérale de Paris, ou passer par `.toUTC()` ;
+- pour prouver qu'un code convertit lui-même un instant, le construire dans un autre fuseau
+  (`DateTime.fromISO('…Z', { setZone: true })`), sinon le fuseau du process fait le travail.
+
+Vitest (`tests/inertia`) ne passe pas par `bin/test.ts` : il joue le navigateur, dont le fuseau
+est quelconque. Un test qui en dépend pose `process.env.TZ` et le rétablit.
+
 ### Une base jetable, en mémoire (#1116)
 
 `postgres_test` garde ses données dans un **tmpfs de 2 Gio monté sur `/var/lib/postgresql`**,

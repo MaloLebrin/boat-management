@@ -31,6 +31,26 @@ test.group('toDateTime', () => {
 })
 
 test.group('toUtcFromLocalInput', () => {
+  test('re-labels the server-zone DateTime handed over by VineJS (#1356)', ({ assert }) => {
+    // `start/validator.ts` turns every validated date into a DateTime in the
+    // process's zone. Summer and winter: Paris has a different offset in each.
+    for (const [month, expected] of [
+      [8, '2026-08-03T13:19:00.000Z'],
+      [12, '2026-12-03T13:19:00.000Z'],
+    ] as const) {
+      const fromVine = DateTime.fromJSDate(new Date(2026, month - 1, 3, 15, 19))
+      assert.notEqual(fromVine.offset, 0, 'témoin : le process de test est à Paris')
+      assert.equal(toUtcFromLocalInput(fromVine, -120).toUTC().toISO(), expected)
+    }
+  })
+
+  test('keeps the instant of a DateTime with an explicit zone', ({ assert }) => {
+    const tokyo = DateTime.fromISO('2026-08-03T15:19', { zone: 'Asia/Tokyo' })
+    assert.equal(toUtcFromLocalInput(tokyo).toUTC().toISO(), '2026-08-03T06:19:00.000Z')
+    const utc = DateTime.utc(2026, 8, 3, 15, 19)
+    assert.equal(toUtcFromLocalInput(utc, -600).toUTC().toISO(), '2026-08-03T05:19:00.000Z')
+  })
+
   test('shifts a naive UTC+10 wall-clock to the instant the user meant', ({ assert }) => {
     // #452: "03/08/2026 15:19" typed on a UTC+10 machine. getTimezoneOffset()
     // returns -600 there, so the stored instant must be 05:19 UTC — displaying it

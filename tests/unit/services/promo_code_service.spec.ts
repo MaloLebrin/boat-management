@@ -143,7 +143,8 @@ test.group('discountFromStripe', () => {
     assert.equal(discount!.percentOff, 50)
     assert.equal(discount!.duration, 'repeating')
     assert.equal(discount!.durationInMonths, 12)
-    assert.equal(discount!.end!.toISO(), '2027-03-12T00:00:00.000+00:00')
+    // Minuit UTC, écrit à l'heure de Paris : le fuseau du process (#1356).
+    assert.equal(discount!.end!.toISO(), '2027-03-12T01:00:00.000+01:00')
   })
 
   test('a coupon applied without a promo code (or with an unexpanded one) has no code', ({

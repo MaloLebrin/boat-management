@@ -310,8 +310,8 @@ sorties du journal de bord.
 Un équipier est **pris** sur un créneau `[début, fin[` s'il est affecté à une
 autre réservation `option` ou `confirmed` qui le recoupe (fin exclue : un
 retour à 18 h n'empêche pas un départ à 18 h), ou si une indisponibilité
-couvre l'un de ses jours (jours du créneau calculés dans le fuseau du serveur,
-la fin exclue). Une réservation annulée ne bloque personne et n'embarque plus
+couvre l'un de ses jours (jours du créneau calculés à l'heure de Paris, fuseau
+du process — #1356 —, la fin exclue). Une réservation annulée ne bloque personne et n'embarque plus
 personne. Fonctions pures : `shared/helpers/crew_planning.ts`
 (`intervalsOverlap`, `dayRangeOverlaps`, `navigationLogRoleFor`).
 

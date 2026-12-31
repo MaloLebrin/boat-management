@@ -167,6 +167,7 @@ L'app supporte un thème sombre (issue #416) piloté par l'attribut `data-theme`
 - **Toute date affichée passe par `useDateFormat()`** (`inertia/composables/use_date_format.ts`) — jamais `toLocaleDateString` / `toLocaleString` / `new Intl.DateTimeFormat` dans un composant (issue #461)
 - Un écran choisit un **style** dans le catalogue, il n'écrit pas ses propres options `Intl` : `formatDate` (tableaux/listes), `formatDateLong` (titres, cartes), `formatDayMonth`, `formatMonthYear`, `formatYear`, `formatDayOfMonth`, `formatDateTime`, `formatTime`, `formatWeekdayDay`, `formatWeekdayShort`. Il manque un cas ? Ajouter un style dans `shared/helpers/date_format.ts`, pas un appel local
 - Sans locale explicite, `Intl` suit le **navigateur** (et non l'app) : c'est ce qui faisait cohabiter trois formats dans une même session EN
+- **Le process serveur tourne toujours à l'heure de Paris** : `start/time_zone.ts` (`APP_TIME_ZONE`), premier import des trois fichiers de `bin/`, l'impose quel que soit `TZ` (#1356). `DateTime.now()` rend donc le jour de Paris ; un calcul voulu en UTC le dit (`toUTC()`, `{ zone: 'utc' }`)
 - Côté backend (PDF, e-mails), importer `#shared/helpers/date_format` et passer `i18n.locale` — jamais la locale du serveur
 - `YYYY-MM-DD` pour un `<input type="date">` est un **format machine** : `todayDateInputValue()` / `toDateInputValue()` (`inertia/utils/local_datetime.ts`), pas une locale détournée comme `'en-CA'`
 

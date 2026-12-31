@@ -66,7 +66,8 @@ test.group('toSubscriptionInfo', () => {
       currency: null,
       duration: 'repeating',
       durationInMonths: 12,
-      end: '2027-03-12T00:00:00.000+00:00',
+      // Minuit UTC, écrit à l'heure de Paris : le fuseau du process (#1356).
+      end: '2027-03-12T01:00:00.000+01:00',
     })
   })
 
