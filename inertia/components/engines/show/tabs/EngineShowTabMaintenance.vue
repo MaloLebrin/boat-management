@@ -8,6 +8,7 @@ import BoatTaskActions from '~/components/boats/maintenance/BoatTaskActions.vue'
 import MaintenanceTaskQuickAdd from '~/components/boats/maintenance/MaintenanceTaskQuickAdd.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
+import { useTodayIso } from '~/composables/use_today_iso'
 import type { BoatShowEngine, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 import type { MaintenanceTaskPermissions, TaskEquipmentSource } from '#shared/types/maintenance'
 
@@ -29,7 +30,7 @@ const props = defineProps<{
 const isTaskModalOpen = ref(false)
 const engineRef = computed(() => ({ type: 'engine' as const, id: props.engine.id }))
 
-const todayIso = computed(() => new Date().toISOString().slice(0, 10))
+const todayIso = useTodayIso()
 
 function getTaskStatus(task: MaintenanceTaskRow): 'overdue' | 'soon' | 'scheduled' {
   if (

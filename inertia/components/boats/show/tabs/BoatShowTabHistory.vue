@@ -12,6 +12,8 @@ import BoatMaintenanceEventModal from '~/components/boats/show/modals/BoatMainte
 import { useBoatHistoryWindow } from '~/composables/use_boat_history_window'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
+import { useTodayIso } from '~/composables/use_today_iso'
+import { parseDisplayDate, toDateInputValue } from '~/utils/local_datetime'
 import type { BoatCreateIntent, BoatShowDetail, BoatMaintenanceEventRow } from '~/types/boat_show'
 
 const props = withDefaults(
@@ -81,12 +83,14 @@ const filteredEventsByMonth = computed(() => {
 // serveur, calculés sur tout l'historique ; le calcul local ne sert que sans fenêtre.
 const { historyWindow } = useBoatHistoryWindow('maintenanceEvents')
 
+const todayIso = useTodayIso()
+
 const historyStats = computed(() => {
   const served = historyWindow.value
   if (served) return { eventCount: served.recentEventCount, partCount: served.recentPartCount }
-  const twelveMonthsAgo = new Date()
+  const twelveMonthsAgo = parseDisplayDate(todayIso.value)
   twelveMonthsAgo.setFullYear(twelveMonthsAgo.getFullYear() - 1)
-  const cutoff = twelveMonthsAgo.toISOString().slice(0, 10)
+  const cutoff = toDateInputValue(twelveMonthsAgo)
   const recentEvents = props.maintenanceEvents.filter((e) => e.performedAt >= cutoff)
   const totalParts = recentEvents.reduce((sum, e) => sum + e.parts.length, 0)
   return { eventCount: recentEvents.length, partCount: totalParts }

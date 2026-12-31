@@ -11,6 +11,7 @@
 |
 */
 
+await import('#start/time_zone')
 await import('reflect-metadata')
 const { Ignitor, prettyPrintError } = await import('@adonisjs/core')
 

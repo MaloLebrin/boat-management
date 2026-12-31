@@ -14,6 +14,7 @@ import type { BoatSuggestionsInput, FleetAnalysisInput } from '#shared/types/ai'
 import { PLAN_LIMITS } from '#shared/types/plan'
 import { DateTime } from 'luxon'
 import { restoreFakeAiProvider, swapFakeAiProvider, type FakeAiCall } from '#tests/support/fakes'
+import { parisDay } from '#utils/paris_day'
 
 test.group('AiAnalysisService — organization scoping', () => {
   test('getLatestFleetAnalysis returns null when org has no analyses', async ({ assert }) => {
@@ -433,7 +434,7 @@ test.group('AiAnalysisService — sortie fiable des suggestions (#1344)', (group
   }) => {
     const calls = swapFakeAiProvider(VALID)
     const { org, user, boat, svc } = await setup()
-    const today = DateTime.now().toISODate()!
+    const today = parisDay()
 
     await svc.generateBoatSuggestions(user.id, boat.id, org, BOAT_INPUT, 'fr')
 

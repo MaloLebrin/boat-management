@@ -9,6 +9,7 @@ import BaseSelect from '~/components/base/BaseSelect.vue'
 import BaseTextarea from '~/components/base/BaseTextarea.vue'
 import BoatMaintenanceSheetCard from '~/components/boats/sheets/BoatMaintenanceSheetCard.vue'
 import { useT } from '~/composables/use_t'
+import { todayDateInputValue } from '~/utils/local_datetime'
 import { MAINTENANCE_SHEET_TEMPLATE_LIST } from '#shared/constants/maintenance/maintenance_sheet_content'
 import type { BoatShowDetail, MaintenanceSheetRow, SheetType } from '~/types/boat_show'
 
@@ -23,12 +24,10 @@ const props = defineProps<{
 const isCreateOpen = ref(false)
 const typeFilter = ref<SheetType | 'all'>('all')
 
-const todayIso = computed(() => new Date().toISOString().slice(0, 10))
-
 const form = useForm({
   type: 'entretien' as SheetType,
   title: '',
-  performedAt: todayIso.value,
+  performedAt: todayDateInputValue(),
   notes: '',
 })
 
@@ -60,14 +59,14 @@ function handleSubmit() {
     onSuccess: () => {
       isCreateOpen.value = false
       form.reset()
-      form.performedAt = todayIso.value
+      form.performedAt = todayDateInputValue()
     },
   })
 }
 
 function openCreateModal() {
   form.resetAndClearErrors()
-  form.performedAt = todayIso.value
+  form.performedAt = todayDateInputValue()
   isCreateOpen.value = true
 }
 </script>

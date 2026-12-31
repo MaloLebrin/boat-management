@@ -34,7 +34,7 @@ Les prompt builders (`app/ai/prompts/suggestions_prompt.ts`, `engine_suggestions
 
 ### Date du jour et échéances pré-calculées (#1345)
 
-- La **date du jour** est un **paramètre** des trois builders (`buildFleetUserMessage`, `buildBoatUserMessage`, `buildEngineSuggestionsUserMessage`), lue par `AiAnalysisService` au moment de l'appel — le jour de **Paris** (`parisDay`), pas celui du serveur en UTC. Elle n'entre **jamais** dans l'input : son empreinte changerait chaque jour et le job régénérerait tout.
+- La **date du jour** est un **paramètre** des trois builders (`buildFleetUserMessage`, `buildBoatUserMessage`, `buildEngineSuggestionsUserMessage`), lue par `AiAnalysisService` au moment de l'appel — le jour de **Paris** (`parisDay`). Elle n'entre **jamais** dans l'input : son empreinte changerait chaque jour et le job régénérerait tout.
 - Le modèle ne fait plus d'arithmétique : `app/ai/prompts/deadlines.ts` écrit le retard ou la marge à côté de chaque donnée brute — « échéance 2026-06-03 (en retard de 12 j) », « à 500h (reste 20h) », « expire 2026-03-01 (en retard de 106 j) », « 2025-06-15 (il y a 365 j) ». Sans compteur moteur ou avec une date illisible, la donnée brute reste seule.
 - **Non calculé** : la prochaine échéance d'une opération du catalogue (#581). Les événements de maintenance ne portent pas de clé d'opération : rien ne relie « Vidange » du catalogue à un événement passé. Les intervalles restent donnés comme repères.
 - **Ordre des tâches** (`selectTasksForPrompt`) : en retard, puis imminentes (14 jours ou 10 h, seuils du tableau de bord), puis plus tard, puis sans échéance. L'ordre de la base met les tâches en heures moteur en dernier : une vidange dépassée passerait sous le plafond. Le tri vit dans le builder, pas dans l'input.

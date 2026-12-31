@@ -18,6 +18,13 @@ Le projet attend (entre autres):
 - `SESSION_DRIVER`
 - `QUEUE_DRIVER`
 
+### Fuseau horaire (#1356)
+
+`TZ` n'est pas à régler : `start/time_zone.ts`, premier import de `bin/server.ts`,
+`bin/console.ts` et `bin/test.ts`, impose `Europe/Paris` à tout process de
+l'application. Une valeur de `TZ` dans l'environnement ou dans `.env` est
+ignorée. Détail dans `docs/dev/hosting.md`.
+
 ## Base de données (PostgreSQL via docker-compose)
 
 Référence: `docker-compose.yml`.

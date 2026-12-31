@@ -310,8 +310,8 @@ sorties du journal de bord.
 Un équipier est **pris** sur un créneau `[début, fin[` s'il est affecté à une
 autre réservation `option` ou `confirmed` qui le recoupe (fin exclue : un
 retour à 18 h n'empêche pas un départ à 18 h), ou si une indisponibilité
-couvre l'un de ses jours (jours du créneau calculés dans le fuseau du serveur,
-la fin exclue). Une réservation annulée ne bloque personne et n'embarque plus
+couvre l'un de ses jours (jours du créneau calculés à l'heure de Paris, fuseau
+du process — #1356 —, la fin exclue). Une réservation annulée ne bloque personne et n'embarque plus
 personne. Fonctions pures : `shared/helpers/crew_planning.ts`
 (`intervalsOverlap`, `dayRangeOverlaps`, `navigationLogRoleFor`).
 
@@ -367,7 +367,11 @@ groupe gardé de `start/routes/crew.ts`.
 - `crew.assignment_reminder` (poussable) la veille d'un départ, par le scan
   quotidien (`NotificationScanService` → `sendDayBeforeReminders`), une seule
   fois par affectation (`reminder_sent_at`), avec bateau, client et horaires.
+  « Demain » est un jour de Paris, quel que soit le fuseau du serveur (#1355).
   Rien pour un bateau dans la corbeille (#1325).
+
+Les horaires des deux notifications sont écrits à l'heure de Paris
+(`DEFAULT_NOTIFICATION_TIMEZONE`, #1355), pas à celle du serveur.
 
 ### Assistant
 

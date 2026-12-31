@@ -61,6 +61,27 @@ l'application de démarrer. Le point de départ est toujours `.env.example`
 | `STRIPE_WEBHOOK_SECRET`         | secret                        | Signature des webhooks du compte plateforme — **obligatoire en production**                                    |
 | `STRIPE_CONNECT_WEBHOOK_SECRET` | secret                        | Signature des webhooks des comptes connectés (#876) — **obligatoire en production**                            |
 
+### Fuseau horaire (#1356)
+
+**`TZ` n'a aucun effet sur l'application** : le serveur web, les workers, le
+planificateur et les commandes `ace` travaillent à l'heure de Paris.
+
+- **Où** : `start/time_zone.ts` pose `process.env.TZ` à `APP_TIME_ZONE`
+  (`shared/constants/time_zone.ts`). C'est le premier import des trois points
+  d'entrée, `bin/server.ts`, `bin/console.ts` et `bin/test.ts`. Un nouveau point
+  d'entrée doit l'importer aussi.
+- **Ce que cela couvre** : `Date`, `Intl`, Luxon et le pilote `pg`. Node embarque
+  sa propre base de fuseaux : l'image `node:24-alpine` n'a pas besoin de `tzdata`.
+- **`.env`** : un `TZ` qui y serait encore écrit est ignoré, Adonis n'écrase pas
+  une variable déjà présente dans `process.env`.
+- **Ce que cela ne couvre pas** : la session PostgreSQL, qui garde le fuseau de
+  la base (UTC dans l'image officielle). Les horodatages sont des `timestamptz`,
+  donc lus et écrits au bon instant. En revanche, un jour `YYYY-MM-DD` comparé en
+  SQL à un `timestamptz` commence à minuit UTC. De même, `BACKUP_TZ` ne règle que
+  le planning du service `backup`.
+- **Calculs volontairement en UTC** : ils nomment leur fuseau (`toUTC()`,
+  `{ zone: 'utc' }`) et ne dépendent pas du process.
+
 ### Contrôle propre à la production (#1072)
 
 Stripe et VAPID sont déclarés `optional()` dans `start/env.ts` : test, CI et
