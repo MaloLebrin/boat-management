@@ -133,7 +133,7 @@ test.group('Password reset — consuming the token (functional)', (group) => {
     const token = await requestToken(user)
     await PasswordResetToken.query()
       .where('email', user.email)
-      .update({ expires_at: DateTime.now().minus({ minutes: 1 }).toSQL({ includeOffset: false }) })
+      .update({ expires_at: DateTime.now().minus({ minutes: 1 }).toSQL() })
 
     await client.post('/reset-password').form(resetForm(token)).redirects(0)
 

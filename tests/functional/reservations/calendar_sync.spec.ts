@@ -62,8 +62,8 @@ function ics(...events: { uid: string; start: string; end: string; summary?: str
 
 /**
  * Minuit à Paris dans `days` jours : le jour qu'un flux « journée entière »
- * désigne, puisque `IcalService` le lit à l'heure de Paris. La date du process
- * (UTC en CI) retarde d'un jour sur celle-ci entre minuit à Paris et minuit UTC.
+ * désigne, puisque `IcalService` le lit à l'heure de Paris. La date UTC retarde
+ * d'un jour sur celle-ci entre minuit à Paris et minuit UTC.
  */
 function parisDay(days: number): DateTime {
   return DateTime.now().setZone(ICAL_DEFAULT_TIMEZONE).startOf('day').plus({ days })
@@ -75,8 +75,10 @@ function day(days: number): string {
 }
 
 /**
- * Fige l'horloge Luxon à `hour:minute` UTC aujourd'hui, process en UTC comme
- * en CI. Rend la fonction qui rétablit l'horloge réelle.
+ * Fige l'horloge Luxon à `hour:minute` UTC aujourd'hui et met Luxon en UTC. Le
+ * process, lui, tourne à l'heure de Paris (#1356) : forcer UTC vérifie que le
+ * blocage des dates importées ne repose pas sur ce fuseau par défaut. Rend la
+ * fonction qui rétablit l'horloge réelle.
  */
 function freezeClockAt(hour: number, minute: number): () => void {
   const frozen = DateTime.utc().set({ hour, minute, second: 0, millisecond: 0 }).toMillis()

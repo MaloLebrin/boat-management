@@ -575,6 +575,10 @@ donc en horloge murale naïve. Le formulaire envoie aussi `tzOffsetMinutes`
 optionnel : une requête sans offset garde l'ancien comportement
 (naïf interprété comme UTC), ce qui préserve les rejeux hors-ligne et les
 appels API qui postent déjà une date absolue.
+Le helper ne dépend pas du fuseau du process : la `DateTime` livrée par
+`start/validator.ts`, dans le fuseau du serveur (Paris), est d'abord ramenée à
+son heure murale. Sans cela, le décalage du serveur s'ajoutait à celui du
+navigateur (#1356).
 
 ---
 

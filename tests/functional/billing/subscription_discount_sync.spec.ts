@@ -94,7 +94,7 @@ test.group('Stripe webhook — subscription discount sync (functional)', (group)
       currency: null,
       duration: 'repeating',
       durationInMonths: 12,
-      end: '2027-03-12T00:00:00.000+00:00',
+      end: '2027-03-12T01:00:00.000+01:00',
     })
   })
 
