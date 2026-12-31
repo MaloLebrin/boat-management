@@ -15,6 +15,7 @@ import { useBoatShowTabs } from '~/composables/use_boat_show_tabs'
 import { useKeptDeferredProps } from '~/composables/use_kept_deferred_props'
 import { usePlan } from '~/composables/use_plan'
 import { useT } from '~/composables/use_t'
+import { useTodayIso } from '~/composables/use_today_iso'
 import type { AiSuggestionsPanelData } from '#shared/types/ai'
 import type { BoatBatteryRow, BoatTankRow } from '#shared/types/boat'
 import type {
@@ -125,7 +126,7 @@ const {
 // explicite que le panneau consomme à son montage, puis remet à null (#358).
 const createIntent = ref<BoatCreateIntent>(null)
 
-const todayIso = computed(() => new Date().toISOString().slice(0, 10))
+const todayIso = useTodayIso()
 
 const overdueTasks = computed(() =>
   openTasks.value.filter((task) => task.dueAt && String(task.dueAt) <= todayIso.value)

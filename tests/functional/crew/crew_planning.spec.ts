@@ -446,7 +446,12 @@ test.group('Planning d’équipage — propagations', (group) => {
   }) => {
     const admin = await createCharterAdminUser()
     const boat = await BoatFactory.merge({ organizationId: admin.organizationId! }).create()
-    const reservation = await reservationIn(boat, 1, 1)
+    // « Demain » se compte à Paris (#1355) : en UTC, le jour diffère en fin de soirée.
+    const startsAt = DateTime.now().setZone('Europe/Paris').plus({ days: 1 }).set({ hour: 10 })
+    const reservation = await reservationIn(boat, 1, 1, {
+      startsAt,
+      endsAt: startsAt.plus({ days: 1 }),
+    })
     const member = await memberOf(admin, { email: admin.email.toUpperCase() })
 
     await assign(client, admin, boat.id, reservation.id, { crewMemberId: member.id, role: 'crew' })

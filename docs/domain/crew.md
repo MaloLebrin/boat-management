@@ -367,7 +367,11 @@ groupe gardé de `start/routes/crew.ts`.
 - `crew.assignment_reminder` (poussable) la veille d'un départ, par le scan
   quotidien (`NotificationScanService` → `sendDayBeforeReminders`), une seule
   fois par affectation (`reminder_sent_at`), avec bateau, client et horaires.
+  « Demain » est un jour de Paris, quel que soit le fuseau du serveur (#1355).
   Rien pour un bateau dans la corbeille (#1325).
+
+Les horaires des deux notifications sont écrits à l'heure de Paris
+(`DEFAULT_NOTIFICATION_TIMEZONE`, #1355), pas à celle du serveur.
 
 ### Assistant
 

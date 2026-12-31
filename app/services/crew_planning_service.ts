@@ -16,6 +16,7 @@ import NavigationLog from '#models/navigation_log'
 import OrganizationMembership from '#models/organization_membership'
 import NotificationService from '#services/notification_service'
 import { toAppLocale } from '#shared/helpers/locale_path'
+import { DEFAULT_NOTIFICATION_TIMEZONE } from '#shared/constants/notifications'
 import { formatDateTime } from '#shared/helpers/date_format'
 import {
   crewCertificationStatus,
@@ -572,19 +573,21 @@ export default class CrewPlanningService {
    * Rappel J-1 (#883) : chaque équipier embarqué demain, s'il a un compte dans
    * l'organisation, reçoit bateau, client et horaires. `reminder_sent_at`
    * garantit un seul rappel, même si le scan tourne plusieurs fois.
+   * « Demain » est un jour de Paris, celui du cron, quel que soit le fuseau du
+   * serveur ou de `now` (#1355).
    */
   async sendDayBeforeReminders(
     now: DateTime = DateTime.now(),
     organizationId?: number
   ): Promise<number> {
-    const tomorrow = now.plus({ days: 1 })
+    const tomorrow = now.setZone(DEFAULT_NOTIFICATION_TIMEZONE).plus({ days: 1 }).startOf('day')
     const assignments = await BoatReservationCrewMember.query()
       .whereNull('reminderSentAt')
       .whereHas('reservation', (q) =>
         whereBoatAlive(q, 'boat_reservations')
           .whereIn('status', ACTIVE_STATUSES)
-          .where('startsAt', '>=', tomorrow.startOf('day').toISO()!)
-          .where('startsAt', '<=', tomorrow.endOf('day').toISO()!)
+          .where('startsAt', '>=', tomorrow.toUTC().toISO()!)
+          .where('startsAt', '<', tomorrow.plus({ days: 1 }).toUTC().toISO()!)
           .if(organizationId !== undefined, (scoped) =>
             scoped.where('organizationId', organizationId!)
           )
@@ -647,6 +650,7 @@ export default class CrewPlanningService {
     })
   }
 
+  /** Horaires à l'heure de Paris, pas à celle du serveur (#1355). */
   #messageParams(
     reservation: BoatReservation,
     assignment: BoatReservationCrewMember,
@@ -657,8 +661,12 @@ export default class CrewPlanningService {
       boatName: reservation.boat.name,
       clientName: reservation.clientName,
       role: t.formatMessage(`crew.planning.roles.${assignment.role}`),
-      startsAt: formatDateTime(reservation.startsAt.toJSDate(), locale),
-      endsAt: formatDateTime(reservation.endsAt.toJSDate(), locale),
+      startsAt: formatDateTime(
+        reservation.startsAt.toJSDate(),
+        locale,
+        DEFAULT_NOTIFICATION_TIMEZONE
+      ),
+      endsAt: formatDateTime(reservation.endsAt.toJSDate(), locale, DEFAULT_NOTIFICATION_TIMEZONE),
     }
   }
 
