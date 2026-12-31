@@ -8,6 +8,7 @@ import BoatOverviewPhotoStrip from './overview/BoatOverviewPhotoStrip.vue'
 import BoatOverviewPositionCard from './overview/BoatOverviewPositionCard.vue'
 import BoatOverviewRecentActivity from './overview/BoatOverviewRecentActivity.vue'
 import BoatOverviewSpecsCard from './overview/BoatOverviewSpecsCard.vue'
+import { useTodayIso } from '~/composables/use_today_iso'
 import type { BoatShowDetail, BoatMaintenanceEventRow, MaintenanceTaskRow } from '~/types/boat_show'
 import type { AiSuggestionsPanelData } from '#shared/types/ai'
 
@@ -21,7 +22,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{ 'go-to-tab': [tab: string] }>()
 
-const todayIso = computed(() => new Date().toISOString().slice(0, 10))
+const todayIso = useTodayIso()
 
 const openTasks = computed(() => props.maintenanceTasks.filter((t) => t.status === 'open'))
 

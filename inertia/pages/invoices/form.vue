@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { Head, router, usePage } from '@inertiajs/vue3'
 import { Link } from '@adonisjs/inertia/vue'
 import BaseButton from '~/components/base/BaseButton.vue'
@@ -9,7 +9,9 @@ import InvoiceFormFields from '~/components/invoices/InvoiceFormFields.vue'
 import InvoiceLinesEditor from '~/components/invoices/InvoiceLinesEditor.vue'
 import InvoiceTotalsPreview from '~/components/invoices/InvoiceTotalsPreview.vue'
 import { useT } from '~/composables/use_t'
+import { useTodayIso } from '~/composables/use_today_iso'
 import { useNumberFormat } from '~/composables/use_number_format'
+import { todayDateInputValue } from '~/utils/local_datetime'
 import { computeInvoiceTotals } from '#shared/helpers/invoice_totals'
 import { isInvoiceFormStatus } from '#shared/helpers/invoice_lifecycle'
 import type {
@@ -31,15 +33,15 @@ const page = usePage()
 const isEdit = computed(() => Boolean(props.invoice))
 const errors = computed(() => (page.props.errors ?? {}) as Record<string, string>)
 
-function todayISO(): string {
-  return new Date().toISOString().slice(0, 10)
-}
-
 const kind = ref<InvoiceKind>(props.invoice?.kind ?? 'quote')
 const clientId = ref<number | null>(props.invoice?.clientId ?? null)
 const reservationId = ref<number | null>(props.invoice?.reservationId ?? null)
 const status = ref<InvoiceStatus>(props.invoice?.status ?? 'draft')
-const issuedAt = ref(props.invoice?.issuedAt?.slice(0, 10) ?? todayISO())
+const issuedAt = ref(props.invoice?.issuedAt?.slice(0, 10) ?? useTodayIso().value)
+onMounted(() => {
+  // Le premier rendu reprend le jour du HTML serveur ; le jour du navigateur vient ensuite.
+  if (!props.invoice?.issuedAt) issuedAt.value = todayDateInputValue()
+})
 const dueAt = ref(props.invoice?.dueAt?.slice(0, 10) ?? '')
 const taxRate = ref(String(props.invoice?.taxRate ?? 20))
 // #627 — une nouvelle pièce part dans la devise de l'organisation ; une pièce
