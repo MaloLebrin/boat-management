@@ -322,3 +322,101 @@ export class AdminOwnerEmailNotAllowedError extends DomainError {
   readonly kind = 'validation'
   readonly flashKey = 'flash.admin.organizationCreation.emailNotAllowed'
 }
+
+/**
+ * Abonnement d'une organisation, depuis sa fiche du back-office
+ * (`AdminOrganizationSubscriptionService`). Sans `redirectTo` : retour à la fiche.
+ */
+
+/** Stripe n'est pas configuré sur l'instance : clé API ou identifiant de prix absent. */
+export class AdminStripeNotConfiguredError extends DomainError {
+  name = 'AdminStripeNotConfiguredError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.stripeNotConfigured'
+}
+
+/** Stripe a refusé la demande, ou n'a pas répondu : rien n'est écrit en base. */
+export class AdminStripeRequestFailedError extends DomainError {
+  name = 'AdminStripeRequestFailedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.stripeFailed'
+}
+
+/** Offre d'un abonnement à une organisation qui en a déjà un en cours. */
+export class AdminSubscriptionAlreadyLiveError extends DomainError {
+  name = 'AdminSubscriptionAlreadyLiveError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.alreadySubscribed'
+}
+
+/**
+ * Abonnement ni en cours ni terminé (`incomplete`, `unpaid`, `paused`) : il se règle dans Stripe.
+ */
+export class AdminSubscriptionUnsettledError extends DomainError {
+  name = 'AdminSubscriptionUnsettledError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.unsettled'
+}
+
+/** Changement de plan ou mois offerts sans abonnement en cours. */
+export class AdminSubscriptionNotFoundError extends DomainError {
+  name = 'AdminSubscriptionNotFoundError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.noSubscription'
+}
+
+/** L'abonnement est déjà sur le plan demandé. */
+export class AdminSubscriptionSamePlanError extends DomainError {
+  name = 'AdminSubscriptionSamePlanError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.samePlan'
+}
+
+/** Ni admin ni invitation en attente : aucune adresse pour créer le client Stripe. */
+export class AdminSubscriptionNoContactError extends DomainError {
+  name = 'AdminSubscriptionNoContactError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.noContact'
+}
+
+/** Impayé en cours : une remise ne règle pas la facture déjà émise. */
+export class AdminFreePeriodPastDueError extends DomainError {
+  name = 'AdminFreePeriodPastDueError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.pastDue'
+}
+
+/** Fin d'abonnement programmée : des mois offerts ne l'empêcheraient pas de s'arrêter. */
+export class AdminFreePeriodCancelingError extends DomainError {
+  name = 'AdminFreePeriodCancelingError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.canceling'
+}
+
+/** Facturation annuelle : une remise de quelques mois offrirait l'année entière, ou rien. */
+export class AdminFreePeriodAnnualError extends DomainError {
+  name = 'AdminFreePeriodAnnualError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.annualBilling'
+}
+
+/** Les modules et add-ons ne se posent que sur le plan Pro (Entreprise les inclut). */
+export class AdminModuleRequiresProError extends DomainError {
+  name = 'AdminModuleRequiresProError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.moduleRequiresPro'
+}
+
+/** Module déjà souscrit et facturé : l'offrir masquerait l'item Stripe toujours payé. */
+export class AdminModuleSubscribedError extends DomainError {
+  name = 'AdminModuleSubscribedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.moduleSubscribed'
+}
+
+/** Le module est déjà dans l'état demandé (double clic). */
+export class AdminModuleUnchangedError extends DomainError {
+  name = 'AdminModuleUnchangedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.organizationSubscription.moduleUnchanged'
+}

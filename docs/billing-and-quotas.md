@@ -139,7 +139,7 @@ Stripe redirige vers `APP_URL/settings/billing?checkout=success` (succès) ou `A
 
 ### 3.4 Période offerte sans moyen de paiement (#1144)
 
-Un plan offert se fait **dans Stripe** par un coupon à 100 % sur une durée (`repeating`) — décision de #1140, codes promo de #955. Comme le premier montant dû est nul, Checkout ne demande pas de carte (`if_required`, §3.1).
+Un plan offert est **toujours un abonnement Stripe** remisé à 100 % (décision de #1140), par un code promo (#955) ou depuis le back-office (§3.5). Avec un code, comme le premier montant dû est nul, Checkout ne demande pas de carte (`if_required`, §3.1).
 
 **Cycle de vie**
 
@@ -154,6 +154,24 @@ Un plan offert se fait **dans Stripe** par un coupon à 100 % sur une durée (`r
 **État « carte enregistrée »** (`has_payment_method`) : à chaque synchro (§4.4, §4.5), vrai si l'abonnement porte un `default_payment_method`/`default_source`, sinon si le client a un `invoice_settings.default_payment_method`/`default_source` — lu par `StripeService.customerHasDefaultPaymentMethod`, **seulement si l'abonnement a une remise** (l'état ne sert qu'à la période offerte, et un abonnement sans remise ne touche pas Stripe). Quand le client ajoute une carte par le portail, Stripe la pose en moyen par défaut **du client** : aucun `customer.subscription.updated` n'est émis, c'est `customer.updated` qui le signale (§4.3).
 
 > **Réglage Stripe requis** : Dashboard → **Facturation → Recouvrement des revenus** (Billing → Revenue recovery) → « Si toutes les relances échouent » : **annuler l'abonnement**. Avec « laisser impayé » ou « marquer comme impayé », l'abonnement resterait `past_due`/`unpaid` et l'organisation garderait son plan payant. L'endpoint webhook doit aussi écouter `customer.updated` (`docs/dev/stripe.md`).
+
+### 3.5 Offres du back-office
+
+Depuis la fiche d'une organisation, un admin plateforme offre un abonnement, change le plan, offre des mois ou des modules (droits, garde-fous et journal : `docs/domain/auth-acl.md`).
+
+| Geste                | Appel Stripe                                                                                            |
+| -------------------- | ------------------------------------------------------------------------------------------------------- |
+| Offrir un abonnement | `subscriptions.create` : prix **mensuel**, coupon à 100 %, `default_incomplete` — 0 € dû, donc `active` |
+| Changer de plan      | `subscriptions.update` : prix de l'item de plan, `proration_behavior: 'none'`                           |
+| Offrir des mois      | `subscriptions.update` : coupon à 100 % **en tête** de `discounts`                                      |
+| Offrir un module     | aucun (`organization_modules`, `source = granted`)                                                      |
+
+- **Coupons** : `fleetai-offer-<N>m` et `fleetai-offer-forever`, créés à la première utilisation par `StripeService.ensureOfferCoupon()`, puis réutilisés. Ne pas les modifier dans Stripe.
+- **Ordre des remises** : la synchro ne lit que `discounts[0]`, d'où le coupon en tête. Une offre à 100 % déjà en place est remplacée et la durée repart d'aujourd'hui ; une autre remise du client est gardée.
+- **Vers Entreprise** : les items de modules et d'add-ons sortent de l'abonnement, le plan les inclut. Aucun e-mail « module désactivé » ne part.
+- **Facturation annuelle** : une remise de quelques mois ne s'applique qu'à une facture émise pendant ces mois. Elle offrirait l'année entière ou rien : seule l'offre sans limite est admise.
+- **Fin d'une offre** : même cycle que §3.4 (bandeau, rappel J-7, puis annulation par Stripe sans carte).
+- **Course avec le webhook** : `applySync()` relit l'organisation sous verrou ; le second passage voit le plan déjà à jour et ne renvoie pas l'e-mail de changement de plan.
 
 ---
 

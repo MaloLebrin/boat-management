@@ -164,11 +164,14 @@ export default class AdminOrganizationService {
           'planTier',
           'billingInterval',
           'cancelAtPeriodEnd',
-          'currentPeriodEnd'
+          'currentPeriodEnd',
+          'discountPercentOff',
+          'discountEnd',
+          'hasPaymentMethod'
         )
       )
       .preload('modules', (sub) =>
-        sub.select('id', 'organizationId', 'module', 'source').orderBy('module', 'asc')
+        sub.select('id', 'organizationId', 'module', 'source', 'quantity').orderBy('module', 'asc')
       )
       .first()
     if (!organization) throw new AdminOrganizationNotFoundError()

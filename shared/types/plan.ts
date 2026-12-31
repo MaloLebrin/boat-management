@@ -1,5 +1,9 @@
 export type PlanTier = 'starter' | 'pro' | 'enterprise'
 
+export function isPlanTier(value: unknown): value is PlanTier {
+  return value === 'starter' || value === 'pro' || value === 'enterprise'
+}
+
 export interface PlanQuotas {
   maxBoats: number | null
   maxMembers: number | null

@@ -10,10 +10,12 @@ import AdminShell from '~/components/admin/AdminShell.vue'
 import AdminOrganizationAiQuota from '~/components/admin/organizations/AdminOrganizationAiQuota.vue'
 import AdminOrganizationBilling from '~/components/admin/organizations/AdminOrganizationBilling.vue'
 import AdminOrganizationFlags from '~/components/admin/organizations/AdminOrganizationFlags.vue'
+import AdminOrganizationGrantedModules from '~/components/admin/organizations/AdminOrganizationGrantedModules.vue'
 import AdminOrganizationMembers from '~/components/admin/organizations/AdminOrganizationMembers.vue'
 import AdminOrganizationOwnerInvitation from '~/components/admin/organizations/AdminOrganizationOwnerInvitation.vue'
 import AdminOrganizationOverview from '~/components/admin/organizations/AdminOrganizationOverview.vue'
 import AdminOrganizationOwnership from '~/components/admin/organizations/AdminOrganizationOwnership.vue'
+import AdminOrganizationSubscription from '~/components/admin/organizations/AdminOrganizationSubscription.vue'
 import BaseAlert from '~/components/base/BaseAlert.vue'
 import BaseHeading from '~/components/base/BaseHeading.vue'
 import { useDateFormat } from '~/composables/use_date_format'
@@ -23,7 +25,8 @@ import type { AdminOrganizationShowProps } from '#shared/types/admin'
 /**
  * Fiche d'une organisation cliente (#1123) : lecture, plus le transfert de
  * propriété et la surcharge temporaire du quota IA (#1140) ; sans membre,
- * l'invitation de son responsable (#1152).
+ * l'invitation de son responsable (#1152). Son abonnement s'offre ou se change
+ * ici aussi, à travers Stripe ; ses modules offerts, sans lui.
  */
 defineProps<AdminOrganizationShowProps>()
 
@@ -65,6 +68,10 @@ const { formatDate } = useDateFormat()
       :organization="organization"
     />
     <AdminOrganizationMembers :members="organization.members" />
+    <div class="grid gap-6 lg:grid-cols-2">
+      <AdminOrganizationSubscription :organization="organization" />
+      <AdminOrganizationGrantedModules :organization="organization" />
+    </div>
     <div class="grid gap-6 lg:grid-cols-2">
       <AdminOrganizationOwnership :organization="organization" />
       <AdminOrganizationAiQuota :organization="organization" />

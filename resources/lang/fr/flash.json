@@ -815,6 +815,26 @@
       "invitationSent": "Invitation envoyée à {email}.",
       "hasMembers": "Cette organisation a déjà des membres : utilisez le transfert de propriété.",
       "emailNotAllowed": "Cette adresse ne peut pas recevoir d'invitation."
+    },
+    "organizationSubscription": {
+      "offered": "Abonnement offert : le plan est actif.",
+      "planChanged": "Plan changé : le nouveau prix s'appliquera au prochain renouvellement.",
+      "freePeriodGranted": "Période offerte appliquée à l'abonnement.",
+      "moduleGranted": "Module offert à l'organisation.",
+      "moduleRevoked": "Module offert retiré.",
+      "stripeNotConfigured": "Stripe n'est pas configuré : clé API ou identifiant de prix manquant.",
+      "stripeFailed": "Stripe n'a pas validé la demande. Vérifiez l'abonnement dans Stripe avant de réessayer.",
+      "alreadySubscribed": "Cette organisation a déjà un abonnement en cours : changez son plan ou offrez-lui des mois.",
+      "unsettled": "L'abonnement n'est ni en cours ni terminé : réglez-le d'abord dans Stripe.",
+      "noSubscription": "Cette organisation n'a pas d'abonnement en cours.",
+      "samePlan": "L'abonnement est déjà sur ce plan.",
+      "noContact": "Aucun admin ni responsable invité : il faut une adresse e-mail pour créer le client Stripe.",
+      "pastDue": "Un paiement est en retard : une remise ne règle pas la facture déjà émise.",
+      "canceling": "La fin de l'abonnement est déjà programmée : des mois offerts ne l'empêcheraient pas de s'arrêter.",
+      "annualBilling": "Facturation annuelle : seule une offre sans limite est possible.",
+      "moduleRequiresPro": "Les modules ne s'offrent que sur le plan Pro.",
+      "moduleSubscribed": "Ce module est déjà souscrit et facturé : il ne peut pas être offert.",
+      "moduleUnchanged": "Ce module est déjà dans cet état."
     }
   },
   "tags": {

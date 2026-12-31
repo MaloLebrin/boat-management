@@ -815,6 +815,26 @@
       "invitationSent": "Invitation sent to {email}.",
       "hasMembers": "This organization already has members: use the ownership transfer.",
       "emailNotAllowed": "This address cannot receive an invitation."
+    },
+    "organizationSubscription": {
+      "offered": "Subscription offered: the plan is active.",
+      "planChanged": "Plan changed: the new price will apply at the next renewal.",
+      "freePeriodGranted": "Free period applied to the subscription.",
+      "moduleGranted": "Module granted to the organization.",
+      "moduleRevoked": "Granted module removed.",
+      "stripeNotConfigured": "Stripe is not configured: API key or price ID missing.",
+      "stripeFailed": "Stripe did not confirm the request. Check the subscription in Stripe before trying again.",
+      "alreadySubscribed": "This organization already has a running subscription: change its plan or offer it free months.",
+      "unsettled": "The subscription is neither running nor ended: settle it in Stripe first.",
+      "noSubscription": "This organization has no running subscription.",
+      "samePlan": "The subscription is already on this plan.",
+      "noContact": "No admin and no invited owner: an email address is needed to create the Stripe customer.",
+      "pastDue": "A payment is overdue: a discount does not settle an invoice already issued.",
+      "canceling": "The subscription is already set to end: free months would not keep it running.",
+      "annualBilling": "Annual billing: only an offer with no limit is possible.",
+      "moduleRequiresPro": "Modules can only be granted on the Pro plan.",
+      "moduleSubscribed": "This module is already subscribed and billed: it cannot be granted.",
+      "moduleUnchanged": "This module is already in that state."
     }
   },
   "tags": {

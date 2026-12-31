@@ -51,6 +51,22 @@ export const ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS = 90
 /** Plafond mensuel le plus haut qu'une surcharge peut poser (50 × le plan `pro`). */
 export const ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS = 50_000_000
 
+/** Durée maximale, en mois, d'un abonnement ou d'une période offerts. */
+export const ADMIN_OFFER_MAX_MONTHS = 24
+
+/** Offre sans limite de durée. */
+export const ADMIN_OFFER_FOREVER = 'forever'
+
+/**
+ * Durées proposées pour une offre : `'1'` à `'24'` mois, ou `forever`. Une
+ * valeur explicite pour « sans limite » : un champ vide est refusé, il n'offre
+ * jamais un abonnement à vie par mégarde.
+ */
+export const ADMIN_OFFER_DURATIONS: readonly string[] = [
+  ...Array.from({ length: ADMIN_OFFER_MAX_MONTHS }, (_, index) => String(index + 1)),
+  ADMIN_OFFER_FOREVER,
+]
+
 /** Écran Santé des jobs (#1159). */
 export const ADMIN_JOBS_PATH = '/admin/jobs'
 

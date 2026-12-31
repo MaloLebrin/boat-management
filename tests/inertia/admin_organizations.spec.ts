@@ -192,10 +192,12 @@ describe('admin/organizations/show', () => {
       billingInterval: 'year',
       cancelAtPeriodEnd: false,
       currentPeriodEnd: '2027-10-01T00:00:00.000Z',
+      offered: null,
+      hasPaymentMethod: true,
     },
     modules: [
-      { module: 'charter', source: 'subscription' },
-      { module: 'crm_invoicing', source: 'granted' },
+      { module: 'charter', source: 'subscription', quantity: 1 },
+      { module: 'crm_invoicing', source: 'granted', quantity: 1 },
     ],
     members: [
       {

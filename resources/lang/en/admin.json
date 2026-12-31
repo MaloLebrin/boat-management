@@ -104,7 +104,10 @@
       "deletionRequested": "Deletion requested on {date}: the organization will be deleted at the end of the grace period.",
       "yes": "Yes",
       "no": "No",
-      "none": "—"
+      "none": "—",
+      "offered": "Free of charge",
+      "offeredUntil": "until {date}",
+      "offeredNoCard": "No card on file: the subscription will then stop for lack of payment."
     },
     "management": {
       "pendingDeletion": "Deletion scheduled: the organization can no longer be changed from the back office."
@@ -166,6 +169,47 @@
     "invitationLocales": {
       "fr": "French",
       "en": "English"
+    },
+    "subscription": {
+      "title": "Offer or change the subscription",
+      "duration": "Duration",
+      "durationPlaceholder": "Choose a duration",
+      "forever": "No limit",
+      "months": "{count, plural, one {# month} other {# months}}",
+      "unsettled": "The subscription is neither running nor ended (incomplete payment, unpaid or paused). Settle it in Stripe first.",
+      "offerHint": "This organization has no running subscription. The offer creates a monthly Stripe subscription with a 100% discount, no card needed.",
+      "offerSubmit": "Offer the subscription",
+      "offerTitle": "Offer this subscription?",
+      "offerMessage": "{plan} plan, duration: {duration}. It is active right away and the organization's admins are notified. When the offer ends, the regular price applies; without a card on file, the subscription stops.",
+      "offerConfirm": "Offer",
+      "planHint": "The plan changes right away, without proration: nothing is billed or refunded today, the new price applies at the next renewal.",
+      "planSubmit": "Switch to the {plan} plan",
+      "planTitle": "Change plan?",
+      "planMessage": "The organization moves to the {plan} plan right away. A running discount is kept. Towards Enterprise, billed modules leave the subscription because the plan includes them; towards Pro, the organization loses what only Enterprise allows.",
+      "planConfirm": "Change plan",
+      "freePeriod": "Offer free months",
+      "freePeriodHint": "Starting today, on the whole subscription, modules included. Replaces an offer already in place.",
+      "freePeriodAnnualHint": "Annual billing: only an offer with no limit is possible, a few months would give away the whole year or nothing.",
+      "freePeriodSubmit": "Offer the period",
+      "freePeriodTitle": "Offer this period?",
+      "freePeriodMessage": "Upcoming invoices are zero. Duration: {duration}, starting today. The regular price then resumes, with the customer's other discounts.",
+      "freePeriodConfirm": "Offer",
+      "blockedPastDue": "Free months are not possible: a payment is overdue, and a discount does not settle an invoice already issued.",
+      "blockedCanceling": "Free months are not possible: the subscription is already set to end."
+    },
+    "grantedModules": {
+      "title": "Granted modules",
+      "hint": "A granted module adds to the Pro plan without being billed. A module the customer subscribed to cannot be changed here.",
+      "requiresPro": "Modules can only be granted on the Pro plan: Enterprise already includes them.",
+      "granted": "granted",
+      "subscription": "billed",
+      "quantity": "Quantity",
+      "grant": "Grant",
+      "remove": "Remove",
+      "grantTitle": "Grant this module?",
+      "grantMessage": "{module}: active right away, with no billing and no time limit.",
+      "removeTitle": "Remove this granted module?",
+      "removeMessage": "{module}: the organization loses access right away. Its data is kept."
     }
   },
   "users": {
@@ -693,6 +737,11 @@
       "organizationAiQuotaOverrideRemoved": "AI quota override removed",
       "organizationCreated": "Organization created",
       "organizationOwnerInvited": "Owner invited",
+      "organizationSubscriptionOffered": "Subscription offered",
+      "organizationPlanChanged": "Plan changed",
+      "organizationFreePeriodGranted": "Free months offered",
+      "organizationModuleGranted": "Module granted",
+      "organizationModuleRevoked": "Granted module removed",
       "simulatorLeadsExported": "Simulator leads exported"
     },
     "impersonationEndReasons": {

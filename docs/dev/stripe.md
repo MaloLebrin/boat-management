@@ -175,7 +175,7 @@ STRIPE_CUSTOMER_PORTAL_ID=bpc_...        # optionnel
 
 > Guide d'exploitation (créer, tester, suivre, désactiver, dépanner) : [`promo-codes.md`](./promo-codes.md). Cette section n'en donne que le résumé technique.
 
-Les codes promo sont **créés dans le Dashboard Stripe**, jamais dans l'app : il n'y a pas de backoffice plateforme. L'app se contente de vérifier le code saisi et de pré-appliquer la remise à la session Checkout.
+Les codes promo sont **créés dans le Dashboard Stripe**, jamais dans l'app. Pour offrir un abonnement ou des mois à **une** organisation, passer plutôt par sa fiche du back-office (`docs/billing-and-quotas.md` §3.5) ; les coupons `fleetai-offer-*` du catalogue viennent de là. L'app se contente de vérifier le code saisi et de pré-appliquer la remise à la session Checkout.
 
 1. **Coupon** — Dashboard → **Product catalog** → **Coupons** → **+ New** : pourcentage ou montant fixe (dans la devise des prix), durée `Once` / `Repeating` (N mois) / `Forever`, et, sous _Apply to specific products_, les produits des plans Pro / Entreprise. Plafond d'utilisations et date limite facultatifs.
 2. **Code promo** — depuis le coupon, **Promotion codes** → **+ New** : le code que le client tape (ex. `ASSO50`, comparaison insensible à la casse), restrictions facultatives (première transaction uniquement, montant minimum, client donné).

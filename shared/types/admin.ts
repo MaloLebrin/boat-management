@@ -144,11 +144,49 @@ export interface AdminOrganizationSubscription {
   cancelAtPeriodEnd: boolean
   /** ISO 8601. */
   currentPeriodEnd: string
+  /** Remise à 100 % en cours : l'abonnement est offert. */
+  offered: AdminOfferedPeriod | null
+  /** Sans moyen de paiement, l'abonnement s'arrête à la fin de l'offre (#1144). */
+  hasPaymentMethod: boolean
+}
+
+export interface AdminOfferedPeriod {
+  /** ISO 8601, ou `null` : sans limite. */
+  endsAt: string | null
 }
 
 export interface AdminOrganizationModule {
   module: PlanModule | PlanAddon
   source: ModuleSource
+  /** Unités d'un add-on ; toujours 1 pour un module. */
+  quantity: number
+}
+
+/** Plans qui passent par un abonnement Stripe. */
+export type PaidPlanTier = Exclude<PlanTier, 'starter'>
+
+/** Abonnement offert à une organisation sans abonnement en cours. */
+export interface AdminSubscriptionOfferInput {
+  planTier: PaidPlanTier
+  /** Une valeur de `ADMIN_OFFER_DURATIONS`. */
+  duration: string
+}
+
+/** Changement de plan d'un abonnement en cours, sans prorata. */
+export interface AdminPlanChangeInput {
+  planTier: PaidPlanTier
+}
+
+/** Période offerte sur un abonnement en cours. */
+export interface AdminFreePeriodInput {
+  /** Une valeur de `ADMIN_OFFER_DURATIONS`. */
+  duration: string
+}
+
+/** Module ou add-on offert ; `quantity = 0` le retire. */
+export interface AdminGrantedModuleInput {
+  module: PlanModule | PlanAddon
+  quantity: number
 }
 
 /** Exception de feature flag d'une organisation, libellé résolu côté serveur. */
@@ -746,6 +784,12 @@ export const PLATFORM_ADMIN_ACTIONS = [
   // Création d'une organisation et invitation de son responsable (#1152).
   'organizationCreated',
   'organizationOwnerInvited',
+  // Abonnement d'une organisation : offre, changement de plan, mois et modules offerts.
+  'organizationSubscriptionOffered',
+  'organizationPlanChanged',
+  'organizationFreePeriodGranted',
+  'organizationModuleGranted',
+  'organizationModuleRevoked',
   // Export CSV des leads du simulateur : des données personnelles sortent (#1335).
   'simulatorLeadsExported',
 ] as const
@@ -769,8 +813,12 @@ export interface PlatformAdminActionMetadata {
   after: PlatformAdminActionValue
   /** Membre concerné par une action sur une organisation (transfert de propriété, #1140). */
   userId?: number
-  /** Fin de la surcharge du quota IA posée (#1140), ISO 8601. */
+  /** Fin de la surcharge du quota IA posée (#1140) ou de l'offre, ISO 8601. */
   expiresAt?: string
+  /** Durée d'un abonnement ou d'une période offerts, en mois ; `null` : sans limite. */
+  offeredMonths?: number | null
+  /** Module offert ou retiré ; `before` et `after` sont alors des quantités. */
+  module?: PlanModule | PlanAddon
   /** Lignes d'un export (#1335) ; `before` et `after` sont alors `null`. */
   count?: number
 }
