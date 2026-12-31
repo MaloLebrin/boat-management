@@ -12,8 +12,11 @@ import BoatTasksFilterPills, {
 import { subjectLabel } from '~/components/boats/maintenance/utils'
 import { useTaskEquipmentOptions } from '~/composables/use_task_equipment_options'
 import { equipmentRefOf } from '#shared/helpers/maintenance_task_equipment'
+import { addDays } from '#shared/helpers/planning_schedule'
+import { PLANNING_SOON_DAYS } from '#shared/types/planning'
 import type { BoatCreateIntent, BoatShowDetail, MaintenanceTaskRow } from '~/types/boat_show'
 import { useT } from '~/composables/use_t'
+import { useTodayIso } from '~/composables/use_today_iso'
 import { useDateFormat } from '~/composables/use_date_format'
 
 const props = withDefaults(
@@ -33,7 +36,8 @@ const { formatDate } = useDateFormat()
 
 const tasksFilter = ref<BoatTasksFilter>('all')
 
-const todayIso = computed(() => new Date().toISOString().slice(0, 10))
+const todayIso = useTodayIso()
+const soonIso = computed(() => addDays(todayIso.value, PLANNING_SOON_DAYS))
 
 const openTasks = computed(() => props.maintenanceTasks.filter((t) => t.status === 'open'))
 
@@ -42,19 +46,13 @@ const overdueTasks = computed(() =>
 )
 
 const soonTasks = computed(() => {
-  const thirtyDaysFromNow = new Date()
-  thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30)
-  const soonIso = thirtyDaysFromNow.toISOString().slice(0, 10)
   return openTasks.value.filter(
-    (t) => t.dueAt && String(t.dueAt) > todayIso.value && String(t.dueAt) <= soonIso
+    (t) => t.dueAt && String(t.dueAt) > todayIso.value && String(t.dueAt) <= soonIso.value
   )
 })
 
 const plannedTasks = computed(() => {
-  const thirtyDaysFromNow = new Date()
-  thirtyDaysFromNow.setDate(thirtyDaysFromNow.getDate() + 30)
-  const soonIso = thirtyDaysFromNow.toISOString().slice(0, 10)
-  return openTasks.value.filter((t) => t.dueAt && String(t.dueAt) > soonIso)
+  return openTasks.value.filter((t) => t.dueAt && String(t.dueAt) > soonIso.value)
 })
 
 const undatedTasks = computed(() => {

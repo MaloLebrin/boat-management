@@ -9,6 +9,7 @@ import MaintenanceTaskWorkOrderSummary from '~/components/boats/maintenance/Main
 import MaintenanceTaskQuickAdd from '~/components/boats/maintenance/MaintenanceTaskQuickAdd.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
+import { useTodayIso } from '~/composables/use_today_iso'
 import type { MaintenanceTaskRow } from '~/types/boat_show'
 import type {
   MaintenanceTaskPermissions,
@@ -35,7 +36,7 @@ const isModalOpen = ref(false)
 
 const openTasks = computed(() => props.tasks.filter((task) => task.status === 'open'))
 const doneTasks = computed(() => props.tasks.filter((task) => task.status === 'done'))
-const todayIso = computed(() => new Date().toISOString().slice(0, 10))
+const todayIso = useTodayIso()
 
 function isOverdue(task: MaintenanceTaskRow) {
   return task.dueAt !== null && task.dueAt <= todayIso.value
