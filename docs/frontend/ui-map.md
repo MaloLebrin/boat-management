@@ -686,7 +686,7 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 ### Back-office plateforme — annonces (`/admin/announcements`, #1364)
 
 - Pages : `inertia/pages/admin/announcements/{index,create,edit}.vue` → `components/admin/announcements/AdminAnnouncementsTable.vue` (deux langues, statut, type, destinataires, dates à l'heure de Paris ; modifier, supprimer avec confirmation) et `AdminAnnouncementForm.vue`, commun à la création et à la modification (`useForm`). Filtre par statut et `BasePagination` (25 par page).
-- Bandeau : `components/layout/AnnouncementBanner.vue`, dans `layouts/default.vue` sous le bandeau d'impersonation. Une annonce à la fois (prop partagée `announcements`) ; `use_dismissed_announcements.ts` retient les fermetures dans `localStorage` (`fleetai:dismissed-announcements`), lues dans `onMounted`. En impersonation, pas de bouton de fermeture et les fermetures de l'admin ne comptent pas.
+- Bandeau : `components/layout/AnnouncementBanner.vue`, dans `layouts/default.vue` sous le bandeau d'impersonation. Une annonce à la fois (prop partagée `platformAnnouncements`) ; `use_dismissed_announcements.ts` retient les fermetures dans `localStorage` (`fleetai:dismissed-announcements`), lues dans `onMounted`. En impersonation, pas de bouton de fermeture et les fermetures de l'admin ne comptent pas.
 
 ### Back-office plateforme — consommation IA (`/admin/ai-usage`, #1126)
 

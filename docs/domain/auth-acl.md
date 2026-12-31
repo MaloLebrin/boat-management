@@ -874,7 +874,7 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 
 Bandeau de l'app connectée, adressé à toutes les organisations ou à un plan, entre deux dates. Table `platform_announcements` : `kind` (`maintenance`, `feature`), `audience` (`all` ou un plan), `message_fr`, `message_en` (texte simple, 280 caractères), `starts_at` **inclus**, `ends_at` **exclu** (contrainte `ends_at > starts_at`).
 
-- **Calculé à la lecture**, par `PlatformAnnouncementService.sharedProps()` : ni envoi, ni ligne par utilisateur, ni cache de process. Prop partagée `announcements` en fonction, hors `always()` : une visite partielle ne la recalcule pas, un anonyme reçoit `[]` sans requête.
+- **Calculé à la lecture**, par `PlatformAnnouncementService.sharedProps()` : ni envoi, ni ligne par utilisateur, ni cache de process. Prop partagée `platformAnnouncements` en fonction, hors `always()` : une visite partielle ne la recalcule pas, un anonyme reçoit `[]` sans requête.
 - **Plan comparé** : `organizations.plan`. Un plan offert compte, une organisation sans abonnement est en Starter, un compte sans organisation ne reçoit que `all`.
 - **`boat_owner`** ne reçoit que les maintenances.
 - La prop ne porte que `key`, `kind` et `message` (langue de la session) : ni la cible ni les dates ne partent au navigateur.

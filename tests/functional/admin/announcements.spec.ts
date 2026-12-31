@@ -110,7 +110,7 @@ async function list(client: ApiClient, admin: User, qs: Record<string, string> =
 async function banner(client: ApiClient, user: User): Promise<AnnouncementsSharedProps> {
   const response = await client.get('/settings/me').loginAs(user).withInertia()
   response.assertStatus(200)
-  return response.inertiaProps.announcements as AnnouncementsSharedProps
+  return response.inertiaProps.platformAnnouncements as AnnouncementsSharedProps
 }
 
 test.group('Admin — annonces plateforme : écrans et écritures (#1364)', (group) => {
@@ -146,11 +146,13 @@ test.group('Admin — annonces plateforme : écrans et écritures (#1364)', (gro
     })
   }
 
-  test('les trois écrans s’ouvrent', async ({ client }) => {
+  test('les trois écrans s’ouvrent', async ({ client, assert }) => {
     const admin = await createPlatformAdmin()
     const row = await announce()
     const index = await client.get('/admin/announcements').loginAs(admin).withInertia()
     index.assertInertiaComponent('admin/announcements/index')
+    // La liste ne doit pas écraser la prop partagée du bandeau.
+    assert.lengthOf(index.inertiaProps.platformAnnouncements as AnnouncementsSharedProps, 1)
     const create = await client.get('/admin/announcements/create').loginAs(admin).withInertia()
     create.assertInertiaComponent('admin/announcements/create')
     const edit = await client
@@ -465,7 +467,7 @@ test.group('Annonces plateforme : bandeau de l’app connectée (#1364)', (group
     await announce({ audience: 'starter', messageEn: 'starter' })
     const response = await client.get('/admin').loginAs(admin).withInertia()
     response.assertStatus(200)
-    const announcements = response.inertiaProps.announcements as AnnouncementsSharedProps
+    const announcements = response.inertiaProps.platformAnnouncements as AnnouncementsSharedProps
     assert.deepEqual(
       announcements.map((row) => row.message),
       ['all']
@@ -486,7 +488,7 @@ test.group('Annonces plateforme : bandeau de l’app connectée (#1364)', (group
       .withInertia()
     response.assertStatus(200)
     assert.isDefined(response.inertiaProps.impersonation)
-    assert.lengthOf(response.inertiaProps.announcements as AnnouncementsSharedProps, 1)
+    assert.lengthOf(response.inertiaProps.platformAnnouncements as AnnouncementsSharedProps, 1)
   })
 
   test('un propriétaire de bateau ne voit que les maintenances, un mécanicien voit tout', async ({
@@ -557,9 +559,9 @@ test.group('Annonces plateforme : bandeau de l’app connectée (#1364)', (group
       .get('/settings/me')
       .loginAs(user)
       .withInertiaPartialReload('settings/me', ['notifications'])
-    assert.notProperty(partial.inertiaProps, 'announcements')
+    assert.notProperty(partial.inertiaProps, 'platformAnnouncements')
 
     const anonymous = await client.get('/login').withInertia()
-    assert.deepEqual(anonymous.inertiaProps.announcements, [])
+    assert.deepEqual(anonymous.inertiaProps.platformAnnouncements, [])
   })
 })

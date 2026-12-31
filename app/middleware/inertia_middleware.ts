@@ -331,7 +331,9 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       impersonation: ctx.inertia.always(impersonation),
       // Annonces plateforme en cours (#1364). En fonction et hors `always()` :
       // une visite partielle ne paie pas la requête et garde le bandeau affiché.
-      announcements: async (): Promise<AnnouncementsSharedProps> =>
+      // Nom complet : une page qui servirait sa propre prop `announcements`, comme
+      // `/admin/announcements`, écraserait la prop partagée et le bandeau avec.
+      platformAnnouncements: async (): Promise<AnnouncementsSharedProps> =>
         auth?.user
           ? this.platformAnnouncementService.sharedProps({
               plan: currentPlan,

@@ -38,14 +38,14 @@ describe('AnnouncementBanner', () => {
   })
 
   test('rien sans annonce, ni quand la prop est absente', () => {
-    page.props = { announcements: [] }
+    page.props = { platformAnnouncements: [] }
     expect(mount(AnnouncementBanner).find(BANNER).exists()).toBe(false)
     page.props = {}
     expect(mount(AnnouncementBanner).find(BANNER).exists()).toBe(false)
   })
 
   test('affiche la première annonce, son type en toutes lettres', () => {
-    page.props = { announcements: [maintenance, feature] }
+    page.props = { platformAnnouncements: [maintenance, feature] }
     const banner = mount(AnnouncementBanner).get(BANNER)
     expect(banner.attributes('role')).toBe('status')
     expect(banner.text()).toContain('common.announcement.kinds.maintenance')
@@ -54,7 +54,9 @@ describe('AnnouncementBanner', () => {
   })
 
   test('le message est du texte : le HTML est échappé', () => {
-    page.props = { announcements: [{ ...feature, message: '<img src=x onerror=alert(1)>' }] }
+    page.props = {
+      platformAnnouncements: [{ ...feature, message: '<img src=x onerror=alert(1)>' }],
+    }
     const wrapper = mount(AnnouncementBanner)
     expect(wrapper.find('img').exists()).toBe(false)
     expect(wrapper.text()).toContain('<img src=x onerror=alert(1)>')
@@ -65,7 +67,7 @@ describe('AnnouncementBanner', () => {
     main.id = 'main'
     main.tabIndex = -1
     document.body.append(main)
-    page.props = { announcements: [maintenance, feature] }
+    page.props = { platformAnnouncements: [maintenance, feature] }
     const wrapper = mount(AnnouncementBanner, { attachTo: document.body })
     expect(wrapper.get(DISMISS).attributes('aria-label')).toBe('common.announcement.dismiss')
 
@@ -83,12 +85,12 @@ describe('AnnouncementBanner', () => {
 
   test('une annonce fermée le reste au montage suivant ; modifiée, elle revient', async () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['1:100']))
-    page.props = { announcements: [maintenance] }
+    page.props = { platformAnnouncements: [maintenance] }
     const wrapper = mount(AnnouncementBanner)
     await flushPromises()
     expect(wrapper.find(BANNER).exists()).toBe(false)
 
-    page.props = { announcements: [{ ...maintenance, key: '1:200' }] }
+    page.props = { platformAnnouncements: [{ ...maintenance, key: '1:200' }] }
     await flushPromises()
     expect(wrapper.find(BANNER).exists()).toBe(true)
   })
@@ -96,7 +98,7 @@ describe('AnnouncementBanner', () => {
   test('ne garde que les fermetures les plus récentes', async () => {
     const old = Array.from({ length: ANNOUNCEMENTS_DISMISSED_MAX }, (_, i) => `old:${i}`)
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(old))
-    page.props = { announcements: [maintenance] }
+    page.props = { platformAnnouncements: [maintenance] }
     const wrapper = mount(AnnouncementBanner)
     await flushPromises()
     await wrapper.get(DISMISS).trigger('click')
@@ -109,7 +111,7 @@ describe('AnnouncementBanner', () => {
     'stockage corrompu (%s) : l’annonce s’affiche',
     async (raw) => {
       window.localStorage.setItem(STORAGE_KEY, raw)
-      page.props = { announcements: [maintenance] }
+      page.props = { platformAnnouncements: [maintenance] }
       const wrapper = mount(AnnouncementBanner)
       await flushPromises()
       expect(wrapper.find(BANNER).exists()).toBe(true)
@@ -125,7 +127,7 @@ describe('AnnouncementBanner', () => {
         throw new Error('bloqué')
       },
     })
-    page.props = { announcements: [maintenance] }
+    page.props = { platformAnnouncements: [maintenance] }
     const wrapper = mount(AnnouncementBanner)
     await flushPromises()
     await wrapper.get(DISMISS).trigger('click')
@@ -135,7 +137,7 @@ describe('AnnouncementBanner', () => {
 
   test('en impersonation : visible même si l’admin l’a fermée, et sans bouton', async () => {
     window.localStorage.setItem(STORAGE_KEY, JSON.stringify(['1:100']))
-    page.props = { announcements: [maintenance], impersonation: { userEmail: 'a@b.c' } }
+    page.props = { platformAnnouncements: [maintenance], impersonation: { userEmail: 'a@b.c' } }
     const wrapper = mount(AnnouncementBanner)
     await flushPromises()
     expect(wrapper.find(BANNER).exists()).toBe(true)
@@ -143,7 +145,7 @@ describe('AnnouncementBanner', () => {
   })
 
   test('hydratation : le HTML du serveur porte l’annonce, masquée après le montage', async () => {
-    page.props = { announcements: [maintenance] }
+    page.props = { platformAnnouncements: [maintenance] }
     const html = await renderToString(createSSRApp(AnnouncementBanner))
     expect(html).toContain('Coupure dimanche à 22 h.')
 

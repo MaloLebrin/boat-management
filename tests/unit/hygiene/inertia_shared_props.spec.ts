@@ -72,7 +72,7 @@ const REVIEWED_SHARED_KEYS = [
   // #1364 — annonces plateforme en cours (type et message, cinq au plus) :
   // une requête par visite complète d'un compte connecté, tableau vide et sans
   // requête pour un visiteur anonyme.
-  'announcements',
+  'platformAnnouncements',
   'assistantConversation',
 ]
 

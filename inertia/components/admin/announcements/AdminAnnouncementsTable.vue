@@ -56,13 +56,19 @@ function onConfirmDelete() {
           <td class="px-4 py-3">
             {{ t(`admin.announcements.audiences.${announcement.audience}`) }}
           </td>
-          <td class="px-4 py-3 text-fg-muted">
-            {{
-              t('admin.announcements.period', {
-                start: formatDateTime(announcement.startsAt),
-                end: formatDateTime(announcement.endsAt),
-              })
-            }}
+          <td class="px-4 py-3 whitespace-nowrap text-fg-muted">
+            <p>
+              {{
+                t('admin.announcements.periodStart', {
+                  date: formatDateTime(announcement.startsAt),
+                })
+              }}
+            </p>
+            <p>
+              {{
+                t('admin.announcements.periodEnd', { date: formatDateTime(announcement.endsAt) })
+              }}
+            </p>
           </td>
           <td class="px-4 py-3">
             <div class="flex gap-2">

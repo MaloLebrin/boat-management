@@ -860,7 +860,8 @@
       "period": "Affichage (heure de Paris)",
       "actions": "Actions"
     },
-    "period": "Du {start} au {end}",
+    "periodStart": "Du {date}",
+    "periodEnd": "au {date}",
     "edit": "Modifier",
     "delete": "Supprimer",
     "editLabel": "Modifier l'annonce {id}",

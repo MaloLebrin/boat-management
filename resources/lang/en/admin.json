@@ -860,7 +860,8 @@
       "period": "Shown (Paris time)",
       "actions": "Actions"
     },
-    "period": "From {start} to {end}",
+    "periodStart": "From {date}",
+    "periodEnd": "to {date}",
     "edit": "Edit",
     "delete": "Delete",
     "editLabel": "Edit announcement {id}",

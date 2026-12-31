@@ -18,13 +18,13 @@ const { dismissed, dismiss } = useDismissedAnnouncements()
 
 const canDismiss = computed(() => !shared.value.impersonation)
 const current = computed(() =>
-  (shared.value.announcements ?? []).find(
+  (shared.value.platformAnnouncements ?? []).find(
     (announcement) => !canDismiss.value || !dismissed.value.includes(announcement.key)
   )
 )
 
 const KIND_CLASSES: Record<AnnouncementKind, string> = {
-  maintenance: 'bg-coral-100 text-coral-800',
+  maintenance: 'bg-coral-100 text-fg',
   feature: 'bg-sky-100 text-sky-800',
 }
 
