@@ -101,12 +101,22 @@ Un scope dont le modèle échoue durablement est donc retenté chaque jour (deux
 - `GenerateAiSuggestionsForOrg` : queue `ai_batch`, servie par `worker-ai-batch` en **concurrence 1** — les organisations passent une à une, Mistral n'est pas sollicité en parallèle et la queue `ai` reste libre pour l'assistant. `maxRetries: 1` : un retry ne rejoue que son organisation, et les scopes déjà régénérés sont sautés (analyse < 7 j). Une organisation en échec n'affecte pas les autres ; sa clé passe `failed` avec la cause.
 - `AiProactiveSuggestionService.run(organizationId?)` (une seule org depuis le job unitaire) :
   1. skip org démo (`DEMO_ORG_SLUG`), `!canUseAI`, quota mensuel de tokens épuisé ;
-  2. une génération par (bateau|moteur) × **locale distincte des membres** ;
+  2. une génération par bateau et par moteur, dans la **langue unique de l'organisation** (#1350, ci-dessous) ;
   3. skip si dernière analyse < `MIN_AGE_DAYS` (7 j) ou empreinte inchangée (paliers d'échéance compris, #1346) ;
   4. une analyse vide (« rien à signaler », #1345) est enregistrée et comptée, mais son bateau n'est pas notifié — sauf si un autre de ses scopes a rendu des suggestions ;
   5. `QuotaExceededError` en cours de route → org abandonnée, run poursuivi ; toute autre erreur (dont `AiInvalidResponseError`) → log + scope suivant, sans ligne enregistrée ;
   6. plafond `MAX_GENERATIONS_PER_DAY` (200) **par jour, toutes organisations confondues** : chaque run en déduit les analyses proactives (`userId: null`) déjà créées depuis minuit (Paris).
-- Notifications : une `ai.suggestions_ready` par bateau régénéré **avec au moins une suggestion** × admin, locale de l'admin, `createIfNotRecent` (`metadataKey: 'boatId'`, 6 jours) — cf. `docs/domain/notifications.md`.
+- Notifications : une `ai.suggestions_ready` par bateau régénéré **avec au moins une suggestion** × admin **qui lit la langue générée** (#1350), `createIfNotRecent` (`metadataKey: 'boatId'`, 6 jours) — cf. `docs/domain/notifications.md`.
+
+### Une seule langue par organisation (#1350)
+
+Jusqu'ici, chaque scope était généré une fois par langue présente parmi les membres : une organisation mixte payait le double, même sans lecteur dans la seconde langue.
+
+- **Règle** (`organizationLocale`) : langue de l'**admin dont l'adhésion est la plus ancienne** ; sans admin, celle du membre le plus ancien. À dates égales, le plus petit `id` d'adhésion. Sans membre, rien n'est généré. Le modèle n'a pas de propriétaire d'organisation (`boat_owner` désigne le propriétaire d'un bateau) ; il n'y a ni colonne ni réglage.
+- **Autres langues** : à la demande, par le refresh manuel, qui génère toujours dans la langue de l'utilisateur. Sans analyse dans sa langue, le panneau affiche son état vide, qui invite à cliquer sur « Actualiser ».
+- **Notifications** : un admin d'une autre langue n'est pas prévenu, le lien le mènerait à un panneau vide.
+- **Analyses existantes** : rien n'est supprimé. Une analyse planifiée dans une autre langue reste lisible, mais le job ne la met plus à jour.
+- **Changement de langue de référence** (l'admin change sa langue, quitte l'organisation ou perd son rôle) : les scopes sans analyse récente dans la nouvelle langue sont régénérés au run suivant.
 
 ## Affichage
 

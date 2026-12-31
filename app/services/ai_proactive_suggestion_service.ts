@@ -45,6 +45,8 @@ interface RegeneratedBoat {
   organizationId: number
   boatId: number
   boatName: string
+  /** Langue des analyses générées : seuls les admins qui la lisent sont prévenus (#1350). */
+  locale: AiSuggestionLocale
   count: number
 }
 
@@ -56,11 +58,13 @@ interface RegeneratedBoat {
  * comparaison de `contextHash` avec la dernière analyse du scope (une échéance
  * qui change de palier compte comme un changement, #1346), cadence
  * minimale de {@link MIN_AGE_DAYS} jours. Les lignes créées portent
- * `userId: null` : elles appartiennent à l'organisation. Chaque bateau
- * régénéré **avec au moins une suggestion** vaut une notification
- * `ai.suggestions_ready` aux admins de l'org (anti-spam `createIfNotRecent`,
- * cf. `NotificationScanService`). Une analyse vide (#1345) est enregistrée —
- * le scope est traité, son empreinte posée — sans prévenir personne.
+ * `userId: null` : elles appartiennent à l'organisation. Une seule langue par
+ * organisation (#1350, cf. `organizationLocale`) : les autres s'obtiennent par
+ * le refresh manuel. Chaque bateau régénéré **avec au moins une suggestion**
+ * vaut une notification `ai.suggestions_ready` aux admins de l'org qui lisent
+ * cette langue (anti-spam `createIfNotRecent`, cf. `NotificationScanService`).
+ * Une analyse vide (#1345) est enregistrée — le scope est traité, son empreinte
+ * posée — sans prévenir personne.
  *
  * Orgs et analyses sont traitées séquentiellement : le verrou d'org du quota
  * est mono-processus et Mistral limite le débit — paralléliser n'apporterait
@@ -159,8 +163,8 @@ export default class AiProactiveSuggestionService {
     regeneratedBoats: Map<number, RegeneratedBoat>,
     budget: number
   ): Promise<void> {
-    const locales = await this.memberLocales(org.id)
-    if (locales.length === 0) return
+    const locale = await this.organizationLocale(org.id)
+    if (locale === null) return
 
     const boats = await Boat.query()
       .where('organizationId', org.id)
@@ -178,31 +182,29 @@ export default class AiProactiveSuggestionService {
         ]
 
       for (const scope of scopes) {
-        for (const locale of locales) {
-          if (result.generated >= budget) return
+        if (result.generated >= budget) return
 
-          try {
-            const suggestions = await this.generateScopeIfStale(org, boat, scope, locale, result)
-            // « Rien à signaler » ne mérite pas une notification (#1345).
-            if (suggestions !== null && suggestions > 0) {
-              this.recordRegeneratedBoat(regeneratedBoats, boat)
-            }
-          } catch (error) {
-            if (error instanceof QuotaExceededError) {
-              // Quota de tokens atteint en cours de route : on abandonne
-              // l'organisation sans faire échouer le run (cf. RunAiChat).
-              logger.warn(
-                { organizationId: org.id },
-                'AiProactiveSuggestionService: token quota reached, skipping organization'
-              )
-              return
-            }
-            // Un bateau en erreur ne doit pas couler le run entier.
-            logger.error(
-              { err: error, organizationId: org.id, boatId: boat.id, scope },
-              'AiProactiveSuggestionService: generation failed'
-            )
+        try {
+          const suggestions = await this.generateScopeIfStale(org, boat, scope, locale, result)
+          // « Rien à signaler » ne mérite pas une notification (#1345).
+          if (suggestions !== null && suggestions > 0) {
+            this.recordRegeneratedBoat(regeneratedBoats, boat, locale)
           }
+        } catch (error) {
+          if (error instanceof QuotaExceededError) {
+            // Quota de tokens atteint en cours de route : on abandonne
+            // l'organisation sans faire échouer le run (cf. RunAiChat).
+            logger.warn(
+              { organizationId: org.id },
+              'AiProactiveSuggestionService: token quota reached, skipping organization'
+            )
+            return
+          }
+          // Un bateau en erreur ne doit pas couler le run entier.
+          logger.error(
+            { err: error, organizationId: org.id, boatId: boat.id, scope },
+            'AiProactiveSuggestionService: generation failed'
+          )
         }
       }
     }
@@ -276,7 +278,11 @@ export default class AiProactiveSuggestionService {
     return suggestions.length
   }
 
-  private recordRegeneratedBoat(map: Map<number, RegeneratedBoat>, boat: Boat): void {
+  private recordRegeneratedBoat(
+    map: Map<number, RegeneratedBoat>,
+    boat: Boat,
+    locale: AiSuggestionLocale
+  ): void {
     const existing = map.get(boat.id)
     if (existing) {
       existing.count++
@@ -286,28 +292,34 @@ export default class AiProactiveSuggestionService {
       organizationId: boat.organizationId,
       boatId: boat.id,
       boatName: boat.name,
+      locale,
       count: 1,
     })
   }
 
   /**
-   * Locales distinctes des membres de l'organisation — une génération par
-   * locale, pour que chacun lise les suggestions dans sa langue (#460).
+   * Langue unique des analyses planifiées (#1350) : celle de l'admin dont
+   * l'adhésion est la plus ancienne, à défaut celle du membre le plus ancien.
+   * Le modèle n'a pas de propriétaire d'organisation. L'`id` départage deux
+   * adhésions de même date (backfill, import).
+   *
+   * @returns `null` pour une organisation sans membre : rien à générer
    */
-  private async memberLocales(organizationId: number): Promise<AiSuggestionLocale[]> {
+  private async organizationLocale(organizationId: number): Promise<AiSuggestionLocale | null> {
     const memberships = await OrganizationMembership.query()
       .where('organizationId', organizationId)
+      .orderBy('createdAt', 'asc')
+      .orderBy('id', 'asc')
       .preload('user')
-    const locales = new Set<AiSuggestionLocale>(
-      memberships.map((membership) => toAppLocale(membership.user.locale))
-    )
-    return [...locales]
+    const reference = memberships.find(({ role }) => role === 'admin') ?? memberships.at(0)
+    return reference ? toAppLocale(reference.user.locale) : null
   }
 
   /**
    * Une notification `ai.suggestions_ready` par (bateau régénéré × admin de
-   * l'org), dans la locale de chaque admin, dédupliquée sur
-   * {@link NOTIF_DEDUPE_DAYS} jours.
+   * l'org qui lit la langue générée), dédupliquée sur {@link NOTIF_DEDUPE_DAYS}
+   * jours. Prévenir un admin d'une autre langue le mènerait à un panneau vide :
+   * les lectures filtrent par locale (#1350).
    */
   private async notifyAdmins(regeneratedBoats: Map<number, RegeneratedBoat>): Promise<number> {
     if (regeneratedBoats.size === 0) return 0
@@ -321,8 +333,11 @@ export default class AiProactiveSuggestionService {
     const results = await Promise.all(
       groups.flatMap((group) => {
         const params = { boatName: group.boatName, count: String(group.count) }
-        return (adminsByOrg.get(group.organizationId) ?? []).map((admin) => {
-          const locale = i18nManager.locale(toAppLocale(admin.user.locale))
+        const locale = i18nManager.locale(group.locale)
+        const readers = (adminsByOrg.get(group.organizationId) ?? []).filter(
+          (admin) => toAppLocale(admin.user.locale) === group.locale
+        )
+        return readers.map((admin) => {
           return this.notificationService.createIfNotRecent(
             {
               userId: admin.user.id,
