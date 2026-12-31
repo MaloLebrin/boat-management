@@ -123,8 +123,9 @@ test.group('Notifications quotidiennes — bateau dans la corbeille (#1325)', (g
       organizationId: admin.organizationId!,
       email: admin.email,
     }).create()
+    const startsAt = DateTime.now().plus({ days: 1 }).set({ hour: 10 })
     for (const boat of [trashed, alive]) {
-      const { id } = await reservation(tomorrow, {})(boat)
+      const { id } = await reservation(startsAt, {})(boat)
       await BoatReservationCrewMember.create({
         reservationId: id,
         crewMemberId: member.id,
