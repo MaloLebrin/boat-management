@@ -113,6 +113,37 @@ Controller `app/controllers/fleet_exports_controller.ts` → service
   (`GET /exports/:id/download`, `purpose: data_export`) valable jusqu'à
   l'expiration ; le lien exige aussi la session du demandeur. Purge à
   `expires_at` (7 jours) par `PurgeExpiredExports` (01:30).
+- **Un seul passage à la fois (#1365)** : `DataExportService.generate()` tient la
+  ligne verrouillée (`FOR UPDATE SKIP LOCKED`) pendant la génération.
+
+### Suivi et relance par le support (`/admin/data-transfers`, #1365)
+
+Réservé aux admins plateforme. L'écran montre les `pending_imports` et les
+`data_exports` de toutes les organisations (démo exclue) : type, organisation,
+demandeur, nombre de lignes, dates, état. **Jamais le contenu** : ni lignes, ni
+fichier, ni lien de téléchargement, ni paramètres, ni message d'erreur.
+
+- **Bloqué** : en file depuis plus de 15 minutes
+  (`ADMIN_DATA_TRANSFERS_STALLED_MINUTES`).
+- **Ce que l'écran ne montre pas** : les imports réussis (la ligne disparaît) ;
+  l'échec d'un import de 500 lignes ou moins, joué dans la requête, qui reste
+  « à confirmer » ; les exports RGPD (compte, client), servis dans la réponse
+  HTTP sans rien garder en base.
+- **Relance** (`AdminDataTransferRetryService`) : seulement un échec, ou un
+  blocage sans job vivant dans `queue_jobs`. Sous verrou, l'état est relu, la
+  ligne repasse en file et l'action est consignée ; le job part après le commit.
+  Si la file ne répond pas, l'état précédent est rétabli.
+- **Refus** (`AdminDataTransferNotRetryableError`, un flash par raison) :
+  traitement disparu, en cours, état changé, job encore en file, export expiré,
+  demandeur parti ou actif dans une autre organisation, bateau supprimé, file
+  indisponible.
+- **Pas de double import** : `CsvImportReplayGuardService` refuse si une ligne du
+  fichier figure parmi les données créées depuis l'aperçu ; le client refait
+  alors un aperçu, qui marque les doublons ligne à ligne.
+- **Un import à confirmer ne se relance pas** : le support ne valide pas à la
+  place du client.
+- Un export relancé garde son numéro et repart pour 7 jours ; seul le demandeur
+  peut toujours le télécharger.
 
 #### En-têtes des exports flotte
 
@@ -168,10 +199,18 @@ Au-delà de `CSV_IMPORT_ASYNC_THRESHOLD` lignes (500, strictement), le
   (`assertCanImport`, qui a pu baisser pendant l'attente), joue le même
   `runImport()` que le chemin synchrone — même transaction unique, même
   rollback global — dans la locale du demandeur, puis supprime l'attente.
+  L'attente est **verrouillée** du début à la fin (`FOR UPDATE SKIP LOCKED`) et
+  les lignes sont validées avec sa suppression : un job livré deux fois
+  n'importe qu'une fois (#1365).
 - **Notification.** `import.completed` (succès) ou `import.failed` (échec,
   rien n'est écrit) au demandeur, lien `/settings/import`. Le job ne retente
-  pas (`maxRetries: 0`) : l'attente est supprimée dans les deux cas, il n'y
-  aurait plus rien à rejouer.
+  pas (`maxRetries: 0`).
+- **Échec.** L'attente passe à `status = 'failed'`, avec `failed_at` et un code
+  `failure_reason` (#1365). Côté client, rien ne change : elle ne se confirme
+  plus et un nouvel aperçu la remplace. Le support la voit sept jours dans
+  `/admin/data-transfers` et peut la relancer ; `PurgeFailedImports` (01:45)
+  l'efface ensuite. Un bateau mis à la corbeille pendant l'attente donne le même
+  échec (`boatUnavailable`), sans notification.
 - **Pendant l'attente.** L'écran affiche un encart à la place du formulaire
   (`importInProgress`). `preview` et un second `confirm` sont refusés
   (`flash.csv.importInProgress`) — un `preview` effacerait les lignes que le
@@ -249,8 +288,8 @@ valide. La session ne porte plus que `pendingImportId`.
 > puisque les deux y ont accès.
 
 > Une seule attente par utilisateur (contrainte d'unicité sur `user_id`) : une
-> nouvelle prévisualisation remplace la précédente, et rien ne s'accumule. Pas
-> de job de purge à prévoir.
+> nouvelle prévisualisation remplace la précédente. Seuls les échecs d'un
+> import en arrière-plan sont purgés, au bout de sept jours (#1365).
 
 > Si l'utilisateur ferme l'onglet entre preview et confirm, la ligne reste
 > jusqu'à sa prochaine prévisualisation, mais la clé de session expire avec la
@@ -452,6 +491,10 @@ aussi l'xlsx.
 | `app/services/csv_import_queue_service.ts`                | Import en arrière-plan (#934) : mise en file, exécution, notification                |
 | `app/jobs/process_csv_import.ts`                          | Job de la file `imports` : joue une attente `queued`                                 |
 | `app/models/pending_import.ts`                            | `pending_imports` — une attente par utilisateur, `status` / `queued_at` (#934)       |
+| `app/jobs/purge_failed_imports.ts`                        | Purge des imports en échec (#1365)                                                   |
+| `app/services/admin_data_transfer_service.ts`             | Liste et compteurs du back-office (#1365)                                            |
+| `app/services/admin_data_transfer_retry_service.ts`       | Relance par le support (#1365)                                                       |
+| `app/services/csv_import_replay_guard_service.ts`         | Refus d'une relance qui créerait des doublons (#1365)                                |
 | `shared/constants/csv_import.ts`                          | Plafonds, extensions, alias d'en-têtes et de catégories des dépenses                 |
 | `app/controllers/csv_export_controller.ts`                | Streaming CSV par type                                                               |
 | `app/controllers/fleet_exports_controller.ts`             | Exports flotte et comptables (#879), aiguillage synchrone / arrière-plan             |

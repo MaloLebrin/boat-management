@@ -835,6 +835,19 @@
       "moduleRequiresPro": "Modules can only be granted on the Pro plan.",
       "moduleSubscribed": "This module is already subscribed and billed: it cannot be granted.",
       "moduleUnchanged": "This module is already in that state."
+    },
+    "dataTransfers": {
+      "importRetried": "The import is running again: the customer will be notified of the result.",
+      "exportRetried": "The export is running again: the customer will be notified of the result.",
+      "notFound": "This task no longer exists: it completed, expired or was replaced by the customer.",
+      "running": "This task is running: wait for its result.",
+      "stateChanged": "Its state changed in the meantime: this task cannot be retried.",
+      "jobInQueue": "Its job is still in the queue: it will run as soon as the worker is back.",
+      "expired": "This export has expired: the customer has to request a new one.",
+      "requesterUnavailable": "The requester left this organization, or is working in another one: it cannot be retried.",
+      "boatUnavailable": "The boat of this import is no longer available: it cannot be retried.",
+      "alreadyImported": "Some rows of this file have been entered or imported since: the customer has to run a new preview to avoid duplicates.",
+      "queueUnavailable": "The queue did not respond: nothing was retried. Try again later."
     }
   },
   "tags": {

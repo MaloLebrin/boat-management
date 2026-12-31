@@ -6055,6 +6055,54 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organizations_controller').default['removeAiQuotaOverride']>>>
     }
   }
+  'admin.organizations.subscription.offer': {
+    methods: ["POST"]
+    pattern: '/admin/organizations/:id/subscription'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminSubscriptionOfferValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminSubscriptionOfferValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['offer']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['offer']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.organizations.subscription.plan': {
+    methods: ["PUT"]
+    pattern: '/admin/organizations/:id/subscription/plan'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminPlanChangeValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminPlanChangeValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['changePlan']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['changePlan']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.organizations.subscription.freePeriod': {
+    methods: ["POST"]
+    pattern: '/admin/organizations/:id/subscription/free-period'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminFreePeriodValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminFreePeriodValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['grantFreePeriod']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['grantFreePeriod']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.organizations.grantedModule.update': {
+    methods: ["PUT"]
+    pattern: '/admin/organizations/:id/granted-module'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_organization').adminGrantedModuleValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_organization').adminGrantedModuleValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['setGrantedModule']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_organization_subscriptions_controller').default['setGrantedModule']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
   'admin.users.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/users'
@@ -6269,6 +6317,42 @@ export interface Registry {
       query: {}
       response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_jobs_controller').default['index']>>>
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_jobs_controller').default['index']>>>
+    }
+  }
+  'admin.dataTransfers.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/data-transfers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['index']>>>
+    }
+  }
+  'admin.dataTransfers.imports.retry': {
+    methods: ["POST"]
+    pattern: '/admin/data-transfers/imports/:id/retry'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryImport']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryImport']>>>
+    }
+  }
+  'admin.dataTransfers.exports.retry': {
+    methods: ["POST"]
+    pattern: '/admin/data-transfers/exports/:id/retry'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryExport']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryExport']>>>
     }
   }
   'admin.subscriptions.index': {

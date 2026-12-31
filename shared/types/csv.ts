@@ -33,10 +33,26 @@ export interface CsvImportTarget {
 /**
  * État d'un import en attente (#934) : `awaiting_confirmation` après le
  * `preview`, `queued` une fois confirmé au-delà de
- * `CSV_IMPORT_ASYNC_THRESHOLD` lignes et confié au job `ProcessCsvImport`.
+ * `CSV_IMPORT_ASYNC_THRESHOLD` lignes et confié au job `ProcessCsvImport`,
+ * `failed` si ce job échoue (#1365) — gardé `CSV_IMPORT_FAILED_RETENTION_DAYS`
+ * jours pour que le support puisse le relancer.
  */
-export const PENDING_IMPORT_STATUSES = ['awaiting_confirmation', 'queued'] as const
+export const PENDING_IMPORT_STATUSES = ['awaiting_confirmation', 'queued', 'failed'] as const
 export type PendingImportStatus = (typeof PENDING_IMPORT_STATUSES)[number]
+
+/**
+ * Raison de l'échec d'un import en arrière-plan (#1365) : un code, jamais le
+ * message de l'erreur, qui peut citer une ligne du fichier.
+ */
+export const IMPORT_FAILURE_REASONS = [
+  'requesterUnavailable',
+  'boatUnavailable',
+  'planLimit',
+  'featureDisabled',
+  'conflict',
+  'unexpected',
+] as const
+export type ImportFailureReason = (typeof IMPORT_FAILURE_REASONS)[number]
 
 /**
  * Nouvelle attente d'import (#774) écrite par le `preview`

@@ -96,7 +96,7 @@ describe('AdminSidebarNav (#1170)', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les abonnements, l’IA, les jobs, les feature flags et le journal', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les abonnements, l’IA, les jobs, les imports et exports, les feature flags et le journal', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -107,6 +107,7 @@ describe('AdminSidebarNav (#1170)', () => {
       'admin.subscriptions.index',
       'admin.aiUsage.index',
       'admin.jobs.index',
+      'admin.dataTransfers.index',
       'admin.featureFlags.index',
       'admin.actions.index',
     ])
@@ -132,19 +133,25 @@ describe('AdminSidebarNav (#1170)', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[8].attributes('aria-current')).toBe('page')
+    expect(items[9].attributes('aria-current')).toBe('page')
   })
 
   test('le journal des actions allume l’entrée Journal (#1127)', () => {
     const { items } = links('/admin/actions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[9].attributes('aria-current')).toBe('page')
+    expect(items[10].attributes('aria-current')).toBe('page')
   })
 
   test('l’écran Santé des jobs allume l’entrée Jobs (#1159)', () => {
     const { items } = links('/admin/jobs')
     expect(items[0].attributes('aria-current')).toBeUndefined()
     expect(items[7].attributes('aria-current')).toBe('page')
+  })
+
+  test('l’écran Imports et exports allume son entrée (#1365)', () => {
+    const { items } = links('/admin/data-transfers')
+    expect(items[0].attributes('aria-current')).toBeUndefined()
+    expect(items[8].attributes('aria-current')).toBe('page')
   })
 
   test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {
@@ -232,6 +239,7 @@ describe('page admin/dashboard', () => {
       simulatorLeads: { total: 20, newRecently: 6 },
       aiTokens: { month: '2026-12', used: 1500, byokUsed: 0 },
       jobs: { recentFailures: 0, lateSchedules: 0 },
+      dataTransfers: { import: { failed: 0, stalled: 0 }, export: { failed: 0, stalled: 0 } },
     },
     recentOrganizations: [
       { id: 1, name: 'Voiles du Port', plan: 'pro', createdAt: '2026-12-10T09:00:00.000Z' },
@@ -298,7 +306,7 @@ describe('page admin/dashboard', () => {
     expect(empty.text()).toContain('admin.dashboard.recent.empty')
   })
 
-  test('les tuiles Abonnements, Messages à traiter, Leads, Tokens IA et Jobs ouvrent leur écran filtré, les autres restent inertes (#1126, #1136, #1155, #1159)', () => {
+  test('les tuiles Abonnements, Messages à traiter, Leads, Tokens IA, Jobs et Imports ouvrent leur écran filtré, les autres restent inertes (#1126, #1136, #1155, #1159, #1365)', () => {
     const wrapper = mountPage()
     const link = wrapper.get('[data-testid="admin-stat-contactMessages-link"]')
     expect(link.attributes('href')).toBe('/admin/contact-messages?status=new')
@@ -312,7 +320,7 @@ describe('page admin/dashboard', () => {
     expect(wrapper.get('[data-testid="admin-stat-subscriptions-link"]').attributes('href')).toBe(
       '/admin/subscriptions?status=past_due'
     )
-    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(5)
+    expect(wrapper.findAll('[data-testid="admin-stats"] a')).toHaveLength(6)
     const leads = wrapper.get('[data-testid="admin-stat-simulatorLeads-link"]')
     expect(leads.attributes('href')).toBe('/admin/simulator-leads')
     expect(leads.text()).toContain('20')
@@ -338,6 +346,41 @@ describe('page admin/dashboard', () => {
     expect(alert.text()).toContain('3')
     expect(alert.text()).toContain('admin.dashboard.stats.jobsLate(2)')
     expect(alert.text()).toContain('common.tone.warning')
+  })
+
+  test('tuile Imports et exports : neutre sans incident, ouvre la liste concernée (#1365)', () => {
+    const calm = mountPage()
+    expect(calm.get('[data-testid="admin-stat-dataTransfers"]').text()).not.toContain(
+      'common.tone.warning'
+    )
+    expect(calm.get('[data-testid="admin-stat-dataTransfers-link"]').attributes('href')).toBe(
+      '/admin/data-transfers'
+    )
+
+    const none = { failed: 0, stalled: 0 }
+    const alert = mountPage({
+      overview: {
+        ...props.overview,
+        dataTransfers: { import: none, export: { failed: 3, stalled: 2 } },
+      },
+    })
+    const tile = alert.get('[data-testid="admin-stat-dataTransfers"]').text()
+    expect(tile).toContain('3')
+    expect(tile).toContain('admin.dashboard.stats.dataTransfersStalled(2)')
+    expect(tile).toContain('common.tone.warning')
+    expect(alert.get('[data-testid="admin-stat-dataTransfers-link"]').attributes('href')).toBe(
+      '/admin/data-transfers?kind=export'
+    )
+
+    const both = mountPage({
+      overview: {
+        ...props.overview,
+        dataTransfers: { import: { failed: 1, stalled: 0 }, export: { failed: 3, stalled: 0 } },
+      },
+    })
+    expect(both.get('[data-testid="admin-stat-dataTransfers-link"]').attributes('href')).toBe(
+      '/admin/data-transfers'
+    )
   })
 
   test('chaque inscription renvoie vers sa fiche organisation (#1123)', () => {

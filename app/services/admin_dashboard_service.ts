@@ -1,4 +1,5 @@
 import Organization from '#models/organization'
+import AdminDataTransferService from '#services/admin_data_transfer_service'
 import AdminJobService from '#services/admin_job_service'
 import {
   ADMIN_DASHBOARD_RECENT_DAYS,
@@ -28,7 +29,10 @@ interface CountRow {
  */
 @inject()
 export default class AdminDashboardService {
-  constructor(private adminJobService: AdminJobService) {}
+  constructor(
+    private adminJobService: AdminJobService,
+    private adminDataTransferService: AdminDataTransferService
+  ) {}
 
   async overview(now: DateTime = DateTime.now()): Promise<AdminDashboardOverview> {
     const since = now.minus({ days: ADMIN_DASHBOARD_RECENT_DAYS }).toSQL() ?? ''
@@ -45,6 +49,7 @@ export default class AdminDashboardService {
       simulatorLeadsRecently,
       aiTokens,
       jobs,
+      dataTransfers,
     ] = await Promise.all([
       this.#organizations(since),
       this.#users(since),
@@ -59,6 +64,7 @@ export default class AdminDashboardService {
       this.#aiTokens(month),
       // Santé des jobs (#1159) : échecs récents et tâches planifiées en retard.
       this.adminJobService.summary(now),
+      this.adminDataTransferService.summary(now),
     ])
 
     return {
@@ -71,6 +77,7 @@ export default class AdminDashboardService {
       simulatorLeads: { total: simulatorLeads, newRecently: simulatorLeadsRecently },
       aiTokens: { month, ...aiTokens },
       jobs,
+      dataTransfers,
     }
   }
 

@@ -508,6 +508,10 @@ export type ScannedRoutes = {
     'admin.organizations.ownership.transfer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.aiQuotaOverride.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.aiQuotaOverride.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.freePeriod': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.grantedModule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -526,6 +530,9 @@ export type ScannedRoutes = {
     'admin.simulatorLeads.export': { paramsTuple?: []; params?: {} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.imports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.dataTransfers.exports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -735,6 +742,7 @@ export type ScannedRoutes = {
     'admin.simulatorLeads.export': { paramsTuple?: []; params?: {} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -937,6 +945,7 @@ export type ScannedRoutes = {
     'admin.simulatorLeads.export': { paramsTuple?: []; params?: {} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -1104,12 +1113,16 @@ export type ScannedRoutes = {
     'admin.organizations.store': { paramsTuple?: []; params?: {} }
     'admin.organizations.ownerInvitation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.ownership.transfer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.freePeriod': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.verificationEmail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.passwordReset': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.deletion.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.dataTransfers.imports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.dataTransfers.exports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
     'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
@@ -1164,6 +1177,8 @@ export type ScannedRoutes = {
     'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
     'admin.organizations.aiQuotaOverride.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.grantedModule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.featureFlags.update': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'admin.featureFlags.overrides.store': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
   }

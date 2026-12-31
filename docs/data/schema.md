@@ -1108,11 +1108,17 @@ Une ligne = l'**import CSV en attente de confirmation** d'un utilisateur (#774)
   `preview` ni confirmée une seconde fois
 - `queuedAt` — timestamptz, nullable : date de mise en file ; au-delà de
   `CSV_IMPORT_QUEUED_STALE_HOURS`, l'attente redevient annulable (worker arrêté)
+- `failedAt` (timestamptz) et `failureReason` (varchar 32), nullables (#1365) :
+  posés quand le job échoue, avec `status = 'failed'`. La raison est un **code**
+  fermé (`IMPORT_FAILURE_REASONS` : `requesterUnavailable`, `boatUnavailable`,
+  `planLimit`, `featureDisabled`, `conflict`, `unexpected`), jamais le message
+  de l'erreur, qui peut citer une ligne du fichier
 - `createdAt`, `updatedAt`
 
 L'unicité sur `userId` fait de cette table un **tampon**, pas un journal : une
 nouvelle prévisualisation remplace la précédente, une confirmation ou une
-annulation supprime la ligne. Rien ne s'accumule, donc aucun job de purge.
+annulation supprime la ligne. Seuls les échecs sont gardés, sept jours, le temps
+que le support les voie : `PurgeFailedImports` (01:45, #1365).
 
 Ces lignes vivaient auparavant **en session**. Avec `SESSION_DRIVER=cookie`,
 quelques centaines de lignes dépassaient les ~4 Ko d'un cookie et l'import
@@ -1285,11 +1291,13 @@ visiteur remplit depuis le site public et qui portent des adresses e-mail.
 | 00:30 | `PurgePublicFormData`        | `simulator_leads`          | `updated_at`   | 24 mois                                   |
 | 00:30 | `PurgePublicFormData`        | `simulator_shares`         | `expires_at`   | 6 mois (échéance posée à la création)     |
 | 01:30 | `PurgeExpiredExports`        | `data_exports`             | `expires_at`   | 7 j (#879, échéance posée à la création)  |
+| 01:45 | `PurgeFailedImports`         | `pending_imports`          | `failed_at`    | 7 j, `status = 'failed'` seul (#1365)     |
 | 02:00 | `PurgeProcessedStripeEvents` | `processed_stripe_events`  | `processed_at` | 30 j (#703)                               |
 | 03:00 | `PurgeAuditLogs`             | `audit_logs`               | `created_at`   | `PLAN_LIMITS[plan].auditLogRetentionDays` |
 
 La purge des exports générés en arrière-plan (#879, 01:30) s'y ajoute : sa durée vit dans
-`shared/constants/exports.ts` (`EXPORT_RETENTION_DAYS`), l'échéance est posée à la création.
+`shared/constants/exports.ts` (`EXPORT_RETENTION_DAYS`), l'échéance est posée à la création. Celle des imports en échec (#1365, 01:45) vit dans
+`shared/constants/csv_import.ts` (`CSV_IMPORT_FAILED_RETENTION_DAYS`).
 
 Les durées vivent dans `shared/constants/data_retention.ts` et sont celles qu'annonce la section
 « Durée de conservation » de la politique de confidentialité (`marketing.json`, clés `privacy.s6_*`) :

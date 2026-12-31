@@ -138,6 +138,18 @@ router
       .as('admin.simulatorLeads.export')
     router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router.get('jobs', [controllers.AdminJobs, 'index']).as('admin.jobs.index')
+    // Imports CSV et exports en arrière-plan, et leur relance (#1365).
+    router
+      .get('data-transfers', [controllers.AdminDataTransfers, 'index'])
+      .as('admin.dataTransfers.index')
+    router
+      .post('data-transfers/imports/:id/retry', [controllers.AdminDataTransfers, 'retryImport'])
+      .where('id', /^\d+$/)
+      .as('admin.dataTransfers.imports.retry')
+    router
+      .post('data-transfers/exports/:id/retry', [controllers.AdminDataTransfers, 'retryExport'])
+      .where('id', /^\d+$/)
+      .as('admin.dataTransfers.exports.retry')
     // Abonnements, en lecture seule (#1155).
     router
       .get('subscriptions', [controllers.AdminSubscriptions, 'index'])

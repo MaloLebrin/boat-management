@@ -12,6 +12,7 @@
     "subscriptions": "Abonnements",
     "aiUsage": "IA",
     "jobs": "Jobs",
+    "dataTransfers": "Imports et exports",
     "featureFlags": "Feature flags",
     "actions": "Journal"
   },
@@ -35,7 +36,9 @@
       "newRecently": "+{count} en {days} jours",
       "contactMessages": "Messages de contact ({days} j)",
       "jobs": "Jobs en échec ({hours} h)",
-      "jobsLate": "{count, plural, one {# tâche en retard} other {# tâches en retard}}"
+      "jobsLate": "{count, plural, one {# tâche en retard} other {# tâches en retard}}",
+      "dataTransfers": "Imports et exports en échec",
+      "dataTransfersStalled": "{count, plural, one {# bloqué} other {# bloqués}}"
     },
     "plans": {
       "title": "Organisations par plan"
@@ -710,6 +713,87 @@
       }
     }
   },
+  "dataTransfers": {
+    "title": "Imports et exports",
+    "intro": "Traitements en arrière-plan de vos clients. Un traitement est bloqué s'il attend dans la file depuis plus de {minutes} minutes. Le contenu des fichiers n'est jamais affiché ici.",
+    "kinds": {
+      "import": "Imports CSV",
+      "export": "Exports"
+    },
+    "overview": {
+      "label": "Traitements à surveiller",
+      "import": {
+        "failed": "Imports en échec",
+        "stalled": "Imports bloqués"
+      },
+      "export": {
+        "failed": "Exports en échec",
+        "stalled": "Exports bloqués"
+      }
+    },
+    "count": {
+      "import": "{count, plural, one {{formatted} import} other {{formatted} imports}}",
+      "export": "{count, plural, one {{formatted} export} other {{formatted} exports}}"
+    },
+    "scope": {
+      "import": "Un import réussi disparaît de la liste. Un import en échec y reste {days} jours. Jusqu'à {rows} lignes, l'import est immédiat : le client voit l'erreur aussitôt, et l'import reste « à confirmer ».",
+      "export": "Exports de plus de {rows} lignes, gardés {days} jours. Les exports RGPD (données d'un compte ou d'un client) sont téléchargés immédiatement : ils ne laissent rien à suivre ni à relancer."
+    },
+    "empty": {
+      "import": "Aucun import ne correspond à ces critères.",
+      "export": "Aucun export ne correspond à ces critères."
+    },
+    "filters": {
+      "search": "Rechercher",
+      "searchPlaceholder": "Organisation ou e-mail",
+      "state": "État",
+      "allStates": "Tous les états"
+    },
+    "states": {
+      "awaitingConfirmation": "À confirmer par le client",
+      "queued": "En file",
+      "stalled": "Bloqué",
+      "ready": "Prêt",
+      "failed": "En échec",
+      "expired": "Expiré"
+    },
+    "failureReasons": {
+      "requesterUnavailable": "Le demandeur n'est plus dans l'organisation, ou travaille dans une autre",
+      "boatUnavailable": "Le bateau n'est plus disponible",
+      "planLimit": "Le plan ne permet pas cet import",
+      "featureDisabled": "L'import est coupé pour cette organisation",
+      "conflict": "Un bateau du fichier existe déjà",
+      "unexpected": "Erreur inattendue : voir les logs du serveur"
+    },
+    "columns": {
+      "type": "Type",
+      "organization": "Organisation",
+      "requester": "Demandeur",
+      "rows": "Lignes",
+      "createdAt": "Créé le",
+      "state": "État",
+      "action": "Action"
+    },
+    "none": "—",
+    "deletedUser": "Compte supprimé",
+    "queuedAt": "En file depuis le {date}",
+    "failedAt": "Échec le {date}",
+    "keptUntil": "Conservé jusqu'au {date}",
+    "retry": {
+      "button": "Relancer",
+      "label": "Relancer le n° {id}",
+      "jobInQueue": "Job encore dans la file : voir les jobs",
+      "requesterUnavailable": "Demandeur supprimé : relance impossible",
+      "import": {
+        "title": "Relancer cet import ?",
+        "message": "Les lignes déjà validées par le client seront importées. Il sera notifié du résultat."
+      },
+      "export": {
+        "title": "Relancer cet export ?",
+        "message": "Le fichier sera généré à nouveau et gardé {days} jours. Seul le demandeur pourra le télécharger, et il sera notifié du résultat."
+      }
+    }
+  },
   "actions": {
     "title": "Journal des actions admin",
     "count": "{count, plural, one {{formatted} action} other {{formatted} actions}}",
@@ -742,7 +826,9 @@
       "organizationFreePeriodGranted": "Mois offerts",
       "organizationModuleGranted": "Module offert",
       "organizationModuleRevoked": "Module offert retiré",
-      "simulatorLeadsExported": "Leads du simulateur exportés"
+      "simulatorLeadsExported": "Leads du simulateur exportés",
+      "dataImportRetried": "Import relancé",
+      "dataExportRetried": "Export relancé"
     },
     "impersonationEndReasons": {
       "exited": "Sortie par l'admin",
@@ -752,7 +838,9 @@
     },
     "targets": {
       "contactMessage": "Message {id}",
-      "simulatorLeads": "Leads du simulateur"
+      "simulatorLeads": "Leads du simulateur",
+      "dataImport": "Import n° {id}",
+      "dataExport": "Export n° {id}"
     },
     "values": {
       "enabled": "Actif",

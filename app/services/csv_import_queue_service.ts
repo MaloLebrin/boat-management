@@ -1,3 +1,6 @@
+import { BoatImportConflictError, ImportRequesterUnavailableError } from '#exceptions/csv_errors'
+import { FeatureUnavailableError } from '#exceptions/feature_flag_errors'
+import { QuotaExceededError } from '#exceptions/quota_errors'
 import Boat from '#models/boat'
 import Organization from '#models/organization'
 import PendingImport from '#models/pending_import'
@@ -7,12 +10,35 @@ import FeatureFlagService from '#services/feature_flag_service'
 import NotificationService from '#services/notification_service'
 import QueueDedupService from '#services/queue_dedup_service'
 import QuotaService from '#services/quota_service'
+import { CSV_IMPORT_FAILED_RETENTION_DAYS } from '#shared/constants/csv_import'
 import { toAppLocale } from '#shared/helpers/locale_path'
+import type { ImportFailureReason } from '#shared/types/csv'
 import { inject } from '@adonisjs/core'
 import logger from '@adonisjs/core/services/logger'
 import type { I18n } from '@adonisjs/i18n'
 import i18nManager from '@adonisjs/i18n/services/main'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
+
+interface ImportOutcome {
+  user: User | null
+  organizationId: number
+  subject: string
+  pending: PendingImport
+  rowCount: number
+  error: Error | null
+  i18n: I18n
+}
+
+/** Code gardé en base : le message, lui, peut citer une ligne du fichier (#1365). */
+export function importFailureReason(error: unknown): ImportFailureReason {
+  if (error instanceof ImportRequesterUnavailableError) return 'requesterUnavailable'
+  if (error instanceof QuotaExceededError) return 'planLimit'
+  if (error instanceof FeatureUnavailableError) return 'featureDisabled'
+  if (error instanceof BoatImportConflictError) return 'conflict'
+  return 'unexpected'
+}
 
 /**
  * Import CSV en arrière-plan (#934).
@@ -37,21 +63,8 @@ export default class CsvImportQueueService {
     pending.merge({ status: 'queued', queuedAt: DateTime.now() })
     await pending.save()
 
-    // Import dynamique : le job dépend de ce service, un import statique
-    // ferait un cycle résolu avant la décoration `@inject()` du job.
-    const { default: ProcessCsvImport } = await import('#jobs/process_csv_import')
-    const key = ProcessCsvImport.dedupKey({ organizationId, pendingImportId: pending.id })
-
     try {
-      await this.dedupService.enqueueUnique({
-        key,
-        jobName: ProcessCsvImport.name,
-        queue: 'imports',
-        payload: { pendingImportId: pending.id, dedupKey: key },
-        dispatch: async (payload) => {
-          await ProcessCsvImport.dispatch(payload)
-        },
-      })
+      await this.#dispatch(pending.id, organizationId)
     } catch (error) {
       // Rien n'est parti : l'attente redevient confirmable plutôt que de
       // rester `queued` sans job derrière.
@@ -60,6 +73,33 @@ export default class CsvImportQueueService {
         .update({ status: 'awaiting_confirmation', queuedAt: null })
       throw error
     }
+  }
+
+  /**
+   * Reprogramme une attente déjà repassée `queued` par le support (#1365),
+   * **hors transaction** : un worker rapide lirait sinon l'ancien état. La clé
+   * du premier passage est libérée, sinon la déduplication l'écarterait.
+   */
+  async requeue(pendingImportId: number, organizationId: number): Promise<void> {
+    const { default: ProcessCsvImport } = await import('#jobs/process_csv_import')
+    await this.dedupService.release(ProcessCsvImport.dedupKey({ organizationId, pendingImportId }))
+    await this.#dispatch(pendingImportId, organizationId)
+  }
+
+  async #dispatch(pendingImportId: number, organizationId: number): Promise<void> {
+    // Import dynamique : le job dépend de ce service, un import statique
+    // ferait un cycle résolu avant la décoration `@inject()` du job.
+    const { default: ProcessCsvImport } = await import('#jobs/process_csv_import')
+    const key = ProcessCsvImport.dedupKey({ organizationId, pendingImportId })
+    await this.dedupService.enqueueUnique({
+      key,
+      jobName: ProcessCsvImport.name,
+      queue: 'imports',
+      payload: { pendingImportId, dedupKey: key },
+      dispatch: async (payload) => {
+        await ProcessCsvImport.dispatch(payload)
+      },
+    })
   }
 
   /**
@@ -79,22 +119,51 @@ export default class CsvImportQueueService {
   /**
    * Exécute un import mis en file (appelé par le job). Une attente absente
    * ou qui n'est pas `queued` est ignorée — annulée entre-temps, ou déjà
-   * traitée. Un échec est notifié, l'attente supprimée (la transaction a déjà
-   * tout annulé : il reste à réimporter), puis l'erreur est rendue au job.
+   * traitée. Un échec est notifié, l'attente gardée `failed` avec son code pour
+   * le support (#1365), puis l'erreur est rendue au job.
+   *
+   * L'attente reste verrouillée du début à la fin, et les lignes sont validées
+   * **avec** sa suppression : une seconde livraison du même job (worker tombé,
+   * relance du support) ne trouve rien à importer.
    */
   async process(pendingImportId: number): Promise<Error | null> {
-    const pending = await PendingImport.find(pendingImportId)
-    if (!pending || pending.status !== 'queued') return null
+    const outcome = await db.transaction((trx) => this.#run(pendingImportId, trx))
+    if (outcome === null) return null
+
+    const { user, organizationId, subject, pending, rowCount, error, i18n } = outcome
+    if (user) {
+      const result = error ? 'failed' : 'completed'
+      await this.#notify(user, organizationId, subject, pending, rowCount, result, i18n)
+    }
+    return error
+  }
+
+  /** `null` : rien à importer, rien à notifier. */
+  async #run(
+    pendingImportId: number,
+    trx: TransactionClientContract
+  ): Promise<ImportOutcome | null> {
+    const pending = await PendingImport.query({ client: trx })
+      .where('id', pendingImportId)
+      .where('status', 'queued')
+      .forUpdate()
+      .skipLocked()
+      .first()
+    if (!pending) return null
 
     const user = await User.find(pending.userId)
     const i18n = i18nManager.locale(toAppLocale(user?.locale))
     const rowCount = pending.rows.length
-    // La suppression du bateau emporte l'attente (`ON DELETE CASCADE`) : un
-    // bateau introuvable ici est une course perdue, pas un import à notifier.
+    // La suppression définitive du bateau emporte l'attente (`ON DELETE
+    // CASCADE`). Mis à la corbeille, il la laisse : l'import ne peut plus
+    // aboutir, mais c'est une course perdue, pas un échec à notifier.
     // Un import de flotte (#872) n'a pas de bateau : il s'écrit sur
     // l'organisation du demandeur.
     const boat = pending.boatId === null ? null : await Boat.find(pending.boatId)
-    if (pending.boatId !== null && !boat) return null
+    if (pending.boatId !== null && !boat) {
+      await this.#markFailed(pending, 'boatUnavailable')
+      return null
+    }
     // L'organisation de l'aperçu fait foi (#872) — jamais celle que le
     // demandeur aurait rejointe depuis.
     const organizationId =
@@ -104,11 +173,14 @@ export default class CsvImportQueueService {
       return null
     }
     const subject = boat?.name ?? i18n.t(`settings.import.types.${pending.type}`)
+    const outcome = { user, organizationId, subject, pending, rowCount, i18n }
 
     try {
-      if (!user) throw new Error('import requester no longer exists')
+      if (!user) throw new ImportRequesterUnavailableError('import requester no longer exists')
       if (user.organizationId !== organizationId) {
-        throw new Error('import requester changed organization since the preview')
+        throw new ImportRequesterUnavailableError(
+          'import requester changed organization since the preview'
+        )
       }
       // Le plan a pu baisser pendant l'attente : il se revérifie ici comme
       // au `confirm`, plafond de bateaux compris.
@@ -116,24 +188,40 @@ export default class CsvImportQueueService {
       await this.quotaService.assertCanImport(org, pending.type)
       if (pending.type === 'boats') await this.quotaService.assertCanAddBoats(org, rowCount)
       // Flag `csvImport` (#1104) : coupé pendant l'attente, l'import ne joue
-      // pas — même sortie qu'un échec (attente supprimée, demandeur notifié).
+      // pas — même sortie qu'un échec (attente `failed`, demandeur notifié).
       await this.featureFlagService.assertEnabled('csvImport', organizationId)
 
       await runImport(
         pending.type,
         { organizationId, userId: user.id, boatId: boat?.id ?? null },
         pending.rows,
-        i18n
+        i18n,
+        trx
       )
-      await pending.delete()
-      await this.#notify(user, organizationId, subject, pending, rowCount, 'completed', i18n)
-      return null
     } catch (error) {
       logger.error({ err: error, pendingImportId }, 'ProcessCsvImport: import failed')
-      await pending.delete()
-      if (user) await this.#notify(user, organizationId, subject, pending, rowCount, 'failed', i18n)
-      return error as Error
+      pending.organizationId = organizationId
+      await this.#markFailed(pending, importFailureReason(error))
+      return { ...outcome, error: error as Error }
     }
+
+    await pending.delete()
+    return { ...outcome, error: null }
+  }
+
+  async #markFailed(pending: PendingImport, reason: ImportFailureReason): Promise<void> {
+    pending.merge({ status: 'failed', failedAt: DateTime.now(), failureReason: reason })
+    await pending.save()
+  }
+
+  /** Purge quotidienne des imports en échec (job `PurgeFailedImports`, #1365). */
+  async purgeFailed(now: DateTime = DateTime.now()): Promise<number> {
+    const before = now.minus({ days: CSV_IMPORT_FAILED_RETENTION_DAYS })
+    const deleted = await PendingImport.query()
+      .where('status', 'failed')
+      .where('failedAt', '<=', before.toJSDate())
+      .delete()
+    return Number(Array.isArray(deleted) ? deleted[0] : deleted)
   }
 
   async #notify(

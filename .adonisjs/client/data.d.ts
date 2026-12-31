@@ -9,6 +9,7 @@ import type { InferSharedProps, InferFlashData } from '@adonisjs/inertia/types'
 import type AdminActionTransformer from '#transformers/admin_action_transformer'
 import type AdminContactMessageTransformer from '#transformers/admin_contact_message_transformer'
 import type AdminDashboardTransformer from '#transformers/admin_dashboard_transformer'
+import type AdminDataTransferTransformer from '#transformers/admin_data_transfer_transformer'
 import type AdminOrganizationTransformer from '#transformers/admin_organization_transformer'
 import type AdminSimulatorLeadTransformer from '#transformers/admin_simulator_lead_transformer'
 import type AdminUserTransformer from '#transformers/admin_user_transformer'
@@ -67,6 +68,10 @@ export namespace Data {
   export type AdminDashboard = InferData<AdminDashboardTransformer>
   export namespace AdminDashboard {
     export type Variants = InferVariants<AdminDashboardTransformer>
+  }
+  export type AdminDataTransfer = InferData<AdminDataTransferTransformer>
+  export namespace AdminDataTransfer {
+    export type Variants = InferVariants<AdminDataTransferTransformer>
   }
   export type AdminOrganization = InferData<AdminOrganizationTransformer>
   export namespace AdminOrganization {

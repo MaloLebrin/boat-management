@@ -12,6 +12,7 @@
     "subscriptions": "Subscriptions",
     "aiUsage": "AI usage",
     "jobs": "Jobs",
+    "dataTransfers": "Imports and exports",
     "featureFlags": "Feature flags",
     "actions": "Log"
   },
@@ -35,7 +36,9 @@
       "newRecently": "+{count} in {days} days",
       "contactMessages": "Contact messages ({days} d)",
       "jobs": "Failed jobs ({hours} h)",
-      "jobsLate": "{count, plural, one {# late task} other {# late tasks}}"
+      "jobsLate": "{count, plural, one {# late task} other {# late tasks}}",
+      "dataTransfers": "Failed imports and exports",
+      "dataTransfersStalled": "{count, plural, one {# stuck} other {# stuck}}"
     },
     "plans": {
       "title": "Organizations by plan"
@@ -710,6 +713,87 @@
       }
     }
   },
+  "dataTransfers": {
+    "title": "Imports and exports",
+    "intro": "Your customers' background tasks. A task is stuck when it has been waiting in the queue for more than {minutes} minutes. File contents are never shown here.",
+    "kinds": {
+      "import": "CSV imports",
+      "export": "Exports"
+    },
+    "overview": {
+      "label": "Tasks to watch",
+      "import": {
+        "failed": "Failed imports",
+        "stalled": "Stuck imports"
+      },
+      "export": {
+        "failed": "Failed exports",
+        "stalled": "Stuck exports"
+      }
+    },
+    "count": {
+      "import": "{count, plural, one {{formatted} import} other {{formatted} imports}}",
+      "export": "{count, plural, one {{formatted} export} other {{formatted} exports}}"
+    },
+    "scope": {
+      "import": "A successful import leaves the list. A failed import stays for {days} days. Up to {rows} rows, the import is immediate: the customer sees the error right away, and the import remains “to confirm”.",
+      "export": "Exports over {rows} rows, kept for {days} days. GDPR exports (an account's or a client's data) are downloaded immediately: they leave nothing to track or retry."
+    },
+    "empty": {
+      "import": "No import matches these filters.",
+      "export": "No export matches these filters."
+    },
+    "filters": {
+      "search": "Search",
+      "searchPlaceholder": "Organization or email",
+      "state": "State",
+      "allStates": "All states"
+    },
+    "states": {
+      "awaitingConfirmation": "To confirm by the customer",
+      "queued": "Queued",
+      "stalled": "Stuck",
+      "ready": "Ready",
+      "failed": "Failed",
+      "expired": "Expired"
+    },
+    "failureReasons": {
+      "requesterUnavailable": "The requester left the organization, or is working in another one",
+      "boatUnavailable": "The boat is no longer available",
+      "planLimit": "The plan does not allow this import",
+      "featureDisabled": "Imports are turned off for this organization",
+      "conflict": "A boat in the file already exists",
+      "unexpected": "Unexpected error: see the server logs"
+    },
+    "columns": {
+      "type": "Type",
+      "organization": "Organization",
+      "requester": "Requester",
+      "rows": "Rows",
+      "createdAt": "Created",
+      "state": "State",
+      "action": "Action"
+    },
+    "none": "—",
+    "deletedUser": "Deleted account",
+    "queuedAt": "Queued since {date}",
+    "failedAt": "Failed on {date}",
+    "keptUntil": "Kept until {date}",
+    "retry": {
+      "button": "Retry",
+      "label": "Retry no. {id}",
+      "jobInQueue": "Job still in the queue: see jobs",
+      "requesterUnavailable": "Requester deleted: cannot be retried",
+      "import": {
+        "title": "Retry this import?",
+        "message": "The rows the customer already confirmed will be imported. They will be notified of the result."
+      },
+      "export": {
+        "title": "Retry this export?",
+        "message": "The file will be generated again and kept for {days} days. Only the requester can download it, and they will be notified of the result."
+      }
+    }
+  },
   "actions": {
     "title": "Admin action log",
     "count": "{count, plural, one {{formatted} action} other {{formatted} actions}}",
@@ -742,7 +826,9 @@
       "organizationFreePeriodGranted": "Free months offered",
       "organizationModuleGranted": "Module granted",
       "organizationModuleRevoked": "Granted module removed",
-      "simulatorLeadsExported": "Simulator leads exported"
+      "simulatorLeadsExported": "Simulator leads exported",
+      "dataImportRetried": "Import retried",
+      "dataExportRetried": "Export retried"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",
@@ -752,7 +838,9 @@
     },
     "targets": {
       "contactMessage": "Message {id}",
-      "simulatorLeads": "Simulator leads"
+      "simulatorLeads": "Simulator leads",
+      "dataImport": "Import no. {id}",
+      "dataExport": "Export no. {id}"
     },
     "values": {
       "enabled": "On",

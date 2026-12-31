@@ -114,3 +114,15 @@ export const ADMIN_SIMULATOR_LEADS_EXPORT_PATH = '/admin/simulator-leads/export'
 
 /** Lignes par page de la liste des leads. */
 export const ADMIN_SIMULATOR_LEADS_PER_PAGE = 25
+
+/** Écran Imports et exports (#1365). */
+export const ADMIN_DATA_TRANSFERS_PATH = '/admin/data-transfers'
+
+/** Lignes par page de la liste des imports ou des exports. */
+export const ADMIN_DATA_TRANSFERS_PER_PAGE = 25
+
+/**
+ * Import ou export en file depuis plus de ces minutes sans avoir abouti :
+ * bloqué. Même seuil que l'écran Jobs, pour que les deux disent la même chose.
+ */
+export const ADMIN_DATA_TRANSFERS_STALLED_MINUTES = ADMIN_JOBS_LATE_MINUTES

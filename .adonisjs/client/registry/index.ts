@@ -3030,6 +3030,30 @@ const routes = {
     tokens: [{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"ai-quota-override","end":""}],
     types: placeholder as Registry['admin.organizations.aiQuotaOverride.destroy']['types'],
   },
+  'admin.organizations.subscription.offer': {
+    methods: ["POST"],
+    pattern: '/admin/organizations/:id/subscription',
+    tokens: [{"old":"/admin/organizations/:id/subscription","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/subscription","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/subscription","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/subscription","type":0,"val":"subscription","end":""}],
+    types: placeholder as Registry['admin.organizations.subscription.offer']['types'],
+  },
+  'admin.organizations.subscription.plan': {
+    methods: ["PUT"],
+    pattern: '/admin/organizations/:id/subscription/plan',
+    tokens: [{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"subscription","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"plan","end":""}],
+    types: placeholder as Registry['admin.organizations.subscription.plan']['types'],
+  },
+  'admin.organizations.subscription.freePeriod': {
+    methods: ["POST"],
+    pattern: '/admin/organizations/:id/subscription/free-period',
+    tokens: [{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"subscription","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"free-period","end":""}],
+    types: placeholder as Registry['admin.organizations.subscription.freePeriod']['types'],
+  },
+  'admin.organizations.grantedModule.update': {
+    methods: ["PUT"],
+    pattern: '/admin/organizations/:id/granted-module',
+    tokens: [{"old":"/admin/organizations/:id/granted-module","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/granted-module","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/granted-module","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/granted-module","type":0,"val":"granted-module","end":""}],
+    types: placeholder as Registry['admin.organizations.grantedModule.update']['types'],
+  },
   'admin.users.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/users',
@@ -3137,6 +3161,24 @@ const routes = {
     pattern: '/admin/jobs',
     tokens: [{"old":"/admin/jobs","type":0,"val":"admin","end":""},{"old":"/admin/jobs","type":0,"val":"jobs","end":""}],
     types: placeholder as Registry['admin.jobs.index']['types'],
+  },
+  'admin.dataTransfers.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/data-transfers',
+    tokens: [{"old":"/admin/data-transfers","type":0,"val":"admin","end":""},{"old":"/admin/data-transfers","type":0,"val":"data-transfers","end":""}],
+    types: placeholder as Registry['admin.dataTransfers.index']['types'],
+  },
+  'admin.dataTransfers.imports.retry': {
+    methods: ["POST"],
+    pattern: '/admin/data-transfers/imports/:id/retry',
+    tokens: [{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"admin","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"data-transfers","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"imports","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":1,"val":"id","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"retry","end":""}],
+    types: placeholder as Registry['admin.dataTransfers.imports.retry']['types'],
+  },
+  'admin.dataTransfers.exports.retry': {
+    methods: ["POST"],
+    pattern: '/admin/data-transfers/exports/:id/retry',
+    tokens: [{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"admin","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"data-transfers","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"exports","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":1,"val":"id","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"retry","end":""}],
+    types: placeholder as Registry['admin.dataTransfers.exports.retry']['types'],
   },
   'admin.subscriptions.index': {
     methods: ["GET","HEAD"],

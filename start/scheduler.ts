@@ -4,6 +4,7 @@ import PurgeProcessedStripeEvents from '#jobs/purge_processed_stripe_events'
 import PurgeExpiredTokens from '#jobs/purge_expired_tokens'
 import PurgePublicFormData from '#jobs/purge_public_form_data'
 import PurgeExpiredExports from '#jobs/purge_expired_exports'
+import PurgeFailedImports from '#jobs/purge_failed_imports'
 import ResetAiTokenUsage from '#jobs/reset_ai_token_usage'
 import ResetDemoData from '#jobs/reset_demo_data'
 import GenerateMooringContractInvoices from '#jobs/generate_mooring_contract_invoices'
@@ -66,6 +67,14 @@ await PurgeExpiredExports.schedule({})
   .cron('30 1 * * *')
   .timezone('Europe/Paris')
   .id('daily-purge-expired-exports')
+  .run()
+
+// À 01:45 : un import CSV en échec (#1365) garde les lignes du fichier sept
+// jours, le temps que le support puisse le relancer.
+await PurgeFailedImports.schedule({})
+  .cron('45 1 * * *')
+  .timezone('Europe/Paris')
+  .id('daily-purge-failed-imports')
   .run()
 
 // À 01:15 : les relevés d'instruments (#992) sont la table la plus volumineuse ;

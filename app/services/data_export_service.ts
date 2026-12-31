@@ -19,6 +19,8 @@ import type { I18n } from '@adonisjs/i18n'
 import logger from '@adonisjs/core/services/logger'
 import router from '@adonisjs/core/services/router'
 import i18nManager from '@adonisjs/i18n/services/main'
+import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 import { gunzipSync, gzipSync } from 'node:zlib'
 
@@ -36,6 +38,16 @@ const LIST_COLUMNS = [
   'completedAt',
   'createdAt',
 ] as const
+
+/** Au-delà, une génération figée rend le verrou de sa ligne. */
+const LOCK_IDLE_TIMEOUT = '15min'
+
+interface ExportOutcome {
+  dataExport: DataExport
+  user: User | null
+  i18n: I18n
+  error: Error | null
+}
 
 function periodOf(params: FleetExportParams): ExportPeriod | null {
   if ('year' in params) {
@@ -106,14 +118,34 @@ export default class DataExportService {
       expiresAt: DateTime.now().plus({ days: EXPORT_RETENTION_DAYS }),
     })
 
+    await this.#dispatch(dataExport)
+    return dataExport
+  }
+
+  /**
+   * Reprogramme un export déjà repassé `pending` par le support (#1365),
+   * **hors transaction** : un worker rapide lirait sinon l'ancien état. La clé
+   * du premier passage est libérée, sinon la déduplication l'écarterait.
+   */
+  async requeue(dataExport: Pick<DataExport, 'id' | 'organizationId' | 'type'>): Promise<void> {
+    await this.dedupService.release(await this.#dedupKey(dataExport))
+    await this.#dispatch(dataExport)
+  }
+
+  async #dedupKey(dataExport: Pick<DataExport, 'id' | 'organizationId' | 'type'>) {
     // Import dynamique : le job dépend de ce service, un import statique
     // ferait un cycle résolu avant la décoration `@inject()` du job.
     const { default: GenerateExport } = await import('#jobs/generate_export')
-    const key = GenerateExport.dedupKey({
-      organizationId: options.org.id,
-      kind: options.type,
+    return GenerateExport.dedupKey({
+      organizationId: dataExport.organizationId,
+      kind: dataExport.type,
       exportId: dataExport.id,
     })
+  }
+
+  async #dispatch(dataExport: Pick<DataExport, 'id' | 'organizationId' | 'type'>): Promise<void> {
+    const { default: GenerateExport } = await import('#jobs/generate_export')
+    const key = await this.#dedupKey(dataExport)
     await this.dedupService.enqueueUnique({
       key,
       jobName: GenerateExport.name,
@@ -123,7 +155,6 @@ export default class DataExportService {
         await GenerateExport.dispatch(payload)
       },
     })
-    return dataExport
   }
 
   /**
@@ -131,10 +162,43 @@ export default class DataExportService {
    * est gardé sur la ligne et notifié — le demandeur ne reste pas à attendre
    * un fichier qui ne viendra pas — puis rendu au job, qui le marque sur sa
    * clé de déduplication sans le relancer.
+   *
+   * La ligne reste verrouillée pendant la génération : une seconde livraison
+   * du même job, ou une relance du support (#1365), ne la joue pas en double.
    */
   async generate(exportId: number): Promise<Error | null> {
-    const dataExport = await DataExport.find(exportId)
-    if (!dataExport || dataExport.status !== 'pending') return null
+    const outcome = await db.transaction((trx) => this.#build(exportId, trx))
+    if (outcome === null) return null
+
+    const { dataExport, user, i18n, error } = outcome
+    if (!user) return error
+    if (error === null) {
+      await this.logRun({
+        organizationId: dataExport.organizationId,
+        userId: user.id,
+        type: dataExport.type,
+        params: { ...dataExport.params },
+        period: periodOf(dataExport.params),
+        rowCount: dataExport.rowCount ?? 0,
+        async: true,
+      })
+    }
+    await this.#notify(dataExport, user, error ? 'failed' : 'ready', i18n)
+    return error
+  }
+
+  /** `null` : export absent, déjà traité, ou en cours de génération ailleurs. */
+  async #build(exportId: number, trx: TransactionClientContract): Promise<ExportOutcome | null> {
+    // Le fichier se construit sur d'autres connexions : celle-ci reste oisive
+    // plus longtemps que `DB_IDLE_IN_TRANSACTION_TIMEOUT_MS` (60 s) ne le permet.
+    await trx.rawQuery(`set local idle_in_transaction_session_timeout = '${LOCK_IDLE_TIMEOUT}'`)
+    const dataExport = await DataExport.query({ client: trx })
+      .where('id', exportId)
+      .where('status', 'pending')
+      .forUpdate()
+      .skipLocked()
+      .first()
+    if (!dataExport) return null
 
     const user = dataExport.userId === null ? null : await User.find(dataExport.userId)
     const i18n = i18nManager.locale(toAppLocale(user?.locale))
@@ -149,23 +213,12 @@ export default class DataExportService {
         i18n
       )
       await this.#store(dataExport, file)
-      await this.logRun({
-        organizationId: org.id,
-        userId: user.id,
-        type: dataExport.type,
-        params: { ...dataExport.params },
-        period: periodOf(dataExport.params),
-        rowCount: file.rowCount,
-        async: true,
-      })
-      await this.#notify(dataExport, user, 'ready', i18n)
-      return null
+      return { dataExport, user, i18n, error: null }
     } catch (error) {
       logger.error({ err: error, exportId }, 'GenerateExport: export failed')
       dataExport.merge({ status: 'failed', error: (error as Error).message })
       await dataExport.save()
-      if (user) await this.#notify(dataExport, user, 'failed', i18n)
-      return error as Error
+      return { dataExport, user, i18n, error: error as Error }
     }
   }
 

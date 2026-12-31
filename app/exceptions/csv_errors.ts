@@ -46,6 +46,14 @@ export class ImportBoatRequiredError extends DomainError {
 }
 
 /**
+ * Le demandeur d'un import en file n'existe plus, ou travaille dans une autre
+ * organisation que celle de l'aperçu (#872). Levée et traitée par le job.
+ */
+export class ImportRequesterUnavailableError extends Error {
+  name = 'ImportRequesterUnavailableError'
+}
+
+/**
  * Le demandeur a changé d'organisation entre l'aperçu et la confirmation
  * (#872) : l'aperçu ne vaut que pour l'organisation contre laquelle doublons
  * et plafond ont été vérifiés. L'attente est supprimée.
