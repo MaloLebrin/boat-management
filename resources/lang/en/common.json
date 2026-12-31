@@ -228,5 +228,12 @@
       "lilac": "Lilac",
       "peach": "Peach"
     }
+  },
+  "announcement": {
+    "kinds": {
+      "maintenance": "Maintenance",
+      "feature": "What’s new"
+    },
+    "dismiss": "Close announcement"
   }
 }

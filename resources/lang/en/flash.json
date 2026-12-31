@@ -835,6 +835,13 @@
       "moduleRequiresPro": "Modules can only be granted on the Pro plan.",
       "moduleSubscribed": "This module is already subscribed and billed: it cannot be granted.",
       "moduleUnchanged": "This module is already in that state."
+    },
+    "announcements": {
+      "created": "Announcement created: it will show on the chosen dates.",
+      "updated": "Announcement updated.",
+      "deleted": "Announcement deleted.",
+      "notFound": "Announcement not found.",
+      "unchanged": "Nothing changed: the announcement was not saved."
     }
   },
   "tags": {

@@ -1,4 +1,5 @@
 import type { AdminSimulatorLeadConsent, AdminSimulatorLeadConversion } from '#shared/types/admin'
+import type { AnnouncementStatus } from '#shared/types/announcement'
 import type { SimulatorFollowUpReminderState } from '#shared/types/simulator'
 
 /**
@@ -95,4 +96,10 @@ export function simulatorReminderVariant(state: SimulatorFollowUpReminderState):
 export function simulatorConversionVariant(conversion: AdminSimulatorLeadConversion): BadgeVariant {
   if (conversion === 'converted') return 'success'
   return conversion === 'existingCustomer' ? 'info' : 'neutral'
+}
+
+/** Annonce plateforme au back-office (#1364). */
+export function announcementStatusVariant(status: AnnouncementStatus): BadgeVariant {
+  if (status === 'active') return 'success'
+  return status === 'scheduled' ? 'info' : 'neutral'
 }

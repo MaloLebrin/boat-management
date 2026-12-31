@@ -508,6 +508,10 @@ export type ScannedRoutes = {
     'admin.organizations.ownership.transfer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.aiQuotaOverride.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.aiQuotaOverride.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.freePeriod': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.grantedModule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.index': { paramsTuple?: []; params?: {} }
     'admin.users.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
@@ -524,6 +528,12 @@ export type ScannedRoutes = {
     'admin.contactMessages.status.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.simulatorLeads.index': { paramsTuple?: []; params?: {} }
     'admin.simulatorLeads.export': { paramsTuple?: []; params?: {} }
+    'admin.announcements.index': { paramsTuple?: []; params?: {} }
+    'admin.announcements.create': { paramsTuple?: []; params?: {} }
+    'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
@@ -733,6 +743,9 @@ export type ScannedRoutes = {
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.simulatorLeads.index': { paramsTuple?: []; params?: {} }
     'admin.simulatorLeads.export': { paramsTuple?: []; params?: {} }
+    'admin.announcements.index': { paramsTuple?: []; params?: {} }
+    'admin.announcements.create': { paramsTuple?: []; params?: {} }
+    'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
@@ -935,6 +948,9 @@ export type ScannedRoutes = {
     'admin.contactMessages.show': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.simulatorLeads.index': { paramsTuple?: []; params?: {} }
     'admin.simulatorLeads.export': { paramsTuple?: []; params?: {} }
+    'admin.announcements.index': { paramsTuple?: []; params?: {} }
+    'admin.announcements.create': { paramsTuple?: []; params?: {} }
+    'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
@@ -1104,12 +1120,15 @@ export type ScannedRoutes = {
     'admin.organizations.store': { paramsTuple?: []; params?: {} }
     'admin.organizations.ownerInvitation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.ownership.transfer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.offer': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.freePeriod': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.revokeAccess': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.verificationEmail': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.passwordReset': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.suspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.deletion.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.announcements.store': { paramsTuple?: []; params?: {} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
     'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
@@ -1164,6 +1183,9 @@ export type ScannedRoutes = {
     'boats.instrumentSource.upsert': { paramsTuple: [ParamValue]; params: {'boatId': ParamValue} }
     'boats.instrumentAlertRules.update': { paramsTuple: [ParamValue,ParamValue]; params: {'boatId': ParamValue,'ruleId': ParamValue} }
     'admin.organizations.aiQuotaOverride.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.subscription.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.organizations.grantedModule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.featureFlags.update': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'admin.featureFlags.overrides.store': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
   }
@@ -1256,6 +1278,7 @@ export type ScannedRoutes = {
     'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.deletion.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.destroy': { paramsTuple?: []; params?: {} }
+    'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.featureFlags.overrides.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'flag': ParamValue,'organizationId': ParamValue} }
   }
   PATCH: {

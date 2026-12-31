@@ -835,6 +835,13 @@
       "moduleRequiresPro": "Les modules ne s'offrent que sur le plan Pro.",
       "moduleSubscribed": "Ce module est déjà souscrit et facturé : il ne peut pas être offert.",
       "moduleUnchanged": "Ce module est déjà dans cet état."
+    },
+    "announcements": {
+      "created": "Annonce créée : elle s'affichera aux dates choisies.",
+      "updated": "Annonce modifiée.",
+      "deleted": "Annonce supprimée.",
+      "notFound": "Annonce introuvable.",
+      "unchanged": "Aucun changement : l'annonce n'a pas été enregistrée."
     }
   },
   "tags": {

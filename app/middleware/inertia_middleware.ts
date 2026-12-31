@@ -25,7 +25,9 @@ import DemoService from '#services/demo_service'
 import AiTokenQuotaService from '#services/ai_token_quota_service'
 import FeatureFlagService from '#services/feature_flag_service'
 import type { FeatureFlagsSharedProps } from '#shared/types/feature_flag'
+import type { AnnouncementsSharedProps } from '#shared/types/announcement'
 import type { ImpersonationSharedProps } from '#shared/types/impersonation'
+import PlatformAnnouncementService from '#services/platform_announcement_service'
 import AssistantChatService from '#services/assistant_chat_service'
 import AssistantStarterService from '#services/assistant_starter_service'
 import { toAssistantConversationProps } from '#transformers/assistant_transformer'
@@ -164,7 +166,8 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
     private assistantChatService: AssistantChatService,
     private assistantStarterService: AssistantStarterService,
     private aiTokenQuotaService: AiTokenQuotaService,
-    private featureFlagService: FeatureFlagService
+    private featureFlagService: FeatureFlagService,
+    private platformAnnouncementService: PlatformAnnouncementService
   ) {
     super()
   }
@@ -326,6 +329,16 @@ export default class InertiaMiddleware extends BaseInertiaMiddleware {
       // autres comptes. Le champ du modèle, lui, n'est jamais sérialisé.
       isPlatformAdmin: ctx.inertia.always(auth?.user?.isPlatformAdmin === true ? true : undefined),
       impersonation: ctx.inertia.always(impersonation),
+      // Annonces plateforme en cours (#1364). En fonction et hors `always()` :
+      // une visite partielle ne paie pas la requête et garde le bandeau affiché.
+      announcements: async (): Promise<AnnouncementsSharedProps> =>
+        auth?.user
+          ? this.platformAnnouncementService.sharedProps({
+              plan: currentPlan,
+              role: permissions.role,
+              locale: i18n?.locale,
+            })
+          : [],
       // Conversation du copilote FleetAi : prop « optional » — évaluée
       // uniquement quand le panneau la demande via un partial reload
       // (`only: ['assistantConversation']`), zéro coût sur les pages normales.

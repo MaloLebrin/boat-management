@@ -8,6 +8,7 @@ import { Toaster } from 'vue-sonner'
 import brandIconUrl from '~/assets/brand/fleetai_compass.svg'
 import AsideMenu from '~/components/layout/AsideMenu.vue'
 import AssistantPanel from '~/components/assistant/AssistantPanel.vue'
+import AnnouncementBanner from '~/components/layout/AnnouncementBanner.vue'
 import DemoSessionBanner from '~/components/layout/DemoSessionBanner.vue'
 import EmailVerificationBanner from '~/components/layout/EmailVerificationBanner.vue'
 import ImpersonationBanner from '~/components/layout/ImpersonationBanner.vue'
@@ -207,6 +208,9 @@ onBeforeUnmount(() => {
 
       <!-- Impersonation en lecture seule par un admin plateforme (#1141) -->
       <ImpersonationBanner />
+
+      <!-- Annonce plateforme : maintenance prévue, nouveauté (#1364) -->
+      <AnnouncementBanner />
 
       <!-- Demo session countdown (demo users only) -->
       <DemoSessionBanner />

@@ -69,6 +69,10 @@ const REVIEWED_SHARED_KEYS = [
   // du compte consulté. Clé absente hors impersonation et pour un anonyme ;
   // aucune requête de plus (le compte est déjà chargé par le middleware).
   'impersonation',
+  // #1364 — annonces plateforme en cours (type et message, cinq au plus) :
+  // une requête par visite complète d'un compte connecté, tableau vide et sans
+  // requête pour un visiteur anonyme.
+  'announcements',
   'assistantConversation',
 ]
 
