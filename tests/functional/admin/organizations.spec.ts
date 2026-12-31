@@ -243,13 +243,14 @@ test.group('Admin — organisations : fiche (#1123)', (group) => {
       deletionRequestedAt: null,
       boatCount: 1,
       aiTokens: { month, used: 1234, byokUsed: 56 },
-      modules: [{ module: 'charter', source: 'subscription' }],
+      modules: [{ module: 'charter', source: 'subscription', quantity: 1 }],
     })
     assert.containsSubset(detail.subscription, {
       status: 'active',
       planTier: 'pro',
       billingInterval: 'year',
       cancelAtPeriodEnd: true,
+      offered: null,
     })
     assert.deepEqual(
       detail.members.map(({ userId, fullName, email, role }) => ({

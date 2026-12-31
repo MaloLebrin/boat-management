@@ -238,17 +238,28 @@ export default class SubscriptionService {
       return
     }
 
+    // Relue sous verrou : le back-office synchronise lui-même après son appel
+    // Stripe, et le webhook du même changement arrive en parallèle. Sans cela,
+    // les deux verraient l'ancien plan et préviendraient deux fois le client.
+    const lockedQuery = Organization.query({ client: trx }).where('id', org.id)
+    lockedQuery.knexQuery.forNoKeyUpdate()
+    const organization = await lockedQuery.firstOrFail()
+
     await this.upsertSubscription(org.id, stripeSub, tierItem, billing, trx)
     const reconciled = await this.organizationModuleService.reconcileSubscriptionModules(
       org.id,
       desiredModules,
       trx
     )
-    const planChange = await this.applyOrgPlan(org, plan, trx)
+    const planChange = await this.applyOrgPlan(organization, plan, trx)
 
     trx.after('commit', async () => {
-      await this.dispatchPlanChange(org, planChange, plan)
-      await this.dispatchModuleDeactivations(org, reconciled.removed)
+      await this.dispatchPlanChange(organization, planChange, plan)
+      // Entreprise inclut tous les modules : leur item disparaît de
+      // l'abonnement, mais le client ne perd rien, donc rien à lui annoncer.
+      if (plan !== 'enterprise') {
+        await this.dispatchModuleDeactivations(organization, reconciled.removed)
+      }
     })
   }
 

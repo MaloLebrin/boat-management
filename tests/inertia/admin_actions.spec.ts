@@ -199,6 +199,59 @@ describe('admin/actions/index', () => {
     expect(quotaChange.text()).toContain('admin.actions.until(date:2027-01-31)')
   })
 
+  test('offre d’abonnement et module offert : plan traduit, durée, module', () => {
+    const base: AdminActionRow = {
+      ...globalRow,
+      targetType: 'organization',
+      targetId: '42',
+      targetLabel: 'Marina Bleue',
+    }
+    const rows: AdminActionRow[] = [
+      {
+        ...base,
+        id: 20,
+        action: 'organizationSubscriptionOffered',
+        metadata: {
+          before: 'starter',
+          after: 'pro',
+          offeredMonths: 3,
+          expiresAt: '2027-03-31T10:00:00.000Z',
+        },
+      },
+      {
+        ...base,
+        id: 21,
+        action: 'organizationFreePeriodGranted',
+        metadata: { before: 'pro', after: 'pro', offeredMonths: null },
+      },
+      {
+        ...base,
+        id: 22,
+        action: 'organizationModuleGranted',
+        metadata: { before: 0, after: 1, module: 'charter' },
+      },
+    ]
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: { data: rows, meta: { total: 3, perPage: 50, currentPage: 1, lastPage: 1 } },
+      }),
+    })
+    const changeOf = (id: number) =>
+      wrapper
+        .get(`[data-testid="admin-action-row-${id}"]`)
+        .get('[data-testid="admin-action-change"]')
+        .text()
+
+    expect(changeOf(20)).toContain(
+      'settings.billing.planName.starter → settings.billing.planName.pro'
+    )
+    expect(changeOf(20)).toContain('admin.organizations.subscription.months(3)')
+    expect(changeOf(20)).toContain('admin.actions.until(date:2027-03-31)')
+    expect(changeOf(21)).toContain('admin.organizations.subscription.forever')
+    expect(changeOf(22)).toContain('0 → 1')
+    expect(changeOf(22)).toContain('admin.organizations.modules.charter')
+  })
+
   test('une exception renvoie vers la fiche de son organisation', () => {
     const wrapper = mount(ActionsIndex, { props: indexProps() })
     const organization = linksOf(wrapper, 2)[2]
@@ -341,6 +394,11 @@ describe('admin/actions/index', () => {
       'organizationAiQuotaOverrideRemoved',
       'organizationCreated',
       'organizationOwnerInvited',
+      'organizationSubscriptionOffered',
+      'organizationPlanChanged',
+      'organizationFreePeriodGranted',
+      'organizationModuleGranted',
+      'organizationModuleRevoked',
       'simulatorLeadsExported',
     ])
 

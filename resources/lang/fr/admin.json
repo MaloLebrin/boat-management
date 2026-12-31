@@ -104,7 +104,10 @@
       "deletionRequested": "Suppression demandée le {date} : l’organisation sera supprimée à l’issue du délai de grâce.",
       "yes": "Oui",
       "no": "Non",
-      "none": "—"
+      "none": "—",
+      "offered": "Offert",
+      "offeredUntil": "jusqu’au {date}",
+      "offeredNoCard": "Sans carte enregistrée : l’abonnement s’arrêtera ensuite, faute de paiement."
     },
     "management": {
       "pendingDeletion": "Suppression programmée : l'organisation ne peut plus être modifiée depuis le back-office."
@@ -166,6 +169,47 @@
     "invitationLocales": {
       "fr": "Français",
       "en": "Anglais"
+    },
+    "subscription": {
+      "title": "Offrir ou changer l’abonnement",
+      "duration": "Durée",
+      "durationPlaceholder": "Choisir une durée",
+      "forever": "Sans limite",
+      "months": "{count, plural, one {# mois} other {# mois}}",
+      "unsettled": "L’abonnement n’est ni en cours ni terminé (paiement incomplet, impayé ou en pause). Réglez-le d’abord dans Stripe.",
+      "offerHint": "Cette organisation n’a pas d’abonnement en cours. L’offre crée un abonnement Stripe mensuel remisé à 100 %, sans carte bancaire.",
+      "offerSubmit": "Offrir l’abonnement",
+      "offerTitle": "Offrir cet abonnement ?",
+      "offerMessage": "Plan {plan}, durée : {duration}. Il est actif tout de suite et les admins de l’organisation sont prévenus. À la fin de l’offre, le prix normal s’applique ; sans carte enregistrée, l’abonnement s’arrête.",
+      "offerConfirm": "Offrir",
+      "planHint": "Le plan change tout de suite, sans prorata : rien n’est facturé ni remboursé aujourd’hui, le nouveau prix s’applique au prochain renouvellement.",
+      "planSubmit": "Passer au plan {plan}",
+      "planTitle": "Changer de plan ?",
+      "planMessage": "L’organisation passe tout de suite au plan {plan}. Une remise en cours est conservée. Vers Entreprise, les modules facturés sortent de l’abonnement car le plan les inclut ; vers Pro, l’organisation perd ce que seul Entreprise permet.",
+      "planConfirm": "Changer de plan",
+      "freePeriod": "Offrir des mois",
+      "freePeriodHint": "À partir d’aujourd’hui, sur tout l’abonnement, modules compris. Remplace une offre déjà en place.",
+      "freePeriodAnnualHint": "Facturation annuelle : seule une offre sans limite est possible, quelques mois offriraient l’année entière ou rien.",
+      "freePeriodSubmit": "Offrir la période",
+      "freePeriodTitle": "Offrir cette période ?",
+      "freePeriodMessage": "Les factures à venir sont à zéro. Durée : {duration}, à partir d’aujourd’hui. Le prix normal reprend ensuite, avec les autres remises du client.",
+      "freePeriodConfirm": "Offrir",
+      "blockedPastDue": "Impossible d’offrir des mois : un paiement est en retard, et une remise ne règle pas la facture déjà émise.",
+      "blockedCanceling": "Impossible d’offrir des mois : la fin de l’abonnement est déjà programmée."
+    },
+    "grantedModules": {
+      "title": "Modules offerts",
+      "hint": "Un module offert s’ajoute au plan Pro sans être facturé. Un module souscrit par le client n’est pas modifiable ici.",
+      "requiresPro": "Les modules ne s’offrent que sur le plan Pro : Entreprise les inclut déjà.",
+      "granted": "offert",
+      "subscription": "facturé",
+      "quantity": "Quantité",
+      "grant": "Offrir",
+      "remove": "Retirer",
+      "grantTitle": "Offrir ce module ?",
+      "grantMessage": "{module} : actif tout de suite, sans facturation ni limite de durée.",
+      "removeTitle": "Retirer ce module offert ?",
+      "removeMessage": "{module} : l’organisation perd l’accès tout de suite. Ses données sont conservées."
     }
   },
   "users": {
@@ -693,6 +737,11 @@
       "organizationAiQuotaOverrideRemoved": "Surcharge du quota IA retirée",
       "organizationCreated": "Organisation créée",
       "organizationOwnerInvited": "Responsable invité",
+      "organizationSubscriptionOffered": "Abonnement offert",
+      "organizationPlanChanged": "Plan changé",
+      "organizationFreePeriodGranted": "Mois offerts",
+      "organizationModuleGranted": "Module offert",
+      "organizationModuleRevoked": "Module offert retiré",
       "simulatorLeadsExported": "Leads du simulateur exportés"
     },
     "impersonationEndReasons": {

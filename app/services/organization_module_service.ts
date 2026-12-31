@@ -127,6 +127,18 @@ export default class OrganizationModuleService {
       .first()
   }
 
+  /** Ligne d'un module ou add-on, souscrite ou offerte, lue dans la transaction de l'appelant. */
+  async findRow(
+    organizationId: number,
+    module: PlanModule | PlanAddon,
+    client: TransactionClientContract
+  ): Promise<OrganizationModule | null> {
+    return OrganizationModule.query({ client })
+      .where('organizationId', organizationId)
+      .where('module', module)
+      .first()
+  }
+
   /**
    * Quotas effectifs de l'organisation : ceux de son tier, fusionnés avec les
    * flags de ses modules actifs, puis augmentés par ses add-ons quantitatifs
@@ -164,14 +176,19 @@ export default class OrganizationModuleService {
   async grantModule(
     organizationId: number,
     module: PlanModule,
-    options: { source?: ModuleSource; stripeSubscriptionItemId?: string | null } = {}
+    options: {
+      source?: ModuleSource
+      stripeSubscriptionItemId?: string | null
+      client?: TransactionClientContract
+    } = {}
   ): Promise<OrganizationModule> {
     return OrganizationModule.firstOrCreate(
       { organizationId, module },
       {
         source: options.source ?? 'granted',
         stripeSubscriptionItemId: options.stripeSubscriptionItemId ?? null,
-      }
+      },
+      { client: options.client }
     )
   }
 
@@ -183,9 +200,9 @@ export default class OrganizationModuleService {
   async revokeModule(
     organizationId: number,
     module: PlanModule,
-    options: { source?: ModuleSource } = {}
+    options: { source?: ModuleSource; client?: TransactionClientContract } = {}
   ): Promise<void> {
-    await OrganizationModule.query()
+    await OrganizationModule.query({ client: options.client })
       .where('organizationId', organizationId)
       .where('module', module)
       .where('source', options.source ?? 'subscription')
@@ -202,11 +219,15 @@ export default class OrganizationModuleService {
     organizationId: number,
     addon: PlanAddon,
     quantity: number,
-    options: { source?: ModuleSource; stripeSubscriptionItemId?: string | null } = {}
+    options: {
+      source?: ModuleSource
+      stripeSubscriptionItemId?: string | null
+      client?: TransactionClientContract
+    } = {}
   ): Promise<void> {
     const source = options.source ?? 'granted'
     if (quantity <= 0) {
-      await OrganizationModule.query()
+      await OrganizationModule.query({ client: options.client })
         .where('organizationId', organizationId)
         .where('module', addon)
         .where('source', source)
@@ -216,7 +237,8 @@ export default class OrganizationModuleService {
     }
     await OrganizationModule.updateOrCreate(
       { organizationId, module: addon },
-      { source, quantity, stripeSubscriptionItemId: options.stripeSubscriptionItemId ?? null }
+      { source, quantity, stripeSubscriptionItemId: options.stripeSubscriptionItemId ?? null },
+      { client: options.client }
     )
   }
 

@@ -1,7 +1,9 @@
 import vine from '@vinejs/vine'
-import { ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS } from '#shared/constants/admin'
+import { ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS, ADMIN_OFFER_DURATIONS } from '#shared/constants/admin'
 import { APP_LOCALES } from '#shared/helpers/locale_path'
 import { FLEET_SIZES, ORGANIZATION_TYPES } from '#shared/types/organization'
+import { PLAN_ADDONS, PLAN_MODULES } from '#shared/types/plan'
+import { MAX_ADDON_QUANTITY } from '#validators/billing'
 
 /**
  * Gestion d'une organisation, fiche `/admin/organizations/:id` (#1140). Le
@@ -54,5 +56,27 @@ export const adminOwnerInvitationValidator = vine.create(
   vine.object({
     email: ownerEmail(),
     locale: invitationLocale(),
+  })
+)
+
+const paidPlan = () => vine.enum(['pro', 'enterprise'] as const)
+const offerDuration = () => vine.enum(ADMIN_OFFER_DURATIONS)
+
+/** Abonnement offert : plan et durée. */
+export const adminSubscriptionOfferValidator = vine.create(
+  vine.object({ planTier: paidPlan(), duration: offerDuration() })
+)
+
+/** Changement de plan d'un abonnement en cours. */
+export const adminPlanChangeValidator = vine.create(vine.object({ planTier: paidPlan() }))
+
+/** Mois offerts sur un abonnement en cours. */
+export const adminFreePeriodValidator = vine.create(vine.object({ duration: offerDuration() }))
+
+/** Module ou add-on offert : 0 le retire. */
+export const adminGrantedModuleValidator = vine.create(
+  vine.object({
+    module: vine.enum([...PLAN_MODULES, ...PLAN_ADDONS]),
+    quantity: vine.number().withoutDecimals().min(0).max(MAX_ADDON_QUANTITY),
   })
 )

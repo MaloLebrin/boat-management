@@ -1,7 +1,16 @@
+import type Subscription from '#models/subscription'
 import type { AdminOrganizationRecord } from '#services/admin_organization_service'
+import { subscriptionState } from '#shared/helpers/subscription_state'
 import type { AdminOrganizationDetail } from '#shared/types/admin'
 import type { I18n } from '@adonisjs/i18n'
 import { DateTime } from 'luxon'
+
+/** Abonnement en cours, remise à 100 % encore valable ; sans date de fin, elle ne s'arrête pas. */
+function isOffered(subscription: Subscription, now: DateTime): boolean {
+  if (subscriptionState(subscription.status) !== 'live') return false
+  if (Number(subscription.discountPercentOff ?? 0) < 100) return false
+  return subscription.discountEnd === null || subscription.discountEnd > now
+}
 
 /**
  * Fiche `/admin/organizations/:id` (#1123). Le libellé des feature flags est
@@ -35,9 +44,17 @@ export function toAdminOrganizationDetail(
           billingInterval: subscription.billingInterval,
           cancelAtPeriodEnd: subscription.cancelAtPeriodEnd,
           currentPeriodEnd: subscription.currentPeriodEnd.toISO() ?? '',
+          offered: isOffered(subscription, now)
+            ? { endsAt: subscription.discountEnd?.toISO() ?? null }
+            : null,
+          hasPaymentMethod: subscription.hasPaymentMethod,
         }
       : null,
-    modules: organization.modules.map((row) => ({ module: row.module, source: row.source })),
+    modules: organization.modules.map((row) => ({
+      module: row.module,
+      source: row.source,
+      quantity: row.quantity,
+    })),
     members: members.map((membership) => ({
       userId: membership.userId,
       fullName: membership.user.fullName,

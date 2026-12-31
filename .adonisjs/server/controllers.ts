@@ -13,6 +13,7 @@ export const controllers = {
   AdminFeatureFlags: () => import('#controllers/admin_feature_flags_controller'),
   AdminImpersonations: () => import('#controllers/admin_impersonations_controller'),
   AdminJobs: () => import('#controllers/admin_jobs_controller'),
+  AdminOrganizationSubscriptions: () => import('#controllers/admin_organization_subscriptions_controller'),
   AdminOrganizations: () => import('#controllers/admin_organizations_controller'),
   AdminSimulatorLeads: () => import('#controllers/admin_simulator_leads_controller'),
   AdminSubscriptions: () => import('#controllers/admin_subscriptions_controller'),

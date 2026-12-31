@@ -47,6 +47,32 @@ router
       ])
       .where('id', /^\d+$/)
       .as('admin.organizations.aiQuotaOverride.destroy')
+    // Abonnement d'une organisation : offre, plan, mois et modules offerts.
+    router
+      .post('organizations/:id/subscription', [controllers.AdminOrganizationSubscriptions, 'offer'])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.subscription.offer')
+    router
+      .put('organizations/:id/subscription/plan', [
+        controllers.AdminOrganizationSubscriptions,
+        'changePlan',
+      ])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.subscription.plan')
+    router
+      .post('organizations/:id/subscription/free-period', [
+        controllers.AdminOrganizationSubscriptions,
+        'grantFreePeriod',
+      ])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.subscription.freePeriod')
+    router
+      .put('organizations/:id/granted-module', [
+        controllers.AdminOrganizationSubscriptions,
+        'setGrantedModule',
+      ])
+      .where('id', /^\d+$/)
+      .as('admin.organizations.grantedModule.update')
     router.get('users', [controllers.AdminUsers, 'index']).as('admin.users.index')
     router
       .get('users/:id', [controllers.AdminUsers, 'show'])

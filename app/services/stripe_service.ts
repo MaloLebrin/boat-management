@@ -10,6 +10,22 @@ import env from '#start/env'
 import Stripe from 'stripe'
 
 /**
+ * `discounts` arrive en identifiants nus, et le coupon comme le code promo
+ * d'une remise ne sont lus que développés (#955).
+ */
+const SUBSCRIPTION_EXPAND = [
+  'items.data.price',
+  'discounts.source.coupon',
+  'discounts.promotion_code',
+]
+
+/** Coupons des offres du back-office : `fleetai-offer-3m`, `fleetai-offer-forever`. */
+const OFFER_COUPON_PREFIX = 'fleetai-offer-'
+
+/** Nom lu par le client sur ses factures et sur la page Facturation. */
+const OFFER_COUPON_NAME = 'FleetAi'
+
+/**
  * Moyen de paiement par défaut d'un client Stripe (#1144), lu sur l'objet tel
  * que le donne l'API ou le payload de `customer.updated` — sans appel réseau.
  */
@@ -123,11 +139,7 @@ export default class StripeService {
   }
 
   async retrieveSubscription(subscriptionId: string): Promise<Stripe.Subscription> {
-    return this.stripe.subscriptions.retrieve(subscriptionId, {
-      // `discounts` arrive en identifiants nus, et le coupon comme le code promo
-      // d'une remise ne sont lus que développés (#955).
-      expand: ['items.data.price', 'discounts.source.coupon', 'discounts.promotion_code'],
-    })
+    return this.stripe.subscriptions.retrieve(subscriptionId, { expand: SUBSCRIPTION_EXPAND })
   }
 
   /**
@@ -179,6 +191,100 @@ export default class StripeService {
     quantity: number
   ): Promise<void> {
     await this.stripe.subscriptionItems.update(subscriptionItemId, { quantity })
+  }
+
+  // ── Offres du back-office : abonnement et mois offerts ─────────────────────
+
+  /**
+   * Coupon à 100 % des offres du back-office, sur `months` mois ou sans limite
+   * (`null`). Son identifiant est déterministe : on le crée à la première
+   * offre d'une durée donnée, Stripe refuse ensuite le doublon et on réutilise
+   * l'existant. Un coupon supprimé dans Stripe est donc recréé tout seul.
+   */
+  async ensureOfferCoupon(months: number | null): Promise<string> {
+    const id = `${OFFER_COUPON_PREFIX}${months === null ? 'forever' : `${months}m`}`
+    try {
+      await this.stripe.coupons.create({
+        id,
+        name: OFFER_COUPON_NAME,
+        percent_off: 100,
+        ...(months === null
+          ? { duration: 'forever' as const }
+          : { duration: 'repeating' as const, duration_in_months: months }),
+      })
+    } catch (error) {
+      const exists =
+        error instanceof Stripe.errors.StripeError && error.code === 'resource_already_exists'
+      if (!exists) throw error
+    }
+    return id
+  }
+
+  /**
+   * Abonnement offert, créé sans passer par Checkout : le coupon à 100 % rend
+   * la première facture nulle, il est donc `active` sans moyen de paiement.
+   * `default_incomplete` évite qu'un montant dû inattendu échoue sur l'absence
+   * de carte : l'abonnement resterait `incomplete`, sans rien ouvrir.
+   */
+  async createOfferedSubscription(opts: {
+    customerId: string
+    priceId: string
+    couponId: string
+    organizationId: number
+    idempotencyKey: string
+  }): Promise<Stripe.Subscription> {
+    return this.stripe.subscriptions.create(
+      {
+        customer: opts.customerId,
+        items: [{ price: opts.priceId, quantity: 1 }],
+        discounts: [{ coupon: opts.couponId }],
+        payment_behavior: 'default_incomplete',
+        metadata: { organizationId: String(opts.organizationId), offeredBy: 'back-office' },
+        expand: SUBSCRIPTION_EXPAND,
+      },
+      { idempotencyKey: opts.idempotencyKey }
+    )
+  }
+
+  /**
+   * Change le prix de l'item de plan **sans prorata** : rien n'est facturé ni
+   * remboursé aujourd'hui, le nouveau prix vaut au prochain renouvellement.
+   * `removedItemIds` : modules et add-ons que le nouveau plan inclut déjà.
+   */
+  async changeSubscriptionPlan(opts: {
+    subscriptionId: string
+    tierItemId: string
+    priceId: string
+    removedItemIds: string[]
+  }): Promise<Stripe.Subscription> {
+    return this.stripe.subscriptions.update(opts.subscriptionId, {
+      items: [
+        { id: opts.tierItemId, price: opts.priceId },
+        ...opts.removedItemIds.map((id) => ({ id, deleted: true })),
+      ],
+      proration_behavior: 'none',
+      expand: SUBSCRIPTION_EXPAND,
+    })
+  }
+
+  /**
+   * Pose un coupon sur un abonnement en cours. Il passe **en tête** des
+   * remises, seule position que la synchro lit ; `keptDiscountIds` garde les
+   * autres, qui reprennent leur effet à la fin du coupon.
+   */
+  async applySubscriptionCoupon(opts: {
+    subscriptionId: string
+    couponId: string
+    keptDiscountIds: string[]
+  }): Promise<Stripe.Subscription> {
+    return this.stripe.subscriptions.update(opts.subscriptionId, {
+      discounts: [
+        { coupon: opts.couponId },
+        ...opts.keptDiscountIds.map((discount) => ({ discount })),
+      ],
+      proration_behavior: 'none',
+      expand: SUBSCRIPTION_EXPAND,
+    })
   }
 
   /** Clé d'idempotence Stripe pour l'ajout d'un item de module (#332, lot 5c). */

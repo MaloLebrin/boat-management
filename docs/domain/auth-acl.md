@@ -843,6 +843,10 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `GET /admin/organizations/create`                             | `create` — formulaire de création d'une organisation (#1152)                      |
 | `POST /admin/organizations`                                   | `store` — créer l'organisation et inviter son responsable (#1152)                 |
 | `POST /admin/organizations/:id/owner-invitation`              | `inviteOwner` — (ré)inviter le responsable d'une organisation sans membre (#1152) |
+| `POST /admin/organizations/:id/subscription`                  | `AdminOrganizationSubscriptionsController.offer` — offrir un abonnement           |
+| `PUT /admin/organizations/:id/subscription/plan`              | `changePlan` — changer de plan, sans prorata                                      |
+| `POST /admin/organizations/:id/subscription/free-period`      | `grantFreePeriod` — offrir des mois sur l'abonnement en cours                     |
+| `PUT /admin/organizations/:id/granted-module`                 | `setGrantedModule` — offrir ou retirer un module                                  |
 
 ### Santé des jobs (#1159)
 
@@ -897,7 +901,19 @@ La fiche `/admin/organizations/:id` porte deux actions, confirmées à l'écran 
 - **Transférer la propriété** (`organizationOwnershipTransferred`, `before` = ancien rôle, `after` = `admin`, `userId` = membre promu) : le modèle n'a pas d'autre notion de propriétaire que le rôle `admin`. Un membre existant (`member` ou `mechanic`) passe `admin` par `OrganizationMemberService.promoteToAdmin()`, puis `notifyRoleChanged()` après commit — la même règle et les mêmes notifications que le changement de rôle des réglages. **Personne n'est rétrogradé** : l'ancien propriétaire garde son rôle, l'organisation le retire elle-même. Refus : compte non membre (`AdminOrganizationMemberNotFoundError`), déjà admin (`AdminOwnershipAlreadyAdminError`), propriétaire de bateau, compte suspendu ou anonymisé (`AdminOwnershipIneligibleMemberError`).
 - **Surcharge temporaire du quota IA** (`organizationAiQuotaOverrideSet`, `before`/`after` = plafonds, `expiresAt` = fin ; `organizationAiQuotaOverrideRemoved`, `before` = plafond retiré) : table `organization_ai_quota_overrides`, une ligne au plus par organisation. Plafond mensuel de tokens qui **remplace** celui du plan jusqu'à une date **obligatoire** (fin du jour choisi, UTC), au plus `ADMIN_AI_QUOTA_OVERRIDE_MAX_DAYS` (90) jours. Il doit dépasser le plafond du plan, sans aller au-delà de `ADMIN_AI_QUOTA_OVERRIDE_MAX_TOKENS` (50 000 000) : pas d'« illimité ». Un plan sans plafond (Entreprise illimité, Starter sans IA) n'en reçoit pas (`AdminAiQuotaOverrideNotApplicableError`). Le retrait anticipé supprime la ligne ; une surcharge expirée est ignorée par `AiTokenQuotaService.monthlyLimit()` sans job de nettoyage, et la retirer est refusé (`AdminAiQuotaOverrideNotFoundError`).
 - **Garde-fous communs** : démo et organisation absente introuvables (`AdminOrganizationNotFoundError`), suppression programmée refusée (`AdminOrganizationPendingDeletionError`). Un refus ne laisse aucune entrée au journal.
-- **Pas de plan offert** : `organizations.plan` n'est écrit que par `SubscriptionService.applyOrgPlan()`, sur les événements Stripe. Un geste commercial passe par un coupon ou un essai prolongé dans Stripe.
+- **Le plan n'est pas touché ici** : l'offrir ou le changer passe par Stripe, voir la section suivante.
+
+### Abonnement d'une organisation : offre, plan, mois et modules offerts
+
+La fiche porte aussi les gestes commerciaux, dans `AdminOrganizationSubscriptionService`. **Stripe reste la source de vérité** : `organizations.plan` n'est toujours écrit que par `SubscriptionService.applyOrgPlan()`. Le service agit chez Stripe, puis passe l'abonnement rendu à `syncFromSubscriptionEvent()`, le chemin du webhook, sans attendre celui-ci. Règles côté Stripe : `docs/billing-and-quotas.md` §3.5.
+
+- **Offrir un abonnement** (`organizationSubscriptionOffered`, `before`/`after` = plans, `offeredMonths`, `expiresAt`) : Pro ou Entreprise, 1 à 24 mois (`ADMIN_OFFER_MAX_MONTHS`) ou sans limite (`offeredMonths: null`), sans carte. Seulement sans abonnement en cours : aucun, `canceled` ou `incomplete_expired`. Le client Stripe est créé au nom du plus ancien admin, sinon du responsable invité (`AdminSubscriptionNoContactError` sans l'un ni l'autre).
+- **Changer de plan** (`organizationPlanChanged`) : Pro ↔ Entreprise sur un abonnement en cours, **sans prorata**, remises et périodicité conservées.
+- **Offrir des mois** (`organizationFreePeriodGranted`) : sur un abonnement en cours. Refus : impayé, fin déjà programmée, durée limitée sur une facturation annuelle.
+- **Offrir un module** (`organizationModuleGranted` / `organizationModuleRevoked`, `module`, `before`/`after` = quantités) : `organization_modules` en `source = granted`, sans Stripe. Pose sur le plan Pro seulement, retrait sur tout plan ; un module souscrit n'est jamais modifié (`AdminModuleSubscribedError`). Le retrait d'un module prévient les admins comme une désactivation.
+- **Transaction** : l'organisation reste verrouillée pendant l'appel Stripe, donc un double clic échoue sur le garde-fou au lieu de créer un second abonnement. Synchro et journal sont dans la même transaction. Si elle échoue après l'appel, le webhook rattrape une modification, et relancer la même offre reprend le même abonnement par sa clé d'idempotence (gardée 24 h par Stripe).
+- **Échec de Stripe** : `AdminStripeRequestFailedError` (détail au logger) ou `AdminStripeNotConfiguredError` ; ni écriture, ni entrée au journal.
+- **Hors périmètre** : arrêter un abonnement se fait dans Stripe.
 
 ### Création d'une organisation et invitation de son responsable (#1152)
 
@@ -910,7 +926,7 @@ La fiche `/admin/organizations/:id` porte deux actions, confirmées à l'écran 
 - **Réinvitation** (`POST /admin/organizations/:id/owner-invitation`) : tant que l'organisation n'a **aucun membre**, la fiche affiche l'invitation en attente (expirée ou non) et envoie un nouveau lien, à la même adresse ou à une autre. Toute invitation en attente est annulée : un seul lien vaut à la fois. Refus : organisation avec membres (`AdminOrganizationHasMembersError`, on passe alors par le transfert de propriété), suppression programmée, démo ou organisation absente.
 - **Course avec l'acceptation** : le renvoi verrouille l'organisation (`FOR NO KEY UPDATE`) avant de compter ses membres et d'annuler les invitations. Les deux chemins d'acceptation (`accept`, `registerFromInvitation`) prennent le même verrou, puis celui de la ligne d'invitation, qu'ils relisent (`OrganizationInvitationService.lockForJoin`) : même ordre des deux côtés, pas d'interblocage. Un renvoi arrivé pendant une acceptation trouve donc le membre (`AdminOrganizationHasMembersError`), une acceptation arrivée pendant un renvoi trouve l'invitation annulée. Sans ce verrou, l'organisation pouvait garder un admin **et** une seconde invitation `admin` en attente.
 - **Adresse refusée** : celle du compte démo public (`AdminOwnerEmailNotAllowedError`).
-- **Pas de plan choisi** : l'organisation naît au plan par défaut ; `organizations.plan` reste écrit par Stripe seul.
+- **Pas de plan choisi** : l'organisation naît au plan par défaut ; un abonnement s'offre ensuite depuis sa fiche, même avant que le responsable n'accepte.
 
 ### Abonnements : MRR estimé et santé du webhook (#1155)
 

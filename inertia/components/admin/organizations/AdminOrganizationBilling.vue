@@ -53,6 +53,31 @@ const { formatDate } = useDateFormat()
           {{ formatDate(organization.subscription.currentPeriodEnd) }}
         </dd>
       </div>
+      <div
+        v-if="organization.subscription?.offered"
+        class="flex justify-between gap-4 py-2"
+        data-testid="admin-organization-offered"
+      >
+        <dt class="text-fg-muted">{{ t('admin.organizations.show.offered') }}</dt>
+        <dd class="text-right font-medium text-fg">
+          {{
+            organization.subscription.offered.endsAt
+              ? t('admin.organizations.show.offeredUntil', {
+                  date: formatDate(organization.subscription.offered.endsAt),
+                })
+              : t('admin.organizations.subscription.forever')
+          }}
+          <span
+            v-if="
+              organization.subscription.offered.endsAt &&
+              !organization.subscription.hasPaymentMethod
+            "
+            class="block text-xs font-normal text-fg-muted"
+          >
+            {{ t('admin.organizations.show.offeredNoCard') }}
+          </span>
+        </dd>
+      </div>
       <div class="flex justify-between gap-4 py-2">
         <dt class="text-fg-muted">{{ t('admin.organizations.show.modules') }}</dt>
         <dd class="flex flex-wrap justify-end gap-1">
@@ -65,6 +90,7 @@ const { formatDate } = useDateFormat()
             :variant="row.source === 'granted' ? 'info' : 'success'"
           >
             {{ t(`admin.organizations.modules.${row.module}`) }}
+            <template v-if="row.quantity > 1"> × {{ row.quantity }}</template>
             <template v-if="row.source === 'granted'">
               · {{ t('admin.organizations.show.granted') }}
             </template>

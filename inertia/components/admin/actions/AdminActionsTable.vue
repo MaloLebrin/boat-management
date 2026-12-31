@@ -11,6 +11,7 @@ import type {
 import { isContactMessageStatus } from '#shared/types/contact'
 import { isImpersonationEndReason } from '#shared/types/impersonation'
 import { isOrgRole } from '#shared/types/organization'
+import { isPlanTier } from '#shared/types/plan'
 import { useNumberFormat } from '~/composables/use_number_format'
 
 /** Tableau du journal `/admin/actions` (#1127) : chaque cible renvoie vers son écran. */
@@ -38,6 +39,9 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
     return t(`admin.actions.impersonationEndReasons.${value}`)
   // Rôle avant / après un transfert de propriété, plafond de tokens (#1140).
   if (targetType === 'organization' && isOrgRole(value)) return t(`settings.members.roles.${value}`)
+  // Plan avant / après une offre ou un changement de plan.
+  if (targetType === 'organization' && isPlanTier(value))
+    return t(`settings.billing.planName.${value}`)
   if (typeof value === 'number') return formatNumber(value)
   if (typeof value === 'string' && ISO_DATETIME.test(value)) return formatDateTime(value)
   return String(value)
@@ -153,6 +157,22 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
               {{ formatValue(action.metadata.before, action.targetType) }} →
               {{ formatValue(action.metadata.after, action.targetType) }}
             </template>
+            <!-- Offre du back-office : module concerné, durée en mois. -->
+            <span v-if="action.metadata.module" class="block text-xs text-fg-muted">
+              {{ t(`admin.organizations.modules.${action.metadata.module}`) }}
+            </span>
+            <span
+              v-if="action.metadata.offeredMonths !== undefined"
+              class="block text-xs text-fg-muted"
+            >
+              {{
+                action.metadata.offeredMonths === null
+                  ? t('admin.organizations.subscription.forever')
+                  : t('admin.organizations.subscription.months', {
+                      count: String(action.metadata.offeredMonths),
+                    })
+              }}
+            </span>
             <span v-if="action.metadata.expiresAt" class="block text-xs text-fg-muted">
               {{ t('admin.actions.until', { date: formatDate(action.metadata.expiresAt) }) }}
             </span>
