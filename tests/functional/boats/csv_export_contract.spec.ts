@@ -60,7 +60,10 @@ const EXPORTS: ExportCase[] = [
   },
   {
     path: 'budget.csv',
-    filenamePrefix: `budget_${DateTime.now().year}_`,
+    // Lue dans le test : figée au chargement, l'année serait fausse au Nouvel An.
+    get filenamePrefix() {
+      return `budget_${DateTime.now().year}_`
+    },
     header: null,
     columns: 8,
   },

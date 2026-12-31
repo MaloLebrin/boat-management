@@ -12,8 +12,6 @@ import AiSuggestionContextService from '#services/ai_suggestion_context_service'
 import { computeContextHash } from '#utils/context_hash'
 import { parisDay } from '#utils/paris_day'
 
-const TODAY = parisDay()
-
 async function createOrgUser() {
   const org = await OrganizationFactory.merge({ plan: 'pro' }).create()
   const user = await UserFactory.merge({ organizationId: org.id }).create()
@@ -61,7 +59,7 @@ test.group('AiFleetContextService — contexte de flotte enrichi (#1345)', () =>
     }).create()
 
     const svc = await app.container.make(AiFleetContextService)
-    const input = await svc.buildFleetInput(user, TODAY)
+    const input = await svc.buildFleetInput(user, parisDay())
 
     const busyRow = input.boats.find((boat) => boat.name === 'Chargé')!
     assert.equal(busyRow.openTasks, 3)
@@ -97,7 +95,7 @@ test.group('AiFleetContextService — contexte de flotte enrichi (#1345)', () =>
     }).create()
 
     const svc = await app.container.make(AiFleetContextService)
-    const input = await svc.buildFleetInput(user, TODAY)
+    const input = await svc.buildFleetInput(user, parisDay())
 
     assert.deepEqual(input.safetyCompliance, {
       checked: 1,
@@ -121,7 +119,7 @@ test.group('AiFleetContextService — contexte de flotte enrichi (#1345)', () =>
     await BoatMaintenanceTaskFactory.merge({ boatId: foreign.id }).apply('overdue').create()
 
     const svc = await app.container.make(AiFleetContextService)
-    const input = await svc.buildFleetInput(user, TODAY)
+    const input = await svc.buildFleetInput(user, parisDay())
 
     assert.deepEqual(
       input.boats.map((boat) => boat.name),
@@ -136,7 +134,7 @@ test.group('AiFleetContextService — contexte de flotte enrichi (#1345)', () =>
     const { user } = await createOrgUser()
 
     const svc = await app.container.make(AiFleetContextService)
-    const input = await svc.buildFleetInput(user, TODAY)
+    const input = await svc.buildFleetInput(user, parisDay())
 
     assert.deepEqual(input.boats, [])
     assert.deepEqual(input.urgentMaintenance, [])
@@ -192,7 +190,7 @@ test.group('AiSuggestionContextService — tâches ouvertes du bateau (#1345)', 
     const first = await svc.buildBoatInput(boat.id)
     const second = await svc.buildBoatInput(boat.id)
 
-    assert.notInclude(JSON.stringify(first), TODAY)
+    assert.notInclude(JSON.stringify(first), parisDay())
     assert.equal(computeContextHash(first), computeContextHash(second))
   })
 })
