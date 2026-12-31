@@ -106,6 +106,30 @@ async function recordCalls(run: () => Promise<unknown>): Promise<Entry[]> {
   return calls
 }
 
+/**
+ * « Aujourd'hui » pendant la génération : une date qu'aucune fixture n'utilise.
+ * À la vraie date du jour, `<today>` remplacerait aussi une date métier qui
+ * tombe ce jour-là (`dateTo` le 31/12/2026, #1354). Midi UTC : même jour à Paris.
+ */
+const FROZEN_NOW = '2001-02-03T12:00:00Z'
+
+/** Exécute `run` avec `new Date()` et `Date.now()` figés sur `FROZEN_NOW`. */
+async function withFrozenClock<T>(run: () => Promise<T>): Promise<T> {
+  const RealDate = globalThis.Date
+  const now = RealDate.parse(FROZEN_NOW)
+  // Un Proxy plutôt qu'une sous-classe : `instanceof Date` reste vrai pour les
+  // dates créées avant le gel.
+  globalThis.Date = new Proxy(RealDate, {
+    construct: (target, args) => Reflect.construct(target, args.length > 0 ? args : [now]),
+    get: (target, key) => (key === 'now' ? () => now : Reflect.get(target, key)),
+  })
+  try {
+    return await run()
+  } finally {
+    globalThis.Date = RealDate
+  }
+}
+
 async function snapshot(
   assert: {
     deepEqual: (a: unknown, b: unknown, message?: string) => void
@@ -118,14 +142,14 @@ async function snapshot(
 ) {
   let result: { buffer: Buffer; filename: string } | undefined
   const calls = await recordCalls(async () => {
-    result = await run()
+    result = await withFrozenClock(run)
   })
   const replacements: Replacement[] = [
     // Chemin absolu du logo (`app.publicPath`) : diffère entre le poste et le CI.
     [app.publicPath(), '<public>'],
-    [formatDate(new Date(), locale), '<today>'],
+    [formatDate(new Date(FROZEN_NOW), locale), '<today>'],
     // Nom de fichier de l'historique : `historique-maintenance-YYYY-MM-DD.pdf`.
-    [new Date().toISOString().slice(0, 10), '<today-iso>'],
+    [FROZEN_NOW.slice(0, 10), '<today-iso>'],
     ...ids,
   ]
   const actual = {

@@ -52,9 +52,13 @@ const reservation = (startsAt: DateTime, amounts: object) => (boat: Boat) =>
     ...amounts,
   }).create()
 
-const tomorrow = DateTime.now().setZone('Europe/Paris').plus({ days: 1 }).set({ hour: 10 })
+/**
+ * Demain 10 h, à Paris. Se calcule dans le test, jamais au chargement du
+ * fichier : la suite peut passer minuit entre les deux (#1354).
+ */
+const tomorrow = (now: DateTime) => now.setZone('Europe/Paris').plus({ days: 1 }).set({ hour: 10 })
 
-const SCANS: { type: string; decor: (boat: Boat) => Promise<unknown> }[] = [
+const SCANS: { type: string; decor: (boat: Boat, now: DateTime) => Promise<unknown> }[] = [
   { type: 'maintenance.overdue', decor: task(-3) },
   { type: 'maintenance.due_soon', decor: task(5) },
   { type: 'document.expired', decor: document(-3) },
@@ -76,7 +80,7 @@ const SCANS: { type: string; decor: (boat: Boat) => Promise<unknown> }[] = [
   },
   {
     type: 'reservation.starts_tomorrow',
-    decor: reservation(tomorrow, { paymentStatus: 'paid' }),
+    decor: (boat, now) => reservation(tomorrow(now), { paymentStatus: 'paid' })(boat),
   },
 ]
 
@@ -99,13 +103,14 @@ test.group('Notifications quotidiennes — bateau dans la corbeille (#1325)', (g
     test(`${index + 1}. ${type} : seul le bateau hors corbeille est signalé`, async ({
       assert,
     }) => {
+      const now = DateTime.now()
       const { admin, trashed, alive } = await fleet()
-      await decor(trashed)
-      await decor(alive)
+      await decor(trashed, now)
+      await decor(alive, now)
       await trash(trashed)
 
       const service = await app.container.make(NotificationScanService)
-      await service.run(admin.organizationId!)
+      await service.run(admin.organizationId!, now)
 
       const notifications = await Notification.query().where('userId', admin.id).where('type', type)
       assert.deepEqual(
@@ -123,7 +128,9 @@ test.group('Notifications quotidiennes — bateau dans la corbeille (#1325)', (g
       organizationId: admin.organizationId!,
       email: admin.email,
     }).create()
-    const startsAt = DateTime.now().plus({ days: 1 }).set({ hour: 10 })
+    // Jour de Paris des deux côtés : le même « demain » quel que soit le fuseau du processus.
+    const now = DateTime.now().setZone('Europe/Paris')
+    const startsAt = tomorrow(now)
     for (const boat of [trashed, alive]) {
       const { id } = await reservation(startsAt, {})(boat)
       await BoatReservationCrewMember.create({
@@ -136,7 +143,7 @@ test.group('Notifications quotidiennes — bateau dans la corbeille (#1325)', (g
     await trash(trashed)
 
     const service = await app.container.make(CrewPlanningService)
-    assert.equal(await service.sendDayBeforeReminders(DateTime.now(), admin.organizationId!), 1)
+    assert.equal(await service.sendDayBeforeReminders(now, admin.organizationId!), 1)
 
     const reminder = await Notification.query()
       .where('userId', admin.id)
