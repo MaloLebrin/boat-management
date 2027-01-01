@@ -50,6 +50,13 @@ Une plage personnalisée incomplète, inversée, invalide ou plus longue que
 d'affichage, pas une saisie à rejeter. La « saison » n'est pas un préréglage :
 une plage personnalisée la couvre.
 
+**Une période commence et finit à minuit, heure de Paris** (`APP_TIME_ZONE`,
+#1371), alors que la session PostgreSQL est en UTC. Les horodatages
+(`starts_at`, `ends_at`, `departed_at`) se comparent donc aux instants
+`periodStart()` / `periodEndExclusive()`, jamais à un jour `YYYY-MM-DD`, que
+PostgreSQL lirait à minuit UTC. Les colonnes `date` (`paid_at`, `fueled_at`…)
+se comparent au jour, sans conversion.
+
 ## Ce qui est compté
 
 **Coûts** — les six postes du budget par bateau (`BudgetService`), pour qu'un
@@ -65,7 +72,9 @@ qui chevauchent la période, **au prorata** des jours de location compris dans
 la période (et dans chaque mois pour la série mensuelle). Une croisière du 27
 mai au 6 juin compte pour moitié en mai et pour moitié en juin. Options et
 annulations sont ignorées ; une réservation sans prix compte ses jours, pas
-d'euros.
+d'euros. Les jours sont des jours **civils** à Paris, heures comprises en
+fraction : de 10 h à 10 h le lendemain fait un jour même au changement d'heure,
+et un mois de mars ou d'octobre loué en entier fait 31 jours (`splitRental`).
 
 **Encaissé** — factures payées dans la période (`paid_at`), moins les avoirs
 remboursés dans la période (#877) : même lecture que la carte « Facturation ».
