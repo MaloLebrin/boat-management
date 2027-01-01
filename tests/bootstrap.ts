@@ -13,6 +13,7 @@ import { authBrowserClient } from '@adonisjs/auth/plugins/browser_client'
 import { sessionBrowserClient } from '@adonisjs/session/plugins/browser_client'
 import { chromium } from 'playwright'
 import { clearProcessCaches } from '#utils/process_cache'
+import { awaitBrowserLogin } from '#tests/support/browser_login'
 import { blockedOutboundAttempts, installNetworkGuard } from '#tests/support/network_guard'
 
 /**
@@ -64,6 +65,7 @@ export const plugins: Config['plugins'] = [
   }),
   sessionBrowserClient(app),
   authBrowserClient(app),
+  awaitBrowserLogin(),
 ]
 
 /**
