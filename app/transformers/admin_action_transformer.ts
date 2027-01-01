@@ -39,6 +39,10 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'catalogEntry' && record.metadata.catalog) {
     return `${i18n.t(`admin.catalogs.kinds.${record.metadata.catalog}`)} · ${record.metadata.after}`
   }
+  if (record.targetType === 'announcement') {
+    // L'annonce peut avoir été supprimée depuis : son extrait est dans la ligne (#1364).
+    return i18n.t('admin.actions.targets.announcement', { id: record.targetId })
+  }
   // Compte cible (#1135) : son e-mail actuel, l'id s'il a disparu depuis.
   if (record.targetType === 'user' && record.targetUserEmail !== null) {
     return record.targetUserEmail

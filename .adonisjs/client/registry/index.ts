@@ -3180,6 +3180,42 @@ const routes = {
     tokens: [{"old":"/admin/catalogs/:kind/:id","type":0,"val":"admin","end":""},{"old":"/admin/catalogs/:kind/:id","type":0,"val":"catalogs","end":""},{"old":"/admin/catalogs/:kind/:id","type":1,"val":"kind","end":""},{"old":"/admin/catalogs/:kind/:id","type":1,"val":"id","end":""}],
     types: placeholder as Registry['admin.catalogs.update']['types'],
   },
+  'admin.announcements.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/announcements',
+    tokens: [{"old":"/admin/announcements","type":0,"val":"admin","end":""},{"old":"/admin/announcements","type":0,"val":"announcements","end":""}],
+    types: placeholder as Registry['admin.announcements.index']['types'],
+  },
+  'admin.announcements.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/announcements/create',
+    tokens: [{"old":"/admin/announcements/create","type":0,"val":"admin","end":""},{"old":"/admin/announcements/create","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/create","type":0,"val":"create","end":""}],
+    types: placeholder as Registry['admin.announcements.create']['types'],
+  },
+  'admin.announcements.store': {
+    methods: ["POST"],
+    pattern: '/admin/announcements',
+    tokens: [{"old":"/admin/announcements","type":0,"val":"admin","end":""},{"old":"/admin/announcements","type":0,"val":"announcements","end":""}],
+    types: placeholder as Registry['admin.announcements.store']['types'],
+  },
+  'admin.announcements.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/announcements/:id/edit',
+    tokens: [{"old":"/admin/announcements/:id/edit","type":0,"val":"admin","end":""},{"old":"/admin/announcements/:id/edit","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/:id/edit","type":1,"val":"id","end":""},{"old":"/admin/announcements/:id/edit","type":0,"val":"edit","end":""}],
+    types: placeholder as Registry['admin.announcements.edit']['types'],
+  },
+  'admin.announcements.update': {
+    methods: ["PUT"],
+    pattern: '/admin/announcements/:id',
+    tokens: [{"old":"/admin/announcements/:id","type":0,"val":"admin","end":""},{"old":"/admin/announcements/:id","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.announcements.update']['types'],
+  },
+  'admin.announcements.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/announcements/:id',
+    tokens: [{"old":"/admin/announcements/:id","type":0,"val":"admin","end":""},{"old":"/admin/announcements/:id","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.announcements.destroy']['types'],
+  },
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/ai-usage',

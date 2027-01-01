@@ -47,7 +47,11 @@
       "required": "You must agree to your information being processed so we can reply to you.",
       "accepted": "You must agree to your information being processed so we can reply to you."
     },
-    "date.beforeOrEqual": "The {field} field cannot be in the future."
+    "date.beforeOrEqual": "The {field} field cannot be in the future.",
+    "endsAt": {
+      "date.after": "The end is already past.",
+      "date.afterField": "The end must be after the start."
+    }
   },
   "settings": {
     "wrongCurrentPassword": "The current password is incorrect.",
@@ -97,7 +101,11 @@
     "sourceLabel": "source",
     "sourceUrl": "source address",
     "verifiedAt": "verification date",
-    "parentId": "brand or model"
+    "parentId": "brand or model",
+    "messageFr": "message in French",
+    "messageEn": "message in English",
+    "startsAt": "start",
+    "endsAt": "end"
   },
   "twoFactor": {
     "invalidCode": "Invalid or already used code."

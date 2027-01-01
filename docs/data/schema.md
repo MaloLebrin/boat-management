@@ -1020,6 +1020,16 @@ ignorée à la lecture (pas de job de nettoyage).
 - `createdBy` (FK `users`, `SET NULL`, indexé) — admin plateforme qui l'a posée
 - `createdAt`, `updatedAt`
 
+### platform_announcements (#1364)
+
+Annonces affichées en bandeau dans l'app connectée. État (à venir, en cours, terminée) calculé à la lecture.
+
+- `kind` — `maintenance` ou `feature`
+- `audience` — `all`, `starter`, `pro` ou `enterprise`, comparé à `organizations.plan`
+- `message_fr`, `message_en` — texte simple, 280 caractères
+- `starts_at` (inclus), `ends_at` (exclu, indexé) — contrainte `platform_announcements_dates_check` : `ends_at > starts_at`
+- `created_at`, `updated_at` — `updated_at` identifie la version : la modifier réaffiche le bandeau
+
 ### platform_admin_actions
 
 Journal des actions des admins plateforme (#1127) — doc de domaine :

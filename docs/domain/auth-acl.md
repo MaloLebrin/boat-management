@@ -829,6 +829,10 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `GET /admin/jobs`                                             | `AdminJobsController.index` — santé des jobs, lecture seule (#1159)               |
 | `GET /admin/simulator-leads`                                  | `AdminSimulatorLeadsController.index` — leads du simulateur (#1335)               |
 | `GET /admin/simulator-leads/export`                           | `export` — export CSV des leads, consigné au journal (#1335)                      |
+| `GET /admin/announcements`                                    | `AdminAnnouncementsController.index` — annonces plateforme (#1364)                |
+| `GET /admin/announcements/create`, `POST` sur la liste        | `create`, `store` — nouvelle annonce (#1364)                                      |
+| `GET /admin/announcements/:id/edit`, `PUT …/:id`              | `edit`, `update` — modifier ou arrêter une annonce (#1364)                        |
+| `DELETE /admin/announcements/:id`                             | `destroy` — supprimer une annonce (#1364)                                         |
 | `PATCH /admin/contact-messages/:id/status`                    | `AdminContactMessagesController.updateStatus` — traité, rouvert, archivé (#1136)  |
 | `POST /admin/users/:id/revoke-access`                         | `AdminUsersController.revokeAccess` — couper les accès (#1135)                    |
 | `POST /admin/users/:id/verification-email`                    | `sendVerificationEmail` — renvoyer la vérification (#1135)                        |
@@ -876,6 +880,17 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 - **Utilisation** (`AdminCatalogUsageService`) : rattachés par clé étrangère, puis non rattachés dont le texte désigne l'entrée ; jamais comptés deux fois. La marque est rapprochée par `createCatalogBrandMatcher()`, comme dans `resolveBrand()` : « Yamaha 150cv » compte pour Yamaha. Corbeille et démo publique exclues. `normalizedCatalogSql()` reproduit `normalizeCatalogText()` en SQL : les deux changent ensemble.
 - **Caches** : les hooks des modèles vident le cache du process web. Les autres process relisent la base au plus tard après `CATALOG_CACHE_TTL_MS`.
 - **Fusion des doublons** : hors de ce lot, voir #1363.
+
+### Annonces plateforme (#1364)
+
+Bandeau de l'app connectée, adressé à toutes les organisations ou à un plan, entre deux dates. Table `platform_announcements` : `kind` (`maintenance`, `feature`), `audience` (`all` ou un plan), `message_fr`, `message_en` (texte simple, 280 caractères), `starts_at` **inclus**, `ends_at` **exclu** (contrainte `ends_at > starts_at`).
+
+- **Calculé à la lecture**, par `PlatformAnnouncementService.sharedProps()` : ni envoi, ni ligne par utilisateur, ni cache de process. Prop partagée `platformAnnouncements` en fonction, hors `always()` : une visite partielle ne la recalcule pas, un anonyme reçoit `[]` sans requête.
+- **Plan comparé** : `organizations.plan`. Un plan offert compte, une organisation sans abonnement est en Starter, un compte sans organisation ne reçoit que `all`.
+- **`boat_owner`** ne reçoit que les maintenances.
+- La prop ne porte que `key`, `kind` et `message` (langue de la session) : ni la cible ni les dates ne partent au navigateur.
+- **Dates à l'heure de Paris**, saisies sans décalage et rendues à l'écran sous la même forme (`YYYY-MM-DDTHH:mm`) : l'admin lit l'heure de Paris même si son navigateur est ailleurs.
+- Création : une fin passée est refusée. Modification : elle arrête l'annonce en la gardant dans la liste. Un enregistrement sans changement est refusé (`AdminAnnouncementUnchangedError`), car toute modification réaffiche le bandeau à ceux qui l'avaient fermé.
 
 ### Actions de support sur un compte (#1135)
 
@@ -993,6 +1008,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Création d'une organisation (#1152) : `organizationCreated` (`after` = nom), `organizationOwnerInvited` (`before` / `after` = adresse invitée), cible `organization`.
 - Export des leads du simulateur (#1335) : `simulatorLeadsExported`, cible `simulatorLeads` (`target_id` = `all`, lien vers l'écran), `metadata.count` = nombre de lignes, `before` et `after` à `null`. Ni la recherche ni une adresse n'y entrent.
 - Référentiels (#1362) : `catalogEntryCreated`, `catalogEntryUpdated`, cible `catalogEntry` (id de l'entrée, lien vers sa correction), `metadata` `{ before, after, catalog, fields }` = noms avant et après, référentiel, champs corrigés sans leurs valeurs.
+- Annonces plateforme (#1364) : `announcementCreated`, `announcementUpdated`, `announcementDeleted`, cible `announcement` liée à la liste (l'annonce peut avoir été supprimée). `before` / `after` = extrait du message français, `expiresAt` = fin de l'affichage, `fields` = champs changés par une modification.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 
 ### Feature flags
@@ -1012,6 +1028,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - `tests/functional/maintenance/engine_tools_capability_guard.spec.ts` — matrice des rôles sur les pages moteur flotte et l'analyse IA flotte (#900)
 - `tests/functional/admin/impersonation.spec.ts` — impersonation en lecture seule (#1141) : cibles refusées, écritures refusées (formulaire, `/api`), expiration, sortie, déconnexion, journal ; `impersonation_secrets.spec.ts` : jeton Signal K, flux iCal et lien de paiement masqués, `HEAD` refusé, fin consignée une seule fois ; `tests/unit/hygiene/impersonation_restricted_routes.spec.ts` : classement des lectures à effet de bord
 - `tests/functional/admin/simulator_leads.spec.ts` — leads du simulateur (#1335) : accès, indicateurs, filtres, export et sa trace au journal
+- `tests/functional/admin/announcements.spec.ts` — annonces plateforme (#1364) : accès, écritures et journal, bandeau selon les dates, le plan, le rôle et la langue
 - `tests/unit/permissions_taxonomy.spec.ts` — invariant `member ⊂ admin`, couverture de la taxonomie
 - `tests/integration/permissions/user_has_permission.spec.ts` — `User#hasPermission()` avec de vraies lignes DB
 - `tests/integration/permissions/policies_capabilities.spec.ts` — admin autorisé / member refusé / cross-org refusé sur plusieurs policies représentatives

@@ -47,8 +47,10 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   return String(value)
 }
 
-function catalogFields(fields: string[]): string {
-  return fields.map((field) => t(`admin.catalogs.fields.${field}`)).join(', ')
+/** Champs changés, nommés par le vocabulaire de la cible. */
+function fieldLabels({ targetType, metadata }: AdminActionRow): string {
+  const scope = targetType === 'catalogEntry' ? 'catalogs' : 'announcements'
+  return (metadata.fields ?? []).map((field) => t(`admin.${scope}.fields.${field}`)).join(', ')
 }
 </script>
 
@@ -138,6 +140,13 @@ function catalogFields(fields: string[]): string {
             >
               {{ action.targetLabel }}
             </Link>
+            <Link
+              v-else-if="action.targetType === 'announcement'"
+              route="admin.announcements.index"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
           </td>
           <td class="px-4 py-3 text-fg-muted">
             <template v-if="action.organizationId === null">
@@ -166,8 +175,8 @@ function catalogFields(fields: string[]): string {
               }}
             </template>
             <!-- Entrée de référentiel (#1362) : ses champs corrigés, et son nom s'il a changé. -->
-            <template v-else-if="action.metadata.fields">
-              {{ t('admin.actions.fields', { fields: catalogFields(action.metadata.fields) }) }}
+            <template v-else-if="action.targetType === 'catalogEntry' && action.metadata.fields">
+              {{ t('admin.actions.changedFields', { fields: fieldLabels(action) }) }}
               <span
                 v-if="action.metadata.before !== action.metadata.after"
                 class="block text-xs text-fg-muted"
@@ -179,6 +188,13 @@ function catalogFields(fields: string[]): string {
               {{ formatValue(action.metadata.before, action.targetType) }} →
               {{ formatValue(action.metadata.after, action.targetType) }}
             </template>
+            <!-- Annonce modifiée : les champs changés (#1364). -->
+            <span
+              v-if="action.targetType === 'announcement' && action.metadata.fields"
+              class="block text-xs text-fg-muted"
+            >
+              {{ t('admin.actions.changedFields', { fields: fieldLabels(action) }) }}
+            </span>
             <!-- Offre du back-office : module concerné, durée en mois. -->
             <span v-if="action.metadata.module" class="block text-xs text-fg-muted">
               {{ t(`admin.organizations.modules.${action.metadata.module}`) }}

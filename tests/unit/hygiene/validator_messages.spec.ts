@@ -44,6 +44,7 @@ const RULE_META: Record<string, string[]> = {
   'distinct': ['fields'],
   'date': [],
   'date.beforeOrEqual': ['expectedValue', 'compare'],
+  'date.after': ['expectedValue', 'compare'],
   'date.afterField': ['otherField', 'expectedValue', 'compare'],
   'date.afterOrSameAs': ['otherField', 'expectedValue', 'compare'],
   'file': [],

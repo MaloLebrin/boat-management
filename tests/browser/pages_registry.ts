@@ -38,6 +38,7 @@ export interface PageDecor {
   lifecycleToken: string
   simulatorLeadToken: string
   simulatorSignupPath: string
+  announcementId: number
 }
 
 export interface PageEntry {
@@ -215,6 +216,9 @@ export const PAGES: readonly PageEntry[] = [
   platformAdmin('admin/simulator_leads/index', '/admin/simulator-leads'),
   platformAdmin('admin/catalogs/index', '/admin/catalogs/engine-models'),
   platformAdmin('admin/catalogs/form', '/admin/catalogs/engine-brands/create'),
+  platformAdmin('admin/announcements/index', '/admin/announcements'),
+  platformAdmin('admin/announcements/create', '/admin/announcements/create'),
+  platformAdmin('admin/announcements/edit', (d) => `/admin/announcements/${d.announcementId}/edit`),
   platformAdmin('admin/feature_flags/index', '/admin/feature-flags'),
   platformAdmin('admin/feature_flags/show', '/admin/feature-flags/tags'),
   platformAdmin('admin/subscriptions/index', '/admin/subscriptions'),

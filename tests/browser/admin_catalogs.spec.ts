@@ -54,6 +54,6 @@ test.group('E2E · Back-office : référentiels (#1362)', (group) => {
     await openAdminSection(page, 'Log', '/admin/actions')
     await page.getByRole('link', { name: 'Engine brands · Yamaha' }).waitFor()
     await page.getByRole('link', { name: 'Engine models · F150' }).waitFor()
-    await page.getByText('Fields: Name, Aliases').waitFor()
+    await page.getByText('Changed: Name, Aliases').waitFor()
   })
 })

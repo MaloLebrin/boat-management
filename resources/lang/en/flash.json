@@ -846,6 +846,13 @@
       "tooManyAliases": "The former name is kept as an alias, and this entry already has {max} aliases: remove one before renaming it.",
       "invalidPeriod": "The end year cannot come before the start year.",
       "unchanged": "There is nothing to save."
+    },
+    "announcements": {
+      "created": "Announcement created: it will show on the chosen dates.",
+      "updated": "Announcement updated.",
+      "deleted": "Announcement deleted.",
+      "notFound": "Announcement not found.",
+      "unchanged": "Nothing changed: the announcement was not saved."
     }
   },
   "tags": {

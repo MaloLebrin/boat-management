@@ -846,6 +846,13 @@
       "tooManyAliases": "L'ancien nom est gardé en alias, et cette entrée a déjà {max} alias : retirez-en un avant de la renommer.",
       "invalidPeriod": "L'année de fin ne peut pas précéder l'année de début.",
       "unchanged": "Aucun changement à enregistrer."
+    },
+    "announcements": {
+      "created": "Annonce créée : elle s'affichera aux dates choisies.",
+      "updated": "Annonce modifiée.",
+      "deleted": "Annonce supprimée.",
+      "notFound": "Annonce introuvable.",
+      "unchanged": "Aucun changement : l'annonce n'a pas été enregistrée."
     }
   },
   "tags": {

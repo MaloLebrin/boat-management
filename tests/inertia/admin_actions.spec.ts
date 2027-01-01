@@ -142,10 +142,10 @@ describe('admin/actions/index', () => {
     })
     const changes = wrapper.findAll('[data-testid="admin-action-change"]')
     expect(changes[0].text()).toContain(
-      'admin.actions.fields(admin.catalogs.fields.name, admin.catalogs.fields.aliases)'
+      'admin.actions.changedFields(admin.catalogs.fields.name, admin.catalogs.fields.aliases)'
     )
     expect(changes[0].text()).toContain('Yamahaa → Yamaha')
-    expect(changes[1].text()).toBe('admin.actions.fields(admin.catalogs.fields.country)')
+    expect(changes[1].text()).toBe('admin.actions.changedFields(admin.catalogs.fields.country)')
   })
 
   test('une ligne par action : date, auteur, action, cible liée, changement et IP', () => {
@@ -166,6 +166,43 @@ describe('admin/actions/index', () => {
       'admin.actions.values.none → admin.actions.values.disabled'
     )
     expect(wrapper.text()).toContain('admin.actions.count(2,2)')
+  })
+
+  test('une annonce modifiée : extrait, fin, champs changés et lien vers la liste (#1364)', () => {
+    const announcementRow: AdminActionRow = {
+      ...globalRow,
+      id: 4,
+      action: 'announcementUpdated',
+      targetType: 'announcement',
+      targetId: '12',
+      targetLabel: 'Annonce 12',
+      metadata: {
+        before: 'Maintenance samedi',
+        after: 'Maintenance dimanche',
+        expiresAt: '2027-01-10T22:00:00.000+01:00',
+        fields: ['messageFr', 'endsAt'],
+      },
+    }
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [announcementRow],
+          meta: { total: 1, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    const target = linksOf(wrapper, 4)[1]
+    expect(target.attributes('data-route')).toBe('admin.announcements.index')
+    expect(target.text()).toBe('Annonce 12')
+
+    const change = wrapper.get(
+      '[data-testid="admin-action-row-4"] [data-testid="admin-action-change"]'
+    )
+    expect(change.text()).toContain('Maintenance samedi → Maintenance dimanche')
+    expect(change.text()).toContain('date:2027-01-10')
+    expect(change.text()).toContain(
+      'admin.actions.changedFields(admin.announcements.fields.messageFr, admin.announcements.fields.endsAt)'
+    )
   })
 
   test('une action de support renvoie vers la fiche du compte, date lisible (#1135)', () => {
@@ -446,6 +483,9 @@ describe('admin/actions/index', () => {
       'simulatorLeadsExported',
       'catalogEntryCreated',
       'catalogEntryUpdated',
+      'announcementCreated',
+      'announcementUpdated',
+      'announcementDeleted',
     ])
 
     await admin.setValue('7')

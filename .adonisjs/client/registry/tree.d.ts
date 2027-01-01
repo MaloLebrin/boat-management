@@ -902,6 +902,14 @@ export interface ApiDefinition {
       edit: typeof routes['admin.catalogs.edit']
       update: typeof routes['admin.catalogs.update']
     }
+    announcements: {
+      index: typeof routes['admin.announcements.index']
+      create: typeof routes['admin.announcements.create']
+      store: typeof routes['admin.announcements.store']
+      edit: typeof routes['admin.announcements.edit']
+      update: typeof routes['admin.announcements.update']
+      destroy: typeof routes['admin.announcements.destroy']
+    }
     aiUsage: {
       index: typeof routes['admin.aiUsage.index']
     }

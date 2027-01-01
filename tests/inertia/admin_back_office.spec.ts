@@ -96,14 +96,14 @@ describe('AdminSidebarNav (#1170)', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  /** Routes allumées : par nom, une rubrique ajoutée ne décale rien. */
+  /** Routes des entrées allumées. */
   function current(items: ReturnType<typeof links>['items']) {
     return items
       .filter((item) => item.attributes('aria-current') === 'page')
       .map((item) => item.attributes('data-route'))
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les référentiels, les abonnements, l’IA, les jobs, les feature flags et le journal', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les référentiels, les abonnements, les annonces, l’IA, les jobs, les feature flags et le journal', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -113,6 +113,7 @@ describe('AdminSidebarNav (#1170)', () => {
       'admin.simulatorLeads.index',
       'admin.catalogs.index',
       'admin.subscriptions.index',
+      'admin.announcements.index',
       'admin.aiUsage.index',
       'admin.jobs.index',
       'admin.featureFlags.index',

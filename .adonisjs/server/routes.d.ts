@@ -533,6 +533,12 @@ export type ScannedRoutes = {
     'admin.catalogs.store': { paramsTuple: [ParamValue]; params: {'kind': ParamValue} }
     'admin.catalogs.edit': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
     'admin.catalogs.update': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
+    'admin.announcements.index': { paramsTuple?: []; params?: {} }
+    'admin.announcements.create': { paramsTuple?: []; params?: {} }
+    'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
@@ -745,6 +751,9 @@ export type ScannedRoutes = {
     'admin.catalogs.index': { paramsTuple?: [ParamValue?]; params?: {'kind'?: ParamValue} }
     'admin.catalogs.create': { paramsTuple: [ParamValue]; params: {'kind': ParamValue} }
     'admin.catalogs.edit': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
+    'admin.announcements.index': { paramsTuple?: []; params?: {} }
+    'admin.announcements.create': { paramsTuple?: []; params?: {} }
+    'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
@@ -950,6 +959,9 @@ export type ScannedRoutes = {
     'admin.catalogs.index': { paramsTuple?: [ParamValue?]; params?: {'kind'?: ParamValue} }
     'admin.catalogs.create': { paramsTuple: [ParamValue]; params: {'kind': ParamValue} }
     'admin.catalogs.edit': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
+    'admin.announcements.index': { paramsTuple?: []; params?: {} }
+    'admin.announcements.create': { paramsTuple?: []; params?: {} }
+    'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
@@ -1128,6 +1140,7 @@ export type ScannedRoutes = {
     'admin.users.deletion.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.catalogs.store': { paramsTuple: [ParamValue]; params: {'kind': ParamValue} }
+    'admin.announcements.store': { paramsTuple?: []; params?: {} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
     'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }
@@ -1185,6 +1198,7 @@ export type ScannedRoutes = {
     'admin.organizations.subscription.plan': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.organizations.grantedModule.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.catalogs.update': { paramsTuple: [ParamValue,ParamValue]; params: {'kind': ParamValue,'id': ParamValue} }
+    'admin.announcements.update': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.featureFlags.update': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
     'admin.featureFlags.overrides.store': { paramsTuple: [ParamValue]; params: {'flag': ParamValue} }
   }
@@ -1277,6 +1291,7 @@ export type ScannedRoutes = {
     'admin.users.unsuspend': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.users.deletion.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.impersonation.destroy': { paramsTuple?: []; params?: {} }
+    'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.featureFlags.overrides.destroy': { paramsTuple: [ParamValue,ParamValue]; params: {'flag': ParamValue,'organizationId': ParamValue} }
   }
   PATCH: {

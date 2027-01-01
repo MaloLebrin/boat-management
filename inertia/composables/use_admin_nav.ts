@@ -79,6 +79,12 @@ export function useAdminNav() {
       icon: 'credit-card',
     },
     {
+      path: '/admin/announcements',
+      route: 'admin.announcements.index',
+      label: t('admin.nav.announcements'),
+      icon: 'megaphone',
+    },
+    {
       path: '/admin/ai-usage',
       route: 'admin.aiUsage.index',
       label: t('admin.nav.aiUsage'),
