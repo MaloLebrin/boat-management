@@ -817,7 +817,7 @@ Les deux moitiés du protocole restent prouvées ailleurs (≈39 cas Vitest sur 
 suite navigateur ne prouve que le raccord : `navigator.onLine` → IndexedDB → événement `online` →
 rejeu → base.
 
-### Trois pièges mesurés
+### Quatre pièges mesurés
 
 **`locator.dragTo()` ne marche pas sur le plan de port.** Il émet `mousedown/mousemove/mouseup` ;
 `MarinaCanvas` écoute `pointerdown/pointermove/pointerup`. Il faut passer par `page.mouse`, que
@@ -838,6 +838,13 @@ rapide (4,8:1 laisse peu de marge au-dessus du seuil de 4,5:1). Avant d'auditer 
 attend que son panneau animé, parent du `role="dialog"`, n'ait plus d'animation
 (`getAnimations()`, `DIALOG_SETTLED` dans `tests/browser/a11y.spec.ts`). Cette condition ne
 dépend pas du nom de la `<Transition>` : un renommage ne la rend pas vraie d'office.
+
+**`loginAs()` n'attendait pas la session.** Le décorateur d'`@adonisjs/auth` lance
+`context.setSession()` sans `await` : sur une machine chargée, `visit()` partait avant la pose du
+cookie, en anonyme (404 sur `/admin/*`, `/login` ailleurs). `tests/support/browser_login.ts`,
+enregistré en dernier dans `tests/bootstrap.ts`, attend cette promesse pour tous les contextes ;
+`login_as_session.spec.ts` ralentit la pose du cookie pour le prouver. Devant un élément
+introuvable par intermittence, vérifier d'abord quelle page a répondu, avant d'ajouter une attente.
 
 ### Mesurer une cible tactile : un contexte dédié, le temps d'un test (#736)
 
