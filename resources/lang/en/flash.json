@@ -836,6 +836,17 @@
       "moduleSubscribed": "This module is already subscribed and billed: it cannot be granted.",
       "moduleUnchanged": "This module is already in that state."
     },
+    "catalogs": {
+      "created": "“{name}” was added to the shared catalog.",
+      "updated": "Correction saved: it is visible to every customer.",
+      "notFound": "Catalog entry not found.",
+      "parentNotFound": "The selected brand or model no longer exists.",
+      "duplicate": "This name or one of these aliases already refers to “{name}” in this catalog.",
+      "invalidName": "The name must contain at least one Latin letter or digit.",
+      "tooManyAliases": "The former name is kept as an alias, and this entry already has {max} aliases: remove one before renaming it.",
+      "invalidPeriod": "The end year cannot come before the start year.",
+      "unchanged": "There is nothing to save."
+    },
     "dataTransfers": {
       "importRetried": "The import is running again: the customer will be notified of the result.",
       "exportRetried": "The export is running again: the customer will be notified of the result.",

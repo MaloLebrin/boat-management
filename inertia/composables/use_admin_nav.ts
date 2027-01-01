@@ -67,6 +67,12 @@ export function useAdminNav() {
       icon: 'boat',
     },
     {
+      path: '/admin/catalogs',
+      route: 'admin.catalogs.index',
+      label: t('admin.nav.catalogs'),
+      icon: 'engine',
+    },
+    {
       path: '/admin/subscriptions',
       route: 'admin.subscriptions.index',
       label: t('admin.nav.subscriptions'),

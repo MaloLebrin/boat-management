@@ -683,6 +683,12 @@ checklist, ajout/suppression de photos et de défauts, et le bouton Supprimer (`
 - Export CSV : `BaseButton` en `external-href` vers `/admin/simulator-leads/export`, avec les filtres en cours sans la page ; masqué quand la liste est vide.
 - La tuile « Leads du simulateur » du tableau de bord ouvre l'écran. Au journal, un export affiche son nombre de lignes à la place d'« avant → après ».
 
+### Back-office plateforme — référentiels (`/admin/catalogs`, #1362)
+
+- Liste : `inertia/pages/admin/catalogs/index.vue` (props `AdminCatalogsIndexProps`) : un onglet par référentiel, puis `components/admin/catalogs/AdminCatalogToolbar.vue` (recherche avec debounce, filtres par parent et par état) et `AdminCatalogTable.vue` (utilisation par les clients, pastilles « désactivée » et « modifiée ici », lien « Corriger »). L'onglet **Ports** est en lecture seule : un port appartient à une organisation.
+- Ajout et correction : `inertia/pages/admin/catalogs/form.vue` (props `AdminCatalogFormProps`) → `AdminCatalogUsageNotice.vue` (clients concernés, avant l'enregistrement) et `AdminCatalogForm.vue`, dont les champs (`AdminCatalogFieldInput.vue`) viennent de `ADMIN_CATALOG_FIELDS` (`shared/constants/admin_catalog.ts`). Slug et parent ne se modifient pas.
+- Libellés des valeurs codées : `composables/use_admin_catalog_labels.ts`.
+
 ### Back-office plateforme — annonces (`/admin/announcements`, #1364)
 
 - Pages : `inertia/pages/admin/announcements/{index,create,edit}.vue` → `components/admin/announcements/AdminAnnouncementsTable.vue` (deux langues, statut, type, destinataires, dates à l'heure de Paris ; modifier, supprimer avec confirmation) et `AdminAnnouncementForm.vue`, commun à la création et à la modification (`useForm`). Filtre par statut et `BasePagination` (25 par page).

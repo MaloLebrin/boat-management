@@ -6295,6 +6295,66 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_simulator_leads_controller').default['export']>>>
     }
   }
+  'admin.catalogs.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/catalogs/:kind?'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['index']>>>
+    }
+  }
+  'admin.catalogs.create': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/catalogs/:kind/create'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { kind: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['create']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['create']>>>
+    }
+  }
+  'admin.catalogs.store': {
+    methods: ["POST"]
+    pattern: '/admin/catalogs/:kind'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { kind: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['store']>>>
+    }
+  }
+  'admin.catalogs.edit': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/catalogs/:kind/:id/edit'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { kind: ParamValue; id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['edit']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['edit']>>>
+    }
+  }
+  'admin.catalogs.update': {
+    methods: ["PUT"]
+    pattern: '/admin/catalogs/:kind/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue, ParamValue]
+      params: { kind: ParamValue; id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_catalogs_controller').default['update']>>>
+    }
+  }
   'admin.announcements.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/announcements'

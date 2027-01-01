@@ -9,6 +9,7 @@ export const controllers = {
   AdminActions: () => import('#controllers/admin_actions_controller'),
   AdminAiUsage: () => import('#controllers/admin_ai_usage_controller'),
   AdminAnnouncements: () => import('#controllers/admin_announcements_controller'),
+  AdminCatalogs: () => import('#controllers/admin_catalogs_controller'),
   AdminContactMessages: () => import('#controllers/admin_contact_messages_controller'),
   AdminDashboard: () => import('#controllers/admin_dashboard_controller'),
   AdminDataTransfers: () => import('#controllers/admin_data_transfers_controller'),

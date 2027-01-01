@@ -1,5 +1,6 @@
 import type { PublicAiSurface } from '../constants/public_ai_budget.js'
 import type { AppLocale } from '../helpers/locale_path.js'
+import type { AdminSharedCatalogKind } from './admin_catalog.js'
 import type { AiFeature, AiProvider } from './ai.js'
 import type { AnnouncementAudience, AnnouncementKind, AnnouncementStatus } from './announcement.js'
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
@@ -797,6 +798,9 @@ export const PLATFORM_ADMIN_ACTIONS = [
   'organizationModuleRevoked',
   // Export CSV des leads du simulateur : des données personnelles sortent (#1335).
   'simulatorLeadsExported',
+  // Référentiels partagés (#1362) : entrée ajoutée ou corrigée.
+  'catalogEntryCreated',
+  'catalogEntryUpdated',
   // Relance d'un import CSV ou d'un export (#1365).
   'dataImportRetried',
   'dataExportRetried',
@@ -814,6 +818,7 @@ export const PLATFORM_ADMIN_TARGET_TYPES = [
   'user',
   'organization',
   'simulatorLeads',
+  'catalogEntry',
   'dataImport',
   'dataExport',
   'announcement',
@@ -836,8 +841,10 @@ export interface PlatformAdminActionMetadata {
   module?: PlanModule | PlanAddon
   /** Lignes d'un export (#1335) ; `before` et `after` sont alors `null`. */
   count?: number
-  /** Champs changés par la modification d'une annonce (#1364). */
-  fields?: AdminAnnouncementField[]
+  /** Référentiel de l'entrée ajoutée ou corrigée (#1362) ; `before` et `after` sont ses noms. */
+  catalog?: AdminSharedCatalogKind
+  /** Champs changés d'une annonce (#1364) ou d'une entrée de référentiel, sans leurs valeurs. */
+  fields?: string[]
 }
 
 /** Auteur d'une écriture du back-office : l'admin connecté et l'IP de sa requête. */

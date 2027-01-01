@@ -4,7 +4,11 @@ import {
 } from '#database/data/engine_catalog/index'
 import { ENGINE_FUELS } from '#shared/constants/boats/boat_form_options'
 import { normalizeCatalogText, slugifyCatalogName } from '#shared/helpers/boat_catalog'
-import { catalogTokenNgrams, catalogTokens } from '#shared/helpers/engine_catalog'
+import {
+  catalogTokenNgrams,
+  catalogTokens,
+  createCatalogBrandMatcher,
+} from '#shared/helpers/engine_catalog'
 import { ENGINE_CATALOG_FAMILIES } from '#shared/types/engine_catalog'
 import { test } from '@japa/runner'
 
@@ -38,6 +42,30 @@ test.group('catalogTokenNgrams', () => {
   }) => {
     // `mercury ... mariner` non contigus ne doivent pas former `mercurymariner`.
     assert.notInclude(catalogTokenNgrams('Mercury 40 Mariner'), 'mercurymariner')
+  })
+})
+
+test.group('createCatalogBrandMatcher', () => {
+  const brands = [
+    { slug: 'mercury-mariner', name: 'Mercury / Mariner', aliases: ['mercury', 'vp'] },
+    { slug: 'mercruiser', name: 'MerCruiser', aliases: null },
+    { slug: 'volvo-penta', name: 'Volvo Penta', aliases: ['VP', 'volvo'] },
+  ]
+
+  test('égalité stricte d’abord, puis le groupe de mots le plus long', ({ assert }) => {
+    const match = createCatalogBrandMatcher(brands, { words: true })
+    assert.equal(match('VOLVO-PENTA')?.slug, 'volvo-penta')
+    assert.equal(match('Volvo Penta D2-40')?.slug, 'volvo-penta')
+    assert.equal(match('Mercury MerCruiser 5.7')?.slug, 'mercruiser')
+    // Alias ambigu : la première marque de la liste.
+    assert.equal(match('vp')?.slug, 'mercury-mariner')
+    for (const text of ['Suzuki 20', ' — ', '', null, undefined]) assert.isNull(match(text))
+  })
+
+  test('sans `words`, seule la saisie entière compte', ({ assert }) => {
+    const match = createCatalogBrandMatcher(brands, { words: false })
+    assert.equal(match('mercruiser')?.slug, 'mercruiser')
+    assert.isNull(match('MerCruiser 5.7'))
   })
 })
 

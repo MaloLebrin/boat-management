@@ -6,7 +6,6 @@ import { useT } from '~/composables/use_t'
 import { ADMIN_DATA_TRANSFERS_PATH } from '#shared/constants/admin'
 import type {
   AdminActionRow,
-  AdminAnnouncementField,
   PlatformAdminActionValue,
   PlatformAdminTargetType,
 } from '#shared/types/admin'
@@ -52,8 +51,10 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   return String(value)
 }
 
-function fieldLabels(fields: AdminAnnouncementField[]): string {
-  return fields.map((field) => t(`admin.announcements.fields.${field}`)).join(', ')
+/** Champs changés, nommés par le vocabulaire de la cible. */
+function fieldLabels({ targetType, metadata }: AdminActionRow): string {
+  const scope = targetType === 'catalogEntry' ? 'catalogs' : 'announcements'
+  return (metadata.fields ?? []).map((field) => t(`admin.${scope}.fields.${field}`)).join(', ')
 }
 </script>
 
@@ -136,6 +137,14 @@ function fieldLabels(fields: AdminAnnouncementField[]): string {
               {{ action.targetLabel }}
             </Link>
             <Link
+              v-else-if="action.targetType === 'catalogEntry' && action.metadata.catalog"
+              route="admin.catalogs.edit"
+              :params="{ kind: action.metadata.catalog, id: action.targetId }"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
+            <Link
               v-else-if="action.targetType === 'dataImport' || action.targetType === 'dataExport'"
               :href="`${ADMIN_DATA_TRANSFERS_PATH}?kind=${
                 action.targetType === 'dataImport' ? 'import' : 'export'
@@ -178,15 +187,26 @@ function fieldLabels(fields: AdminAnnouncementField[]): string {
                 })
               }}
             </template>
+            <!-- Entrée de référentiel (#1362) : ses champs corrigés, et son nom s'il a changé. -->
+            <template v-else-if="action.targetType === 'catalogEntry' && action.metadata.fields">
+              {{ t('admin.actions.changedFields', { fields: fieldLabels(action) }) }}
+              <span
+                v-if="action.metadata.before !== action.metadata.after"
+                class="block text-xs text-fg-muted"
+              >
+                {{ action.metadata.before }} → {{ action.metadata.after }}
+              </span>
+            </template>
             <template v-else>
               {{ formatValue(action.metadata.before, action.targetType) }} →
               {{ formatValue(action.metadata.after, action.targetType) }}
             </template>
             <!-- Annonce modifiée : les champs changés (#1364). -->
-            <span v-if="action.metadata.fields" class="block text-xs text-fg-muted">
-              {{
-                t('admin.actions.changedFields', { fields: fieldLabels(action.metadata.fields) })
-              }}
+            <span
+              v-if="action.targetType === 'announcement' && action.metadata.fields"
+              class="block text-xs text-fg-muted"
+            >
+              {{ t('admin.actions.changedFields', { fields: fieldLabels(action) }) }}
             </span>
             <!-- Offre du back-office : module concerné, durée en mois. -->
             <span v-if="action.metadata.module" class="block text-xs text-fg-muted">

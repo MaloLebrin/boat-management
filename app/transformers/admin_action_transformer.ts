@@ -35,6 +35,10 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'simulatorLeads') {
     return i18n.t('admin.actions.targets.simulatorLeads')
   }
+  // Entrée de référentiel (#1362) : référentiel et nom au moment de l'action.
+  if (record.targetType === 'catalogEntry' && record.metadata.catalog) {
+    return `${i18n.t(`admin.catalogs.kinds.${record.metadata.catalog}`)} · ${record.metadata.after}`
+  }
   // Import ou export relancé (#1365) : l'identifiant seul, rien du contenu.
   if (record.targetType === 'dataImport' || record.targetType === 'dataExport') {
     return i18n.t(`admin.actions.targets.${record.targetType}`, { id: record.targetId })

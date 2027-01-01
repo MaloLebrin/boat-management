@@ -895,6 +895,13 @@ export interface ApiDefinition {
       index: typeof routes['admin.simulatorLeads.index']
       export: typeof routes['admin.simulatorLeads.export']
     }
+    catalogs: {
+      index: typeof routes['admin.catalogs.index']
+      create: typeof routes['admin.catalogs.create']
+      store: typeof routes['admin.catalogs.store']
+      edit: typeof routes['admin.catalogs.edit']
+      update: typeof routes['admin.catalogs.update']
+    }
     announcements: {
       index: typeof routes['admin.announcements.index']
       create: typeof routes['admin.announcements.create']

@@ -50,3 +50,43 @@ export function catalogTokenNgrams(value: string): string[] {
   // même quand les mots sont de tailles très inégales.
   return [...new Set(ngrams)].sort((a, b) => b.length - a.length)
 }
+
+interface CatalogBrandForms {
+  slug: string
+  name: string
+  aliases: string[] | null
+}
+
+/**
+ * Rapproche une saisie libre d'une marque de catalogue, par son slug, son nom
+ * puis ses alias. Première passe : égalité stricte, seule à rattacher un alias
+ * qui n'est pas un mot de la saisie (`VP` → Volvo Penta). Seconde passe, avec
+ * `words` : la marque noyée dans une saisie plus large, le groupe de mots le
+ * plus long d'abord.
+ *
+ * Un alias ambigu revient à la première marque de la liste : l'appelant la trie.
+ */
+export function createCatalogBrandMatcher<T extends CatalogBrandForms>(
+  brands: readonly T[],
+  { words }: { words: boolean }
+): (freeText: string | null | undefined) => T | null {
+  const byKey = new Map<string, T>()
+  for (const brand of brands) {
+    for (const form of [brand.slug, brand.name, ...(brand.aliases ?? [])]) {
+      const key = normalizeCatalogText(form)
+      if (key && !byKey.has(key)) byKey.set(key, brand)
+    }
+  }
+
+  return (freeText) => {
+    const needle = normalizeCatalogText(freeText ?? '')
+    if (!freeText || !needle) return null
+    const exact = byKey.get(needle)
+    if (exact || !words) return exact ?? null
+    for (const ngram of catalogTokenNgrams(freeText)) {
+      const match = byKey.get(ngram)
+      if (match) return match
+    }
+    return null
+  }
+}

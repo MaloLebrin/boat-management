@@ -877,6 +877,17 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 
 `GET /admin/simulator-leads/export` sort des données personnelles : bien qu'en lecture, il est **consigné au journal** dans la transaction qui lit les lignes.
 
+### Référentiels partagés (#1362)
+
+`/admin/catalogs/:kind` consulte les sept tables de catalogue partagées par tous les clients et les ports des organisations. `ADMIN_CATALOG_SOURCES` (`app/utils/admin_catalog_sources.ts`) décrit la lecture de chaque table, `ADMIN_CATALOG_FIELDS` (`shared/constants/admin_catalog.ts`) ses champs modifiables : formulaire, validateur et écriture en découlent.
+
+- **Ports en lecture seule.** `ports.organization_id` est obligatoire : un port est une donnée client, pas un référentiel. La regex de route n'admet pas `ports` en écriture (404).
+- **Écritures** (`AdminCatalogWriteService`) : ajout et correction, jamais de suppression. Le slug et le parent sont figés à la création. Un nom ou un alias qui désigne déjà une autre entrée (de la même marque, pour un modèle) est refusé (`AdminCatalogDuplicateError`), sur le texte normalisé par `normalizeCatalogText()`. Un doublon déjà en base ne bloque pas une correction sans rapport. Un verrou consultatif par référentiel fait se suivre deux écritures simultanées. L'ordre des catégories et des alias n'est pas une correction. Un renommage ajoute l'ancien nom aux alias, et il est refusé si l'entrée en a déjà 50 (`AdminCatalogTooManyAliasesError`) : `resolveBrand()` reconnaît toujours les saisies existantes, qui ne sont pas réécrites.
+- **Seeders** : toute écriture pose `admin_edited_at`. Les seeders de catalogue, joués à chaque déploiement, passent par `upsertCatalogRow` (`database/seeders_support/catalog_upsert.ts`), qui laisse ces lignes intactes. Rendre une entrée au corpus demande de remettre la colonne à `null` en base.
+- **Utilisation** (`AdminCatalogUsageService`) : rattachés par clé étrangère, puis non rattachés dont le texte désigne l'entrée ; jamais comptés deux fois. La marque est rapprochée par `createCatalogBrandMatcher()`, comme dans `resolveBrand()` : « Yamaha 150cv » compte pour Yamaha. Corbeille et démo publique exclues. `normalizedCatalogSql()` reproduit `normalizeCatalogText()` en SQL : les deux changent ensemble.
+- **Caches** : les hooks des modèles vident le cache du process web. Les autres process relisent la base au plus tard après `CATALOG_CACHE_TTL_MS`.
+- **Fusion des doublons** : hors de ce lot, voir #1363.
+
 ### Annonces plateforme (#1364)
 
 Bandeau de l'app connectée, adressé à toutes les organisations ou à un plan, entre deux dates. Table `platform_announcements` : `kind` (`maintenance`, `feature`), `audience` (`all` ou un plan), `message_fr`, `message_en` (texte simple, 280 caractères), `starts_at` **inclus**, `ends_at` **exclu** (contrainte `ends_at > starts_at`).
@@ -1003,6 +1014,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Gestion d'une organisation (#1140) : `organizationOwnershipTransferred` (`metadata.userId` = membre promu, lié à sa fiche ; rôles traduits), `organizationAiQuotaOverrideSet` (`metadata.expiresAt` affiché « jusqu'au … »), `organizationAiQuotaOverrideRemoved`, cible `organization` liée à la fiche (libellé : le nom actuel de l'organisation, l'id si elle a disparu).
 - Création d'une organisation (#1152) : `organizationCreated` (`after` = nom), `organizationOwnerInvited` (`before` / `after` = adresse invitée), cible `organization`.
 - Export des leads du simulateur (#1335) : `simulatorLeadsExported`, cible `simulatorLeads` (`target_id` = `all`, lien vers l'écran), `metadata.count` = nombre de lignes, `before` et `after` à `null`. Ni la recherche ni une adresse n'y entrent.
+- Référentiels (#1362) : `catalogEntryCreated`, `catalogEntryUpdated`, cible `catalogEntry` (id de l'entrée, lien vers sa correction), `metadata` `{ before, after, catalog, fields }` = noms avant et après, référentiel, champs corrigés sans leurs valeurs.
 - Imports et exports (#1365) : `dataImportRetried` et `dataExportRetried`, cibles `dataImport` et `dataExport` (`target_id` = id de la ligne, lien vers la liste), organisation du traitement, `before` = `failed` ou `stalled`, `after` = `queued`. Rien du fichier ni du demandeur.
 - Annonces plateforme (#1364) : `announcementCreated`, `announcementUpdated`, `announcementDeleted`, cible `announcement` liée à la liste (l'annonce peut avoir été supprimée). `before` / `after` = extrait du message français, `expiresAt` = fin de l'affichage, `fields` = champs changés par une modification.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.

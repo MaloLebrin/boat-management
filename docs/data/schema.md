@@ -168,7 +168,8 @@ n'est jamais modifiée.
 ### boat_brands
 
 Référentiel global du catalogue de bateaux (#571), sans `organizationId` : alimenté par
-`database/seeders/boat_catalog_seeder.ts`, jamais par les utilisateurs.
+`database/seeders/boat_catalog_seeder.ts` et corrigé par un admin plateforme depuis `/admin/catalogs`
+(#1362), jamais par les clients. Il en va de même des six tables de catalogue qui suivent.
 
 - `id`
 - `slug` (unique, **stable à vie** — jamais renommé)
@@ -176,6 +177,8 @@ Référentiel global du catalogue de bateaux (#571), sans `organizationId` : ali
 - `categories` (`jsonb`) — une marque peut couvrir plusieurs catégories
 - `aliases` (`jsonb`) — orthographes et anciens noms, base de `BoatCatalogService.resolveBrand()`
 - `foundedYear`, `discontinuedYear`, `isActive`
+- `adminEditedAt` (nullable) — écrite depuis `/admin/catalogs` (#1362) : la date posée,
+  les seeders de catalogue ne réécrivent plus la ligne
 - timestamps
 
 ### boat_models
@@ -186,12 +189,13 @@ Référentiel global du catalogue de bateaux (#571), sans `organizationId` : ali
 - `lengthM`, `productionStartYear`, `productionEndYear` — renseignés seulement quand la valeur est
   certaine ; les gammes discontinuées sont conservées
 - `aliases` (`jsonb`)
+- `adminEditedAt` (nullable) — voir `boat_brands` (#1362)
 - timestamps
 
 ### engine_brands
 
 Référentiel global du catalogue moteur (#573), sans `organizationId` : alimenté par
-`database/seeders/engine_catalog_seeder.ts`, jamais par les utilisateurs. Miroir de `boat_brands`.
+`database/seeders/engine_catalog_seeder.ts`, jamais par les clients. Miroir de `boat_brands`.
 
 - `id`
 - `slug` (unique, **stable à vie** — jamais renommé)
@@ -208,6 +212,7 @@ Référentiel global du catalogue moteur (#573), sans `organizationId` : aliment
   `{ template, fallbackModelCode, modelCodePattern, explanationKey }`. Seule une marque qui en
   déclare un affiche la carte « décoder une référence » ; c'est la généralisation du cas Yamaha,
   qui était codé en dur dans `yamahaReferenceExample()`
+- `adminEditedAt` (nullable) — voir `boat_brands` (#1362)
 - timestamps
 
 ### engine_models
@@ -221,6 +226,7 @@ Référentiel global du catalogue moteur (#573), sans `organizationId` : aliment
   destructif du formulaire moteur, renseignés seulement quand la valeur est certaine
 - `productionStartYear`, `productionEndYear` — les gammes discontinuées sont conservées
 - `aliases` (`jsonb`)
+- `adminEditedAt` (nullable) — voir `boat_brands` (#1362)
 - timestamps
 
 ### engine_part_references
@@ -238,13 +244,14 @@ alimentée par `engine_catalog_seeder` depuis `database/data/engine_catalog/part
 - `sourceUrl` (`text`, nullable) — lien vérifiable quand il existe
 - `verifiedAt` (`date`, nullable) — dernière vérification ; vide = jamais revérifiée, et l'écran le
   dit explicitement au lieu de présenter l'entrée comme certaine
+- `adminEditedAt` (nullable) — voir `boat_brands` (#1362)
 - `createdAt`, `updatedAt`
 - unique `(engine_model_id, part_key)`, index sur `engine_model_id`
 
 ### equipment_brands
 
 Référentiel global du catalogue d'équipements génériques (#577), sans `organizationId` : alimenté
-par `database/seeders/equipment_catalog_seeder.ts`, jamais par les utilisateurs. Miroir de
+par `database/seeders/equipment_catalog_seeder.ts`, jamais par les clients. Miroir de
 `engine_brands`.
 
 - `id`
@@ -256,6 +263,7 @@ par `database/seeders/equipment_catalog_seeder.ts`, jamais par les utilisateurs.
 - `aliases` (`jsonb`) — orthographes et anciens noms (`waeco`, `autohelm`), base de
   `EquipmentCatalogService.resolveBrand()`
 - `isActive`
+- `adminEditedAt` (nullable) — voir `boat_brands` (#1362)
 - timestamps
 
 ### equipment_models
@@ -266,6 +274,7 @@ par `database/seeders/equipment_catalog_seeder.ts`, jamais par les utilisateurs.
 - `productionStartYear`, `productionEndYear` — les gammes discontinuées sont conservées,
   renseignés seulement quand la date est certaine
 - `aliases` (`jsonb`)
+- `adminEditedAt` (nullable) — voir `boat_brands` (#1362)
 - timestamps
 
 ### sail_lofts

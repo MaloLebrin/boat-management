@@ -103,7 +103,7 @@ describe('AdminSidebarNav (#1170)', () => {
       .map((item) => item.attributes('data-route'))
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les abonnements, les annonces, l’IA, les jobs, les imports et exports, les feature flags et le journal', () => {
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les référentiels, les abonnements, les annonces, l’IA, les jobs, les imports et exports, les feature flags et le journal', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -111,6 +111,7 @@ describe('AdminSidebarNav (#1170)', () => {
       'admin.users.index',
       'admin.contactMessages.index',
       'admin.simulatorLeads.index',
+      'admin.catalogs.index',
       'admin.subscriptions.index',
       'admin.announcements.index',
       'admin.aiUsage.index',
@@ -171,7 +172,12 @@ describe('AdminSidebarNav (#1170)', () => {
   test('l’écran Abonnements allume l’entrée Abonnements (#1155)', () => {
     const { items } = links('/admin/subscriptions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[5].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.subscriptions.index'])
+  })
+
+  test('la correction d’une entrée allume l’entrée Référentiels (#1362)', () => {
+    const { items } = links('/admin/catalogs/engine-models/7/edit')
+    expect(current(items)).toEqual(['admin.catalogs.index'])
   })
 
   test('une fiche organisation allume l’entrée Organisations (#1123)', () => {

@@ -64,6 +64,10 @@ export default class EngineBrand extends BaseModel {
   })
   declare referencePattern: EngineReferencePattern | null
 
+  /** Écrite depuis `/admin/catalogs` (#1362) : les seeders ne la réécrivent plus. */
+  @column.dateTime()
+  declare adminEditedAt: DateTime | null
+
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime
 

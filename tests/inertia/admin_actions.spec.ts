@@ -104,6 +104,50 @@ beforeEach(() => {
 })
 
 describe('admin/actions/index', () => {
+  test('entrée de référentiel (#1362) : lien vers sa fiche, champs corrigés, nom s’il a changé', () => {
+    const renamed: AdminActionRow = {
+      ...globalRow,
+      id: 3,
+      action: 'catalogEntryUpdated',
+      targetType: 'catalogEntry',
+      targetId: '12',
+      targetLabel: 'Marques de moteur · Yamaha',
+      metadata: {
+        before: 'Yamahaa',
+        after: 'Yamaha',
+        catalog: 'engine-brands',
+        fields: ['name', 'aliases'],
+      },
+    }
+    const corrected: AdminActionRow = {
+      ...renamed,
+      id: 4,
+      metadata: { ...renamed.metadata, before: 'Yamaha', fields: ['country'] },
+    }
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [renamed, corrected],
+          meta: { total: 2, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+
+    const target = linksOf(wrapper, 3).at(-1)!
+    expect(target.text()).toBe('Marques de moteur · Yamaha')
+    expect(target.attributes('data-route')).toBe('admin.catalogs.edit')
+    expect(JSON.parse(target.attributes('data-params')!)).toEqual({
+      kind: 'engine-brands',
+      id: '12',
+    })
+    const changes = wrapper.findAll('[data-testid="admin-action-change"]')
+    expect(changes[0].text()).toContain(
+      'admin.actions.changedFields(admin.catalogs.fields.name, admin.catalogs.fields.aliases)'
+    )
+    expect(changes[0].text()).toContain('Yamahaa → Yamaha')
+    expect(changes[1].text()).toBe('admin.actions.changedFields(admin.catalogs.fields.country)')
+  })
+
   test('une ligne par action : date, auteur, action, cible liée, changement et IP', () => {
     const wrapper = mount(ActionsIndex, { props: indexProps() })
     const row = wrapper.get('[data-testid="admin-action-row-1"]')
@@ -473,6 +517,8 @@ describe('admin/actions/index', () => {
       'organizationModuleGranted',
       'organizationModuleRevoked',
       'simulatorLeadsExported',
+      'catalogEntryCreated',
+      'catalogEntryUpdated',
       'dataImportRetried',
       'dataExportRetried',
       'announcementCreated',

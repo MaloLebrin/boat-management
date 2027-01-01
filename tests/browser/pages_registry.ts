@@ -214,6 +214,8 @@ export const PAGES: readonly PageEntry[] = [
     (d) => `/admin/contact-messages/${d.contactMessageId}`
   ),
   platformAdmin('admin/simulator_leads/index', '/admin/simulator-leads'),
+  platformAdmin('admin/catalogs/index', '/admin/catalogs/engine-models'),
+  platformAdmin('admin/catalogs/form', '/admin/catalogs/engine-brands/create'),
   platformAdmin('admin/announcements/index', '/admin/announcements'),
   platformAdmin('admin/announcements/create', '/admin/announcements/create'),
   platformAdmin('admin/announcements/edit', (d) => `/admin/announcements/${d.announcementId}/edit`),
