@@ -858,6 +858,14 @@ export interface ApiDefinition {
         update: typeof routes['admin.organizations.aiQuotaOverride.update']
         destroy: typeof routes['admin.organizations.aiQuotaOverride.destroy']
       }
+      subscription: {
+        offer: typeof routes['admin.organizations.subscription.offer']
+        plan: typeof routes['admin.organizations.subscription.plan']
+        freePeriod: typeof routes['admin.organizations.subscription.freePeriod']
+      }
+      grantedModule: {
+        update: typeof routes['admin.organizations.grantedModule.update']
+      }
     }
     users: {
       index: typeof routes['admin.users.index']
@@ -886,6 +894,14 @@ export interface ApiDefinition {
     simulatorLeads: {
       index: typeof routes['admin.simulatorLeads.index']
       export: typeof routes['admin.simulatorLeads.export']
+    }
+    announcements: {
+      index: typeof routes['admin.announcements.index']
+      create: typeof routes['admin.announcements.create']
+      store: typeof routes['admin.announcements.store']
+      edit: typeof routes['admin.announcements.edit']
+      update: typeof routes['admin.announcements.update']
+      destroy: typeof routes['admin.announcements.destroy']
     }
     aiUsage: {
       index: typeof routes['admin.aiUsage.index']

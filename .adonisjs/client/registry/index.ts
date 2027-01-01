@@ -3030,6 +3030,30 @@ const routes = {
     tokens: [{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/ai-quota-override","type":0,"val":"ai-quota-override","end":""}],
     types: placeholder as Registry['admin.organizations.aiQuotaOverride.destroy']['types'],
   },
+  'admin.organizations.subscription.offer': {
+    methods: ["POST"],
+    pattern: '/admin/organizations/:id/subscription',
+    tokens: [{"old":"/admin/organizations/:id/subscription","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/subscription","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/subscription","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/subscription","type":0,"val":"subscription","end":""}],
+    types: placeholder as Registry['admin.organizations.subscription.offer']['types'],
+  },
+  'admin.organizations.subscription.plan': {
+    methods: ["PUT"],
+    pattern: '/admin/organizations/:id/subscription/plan',
+    tokens: [{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"subscription","end":""},{"old":"/admin/organizations/:id/subscription/plan","type":0,"val":"plan","end":""}],
+    types: placeholder as Registry['admin.organizations.subscription.plan']['types'],
+  },
+  'admin.organizations.subscription.freePeriod': {
+    methods: ["POST"],
+    pattern: '/admin/organizations/:id/subscription/free-period',
+    tokens: [{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"subscription","end":""},{"old":"/admin/organizations/:id/subscription/free-period","type":0,"val":"free-period","end":""}],
+    types: placeholder as Registry['admin.organizations.subscription.freePeriod']['types'],
+  },
+  'admin.organizations.grantedModule.update': {
+    methods: ["PUT"],
+    pattern: '/admin/organizations/:id/granted-module',
+    tokens: [{"old":"/admin/organizations/:id/granted-module","type":0,"val":"admin","end":""},{"old":"/admin/organizations/:id/granted-module","type":0,"val":"organizations","end":""},{"old":"/admin/organizations/:id/granted-module","type":1,"val":"id","end":""},{"old":"/admin/organizations/:id/granted-module","type":0,"val":"granted-module","end":""}],
+    types: placeholder as Registry['admin.organizations.grantedModule.update']['types'],
+  },
   'admin.users.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/users',
@@ -3125,6 +3149,42 @@ const routes = {
     pattern: '/admin/simulator-leads/export',
     tokens: [{"old":"/admin/simulator-leads/export","type":0,"val":"admin","end":""},{"old":"/admin/simulator-leads/export","type":0,"val":"simulator-leads","end":""},{"old":"/admin/simulator-leads/export","type":0,"val":"export","end":""}],
     types: placeholder as Registry['admin.simulatorLeads.export']['types'],
+  },
+  'admin.announcements.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/announcements',
+    tokens: [{"old":"/admin/announcements","type":0,"val":"admin","end":""},{"old":"/admin/announcements","type":0,"val":"announcements","end":""}],
+    types: placeholder as Registry['admin.announcements.index']['types'],
+  },
+  'admin.announcements.create': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/announcements/create',
+    tokens: [{"old":"/admin/announcements/create","type":0,"val":"admin","end":""},{"old":"/admin/announcements/create","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/create","type":0,"val":"create","end":""}],
+    types: placeholder as Registry['admin.announcements.create']['types'],
+  },
+  'admin.announcements.store': {
+    methods: ["POST"],
+    pattern: '/admin/announcements',
+    tokens: [{"old":"/admin/announcements","type":0,"val":"admin","end":""},{"old":"/admin/announcements","type":0,"val":"announcements","end":""}],
+    types: placeholder as Registry['admin.announcements.store']['types'],
+  },
+  'admin.announcements.edit': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/announcements/:id/edit',
+    tokens: [{"old":"/admin/announcements/:id/edit","type":0,"val":"admin","end":""},{"old":"/admin/announcements/:id/edit","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/:id/edit","type":1,"val":"id","end":""},{"old":"/admin/announcements/:id/edit","type":0,"val":"edit","end":""}],
+    types: placeholder as Registry['admin.announcements.edit']['types'],
+  },
+  'admin.announcements.update': {
+    methods: ["PUT"],
+    pattern: '/admin/announcements/:id',
+    tokens: [{"old":"/admin/announcements/:id","type":0,"val":"admin","end":""},{"old":"/admin/announcements/:id","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.announcements.update']['types'],
+  },
+  'admin.announcements.destroy': {
+    methods: ["DELETE"],
+    pattern: '/admin/announcements/:id',
+    tokens: [{"old":"/admin/announcements/:id","type":0,"val":"admin","end":""},{"old":"/admin/announcements/:id","type":0,"val":"announcements","end":""},{"old":"/admin/announcements/:id","type":1,"val":"id","end":""}],
+    types: placeholder as Registry['admin.announcements.destroy']['types'],
   },
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"],

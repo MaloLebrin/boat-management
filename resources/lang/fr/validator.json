@@ -46,6 +46,10 @@
     "consent": {
       "required": "Tu dois accepter le traitement de tes informations pour qu'on puisse te répondre.",
       "accepted": "Tu dois accepter le traitement de tes informations pour qu'on puisse te répondre."
+    },
+    "endsAt": {
+      "date.after": "La fin est déjà passée.",
+      "date.afterField": "La fin doit être après le début."
     }
   },
   "settings": {
@@ -72,7 +76,11 @@
     "consent": "consentement",
     "promoCode": "code promo",
     "purchasePrice": "prix d'achat",
-    "purchasedAt": "date d'achat"
+    "purchasedAt": "date d'achat",
+    "messageFr": "message en français",
+    "messageEn": "message en anglais",
+    "startsAt": "début",
+    "endsAt": "fin"
   },
   "twoFactor": {
     "invalidCode": "Code invalide ou déjà utilisé."

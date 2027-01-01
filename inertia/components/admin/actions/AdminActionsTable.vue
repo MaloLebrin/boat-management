@@ -5,6 +5,7 @@ import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
 import type {
   AdminActionRow,
+  AdminAnnouncementField,
   PlatformAdminActionValue,
   PlatformAdminTargetType,
 } from '#shared/types/admin'
@@ -45,6 +46,10 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   if (typeof value === 'number') return formatNumber(value)
   if (typeof value === 'string' && ISO_DATETIME.test(value)) return formatDateTime(value)
   return String(value)
+}
+
+function fieldLabels(fields: AdminAnnouncementField[]): string {
+  return fields.map((field) => t(`admin.announcements.fields.${field}`)).join(', ')
 }
 </script>
 
@@ -126,6 +131,13 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
             >
               {{ action.targetLabel }}
             </Link>
+            <Link
+              v-else-if="action.targetType === 'announcement'"
+              route="admin.announcements.index"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
           </td>
           <td class="px-4 py-3 text-fg-muted">
             <template v-if="action.organizationId === null">
@@ -157,6 +169,12 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
               {{ formatValue(action.metadata.before, action.targetType) }} →
               {{ formatValue(action.metadata.after, action.targetType) }}
             </template>
+            <!-- Annonce modifiée : les champs changés (#1364). -->
+            <span v-if="action.metadata.fields" class="block text-xs text-fg-muted">
+              {{
+                t('admin.actions.changedFields', { fields: fieldLabels(action.metadata.fields) })
+              }}
+            </span>
             <!-- Offre du back-office : module concerné, durée en mois. -->
             <span v-if="action.metadata.module" class="block text-xs text-fg-muted">
               {{ t(`admin.organizations.modules.${action.metadata.module}`) }}

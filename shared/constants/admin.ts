@@ -114,3 +114,12 @@ export const ADMIN_SIMULATOR_LEADS_EXPORT_PATH = '/admin/simulator-leads/export'
 
 /** Lignes par page de la liste des leads. */
 export const ADMIN_SIMULATOR_LEADS_PER_PAGE = 25
+
+/** Écran Annonces plateforme (#1364). */
+export const ADMIN_ANNOUNCEMENTS_PATH = '/admin/announcements'
+
+/** Lignes par page de la liste des annonces. */
+export const ADMIN_ANNOUNCEMENTS_PER_PAGE = 25
+
+/** Extrait du message gardé au journal des actions admin. */
+export const ADMIN_ANNOUNCEMENT_EXCERPT_LENGTH = 60
