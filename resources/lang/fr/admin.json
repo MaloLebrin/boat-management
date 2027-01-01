@@ -14,7 +14,8 @@
     "jobs": "Jobs",
     "dataTransfers": "Imports et exports",
     "featureFlags": "Feature flags",
-    "actions": "Journal"
+    "actions": "Journal",
+    "announcements": "Annonces"
   },
   "dashboard": {
     "title": "Tableau de bord",
@@ -829,7 +830,10 @@
       "organizationModuleRevoked": "Module offert retiré",
       "simulatorLeadsExported": "Leads du simulateur exportés",
       "dataImportRetried": "Import relancé",
-      "dataExportRetried": "Export relancé"
+      "dataExportRetried": "Export relancé",
+      "announcementCreated": "Annonce créée",
+      "announcementUpdated": "Annonce modifiée",
+      "announcementDeleted": "Annonce supprimée"
     },
     "impersonationEndReasons": {
       "exited": "Sortie par l'admin",
@@ -841,7 +845,8 @@
       "contactMessage": "Message {id}",
       "simulatorLeads": "Leads du simulateur",
       "dataImport": "Import n° {id}",
-      "dataExport": "Export n° {id}"
+      "dataExport": "Export n° {id}",
+      "announcement": "Annonce {id}"
     },
     "values": {
       "enabled": "Actif",
@@ -867,7 +872,8 @@
     },
     "until": "jusqu'au {date}",
     "member": "Membre #{id}",
-    "rows": "{count, plural, one {{formatted} ligne} other {{formatted} lignes}}"
+    "rows": "{count, plural, one {{formatted} ligne} other {{formatted} lignes}}",
+    "changedFields": "Modifié : {fields}"
   },
   "featureFlags": {
     "title": "Feature flags",
@@ -907,6 +913,75 @@
       "noResult": "Aucune organisation trouvée.",
       "forceOn": "Forcer actif",
       "forceOff": "Forcer coupé"
+    }
+  },
+  "announcements": {
+    "title": "Annonces plateforme",
+    "intro": "Un bandeau affiché dans l'app, à toutes les organisations ou à celles d'un plan, entre deux dates.",
+    "count": "{count, plural, one {{formatted} annonce} other {{formatted} annonces}}",
+    "empty": "Aucune annonce ne correspond à ces critères.",
+    "new": "Nouvelle annonce",
+    "back": "← Toutes les annonces",
+    "kinds": {
+      "maintenance": "Maintenance",
+      "feature": "Nouveauté"
+    },
+    "audiences": {
+      "all": "Toutes les organisations",
+      "starter": "Plan Starter",
+      "pro": "Plan Pro",
+      "enterprise": "Plan Entreprise"
+    },
+    "statuses": {
+      "active": "En cours",
+      "scheduled": "À venir",
+      "ended": "Terminée"
+    },
+    "filters": {
+      "status": "Statut",
+      "allStatuses": "Tous les statuts"
+    },
+    "columns": {
+      "message": "Message",
+      "kind": "Type",
+      "audience": "Destinataires",
+      "status": "Statut",
+      "period": "Affichage (heure de Paris)",
+      "actions": "Actions"
+    },
+    "periodStart": "Du {date}",
+    "periodEnd": "au {date}",
+    "edit": "Modifier",
+    "delete": "Supprimer",
+    "editLabel": "Modifier l'annonce {id}",
+    "deleteLabel": "Supprimer l'annonce {id}",
+    "deleteTitle": "Supprimer cette annonce ?",
+    "deleteMessage": "Le bandeau disparaît pour tout le monde. Pour arrêter l'annonce en la gardant dans la liste, modifiez plutôt sa date de fin.",
+    "form": {
+      "createTitle": "Nouvelle annonce",
+      "editTitle": "Modifier l'annonce",
+      "kind": "Type",
+      "audience": "Destinataires",
+      "kindHint": "Les propriétaires de bateaux ne voient que les maintenances.",
+      "audienceHint": "Un plan offert compte comme un plan payé.",
+      "messageFr": "Message en français",
+      "messageEn": "Message en anglais",
+      "messageHint": "Texte simple, {max} caractères au plus.",
+      "startsAt": "Début",
+      "endsAt": "Fin",
+      "timeZoneHint": "Heure de Paris.",
+      "editNotice": "Enregistrer une modification réaffiche l'annonce aux utilisateurs qui l'avaient fermée.",
+      "errorSummary": "L'annonce n'a pas été enregistrée",
+      "create": "Créer l'annonce",
+      "save": "Enregistrer"
+    },
+    "fields": {
+      "kind": "type",
+      "audience": "destinataires",
+      "messageFr": "message en français",
+      "messageEn": "message en anglais",
+      "startsAt": "début",
+      "endsAt": "fin"
     }
   }
 }

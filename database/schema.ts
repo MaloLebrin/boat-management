@@ -3741,6 +3741,39 @@ export class PlatformAdminActionSchema extends BaseModel {
   declare targetType: string
 }
 
+export class PlatformAnnouncementSchema extends BaseModel {
+  static $columns = [
+    'audience',
+    'createdAt',
+    'endsAt',
+    'id',
+    'kind',
+    'messageEn',
+    'messageFr',
+    'startsAt',
+    'updatedAt',
+  ] as const
+  $columns = PlatformAnnouncementSchema.$columns
+  @column()
+  declare audience: string
+  @column.dateTime({ autoCreate: true })
+  declare createdAt: DateTime
+  @column.dateTime()
+  declare endsAt: DateTime
+  @column({ isPrimary: true })
+  declare id: number
+  @column()
+  declare kind: string
+  @column()
+  declare messageEn: string
+  @column()
+  declare messageFr: string
+  @column.dateTime()
+  declare startsAt: DateTime
+  @column.dateTime({ autoCreate: true, autoUpdate: true })
+  declare updatedAt: DateTime
+}
+
 export class PontoonSchema extends BaseModel {
   static $columns = [
     'createdAt',

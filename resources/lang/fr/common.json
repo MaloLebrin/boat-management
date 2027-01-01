@@ -228,5 +228,12 @@
       "lilac": "Lilas",
       "peach": "Pêche"
     }
+  },
+  "announcement": {
+    "kinds": {
+      "maintenance": "Maintenance",
+      "feature": "Nouveauté"
+    },
+    "dismiss": "Fermer l'annonce"
   }
 }

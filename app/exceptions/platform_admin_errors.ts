@@ -420,3 +420,18 @@ export class AdminModuleUnchangedError extends DomainError {
   readonly kind = 'conflict'
   readonly flashKey = 'flash.admin.organizationSubscription.moduleUnchanged'
 }
+
+/** Annonce plateforme absente ou supprimée depuis (#1364). */
+export class AdminAnnouncementNotFoundError extends DomainError {
+  name = 'AdminAnnouncementNotFoundError'
+  readonly kind = 'not_found'
+  readonly flashKey = 'flash.admin.announcements.notFound'
+  readonly redirectTo = '/admin/announcements'
+}
+
+/** Enregistrement sans changement : il réafficherait l'annonce à ceux qui l'ont fermée. */
+export class AdminAnnouncementUnchangedError extends DomainError {
+  name = 'AdminAnnouncementUnchangedError'
+  readonly kind = 'conflict'
+  readonly flashKey = 'flash.admin.announcements.unchanged'
+}

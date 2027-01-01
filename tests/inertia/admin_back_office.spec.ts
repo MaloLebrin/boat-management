@@ -96,7 +96,14 @@ describe('AdminSidebarNav (#1170)', () => {
     return { wrapper, items: wrapper.findAll('[data-testid="admin-nav"] a') }
   }
 
-  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les abonnements, l’IA, les jobs, les imports et exports, les feature flags et le journal', () => {
+  /** Routes des entrées allumées. */
+  function current(items: ReturnType<typeof links>['items']) {
+    return items
+      .filter((item) => item.attributes('aria-current') === 'page')
+      .map((item) => item.attributes('data-route'))
+  }
+
+  test('liste le tableau de bord, les organisations, les utilisateurs, les messages, les leads, les abonnements, les annonces, l’IA, les jobs, les imports et exports, les feature flags et le journal', () => {
     const { wrapper, items } = links('/admin')
     expect(items.map((item) => item.attributes('data-route'))).toEqual([
       'admin.dashboard',
@@ -105,6 +112,7 @@ describe('AdminSidebarNav (#1170)', () => {
       'admin.contactMessages.index',
       'admin.simulatorLeads.index',
       'admin.subscriptions.index',
+      'admin.announcements.index',
       'admin.aiUsage.index',
       'admin.jobs.index',
       'admin.dataTransfers.index',
@@ -133,31 +141,31 @@ describe('AdminSidebarNav (#1170)', () => {
   test('un sous-écran de feature flags allume son entrée, pas le tableau de bord', () => {
     const { items } = links('/admin/feature-flags/csvImport')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[9].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.featureFlags.index'])
   })
 
   test('le journal des actions allume l’entrée Journal (#1127)', () => {
     const { items } = links('/admin/actions')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[10].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.actions.index'])
   })
 
   test('l’écran Santé des jobs allume l’entrée Jobs (#1159)', () => {
     const { items } = links('/admin/jobs')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[7].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.jobs.index'])
   })
 
   test('l’écran Imports et exports allume son entrée (#1365)', () => {
     const { items } = links('/admin/data-transfers')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[8].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.dataTransfers.index'])
   })
 
   test('l’écran Consommation IA allume l’entrée IA (#1126)', () => {
     const { items } = links('/admin/ai-usage')
     expect(items[0].attributes('aria-current')).toBeUndefined()
-    expect(items[6].attributes('aria-current')).toBe('page')
+    expect(current(items)).toEqual(['admin.aiUsage.index'])
   })
 
   test('l’écran Abonnements allume l’entrée Abonnements (#1155)', () => {

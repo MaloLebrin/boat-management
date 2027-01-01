@@ -6295,6 +6295,78 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_simulator_leads_controller').default['export']>>>
     }
   }
+  'admin.announcements.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/announcements'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['index']>>>
+    }
+  }
+  'admin.announcements.create': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/announcements/create'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['create']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['create']>>>
+    }
+  }
+  'admin.announcements.store': {
+    methods: ["POST"]
+    pattern: '/admin/announcements'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_announcement').adminAnnouncementCreateValidator)>>
+      paramsTuple: []
+      params: {}
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_announcement').adminAnnouncementCreateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['store']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['store']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.announcements.edit': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/announcements/:id/edit'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['edit']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['edit']>>>
+    }
+  }
+  'admin.announcements.update': {
+    methods: ["PUT"]
+    pattern: '/admin/announcements/:id'
+    types: {
+      body: ExtractBody<InferInput<(typeof import('#validators/admin_announcement').adminAnnouncementUpdateValidator)>>
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: ExtractQuery<InferInput<(typeof import('#validators/admin_announcement').adminAnnouncementUpdateValidator)>>
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['update']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['update']>>> | { status: 422; response: { errors: SimpleError[] } }
+    }
+  }
+  'admin.announcements.destroy': {
+    methods: ["DELETE"]
+    pattern: '/admin/announcements/:id'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['destroy']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_announcements_controller').default['destroy']>>>
+    }
+  }
   'admin.aiUsage.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/ai-usage'

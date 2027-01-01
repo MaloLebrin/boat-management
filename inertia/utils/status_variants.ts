@@ -3,6 +3,7 @@ import type {
   AdminSimulatorLeadConsent,
   AdminSimulatorLeadConversion,
 } from '#shared/types/admin'
+import type { AnnouncementStatus } from '#shared/types/announcement'
 import type { SimulatorFollowUpReminderState } from '#shared/types/simulator'
 
 /**
@@ -107,4 +108,10 @@ export function dataTransferStateVariant(state: AdminDataTransferState): BadgeVa
   if (state === 'stalled') return 'warning'
   if (state === 'ready') return 'success'
   return state === 'queued' ? 'info' : 'neutral'
+}
+
+/** Annonce plateforme au back-office (#1364). */
+export function announcementStatusVariant(status: AnnouncementStatus): BadgeVariant {
+  if (status === 'active') return 'success'
+  return status === 'scheduled' ? 'info' : 'neutral'
 }

@@ -1,6 +1,7 @@
 import type { PublicAiSurface } from '../constants/public_ai_budget.js'
 import type { AppLocale } from '../helpers/locale_path.js'
 import type { AiFeature, AiProvider } from './ai.js'
+import type { AnnouncementAudience, AnnouncementKind, AnnouncementStatus } from './announcement.js'
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
 import type { ContactFleetSize, ContactMessageStatus, ContactSubject } from './contact.js'
 import type { CurrencyCode } from './currency.js'
@@ -799,6 +800,10 @@ export const PLATFORM_ADMIN_ACTIONS = [
   // Relance d'un import CSV ou d'un export (#1365).
   'dataImportRetried',
   'dataExportRetried',
+  // Annonces plateforme (#1364).
+  'announcementCreated',
+  'announcementUpdated',
+  'announcementDeleted',
 ] as const
 export type PlatformAdminActionType = (typeof PLATFORM_ADMIN_ACTIONS)[number]
 
@@ -811,6 +816,7 @@ export const PLATFORM_ADMIN_TARGET_TYPES = [
   'simulatorLeads',
   'dataImport',
   'dataExport',
+  'announcement',
 ] as const
 export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
 
@@ -830,6 +836,8 @@ export interface PlatformAdminActionMetadata {
   module?: PlanModule | PlanAddon
   /** Lignes d'un export (#1335) ; `before` et `after` sont alors `null`. */
   count?: number
+  /** Champs changés par la modification d'une annonce (#1364). */
+  fields?: AdminAnnouncementField[]
 }
 
 /** Auteur d'une écriture du back-office : l'admin connecté et l'IP de sa requête. */
@@ -1267,4 +1275,64 @@ export interface AdminDataTransfersIndexProps {
   transfers: { data: AdminDataTransferRow[]; meta: AdminDataTransfersMeta }
   filters: AdminDataTransferFilters
   stalledMinutes: number
+}
+
+/** Champs d'une annonce plateforme (#1364), tels que le formulaire les envoie. */
+export const ADMIN_ANNOUNCEMENT_FIELDS = [
+  'kind',
+  'audience',
+  'messageFr',
+  'messageEn',
+  'startsAt',
+  'endsAt',
+] as const
+export type AdminAnnouncementField = (typeof ADMIN_ANNOUNCEMENT_FIELDS)[number]
+
+export interface AdminAnnouncementInput {
+  kind: AnnouncementKind
+  audience: AnnouncementAudience
+  messageFr: string
+  messageEn: string
+  startsAt: DateTime
+  endsAt: DateTime
+}
+
+/** Filtres de `/admin/announcements` ; `''` : tous les statuts. */
+export interface AdminAnnouncementFilters {
+  status: AnnouncementStatus | ''
+  page: number
+}
+
+export interface AdminAnnouncementRow {
+  id: number
+  kind: AnnouncementKind
+  audience: AnnouncementAudience
+  status: AnnouncementStatus
+  messageFr: string
+  messageEn: string
+  /**
+   * Heure de Paris sans décalage (`YYYY-MM-DDTHH:mm`) : la valeur du champ de
+   * saisie, affichée telle quelle quel que soit le fuseau du navigateur.
+   */
+  startsAt: string
+  endsAt: string
+}
+
+export interface AdminAnnouncementsPaginated {
+  data: AdminAnnouncementRow[]
+  meta: {
+    total: number
+    perPage: number
+    currentPage: number
+    lastPage: number
+  }
+}
+
+export interface AdminAnnouncementsIndexProps {
+  announcements: AdminAnnouncementsPaginated
+  filters: AdminAnnouncementFilters
+}
+
+export interface AdminAnnouncementEditProps {
+  announcement: AdminAnnouncementRow
 }

@@ -851,6 +851,13 @@
       "featureDisabled": "CSV import is turned off for this organization: it cannot be retried.",
       "alreadyImported": "Some rows of this file have been entered or imported since: the customer has to run a new preview to avoid duplicates.",
       "queueUnavailable": "The queue did not respond: nothing was retried. Try again later."
+    },
+    "announcements": {
+      "created": "Announcement created: it will show on the chosen dates.",
+      "updated": "Announcement updated.",
+      "deleted": "Announcement deleted.",
+      "notFound": "Announcement not found.",
+      "unchanged": "Nothing changed: the announcement was not saved."
     }
   },
   "tags": {

@@ -124,6 +124,43 @@ describe('admin/actions/index', () => {
     expect(wrapper.text()).toContain('admin.actions.count(2,2)')
   })
 
+  test('une annonce modifiée : extrait, fin, champs changés et lien vers la liste (#1364)', () => {
+    const announcementRow: AdminActionRow = {
+      ...globalRow,
+      id: 4,
+      action: 'announcementUpdated',
+      targetType: 'announcement',
+      targetId: '12',
+      targetLabel: 'Annonce 12',
+      metadata: {
+        before: 'Maintenance samedi',
+        after: 'Maintenance dimanche',
+        expiresAt: '2027-01-10T22:00:00.000+01:00',
+        fields: ['messageFr', 'endsAt'],
+      },
+    }
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [announcementRow],
+          meta: { total: 1, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+    const target = linksOf(wrapper, 4)[1]
+    expect(target.attributes('data-route')).toBe('admin.announcements.index')
+    expect(target.text()).toBe('Annonce 12')
+
+    const change = wrapper.get(
+      '[data-testid="admin-action-row-4"] [data-testid="admin-action-change"]'
+    )
+    expect(change.text()).toContain('Maintenance samedi → Maintenance dimanche')
+    expect(change.text()).toContain('date:2027-01-10')
+    expect(change.text()).toContain(
+      'admin.actions.changedFields(admin.announcements.fields.messageFr, admin.announcements.fields.endsAt)'
+    )
+  })
+
   test('une action de support renvoie vers la fiche du compte, date lisible (#1135)', () => {
     const suspendRow: AdminActionRow = {
       ...globalRow,
@@ -438,6 +475,9 @@ describe('admin/actions/index', () => {
       'simulatorLeadsExported',
       'dataImportRetried',
       'dataExportRetried',
+      'announcementCreated',
+      'announcementUpdated',
+      'announcementDeleted',
     ])
 
     await admin.setValue('7')

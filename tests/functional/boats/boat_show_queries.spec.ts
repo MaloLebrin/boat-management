@@ -110,8 +110,10 @@ test.group('Boat show — total queries (functional)', (group) => {
     // Mesuré avant #1063 : 26 requêtes par affichage, dont 3 de catalogue.
     // +1 depuis #1104 : la prop partagée `featureFlags` lit l'état des flags à
     // chaque page (une seule requête, sans cache de process par conception).
-    assert.isAtMost(first, 27)
-    assert.isAtMost(second, 24)
+    // +1 depuis #1364 : la prop partagée `platformAnnouncements` lit les annonces
+    // en cours à chaque page (une seule requête indexée, sans cache de process).
+    assert.isAtMost(first, 28)
+    assert.isAtMost(second, 25)
     for (const table of ['engine_brands', 'equipment_brands', 'sail_lofts']) {
       assert.equal(await countQueries(visit, { table }), 0, table)
     }

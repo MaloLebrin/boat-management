@@ -14,7 +14,8 @@
     "jobs": "Jobs",
     "dataTransfers": "Imports and exports",
     "featureFlags": "Feature flags",
-    "actions": "Log"
+    "actions": "Log",
+    "announcements": "Announcements"
   },
   "dashboard": {
     "title": "Dashboard",
@@ -829,7 +830,10 @@
       "organizationModuleRevoked": "Granted module removed",
       "simulatorLeadsExported": "Simulator leads exported",
       "dataImportRetried": "Import retried",
-      "dataExportRetried": "Export retried"
+      "dataExportRetried": "Export retried",
+      "announcementCreated": "Announcement created",
+      "announcementUpdated": "Announcement updated",
+      "announcementDeleted": "Announcement deleted"
     },
     "impersonationEndReasons": {
       "exited": "Left by the admin",
@@ -841,7 +845,8 @@
       "contactMessage": "Message {id}",
       "simulatorLeads": "Simulator leads",
       "dataImport": "Import no. {id}",
-      "dataExport": "Export no. {id}"
+      "dataExport": "Export no. {id}",
+      "announcement": "Announcement {id}"
     },
     "values": {
       "enabled": "On",
@@ -867,7 +872,8 @@
     },
     "until": "until {date}",
     "member": "Member #{id}",
-    "rows": "{count, plural, one {{formatted} row} other {{formatted} rows}}"
+    "rows": "{count, plural, one {{formatted} row} other {{formatted} rows}}",
+    "changedFields": "Changed: {fields}"
   },
   "featureFlags": {
     "title": "Feature flags",
@@ -907,6 +913,75 @@
       "noResult": "No organization found.",
       "forceOn": "Force on",
       "forceOff": "Force off"
+    }
+  },
+  "announcements": {
+    "title": "Platform announcements",
+    "intro": "A banner shown in the app, to every organization or to those on one plan, between two dates.",
+    "count": "{count, plural, one {{formatted} announcement} other {{formatted} announcements}}",
+    "empty": "No announcement matches these filters.",
+    "new": "New announcement",
+    "back": "← All announcements",
+    "kinds": {
+      "maintenance": "Maintenance",
+      "feature": "What’s new"
+    },
+    "audiences": {
+      "all": "All organizations",
+      "starter": "Starter plan",
+      "pro": "Pro plan",
+      "enterprise": "Enterprise plan"
+    },
+    "statuses": {
+      "active": "Live",
+      "scheduled": "Scheduled",
+      "ended": "Ended"
+    },
+    "filters": {
+      "status": "Status",
+      "allStatuses": "All statuses"
+    },
+    "columns": {
+      "message": "Message",
+      "kind": "Type",
+      "audience": "Audience",
+      "status": "Status",
+      "period": "Shown (Paris time)",
+      "actions": "Actions"
+    },
+    "periodStart": "From {date}",
+    "periodEnd": "to {date}",
+    "edit": "Edit",
+    "delete": "Delete",
+    "editLabel": "Edit announcement {id}",
+    "deleteLabel": "Delete announcement {id}",
+    "deleteTitle": "Delete this announcement?",
+    "deleteMessage": "The banner disappears for everyone. To stop the announcement and keep it in the list, change its end date instead.",
+    "form": {
+      "createTitle": "New announcement",
+      "editTitle": "Edit announcement",
+      "kind": "Type",
+      "audience": "Audience",
+      "kindHint": "Boat owners only see maintenance announcements.",
+      "audienceHint": "An offered plan counts as a paid plan.",
+      "messageFr": "Message in French",
+      "messageEn": "Message in English",
+      "messageHint": "Plain text, {max} characters at most.",
+      "startsAt": "Start",
+      "endsAt": "End",
+      "timeZoneHint": "Paris time.",
+      "editNotice": "Saving a change shows the announcement again to users who had closed it.",
+      "errorSummary": "The announcement was not saved",
+      "create": "Create announcement",
+      "save": "Save"
+    },
+    "fields": {
+      "kind": "type",
+      "audience": "audience",
+      "messageFr": "French message",
+      "messageEn": "English message",
+      "startsAt": "start",
+      "endsAt": "end"
     }
   }
 }

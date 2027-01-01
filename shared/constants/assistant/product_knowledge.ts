@@ -3101,4 +3101,30 @@ export const PRODUCT_KNOWLEDGE: ProductHelpEntry[] = [
     navTarget: 'ports.index',
     planFlag: 'canManagePorts',
   },
+  {
+    id: 'platform-announcements',
+    title: {
+      en: 'FleetAi announcements: planned maintenance and what’s new',
+      fr: 'Annonces FleetAi : maintenance prévue et nouveautés',
+    },
+    body: {
+      en: 'A banner at the top of the app announces planned FleetAi maintenance or a new feature, for a limited time. Some announcements only concern one plan, and boat owners only see maintenance. The cross closes the banner on this browser; it comes back if the announcement is changed. If several are live, closing one shows the next, planned maintenance first. Announcements are never sent by email or as a notification.',
+      fr: 'Un bandeau en haut de l’app annonce une maintenance prévue de FleetAi ou une nouveauté, pour une durée limitée. Certaines annonces ne concernent qu’un plan, et les propriétaires de bateaux ne voient que les maintenances. La croix ferme le bandeau sur ce navigateur ; il revient si l’annonce est modifiée. S’il y en a plusieurs, fermer l’une montre la suivante. Aucun e-mail ni notification n’est envoyé.',
+    },
+    keywords: [
+      'annonce',
+      'annonces',
+      'bandeau',
+      'maintenance prevue',
+      'coupure',
+      'nouveaute',
+      'nouveautes',
+      'announcement',
+      'banner',
+      'planned maintenance',
+      'outage',
+      'what s new',
+    ],
+    navTarget: 'dashboard',
+  },
 ]

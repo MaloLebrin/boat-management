@@ -136,6 +136,28 @@ router
     router
       .get('simulator-leads/export', [controllers.AdminSimulatorLeads, 'export'])
       .as('admin.simulatorLeads.export')
+    // Annonces plateforme : bandeau de l'app connectée (#1364).
+    router
+      .get('announcements', [controllers.AdminAnnouncements, 'index'])
+      .as('admin.announcements.index')
+    router
+      .get('announcements/create', [controllers.AdminAnnouncements, 'create'])
+      .as('admin.announcements.create')
+    router
+      .post('announcements', [controllers.AdminAnnouncements, 'store'])
+      .as('admin.announcements.store')
+    router
+      .get('announcements/:id/edit', [controllers.AdminAnnouncements, 'edit'])
+      .where('id', /^\d+$/)
+      .as('admin.announcements.edit')
+    router
+      .put('announcements/:id', [controllers.AdminAnnouncements, 'update'])
+      .where('id', /^\d+$/)
+      .as('admin.announcements.update')
+    router
+      .delete('announcements/:id', [controllers.AdminAnnouncements, 'destroy'])
+      .where('id', /^\d+$/)
+      .as('admin.announcements.destroy')
     router.get('ai-usage', [controllers.AdminAiUsage, 'index']).as('admin.aiUsage.index')
     router.get('jobs', [controllers.AdminJobs, 'index']).as('admin.jobs.index')
     // Imports CSV et exports en arrière-plan, et leur relance (#1365).

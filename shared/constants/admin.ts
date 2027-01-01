@@ -126,3 +126,12 @@ export const ADMIN_DATA_TRANSFERS_PER_PAGE = 25
  * bloqué. Même seuil que l'écran Jobs, pour que les deux disent la même chose.
  */
 export const ADMIN_DATA_TRANSFERS_STALLED_MINUTES = ADMIN_JOBS_LATE_MINUTES
+
+/** Écran Annonces plateforme (#1364). */
+export const ADMIN_ANNOUNCEMENTS_PATH = '/admin/announcements'
+
+/** Lignes par page de la liste des annonces. */
+export const ADMIN_ANNOUNCEMENTS_PER_PAGE = 25
+
+/** Extrait du message gardé au journal des actions admin. */
+export const ADMIN_ANNOUNCEMENT_EXCERPT_LENGTH = 60

@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import app from '@adonisjs/core/services/app'
 import ContactMessage from '#models/contact_message'
 import InventoryItem from '#models/inventory_item'
+import PlatformAnnouncement from '#models/platform_announcement'
 import type User from '#models/user'
 import NotificationPreferenceService from '#services/notification_preference_service'
 import SimulatorLeadLinkService from '#services/simulator_lead_link_service'
@@ -27,6 +28,7 @@ import {
 } from '#tests/browser/helpers'
 import { PAGES } from '#tests/browser/pages_registry'
 import { createBoatOwnerUser, createMechanicUser } from '#tests/functional/helpers'
+import { DateTime } from 'luxon'
 import { truncateDb } from '#tests/utils/db'
 import type { PageActor, PageDecor, PageEntry } from '#tests/browser/pages_registry'
 
@@ -112,6 +114,15 @@ async function createDecor(): Promise<{
     message: 'Bonjour',
     locale: 'fr',
   })
+  const now = DateTime.now()
+  const announcement = await PlatformAnnouncement.create({
+    kind: 'maintenance',
+    audience: 'all',
+    messageFr: 'Maintenance prévue dimanche.',
+    messageEn: 'Maintenance planned on Sunday.',
+    startsAt: now.minus({ hours: 1 }),
+    endsAt: now.plus({ days: 1 }),
+  })
   const share = await SimulatorShareFactory.create()
   const lead = await SimulatorLeadFactory.merge({
     locale: 'en',
@@ -152,6 +163,7 @@ async function createDecor(): Promise<{
       boatSlug: 'ondine',
       userId: admin.id,
       contactMessageId: message.id,
+      announcementId: announcement.id,
       shareToken: share.token,
       unsubscribeToken: preferences.unsubscribeToken(admin.id, 'fleet'),
       digestToken: preferences.fleetDigestUnsubscribeToken(admin.id, 'weekly'),

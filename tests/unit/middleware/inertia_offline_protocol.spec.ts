@@ -4,6 +4,7 @@ import type { HttpContext } from '@adonisjs/core/http'
 import type { BrandingService } from '#services/branding_service'
 import type NotificationService from '#services/notification_service'
 import type OrganizationModuleService from '#services/organization_module_service'
+import type PlatformAnnouncementService from '#services/platform_announcement_service'
 import type PermissionService from '#services/permission_service'
 import type DemoService from '#services/demo_service'
 import type AssistantChatService from '#services/assistant_chat_service'
@@ -60,7 +61,8 @@ function makeMiddleware() {
     stub as AssistantStarterService,
     stub as AiTokenQuotaService,
     // Jamais appelé sans utilisateur authentifié.
-    stub as FeatureFlagService
+    stub as FeatureFlagService,
+    stub as PlatformAnnouncementService
   )
 }
 

@@ -851,6 +851,13 @@
       "featureDisabled": "L'import CSV est coupé pour cette organisation : relance impossible.",
       "alreadyImported": "Des lignes de ce fichier ont déjà été saisies ou importées depuis : le client doit refaire un aperçu pour éviter les doublons.",
       "queueUnavailable": "La file de traitement n'a pas répondu : rien n'a été relancé. Réessayez plus tard."
+    },
+    "announcements": {
+      "created": "Annonce créée : elle s'affichera aux dates choisies.",
+      "updated": "Annonce modifiée.",
+      "deleted": "Annonce supprimée.",
+      "notFound": "Annonce introuvable.",
+      "unchanged": "Aucun changement : l'annonce n'a pas été enregistrée."
     }
   },
   "tags": {
