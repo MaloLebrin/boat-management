@@ -182,21 +182,18 @@ export default class CsvImportQueueService {
           'import requester changed organization since the preview'
         )
       }
-      // Le plan a pu baisser pendant l'attente : il se revérifie ici comme
-      // au `confirm`, plafond de bateaux compris.
-      const org = await Organization.find(organizationId)
-      await this.quotaService.assertCanImport(org, pending.type)
-      if (pending.type === 'boats') await this.quotaService.assertCanAddBoats(org, rowCount)
-      // Flag `csvImport` (#1104) : coupé pendant l'attente, l'import ne joue
-      // pas — même sortie qu'un échec (attente `failed`, demandeur notifié).
-      await this.featureFlagService.assertEnabled('csvImport', organizationId)
+      await this.assertAllowed(pending, organizationId)
 
-      await runImport(
-        pending.type,
-        { organizationId, userId: user.id, boatId: boat?.id ?? null },
-        pending.rows,
-        i18n,
-        trx
+      // Point de sauvegarde : une erreur SQL, audit compris, laisse la
+      // transaction du verrou utilisable pour garder l'échec.
+      await trx.transaction((savepoint) =>
+        runImport(
+          pending.type,
+          { organizationId, userId: user.id, boatId: boat?.id ?? null },
+          pending.rows,
+          i18n,
+          savepoint
+        )
       )
     } catch (error) {
       logger.error({ err: error, pendingImportId }, 'ProcessCsvImport: import failed')
@@ -207,6 +204,22 @@ export default class CsvImportQueueService {
 
     await pending.delete()
     return { ...outcome, error: null }
+  }
+
+  /**
+   * Plan, plafond de bateaux et flag `csvImport` (#1104) : ils ont pu changer
+   * depuis le `confirm`. Revérifiés par le job, et avant une relance du support.
+   */
+  async assertAllowed(
+    pending: Pick<PendingImport, 'type' | 'rows'>,
+    organizationId: number
+  ): Promise<void> {
+    const org = await Organization.find(organizationId)
+    await this.quotaService.assertCanImport(org, pending.type)
+    if (pending.type === 'boats') {
+      await this.quotaService.assertCanAddBoats(org, pending.rows.length)
+    }
+    await this.featureFlagService.assertEnabled('csvImport', organizationId)
   }
 
   async #markFailed(pending: PendingImport, reason: ImportFailureReason): Promise<void> {

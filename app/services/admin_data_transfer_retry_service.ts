@@ -8,7 +8,7 @@ import User from '#models/user'
 import AdminDataTransferService, {
   dataTransferStalledBefore,
 } from '#services/admin_data_transfer_service'
-import CsvImportQueueService from '#services/csv_import_queue_service'
+import CsvImportQueueService, { importFailureReason } from '#services/csv_import_queue_service'
 import CsvImportReplayGuardService from '#services/csv_import_replay_guard_service'
 import DataExportService from '#services/data_export_service'
 import PlatformAdminActionService from '#services/platform_admin_action_service'
@@ -190,10 +190,22 @@ export default class AdminDataTransferRetryService {
       throw new AdminDataTransferNotRetryableError('requesterUnavailable')
     }
     await this.#assertNotDemo(organizationId)
+    await this.#assertAllowed(pending, organizationId)
     if (await this.replayGuardService.isAlreadyImported(pending, organizationId)) {
       throw new AdminDataTransferNotRetryableError('alreadyImported')
     }
     return organizationId
+  }
+
+  /** Plan ou flag : mêmes règles que le job, rendues en refus plutôt qu'en nouvel échec. */
+  async #assertAllowed(pending: PendingImport, organizationId: number): Promise<void> {
+    try {
+      await this.importQueueService.assertAllowed(pending, organizationId)
+    } catch (error) {
+      const reason = importFailureReason(error)
+      if (reason !== 'planLimit' && reason !== 'featureDisabled') throw error
+      throw new AdminDataTransferNotRetryableError(reason)
+    }
   }
 
   /** La démo n'est pas listée : elle n'existe pas non plus pour la relance. */

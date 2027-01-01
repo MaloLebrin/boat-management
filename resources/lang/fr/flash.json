@@ -846,6 +846,8 @@
       "expired": "Cet export a expiré : le client doit en demander un nouveau.",
       "requesterUnavailable": "Le demandeur n'est plus dans cette organisation, ou travaille dans une autre : relance impossible.",
       "boatUnavailable": "Le bateau de cet import n'est plus disponible : relance impossible.",
+      "planLimit": "Le plan de cette organisation ne permet pas cet import, ou son plafond est atteint : relance impossible.",
+      "featureDisabled": "L'import CSV est coupé pour cette organisation : relance impossible.",
       "alreadyImported": "Des lignes de ce fichier ont déjà été saisies ou importées depuis : le client doit refaire un aperçu pour éviter les doublons.",
       "queueUnavailable": "La file de traitement n'a pas répondu : rien n'a été relancé. Réessayez plus tard."
     }

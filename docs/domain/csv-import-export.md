@@ -114,7 +114,9 @@ Controller `app/controllers/fleet_exports_controller.ts` → service
   l'expiration ; le lien exige aussi la session du demandeur. Purge à
   `expires_at` (7 jours) par `PurgeExpiredExports` (01:30).
 - **Un seul passage à la fois (#1365)** : `DataExportService.generate()` tient la
-  ligne verrouillée (`FOR UPDATE SKIP LOCKED`) pendant la génération.
+  ligne verrouillée (`FOR UPDATE SKIP LOCKED`) pendant la génération. Le fichier
+  s'enregistre dans un point de sauvegarde : si PostgreSQL le refuse, l'export
+  passe quand même en échec et le demandeur est notifié.
 
 ### Suivi et relance par le support (`/admin/data-transfers`, #1365)
 
@@ -135,8 +137,10 @@ fichier, ni lien de téléchargement, ni paramètres, ni message d'erreur.
   Si la file ne répond pas, l'état précédent est rétabli.
 - **Refus** (`AdminDataTransferNotRetryableError`, un flash par raison) :
   traitement disparu, en cours, état changé, job encore en file, export expiré,
-  demandeur parti ou actif dans une autre organisation, bateau supprimé, file
-  indisponible.
+  demandeur parti ou actif dans une autre organisation, bateau supprimé, plan ou
+  plafond de bateaux insuffisant, flag `csvImport` coupé, file indisponible. Plan
+  et flag passent par `CsvImportQueueService.assertAllowed()`, commun avec le job :
+  une relance vouée à l'échec ne notifie pas le client une seconde fois.
 - **Pas de double import** : `CsvImportReplayGuardService` refuse si une ligne du
   fichier figure parmi les données créées depuis l'aperçu ; le client refait
   alors un aperçu, qui marque les doublons ligne à ligne.

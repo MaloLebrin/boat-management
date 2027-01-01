@@ -14,10 +14,13 @@ import { BoatFactory } from '#database/factories/boat_factory'
 import { OrganizationFactory } from '#database/factories/organization_factory'
 import CsvImportQueueService from '#services/csv_import_queue_service'
 import DataExportService from '#services/data_export_service'
+import FeatureFlagService from '#services/feature_flag_service'
 import QueueDedupService from '#services/queue_dedup_service'
 import { ADMIN_DATA_TRANSFERS_PATH as PATH } from '#shared/constants/admin'
 import type { AdminDataTransferRefusal } from '#shared/types/admin'
+import type { ClientImportRow } from '#shared/types/csv'
 import {
+  clientRow,
   createExport,
   createImport,
   createStalledExport,
@@ -45,6 +48,9 @@ const REFUSALS: Record<AdminDataTransferRefusal, string> = {
   requesterUnavailable:
     'The requester left this organization, or is working in another one: it cannot be retried.',
   boatUnavailable: 'The boat of this import is no longer available: it cannot be retried.',
+  planLimit:
+    "This organization's plan does not allow this import, or its limit is reached: it cannot be retried.",
+  featureDisabled: 'CSV import is turned off for this organization: it cannot be retried.',
   alreadyImported:
     'Some rows of this file have been entered or imported since: the customer has to run a new preview to avoid duplicates.',
   queueUnavailable: 'The queue did not respond: nothing was retried. Try again later.',
@@ -128,15 +134,51 @@ test.group('Admin — relance d’un import (#1365)', (group) => {
 
   test('un nouvel échec garde l’import, avec sa raison', async ({ client, assert }) => {
     const admin = await createPlatformAdmin()
-    const user = await createAdminUser('starter')
-    const pending = await createImport(user)
+    const user = await createAdminUser('enterprise')
+    // `last_name` est `NOT NULL` : la base refuse la ligne.
+    const broken = { ...clientRow('x', 'x@example.com'), lastName: null }
+    const pending = await createImport(user, {
+      rows: [broken as unknown as ClientImportRow],
+      failureReason: 'conflict',
+    })
 
     await retry(client, admin, 'imports', pending.id)
 
     await pending.refresh()
     assert.equal(pending.status, 'failed')
-    assert.equal(pending.failureReason, 'planLimit')
+    assert.equal(pending.failureReason, 'unexpected')
     assert.lengthOf(await Client.query().where('organizationId', user.organizationId!), 0)
+  })
+
+  test('refuse si le plan ou le flag bloque l’import, sans notifier le client', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const limited = await createImport(await createAdminUser('starter'), {
+      failureReason: 'planLimit',
+    })
+    const byPlan = await retry(client, admin, 'imports', limited.id)
+    byPlan.assertFlashMessage('error', REFUSALS.planLimit)
+
+    const cut = await createImport(await createAdminUser('enterprise'), {
+      failureReason: 'featureDisabled',
+    })
+    const flags = await app.container.make(FeatureFlagService)
+    await flags.setGlobal('csvImport', false, { userId: admin.id, ipAddress: null })
+    const byFlag = await retry(client, admin, 'imports', cut.id)
+    byFlag.assertFlashMessage('error', REFUSALS.featureDisabled)
+
+    for (const pending of [limited, cut]) {
+      await pending.refresh()
+      assert.equal(pending.status, 'failed')
+    }
+    assert.lengthOf(await Notification.all(), 0)
+    const entries = await journal()
+    assert.notInclude(
+      entries.map((entry) => entry.action),
+      'dataImportRetried'
+    )
   })
 
   test('refuse ce qui n’est ni en échec ni bloqué, sans rien écrire', async ({

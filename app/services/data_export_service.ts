@@ -212,17 +212,35 @@ export default class DataExportService {
         dataExport.params,
         i18n
       )
-      await this.#store(dataExport, file)
+      await this.#store(dataExport, file, trx)
       return { dataExport, user, i18n, error: null }
     } catch (error) {
       logger.error({ err: error, exportId }, 'GenerateExport: export failed')
-      dataExport.merge({ status: 'failed', error: (error as Error).message })
+      // Un enregistrement refusé laisse le fichier sur le modèle : il ne doit pas
+      // repartir avec l'échec.
+      dataExport.merge({
+        status: 'failed',
+        rowCount: null,
+        filename: null,
+        contentType: null,
+        content: null,
+        completedAt: null,
+        error: (error as Error).message,
+      })
       await dataExport.save()
       return { dataExport, user, i18n, error: error as Error }
     }
   }
 
-  async #store(dataExport: DataExport, file: ExportFile): Promise<void> {
+  /**
+   * Dans un point de sauvegarde : si PostgreSQL refuse le fichier, la
+   * transaction qui tient le verrou reste utilisable pour garder l'échec.
+   */
+  async #store(
+    dataExport: DataExport,
+    file: ExportFile,
+    trx: TransactionClientContract
+  ): Promise<void> {
     dataExport.merge({
       status: 'ready',
       rowCount: file.rowCount,
@@ -232,7 +250,14 @@ export default class DataExportService {
       completedAt: DateTime.now(),
       error: null,
     })
-    await dataExport.save()
+    try {
+      await trx.transaction(async (savepoint) => {
+        dataExport.useTransaction(savepoint)
+        await dataExport.save()
+      })
+    } finally {
+      dataExport.useTransaction(trx)
+    }
   }
 
   async #notify(
