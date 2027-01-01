@@ -5,7 +5,7 @@ import {
   ADMIN_ORGANIZATIONS_PATH,
   ADMIN_USERS_PATH,
 } from '#shared/constants/admin'
-import { ADMIN_CATALOGS_PATH } from '#shared/constants/admin_catalog'
+import { ADMIN_CATALOG_ALIASES_MAX, ADMIN_CATALOGS_PATH } from '#shared/constants/admin_catalog'
 
 /**
  * Erreurs du back-office plateforme. Celles de la commande `admin:grant`
@@ -454,6 +454,14 @@ export class AdminCatalogInvalidNameError extends DomainError {
   name = 'AdminCatalogInvalidNameError'
   readonly kind = 'validation'
   readonly flashKey = 'flash.admin.catalogs.invalidName'
+}
+
+/** Renommage d'une entrée qui a déjà le nombre maximal d'alias : l'ancien nom n'y tient plus. */
+export class AdminCatalogTooManyAliasesError extends DomainError {
+  name = 'AdminCatalogTooManyAliasesError'
+  readonly kind = 'validation'
+  readonly flashKey = 'flash.admin.catalogs.tooManyAliases'
+  readonly flashParams = { max: String(ADMIN_CATALOG_ALIASES_MAX) }
 }
 
 /** Fin de production ou d'activité antérieure au début. */

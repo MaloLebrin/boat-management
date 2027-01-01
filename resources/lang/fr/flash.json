@@ -843,6 +843,7 @@
       "parentNotFound": "La marque ou le modèle choisi n'existe plus.",
       "duplicate": "Ce nom ou un de ces alias désigne déjà « {name} » dans ce référentiel.",
       "invalidName": "Le nom doit contenir au moins une lettre latine ou un chiffre.",
+      "tooManyAliases": "L'ancien nom est gardé en alias, et cette entrée a déjà {max} alias : retirez-en un avant de la renommer.",
       "invalidPeriod": "L'année de fin ne peut pas précéder l'année de début.",
       "unchanged": "Aucun changement à enregistrer."
     }

@@ -14,6 +14,7 @@ import {
   type AdminSharedCatalogKind,
 } from '#shared/types/admin_catalog'
 import vine from '@vinejs/vine'
+import type { DateTime } from 'luxon'
 
 /**
  * Formulaires de l'écran Référentiels (#1362), dérivés de
@@ -37,12 +38,15 @@ function rule(field: AdminCatalogField) {
         .nullable()
         .optional()
     case 'date':
-      return vine
-        .date({ formats: ['YYYY-MM-DD'] })
-        .beforeOrEqual('today')
-        .transform((value) => value.toISODate())
-        .nullable()
-        .optional()
+      return (
+        vine
+          .date({ formats: ['YYYY-MM-DD'] })
+          .beforeOrEqual('today')
+          // Appelé aussi pour `null`, malgré `nullable()`.
+          .transform((value: DateTime | null) => value?.toISODate() ?? null)
+          .nullable()
+          .optional()
+      )
     case 'year':
       return vine
         .number()

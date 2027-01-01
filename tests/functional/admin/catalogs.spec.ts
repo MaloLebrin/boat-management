@@ -19,7 +19,7 @@ import EquipmentModel from '#models/equipment_model'
 import Pontoon from '#models/pontoon'
 import type User from '#models/user'
 import EngineCatalogService from '#services/engine_catalog_service'
-import { ADMIN_CATALOGS_PER_PAGE } from '#shared/constants/admin_catalog'
+import { ADMIN_CATALOG_ALIASES_MAX, ADMIN_CATALOGS_PER_PAGE } from '#shared/constants/admin_catalog'
 import type { AdminActionsIndexProps } from '#shared/types/admin'
 import {
   ADMIN_CATALOG_KINDS,
@@ -295,6 +295,47 @@ test.group('Admin — référentiels : utilisation (#1362)', (group) => {
     assert.deepEqual(entry?.usage, { linked: 1, matched: 3, organizations: 2 })
   })
 
+  test('une marque noyée dans la saisie compte comme dans les formulaires', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const { yamaha } = await engineCatalog()
+    await EquipmentBrand.create({
+      slug: 'garmin',
+      name: 'Garmin',
+      categories: ['navigation'],
+      isActive: true,
+    })
+    await BoatBrand.create({
+      slug: 'zodiac',
+      name: 'Zodiac',
+      categories: ['rib'],
+      isActive: true,
+    })
+    const boat = await BoatFactory.with('organization')
+      .merge({ manufacturer: 'Zodiac Pro' })
+      .create()
+    await BoatEngineFactory.merge({
+      boatId: boat.id,
+      brand: 'Yamaha 150cv',
+      model: 'F150',
+    }).create()
+    await BoatGenericEquipmentFactory.merge({ boatId: boat.id, brand: 'GPS Garmin' }).create()
+
+    const resolved = await new EngineCatalogService().resolveBrand('Yamaha 150cv')
+    assert.equal(resolved?.id, yamaha.id)
+
+    const counted = { linked: 0, matched: 1, organizations: 1 }
+    for (const kind of ['engine-brands', 'engine-models', 'equipment-brands'] as const) {
+      const { entries } = await open(client, admin, kind)
+      assert.deepEqual(entries.data[0].usage, counted, kind)
+    }
+    // Le catalogue de bateaux ne rapproche que la saisie entière.
+    const boats = await open(client, admin, 'boat-brands')
+    assert.equal(boats.entries.data[0].usage.matched, 0)
+  })
+
   test('bateaux par leur texte, accents compris ; équipements ; ports', async ({
     client,
     assert,
@@ -465,6 +506,45 @@ test.group('Admin — référentiels : ajout (#1362)', (group) => {
     assert.lengthOf(await journal(), 0)
   })
 
+  test('une référence s’ajoute et se corrige sans date de vérification', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const { f150 } = await engineCatalog()
+    const values = { reference: 'A-1', sourceLabel: 'Notice', sourceUrl: null, verifiedAt: null }
+
+    const created = await write(client, admin, 'post', 'engine-part-references', {
+      ...values,
+      parentId: f150.id,
+      partKey: 'lower-unit.impeller',
+    })
+    assert.equal(created.flashMessages().success, flash('created', { name: 'A-1' }))
+    const reference = await EnginePartReference.findByOrFail('reference', 'A-1')
+    assert.isNull(reference.verifiedAt)
+
+    const path = `engine-part-references/${reference.id}`
+    const dated = await write(client, admin, 'put', path, { ...values, verifiedAt: '2026-05-04' })
+    assert.equal(dated.flashMessages().success, flash('updated'))
+    const emptied = await write(client, admin, 'put', path, { ...values, reference: 'A-2' })
+    assert.equal(emptied.flashMessages().success, flash('updated'))
+    await reference.refresh()
+    assert.equal(reference.reference, 'A-2')
+    assert.isNull(reference.verifiedAt)
+  })
+
+  test('deux ajouts simultanés du même nom n’en gardent qu’un', async ({ client, assert }) => {
+    const admin = await createPlatformAdmin()
+    // Slugs différents : aucun index unique ne les départage.
+    await Promise.all(
+      ['Sea-Doo', 'Seadoo', 'Sea Doo', 'SEADOO'].map((name) =>
+        write(client, admin, 'post', 'engine-brands', { name, families: ['jet'], isActive: true })
+      )
+    )
+    assert.lengthOf(await EngineBrand.query().select('id'), 1)
+    assert.lengthOf(await journal(), 1)
+  })
+
   test('le même modèle existe chez deux marques', async ({ client, assert }) => {
     const admin = await createPlatformAdmin()
     await engineCatalog()
@@ -571,6 +651,52 @@ test.group('Admin — référentiels : correction (#1362)', (group) => {
     const page = await client.get('/admin/actions').loginAs(admin).withInertia()
     const { actions } = page.inertiaProps as unknown as AdminActionsIndexProps
     assert.equal(actions.data[0].targetLabel, 'Engine brands · Marine Motors')
+  })
+
+  test('un renommage ne dépasse pas la limite d’alias', async ({ client, assert }) => {
+    const admin = await createPlatformAdmin()
+    const { yamaha } = await engineCatalog()
+    const rename = (count: number) =>
+      write(client, admin, 'put', `engine-brands/${yamaha.id}`, {
+        name: 'Marine Motors',
+        families: ['outboard_thermal'],
+        aliases: Array.from({ length: count }, (_, index) => `alias ${index}`),
+        isActive: true,
+      })
+
+    const refused = await rename(ADMIN_CATALOG_ALIASES_MAX)
+    const max = String(ADMIN_CATALOG_ALIASES_MAX)
+    assert.equal(refused.flashMessages().error, flash('tooManyAliases', { max }))
+    await yamaha.refresh()
+    assert.equal(yamaha.name, 'Yamaha')
+
+    await rename(ADMIN_CATALOG_ALIASES_MAX - 1)
+    await yamaha.refresh()
+    assert.lengthOf(yamaha.aliases!, ADMIN_CATALOG_ALIASES_MAX)
+    assert.include(yamaha.aliases!, 'Yamaha')
+  })
+
+  test('l’ordre des catégories et des alias n’est pas une correction', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const brand = await EngineBrand.create({
+      slug: 'honda',
+      name: 'Honda',
+      families: ['outboard_thermal', 'generator'],
+      aliases: ['hm', 'honda marine'],
+      isActive: true,
+    })
+    const response = await write(client, admin, 'put', `engine-brands/${brand.id}`, {
+      name: 'Honda',
+      families: ['generator', 'outboard_thermal'],
+      aliases: ['honda marine', 'hm'],
+      isActive: true,
+    })
+    assert.equal(response.flashMessages().error, flash('unchanged'))
+    await brand.refresh()
+    assert.isNull(brand.adminEditedAt)
   })
 
   test('désactiver une marque la retire des formulaires', async ({ client, assert }) => {

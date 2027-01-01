@@ -22,6 +22,8 @@ règles de saisie dans le `README.md` de chaque dossier.
 
 Une entrée ajoutée ou corrigée depuis `/admin/catalogs` porte `admin_edited_at` : ces seeders ne la
 réécrivent plus (`upsertCatalogRow`, #1362). Une correction du corpus n'a donc pas d'effet sur elle.
+Un retour à une version antérieure à #1362 rejoue les anciens seeders, qui ignorent cette colonne : ils
+réécrivent les entrées du corpus corrigées au back-office. Exporter ces lignes avant un tel retour.
 
 ---
 

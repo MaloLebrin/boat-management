@@ -1,7 +1,7 @@
 import EquipmentBrand from '#models/equipment_brand'
 import EquipmentModel from '#models/equipment_model'
 import { normalizeCatalogText } from '#shared/helpers/boat_catalog'
-import { catalogTokenNgrams } from '#shared/helpers/engine_catalog'
+import { createCatalogBrandMatcher } from '#shared/helpers/engine_catalog'
 import { escapeLike } from '#shared/helpers/query'
 import type {
   EquipmentBrandOption,
@@ -153,43 +153,13 @@ export default class EquipmentCatalogService {
    */
   async resolveBrand(freeText: string | null | undefined): Promise<EquipmentBrand | null> {
     if (!freeText) return null
-    const needle = normalizeCatalogText(freeText)
-    if (!needle) return null
+    if (!normalizeCatalogText(freeText)) return null
 
-    const brands = await EquipmentBrand.query().select([
-      'id',
-      'slug',
-      'name',
-      'country',
-      'categories',
-      'aliases',
-    ])
+    const brands = await EquipmentBrand.query()
+      .select(['id', 'slug', 'name', 'country', 'categories', 'aliases'])
+      .orderBy('id')
 
-    // Première passe : égalité stricte, comme `EngineCatalogService`. Elle
-    // seule sait rattacher un alias qui n'est pas un mot de la saisie
-    // (`waeco` → Dometic).
-    const byKey = new Map<string, EquipmentBrand>()
-    for (const brand of brands) {
-      for (const candidate of [brand.slug, brand.name, ...(brand.aliases ?? [])]) {
-        const key = normalizeCatalogText(candidate)
-        // Première marque déclarée gagne : un alias ambigu ne doit pas dépendre
-        // de l'ordre d'insertion en base.
-        if (key && !byKey.has(key)) byKey.set(key, brand)
-      }
-    }
-
-    const exact = byKey.get(needle)
-    if (exact) return exact
-
-    // Seconde passe : la marque noyée dans une saisie plus large. Les n-grammes
-    // sont ordonnés du plus long au plus court, donc `Indel Webasto` tombe sur
-    // Indel Webasto et non sur Webasto.
-    for (const ngram of catalogTokenNgrams(freeText)) {
-      const match = byKey.get(ngram)
-      if (match) return match
-    }
-
-    return null
+    return createCatalogBrandMatcher(brands, { words: true })(freeText)
   }
 
   private toBrandOption(brand: EquipmentBrand): EquipmentBrandOption {

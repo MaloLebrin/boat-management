@@ -1,5 +1,6 @@
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
 import { normalizeCatalogText } from '#shared/helpers/boat_catalog'
+import { createCatalogBrandMatcher } from '#shared/helpers/engine_catalog'
 import type {
   AdminCatalogKind,
   AdminCatalogRecord,
@@ -18,37 +19,47 @@ type UsageEntry = Pick<
 interface UsageAsset {
   /** `b` est toujours le bateau, qui porte l'organisation. */
   from: string
-  brandSql: string
+  brandKind: 'boat-brands' | 'engine-brands' | 'equipment-brands'
+  /** Colonne du texte saisi. */
+  brandColumn: string
   modelSql: string
   /** Rattachement au modèle du catalogue ; `null` : un bateau n'en a pas. */
   link: { column: string; modelTable: string; brandColumn: string } | null
+  /** `resolveBrand()` de cette famille retrouve une marque dans une saisie plus large. */
+  words: boolean
 }
 
 const BOATS: UsageAsset = {
   from: 'boats b',
-  brandSql: normalizedCatalogSql('b.manufacturer'),
+  brandKind: 'boat-brands',
+  brandColumn: 'b.manufacturer',
   modelSql: normalizedCatalogSql('b.model'),
   link: null,
+  words: false,
 }
 const ENGINES: UsageAsset = {
   from: 'boat_engines e inner join boats b on b.id = e.boat_id',
-  brandSql: normalizedCatalogSql('e.brand'),
+  brandKind: 'engine-brands',
+  brandColumn: 'e.brand',
   modelSql: normalizedCatalogSql('e.model'),
   link: {
     column: 'e.engine_model_id',
     modelTable: 'engine_models',
     brandColumn: 'engine_brand_id',
   },
+  words: true,
 }
 const EQUIPMENT: UsageAsset = {
   from: 'boat_generic_equipment e inner join boats b on b.id = e.boat_id',
-  brandSql: normalizedCatalogSql('e.brand'),
+  brandKind: 'equipment-brands',
+  brandColumn: 'e.brand',
   modelSql: normalizedCatalogSql('e.model'),
   link: {
     column: 'e.equipment_model_id',
     modelTable: 'equipment_models',
     brandColumn: 'equipment_brand_id',
   },
+  words: true,
 }
 
 /** Bateaux en corbeille et démo publique (recréée chaque nuit) exclus. */
@@ -62,7 +73,8 @@ interface LinkedRow {
 }
 
 interface MatchedRow {
-  brand: string
+  /** Marque que désigne le texte saisi. */
+  brandId: number
   model: string | null
   organization_id: number
   total: number
@@ -84,55 +96,41 @@ export default class AdminCatalogUsageService {
       case 'boat-brands':
         return this.#brands(BOATS, records)
       case 'boat-models':
-        return this.#models(BOATS, 'boat-brands', records)
+        return this.#models(BOATS, records)
       case 'engine-brands':
         return this.#brands(ENGINES, records)
       case 'engine-models':
-        return this.#models(ENGINES, 'engine-brands', records)
+        return this.#models(ENGINES, records)
       case 'engine-part-references':
         return this.#references(records)
       case 'equipment-brands':
         return this.#brands(EQUIPMENT, records)
       case 'equipment-models':
-        return this.#models(EQUIPMENT, 'equipment-brands', records)
+        return this.#models(EQUIPMENT, records)
       case 'ports':
         return this.#ports(records)
     }
   }
 
   async #brands(asset: UsageAsset, records: UsageEntry[]) {
-    const tokens = new Map(records.map((record) => [record.id, this.#tokens(record)]))
     const [linked, matched] = await Promise.all([
       this.#linked(asset, records, 'brand'),
-      this.#matched(asset, [...tokens.values()].flat(), null),
+      this.#matched(asset, null),
     ])
-    return this.#collect(records, linked, (record) => {
-      const own = new Set(tokens.get(record.id))
-      return matched.filter((row) => own.has(row.brand))
-    })
+    return this.#collect(records, linked, (record) =>
+      matched.filter((row) => row.brandId === record.id)
+    )
   }
 
-  async #models(
-    asset: UsageAsset,
-    brandKind: 'boat-brands' | 'engine-brands' | 'equipment-brands',
-    records: UsageEntry[]
-  ) {
-    const brandIds = [...new Set(records.map((record) => record.parentId!))]
-    const brands: UsageEntry[] = await db
-      .from(ADMIN_CATALOG_SOURCES[brandKind].table)
-      .whereIn('id', brandIds)
-      .select('id', 'name', 'slug', db.raw(`coalesce(aliases, '[]'::jsonb) as aliases`))
-    const brandTokens = new Map(brands.map((brand) => [brand.id, this.#tokens(brand)]))
+  async #models(asset: UsageAsset, records: UsageEntry[]) {
     const tokens = new Map(records.map((record) => [record.id, this.#tokens(record)]))
-
     const [linked, matched] = await Promise.all([
       this.#linked(asset, records, 'model'),
-      this.#matched(asset, [...brandTokens.values()].flat(), [...tokens.values()].flat()),
+      this.#matched(asset, [...tokens.values()].flat()),
     ])
     return this.#collect(records, linked, (record) => {
       const own = new Set(tokens.get(record.id))
-      const brand = new Set(brandTokens.get(record.parentId!))
-      return matched.filter((row) => brand.has(row.brand) && own.has(row.model ?? ''))
+      return matched.filter((row) => row.brandId === record.parentId && own.has(row.model ?? ''))
     })
   }
 
@@ -144,7 +142,7 @@ export default class AdminCatalogUsageService {
       .whereIn('id', modelIds)
       .select('id', 'name', 'slug', 'model_code as detail', 'engine_brand_id as parentId')
       .select(db.raw(`coalesce(aliases, '[]'::jsonb) as aliases`))
-    const byModel = await this.#models(ENGINES, 'engine-brands', models)
+    const byModel = await this.#models(ENGINES, models)
     return new Map(records.map((record) => [record.id, byModel.get(record.parentId!)!]))
   }
 
@@ -184,25 +182,34 @@ export default class AdminCatalogUsageService {
     return rows
   }
 
-  /** `models` à `null` : la marque seule est rapprochée. */
-  async #matched(
-    asset: UsageAsset,
-    brands: string[],
-    models: string[] | null
-  ): Promise<MatchedRow[]> {
-    const { rows } = await db.rawQuery(
-      `select ${asset.brandSql} as brand,
-              ${models ? asset.modelSql : 'null::text'} as model,
-              b.organization_id, count(*)::int as total
-       from ${asset.from}
-       ${SCOPE}
-         ${asset.link ? `and ${asset.link.column} is null` : ''}
-         and ${asset.brandSql} = any(?)
-         ${models ? `and ${asset.modelSql} = any(?)` : ''}
-       group by 1, 2, 3`,
-      models ? [brands, models] : [brands]
-    )
-    return rows
+  /**
+   * Saisies non rattachées, avec la marque que `resolveBrand()` leur donne.
+   * `models` à `null` : la marque seule est rapprochée.
+   */
+  async #matched(asset: UsageAsset, models: string[] | null): Promise<MatchedRow[]> {
+    const [brands, { rows }] = await Promise.all([
+      db
+        .from(ADMIN_CATALOG_SOURCES[asset.brandKind].table)
+        .select('id', 'slug', 'name', 'aliases')
+        .orderBy('id'),
+      db.rawQuery(
+        `select ${asset.brandColumn} as brand,
+                ${models ? asset.modelSql : 'null::text'} as model,
+                b.organization_id, count(*)::int as total
+         from ${asset.from}
+         ${SCOPE}
+           ${asset.link ? `and ${asset.link.column} is null` : ''}
+           and ${asset.brandColumn} is not null
+           ${models ? `and ${asset.modelSql} = any(?)` : ''}
+         group by 1, 2, 3`,
+        models ? [models] : []
+      ),
+    ])
+    const match = createCatalogBrandMatcher(brands, { words: asset.words })
+    return rows.flatMap(({ brand, ...row }: Omit<MatchedRow, 'brandId'> & { brand: string }) => {
+      const brandId = match(brand)?.id
+      return brandId === undefined ? [] : [{ ...row, brandId }]
+    })
   }
 
   #collect(

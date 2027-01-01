@@ -1,7 +1,7 @@
 import EngineBrand from '#models/engine_brand'
 import EngineModel from '#models/engine_model'
 import { normalizeCatalogText } from '#shared/helpers/boat_catalog'
-import { catalogTokenNgrams } from '#shared/helpers/engine_catalog'
+import { createCatalogBrandMatcher } from '#shared/helpers/engine_catalog'
 import { escapeLike } from '#shared/helpers/query'
 import type { EnginePlateHint } from '#shared/types/spare_parts'
 import type {
@@ -168,46 +168,23 @@ export default class EngineCatalogService {
    */
   async resolveBrand(freeText: string | null | undefined): Promise<EngineBrand | null> {
     if (!freeText) return null
-    const needle = normalizeCatalogText(freeText)
-    if (!needle) return null
+    if (!normalizeCatalogText(freeText)) return null
 
-    const brands = await EngineBrand.query().select([
-      'id',
-      'slug',
-      'name',
-      'country',
-      'families',
-      'aliases',
-      // Le motif de référence (#575) voyage avec la marque résolue : les écrans
-      // pièces détachées le reçoivent sans second aller-retour.
-      'referencePattern',
-    ])
+    const brands = await EngineBrand.query()
+      .select([
+        'id',
+        'slug',
+        'name',
+        'country',
+        'families',
+        'aliases',
+        // Le motif de référence (#575) voyage avec la marque résolue : les écrans
+        // pièces détachées le reçoivent sans second aller-retour.
+        'referencePattern',
+      ])
+      .orderBy('id')
 
-    // Première passe : égalité stricte, comme `BoatCatalogService.resolveBrand`.
-    // Elle seule sait rattacher un alias qui n'est pas un mot de la saisie
-    // (`VP` → Volvo Penta).
-    const byKey = new Map<string, EngineBrand>()
-    for (const brand of brands) {
-      for (const candidate of [brand.slug, brand.name, ...(brand.aliases ?? [])]) {
-        const key = normalizeCatalogText(candidate)
-        // Première marque déclarée gagne : un alias ambigu ne doit pas dépendre
-        // de l'ordre d'insertion en base.
-        if (key && !byKey.has(key)) byKey.set(key, brand)
-      }
-    }
-
-    const exact = byKey.get(needle)
-    if (exact) return exact
-
-    // Seconde passe : la marque noyée dans une saisie plus large. Les n-grammes
-    // sont ordonnés du plus long au plus court, donc `Mercury MerCruiser` tombe
-    // sur MerCruiser et non sur Mercury-Mariner.
-    for (const ngram of catalogTokenNgrams(freeText)) {
-      const match = byKey.get(ngram)
-      if (match) return match
-    }
-
-    return null
+    return createCatalogBrandMatcher(brands, { words: true })(freeText)
   }
 
   /**

@@ -4,6 +4,7 @@ import {
   AdminCatalogInvalidNameError,
   AdminCatalogInvalidPeriodError,
   AdminCatalogParentNotFoundError,
+  AdminCatalogTooManyAliasesError,
   AdminCatalogUnchangedError,
 } from '#exceptions/platform_admin_errors'
 import BoatBrand from '#models/boat_brand'
@@ -14,7 +15,7 @@ import EnginePartReference from '#models/engine_part_reference'
 import EquipmentBrand from '#models/equipment_brand'
 import EquipmentModel from '#models/equipment_model'
 import PlatformAdminActionService from '#services/platform_admin_action_service'
-import { ADMIN_CATALOG_FIELDS } from '#shared/constants/admin_catalog'
+import { ADMIN_CATALOG_ALIASES_MAX, ADMIN_CATALOG_FIELDS } from '#shared/constants/admin_catalog'
 import { normalizeCatalogText, slugifyCatalogName } from '#shared/helpers/boat_catalog'
 import { isPgIntegerId } from '#shared/helpers/query'
 import type { PlatformAdminActor } from '#shared/types/admin'
@@ -107,11 +108,9 @@ export default class AdminCatalogWriteService {
         const row = new Model().useTransaction(trx)
 
         if (parent) {
-          // Verrou : deux ajouts simultanés sous le même parent se suivent.
           const parentRow = await parent.model
             .query({ client: trx })
             .where('id', input.parentId ?? 0)
-            .forUpdate()
             .first()
           if (!parentRow) throw new AdminCatalogParentNotFoundError()
           row.merge({ [parent.attribute]: input.parentId })
@@ -147,7 +146,7 @@ export default class AdminCatalogWriteService {
         )
       })
     } catch (error) {
-      // Seconde référence pour la même pièce, ou ajout simultané de la même marque.
+      // Seconde référence pour la même pièce, ou slug déjà pris.
       if (isUniqueViolation(error)) throw new AdminCatalogDuplicateError(name)
       throw error
     }
@@ -193,9 +192,7 @@ export default class AdminCatalogWriteService {
       }
 
       const changed = ADMIN_CATALOG_FIELDS[kind].filter(
-        (field) =>
-          !field.createOnly &&
-          JSON.stringify(before[field.name]) !== JSON.stringify(after[field.name])
+        (field) => !field.createOnly && !sameValue(before[field.name], after[field.name])
       )
       if (changed.length === 0) throw new AdminCatalogUnchangedError()
       this.#assertPeriods(after)
@@ -225,10 +222,19 @@ export default class AdminCatalogWriteService {
   #keepFormerName(formerName: string, after: AdminCatalogValues): void {
     const former = normalizeCatalogText(formerName)
     const forms = [String(after.name), ...this.#aliases(after)].map(normalizeCatalogText)
-    if (former && !forms.includes(former)) after.aliases = [...this.#aliases(after), formerName]
+    if (!former || forms.includes(former)) return
+    const aliases = [...this.#aliases(after), formerName]
+    // Au-delà, le formulaire refuserait toute correction suivante.
+    if (aliases.length > ADMIN_CATALOG_ALIASES_MAX) throw new AdminCatalogTooManyAliasesError()
+    after.aliases = aliases
   }
 
-  /** Aucune autre entrée — de la même marque, pour un modèle — ne porte un de ces noms. */
+  /**
+   * Aucune autre entrée — de la même marque, pour un modèle — ne porte un de ces
+   * noms. Le verrou, tenu jusqu'au commit, fait se suivre deux écritures
+   * simultanées du même référentiel : aucun index ne voit « Sea-Doo » et
+   * « Seadoo » comme un doublon.
+   */
   async #assertAvailable(
     trx: TransactionClientContract,
     kind: AdminSharedCatalogKind,
@@ -238,6 +244,7 @@ export default class AdminCatalogWriteService {
   ): Promise<void> {
     const wanted = new Set(forms.map(normalizeCatalogText).filter(Boolean))
     if (wanted.size === 0) return
+    await trx.rawQuery('select pg_advisory_xact_lock(hashtext(?))', [`admin_catalog:${kind}`])
 
     const { model, parent } = CATALOGS[kind]
     const query = model.query({ client: trx }).select('id', 'slug', 'name', 'aliases')
@@ -307,6 +314,13 @@ export default class AdminCatalogWriteService {
         })
     )
   }
+}
+
+/** L'ordre d'une liste (catégories, alias) ne porte pas de sens. */
+function sameValue(before: AdminCatalogValue, after: AdminCatalogValue): boolean {
+  const key = (value: AdminCatalogValue) =>
+    JSON.stringify(Array.isArray(value) ? [...value].sort() : value)
+  return key(before) === key(after)
 }
 
 function isUniqueViolation(error: unknown): boolean {
