@@ -54,6 +54,14 @@ export class ImportRequesterUnavailableError extends Error {
 }
 
 /**
+ * Le demandeur d'un import en file est suspendu, ou n'a plus le droit d'importer
+ * (`import.run`). Levée par le job, et avant une relance du support (#1365).
+ */
+export class ImportRequesterNotAllowedError extends Error {
+  name = 'ImportRequesterNotAllowedError'
+}
+
+/**
  * Le demandeur a changé d'organisation entre l'aperçu et la confirmation
  * (#872) : l'aperçu ne vaut que pour l'organisation contre laquelle doublons
  * et plafond ont été vérifiés. L'attente est supprimée.

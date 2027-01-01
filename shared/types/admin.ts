@@ -1184,6 +1184,7 @@ export type AdminDataTransferRefusal =
   | 'jobInQueue'
   | 'expired'
   | 'requesterUnavailable'
+  | 'requesterNotAllowed'
   | 'boatUnavailable'
   | 'planLimit'
   | 'featureDisabled'

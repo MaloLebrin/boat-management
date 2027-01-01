@@ -47,9 +47,11 @@ const REFUSALS: Record<AdminDataTransferRefusal, string> = {
   expired: 'This export has expired: the customer has to request a new one.',
   requesterUnavailable:
     'The requester left this organization, or is working in another one: it cannot be retried.',
+  requesterNotAllowed:
+    'The requester is suspended, or no longer has the rights for this operation: it cannot be retried.',
   boatUnavailable: 'The boat of this import is no longer available: it cannot be retried.',
   planLimit:
-    "This organization's plan does not allow this import, or its limit is reached: it cannot be retried.",
+    "This organization's plan does not allow this operation, or its limit is reached: it cannot be retried.",
   featureDisabled: 'CSV import is turned off for this organization: it cannot be retried.',
   alreadyImported:
     'Some rows of this file have been entered or imported since: the customer has to run a new preview to avoid duplicates.',
@@ -179,6 +181,28 @@ test.group('Admin — relance d’un import (#1365)', (group) => {
       entries.map((entry) => entry.action),
       'dataImportRetried'
     )
+  })
+
+  test('refuse si le demandeur est suspendu ou n’a plus le droit d’importer', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const suspended = await createAdminUser('enterprise')
+    await suspended.merge({ suspendedAt: DateTime.now() }).save()
+    const demoted = await createAdminUser('enterprise')
+    await OrganizationMembership.query().where('userId', demoted.id).update({ role: 'member' })
+
+    for (const user of [suspended, demoted]) {
+      const pending = await createImport(user)
+      const response = await retry(client, admin, 'imports', pending.id)
+      response.assertFlashMessage('error', REFUSALS.requesterNotAllowed)
+      await pending.refresh()
+      assert.equal(pending.status, 'failed')
+    }
+    assert.lengthOf(await Client.all(), 0)
+    assert.lengthOf(await Notification.all(), 0)
+    assert.lengthOf(await journal(), 0)
   })
 
   test('refuse ce qui n’est ni en échec ni bloqué, sans rien écrire', async ({
@@ -390,6 +414,44 @@ test.group('Admin — relance d’un export (#1365)', (group) => {
     }
     assert.lengthOf(await journal(), 0)
     assert.lengthOf(await DataExport.query().where('status', 'ready'), 0)
+  })
+
+  test('refuse si le demandeur a perdu ses droits, ou si le plan n’exporte plus', async ({
+    client,
+    assert,
+  }) => {
+    const admin = await createPlatformAdmin()
+    const suspended = await createAdminUser('enterprise')
+    await suspended.merge({ suspendedAt: DateTime.now() }).save()
+    const owner = await createAdminUser('enterprise')
+    await OrganizationMembership.query().where('userId', owner.id).update({ role: 'boat_owner' })
+    const cases: [User, AdminDataTransferRefusal][] = [
+      [suspended, 'requesterNotAllowed'],
+      [owner, 'requesterNotAllowed'],
+      [await createAdminUser('starter'), 'planLimit'],
+    ]
+
+    for (const [user, refusal] of cases) {
+      const dataExport = await createExport(user)
+      const response = await retry(client, admin, 'exports', dataExport.id)
+      response.assertFlashMessage('error', REFUSALS[refusal])
+      await dataExport.refresh()
+      assert.equal(dataExport.status, 'failed')
+    }
+    assert.lengthOf(await Notification.all(), 0)
+    assert.lengthOf(await journal(), 0)
+  })
+
+  test('un simple membre garde la relance de ses exports', async ({ client, assert }) => {
+    const admin = await createPlatformAdmin()
+    const user = await createAdminUser('enterprise')
+    await OrganizationMembership.query().where('userId', user.id).update({ role: 'member' })
+    const dataExport = await createExport(user)
+
+    await retry(client, admin, 'exports', dataExport.id)
+
+    await dataExport.refresh()
+    assert.equal(dataExport.status, 'ready')
   })
 
   test('un export verrouillé par son job n’est pas généré deux fois', async ({

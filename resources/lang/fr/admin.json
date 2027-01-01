@@ -759,6 +759,7 @@
     },
     "failureReasons": {
       "requesterUnavailable": "Le demandeur n'est plus dans l'organisation, ou travaille dans une autre",
+      "requesterNotAllowed": "Le demandeur est suspendu, ou n'a plus le droit d'importer",
       "boatUnavailable": "Le bateau n'est plus disponible",
       "planLimit": "Le plan ne permet pas cet import",
       "featureDisabled": "L'import est coupé pour cette organisation",

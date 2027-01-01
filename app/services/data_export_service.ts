@@ -172,18 +172,23 @@ export default class DataExportService {
 
     const { dataExport, user, i18n, error } = outcome
     if (!user) return error
-    if (error === null) {
-      await this.logRun({
-        organizationId: dataExport.organizationId,
-        userId: user.id,
-        type: dataExport.type,
-        params: { ...dataExport.params },
-        period: periodOf(dataExport.params),
-        rowCount: dataExport.rowCount ?? 0,
-        async: true,
-      })
+    // Le fichier est déjà validé : le client est prévenu même si l'audit échoue,
+    // et l'audit est écrit même si la notification échoue.
+    try {
+      await this.#notify(dataExport, user, error ? 'failed' : 'ready', i18n)
+    } finally {
+      if (error === null) {
+        await this.logRun({
+          organizationId: dataExport.organizationId,
+          userId: user.id,
+          type: dataExport.type,
+          params: { ...dataExport.params },
+          period: periodOf(dataExport.params),
+          rowCount: dataExport.rowCount ?? 0,
+          async: true,
+        })
+      }
     }
-    await this.#notify(dataExport, user, error ? 'failed' : 'ready', i18n)
     return error
   }
 

@@ -1110,7 +1110,7 @@ Une ligne = l'**import CSV en attente de confirmation** d'un utilisateur (#774)
   `CSV_IMPORT_QUEUED_STALE_HOURS`, l'attente redevient annulable (worker arrêté)
 - `failedAt` (timestamptz) et `failureReason` (varchar 32), nullables (#1365) :
   posés quand le job échoue, avec `status = 'failed'`. La raison est un **code**
-  fermé (`IMPORT_FAILURE_REASONS` : `requesterUnavailable`, `boatUnavailable`,
+  fermé (`IMPORT_FAILURE_REASONS` : `requesterUnavailable`, `requesterNotAllowed`, `boatUnavailable`,
   `planLimit`, `featureDisabled`, `conflict`, `unexpected`), jamais le message
   de l'erreur, qui peut citer une ligne du fichier
 - `createdAt`, `updatedAt`

@@ -137,10 +137,12 @@ fichier, ni lien de téléchargement, ni paramètres, ni message d'erreur.
   Si la file ne répond pas, l'état précédent est rétabli.
 - **Refus** (`AdminDataTransferNotRetryableError`, un flash par raison) :
   traitement disparu, en cours, état changé, job encore en file, export expiré,
-  demandeur parti ou actif dans une autre organisation, bateau supprimé, plan ou
-  plafond de bateaux insuffisant, flag `csvImport` coupé, file indisponible. Plan
-  et flag passent par `CsvImportQueueService.assertAllowed()`, commun avec le job :
-  une relance vouée à l'échec ne notifie pas le client une seconde fois.
+  demandeur parti ou actif dans une autre organisation, demandeur suspendu ou sans
+  les droits requis, bateau supprimé, plan ou plafond de bateaux insuffisant, flag `csvImport` coupé, file indisponible. Pour
+  un import, droits (`import.run`), plan et flag passent par
+  `CsvImportQueueService.assertAllowed()`, commun avec le job ; pour un export, le
+  plan et la capability du type (`EXPORT_CAPABILITIES`). Une relance vouée à
+  l'échec ne notifie pas le client une seconde fois.
 - **Pas de double import** : `CsvImportReplayGuardService` refuse si une ligne du
   fichier figure parmi les données créées depuis l'aperçu ; le client refait
   alors un aperçu, qui marque les doublons ligne à ligne.
@@ -199,8 +201,9 @@ Au-delà de `CSV_IMPORT_ASYNC_THRESHOLD` lignes (500, strictement), le
   met en file `ProcessCsvImport` (file **`imports`**, déduplication
   `import:<orgId>:<pendingImportId>` via `QueueDedupService`). Flash
   `flash.csv.queued`.
-- **Exécution.** `CsvImportQueueService.process()` revérifie le plan
-  (`assertCanImport`, qui a pu baisser pendant l'attente), joue le même
+- **Exécution.** `CsvImportQueueService.process()` revérifie les
+  droits du demandeur (compte actif, `import.run`) et le plan (`assertCanImport`),
+  qui ont pu baisser pendant l'attente, joue le même
   `runImport()` que le chemin synchrone — même transaction unique, même
   rollback global — dans la locale du demandeur, puis supprime l'attente.
   L'attente est **verrouillée** du début à la fin (`FOR UPDATE SKIP LOCKED`) et

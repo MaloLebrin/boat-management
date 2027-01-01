@@ -6,6 +6,7 @@ import DataExport from '#models/data_export'
 import Notification from '#models/notification'
 import type User from '#models/user'
 import PurgeExpiredExports from '#jobs/purge_expired_exports'
+import AuditLogService from '#services/audit_log_service'
 import FleetExportService from '#services/fleet_export_service'
 import DataExportService from '#services/data_export_service'
 import { EXPORT_ASYNC_THRESHOLD } from '#shared/constants/exports'
@@ -186,6 +187,36 @@ test.group('Exports en arrière-plan', (group) => {
     assert.equal(dataExport.status, 'failed')
     assert.equal(dataExport.error, 'boom')
     const notification = await Notification.findByOrFail('type', 'export.failed')
+    assert.equal(notification.userId, user.id)
+  })
+
+  test('a ready export is notified even when its audit entry fails', async ({
+    assert,
+    cleanup,
+  }) => {
+    class RefusedAuditLogService extends AuditLogService {
+      override async log() {
+        throw new Error('audit down')
+      }
+    }
+    app.container.swap(AuditLogService, () => new RefusedAuditLogService())
+    cleanup(() => app.container.restore(AuditLogService))
+    const user = await frenchAdmin()
+    const dataExport = await DataExport.create({
+      organizationId: user.organizationId!,
+      userId: user.id,
+      type: 'invoices',
+      params: { from: null, to: null, kind: null, status: null, detail: 'documents' },
+      status: 'pending',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+    })
+
+    const service = await app.container.make(DataExportService)
+    await assert.rejects(() => service.generate(dataExport.id), 'audit down')
+
+    await dataExport.refresh()
+    assert.equal(dataExport.status, 'ready')
+    const notification = await Notification.findByOrFail('type', 'export.ready')
     assert.equal(notification.userId, user.id)
   })
 

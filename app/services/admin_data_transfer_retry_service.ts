@@ -12,8 +12,9 @@ import CsvImportQueueService, { importFailureReason } from '#services/csv_import
 import CsvImportReplayGuardService from '#services/csv_import_replay_guard_service'
 import DataExportService from '#services/data_export_service'
 import PlatformAdminActionService from '#services/platform_admin_action_service'
+import QuotaService from '#services/quota_service'
 import { DEMO_ORG_SLUG } from '#shared/constants/demo'
-import { EXPORT_RETENTION_DAYS } from '#shared/constants/exports'
+import { EXPORT_CAPABILITIES, EXPORT_RETENTION_DAYS } from '#shared/constants/exports'
 import { isPgIntegerId } from '#shared/helpers/query'
 import type {
   AdminDataTransferKind,
@@ -52,6 +53,7 @@ export default class AdminDataTransferRetryService {
     private importQueueService: CsvImportQueueService,
     private replayGuardService: CsvImportReplayGuardService,
     private dataExportService: DataExportService,
+    private quotaService: QuotaService,
     private platformAdminActionService: PlatformAdminActionService
   ) {}
 
@@ -113,7 +115,7 @@ export default class AdminDataTransferRetryService {
 
       const state = await this.#retryableState('export', id, locked.status, locked.updatedAt, trx)
       await this.#assertNotDemo(locked.organizationId)
-      await this.#assertMember(locked.userId, locked.organizationId)
+      await this.#assertExportable(locked)
 
       const before = {
         status: locked.status,
@@ -190,20 +192,30 @@ export default class AdminDataTransferRetryService {
       throw new AdminDataTransferNotRetryableError('requesterUnavailable')
     }
     await this.#assertNotDemo(organizationId)
-    await this.#assertAllowed(pending, organizationId)
+    await this.#assertImportAllowed(pending, user, organizationId)
     if (await this.replayGuardService.isAlreadyImported(pending, organizationId)) {
       throw new AdminDataTransferNotRetryableError('alreadyImported')
     }
     return organizationId
   }
 
-  /** Plan ou flag : mêmes règles que le job, rendues en refus plutôt qu'en nouvel échec. */
-  async #assertAllowed(pending: PendingImport, organizationId: number): Promise<void> {
+  /** Droits, plan ou flag : mêmes règles que le job, en refus plutôt qu'en nouvel échec. */
+  async #assertImportAllowed(
+    pending: PendingImport,
+    user: User,
+    organizationId: number
+  ): Promise<void> {
     try {
-      await this.importQueueService.assertAllowed(pending, organizationId)
+      await this.importQueueService.assertAllowed(pending, user, organizationId)
     } catch (error) {
       const reason = importFailureReason(error)
-      if (reason !== 'planLimit' && reason !== 'featureDisabled') throw error
+      if (
+        reason !== 'requesterNotAllowed' &&
+        reason !== 'planLimit' &&
+        reason !== 'featureDisabled'
+      ) {
+        throw error
+      }
       throw new AdminDataTransferNotRetryableError(reason)
     }
   }
@@ -218,17 +230,36 @@ export default class AdminDataTransferRetryService {
     if (!organization) throw new AdminDataTransferNotRetryableError('notFound')
   }
 
-  /** Seul le demandeur peut télécharger l'export : sans lui, le fichier ne servirait à personne. */
-  async #assertMember(userId: number | null, organizationId: number): Promise<void> {
+  /**
+   * Seul le demandeur peut télécharger l'export, depuis une page que le plan
+   * ouvre : sans lui, sans ses droits ou sans ce plan, le fichier ne servirait
+   * à personne. Mêmes gardes que la demande d'export.
+   */
+  async #assertExportable(
+    dataExport: Pick<DataExport, 'userId' | 'organizationId' | 'type'>
+  ): Promise<void> {
+    const { userId, organizationId, type } = dataExport
+    const user = userId === null ? null : await User.find(userId)
     const membership =
-      userId === null
+      user === null
         ? null
         : await OrganizationMembership.query()
             .select('id')
-            .where('userId', userId)
+            .where('userId', user.id)
             .where('organizationId', organizationId)
             .first()
-    if (!membership) throw new AdminDataTransferNotRetryableError('requesterUnavailable')
+    if (!user || !membership) {
+      throw new AdminDataTransferNotRetryableError('requesterUnavailable')
+    }
+    if (
+      user.isSuspended ||
+      !(await user.hasPermission(organizationId, EXPORT_CAPABILITIES[type]))
+    ) {
+      throw new AdminDataTransferNotRetryableError('requesterNotAllowed')
+    }
+    if (!this.quotaService.canExport(await Organization.find(organizationId))) {
+      throw new AdminDataTransferNotRetryableError('planLimit')
+    }
   }
 
   async #record(

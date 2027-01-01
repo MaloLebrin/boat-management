@@ -46,6 +46,7 @@ export type PendingImportStatus = (typeof PENDING_IMPORT_STATUSES)[number]
  */
 export const IMPORT_FAILURE_REASONS = [
   'requesterUnavailable',
+  'requesterNotAllowed',
   'boatUnavailable',
   'planLimit',
   'featureDisabled',

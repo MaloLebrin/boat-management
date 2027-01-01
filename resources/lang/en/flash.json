@@ -845,8 +845,9 @@
       "jobInQueue": "Its job is still in the queue: it will run as soon as the worker is back.",
       "expired": "This export has expired: the customer has to request a new one.",
       "requesterUnavailable": "The requester left this organization, or is working in another one: it cannot be retried.",
+      "requesterNotAllowed": "The requester is suspended, or no longer has the rights for this operation: it cannot be retried.",
       "boatUnavailable": "The boat of this import is no longer available: it cannot be retried.",
-      "planLimit": "This organization's plan does not allow this import, or its limit is reached: it cannot be retried.",
+      "planLimit": "This organization's plan does not allow this operation, or its limit is reached: it cannot be retried.",
       "featureDisabled": "CSV import is turned off for this organization: it cannot be retried.",
       "alreadyImported": "Some rows of this file have been entered or imported since: the customer has to run a new preview to avoid duplicates.",
       "queueUnavailable": "The queue did not respond: nothing was retried. Try again later."

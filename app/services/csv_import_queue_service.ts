@@ -1,4 +1,8 @@
-import { BoatImportConflictError, ImportRequesterUnavailableError } from '#exceptions/csv_errors'
+import {
+  BoatImportConflictError,
+  ImportRequesterNotAllowedError,
+  ImportRequesterUnavailableError,
+} from '#exceptions/csv_errors'
 import { FeatureUnavailableError } from '#exceptions/feature_flag_errors'
 import { QuotaExceededError } from '#exceptions/quota_errors'
 import Boat from '#models/boat'
@@ -34,6 +38,7 @@ interface ImportOutcome {
 /** Code gardé en base : le message, lui, peut citer une ligne du fichier (#1365). */
 export function importFailureReason(error: unknown): ImportFailureReason {
   if (error instanceof ImportRequesterUnavailableError) return 'requesterUnavailable'
+  if (error instanceof ImportRequesterNotAllowedError) return 'requesterNotAllowed'
   if (error instanceof QuotaExceededError) return 'planLimit'
   if (error instanceof FeatureUnavailableError) return 'featureDisabled'
   if (error instanceof BoatImportConflictError) return 'conflict'
@@ -182,7 +187,7 @@ export default class CsvImportQueueService {
           'import requester changed organization since the preview'
         )
       }
-      await this.assertAllowed(pending, organizationId)
+      await this.assertAllowed(pending, user, organizationId)
 
       // Point de sauvegarde : une erreur SQL, audit compris, laisse la
       // transaction du verrou utilisable pour garder l'échec.
@@ -207,13 +212,17 @@ export default class CsvImportQueueService {
   }
 
   /**
-   * Plan, plafond de bateaux et flag `csvImport` (#1104) : ils ont pu changer
-   * depuis le `confirm`. Revérifiés par le job, et avant une relance du support.
+   * Droits du demandeur, plan, plafond de bateaux et flag `csvImport` (#1104) :
+   * ils ont pu changer depuis le `confirm`. Revérifiés par le job, et avant une relance du support.
    */
   async assertAllowed(
     pending: Pick<PendingImport, 'type' | 'rows'>,
+    user: User,
     organizationId: number
   ): Promise<void> {
+    if (user.isSuspended || !(await user.hasPermission(organizationId, 'import.run'))) {
+      throw new ImportRequesterNotAllowedError('import requester may no longer run imports')
+    }
     const org = await Organization.find(organizationId)
     await this.quotaService.assertCanImport(org, pending.type)
     if (pending.type === 'boats') {

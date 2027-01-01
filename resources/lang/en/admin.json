@@ -759,6 +759,7 @@
     },
     "failureReasons": {
       "requesterUnavailable": "The requester left the organization, or is working in another one",
+      "requesterNotAllowed": "The requester is suspended, or may no longer import",
       "boatUnavailable": "The boat is no longer available",
       "planLimit": "The plan does not allow this import",
       "featureDisabled": "Imports are turned off for this organization",

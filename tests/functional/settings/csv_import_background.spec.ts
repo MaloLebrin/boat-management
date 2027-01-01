@@ -6,6 +6,7 @@ import { DateTime } from 'luxon'
 import BoatMaintenanceEvent from '#models/boat_maintenance_event'
 import Client from '#models/client'
 import Notification from '#models/notification'
+import OrganizationMembership from '#models/organization_membership'
 import PendingImport from '#models/pending_import'
 import type User from '#models/user'
 import { BoatFactory } from '#database/factories/boat_factory'
@@ -250,6 +251,21 @@ test.group('Import CSV en arrière-plan — échecs du job', (group) => {
     const notifications = await importNotifications(user)
     assert.lengthOf(notifications, 1)
     assert.equal(notifications[0].type, 'import.failed')
+  })
+
+  test('un demandeur qui perd le droit d’importer pendant l’attente n’importe rien', async ({
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+    await OrganizationMembership.query().where('userId', user.id).update({ role: 'member' })
+
+    const service = await app.container.make(CsvImportQueueService)
+    assert.instanceOf(await service.process(pending.id), Error)
+
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
+    await assertKeptAsFailed(assert, pending, 'requesterNotAllowed')
   })
 
   test('une ligne qui échoue en base annule tout l’import, notifié', async ({ assert }) => {
