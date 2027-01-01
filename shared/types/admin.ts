@@ -5,6 +5,8 @@ import type { AnnouncementAudience, AnnouncementKind, AnnouncementStatus } from 
 import type { BillingInterval, SubscriptionStatus } from './billing.js'
 import type { ContactFleetSize, ContactMessageStatus, ContactSubject } from './contact.js'
 import type { CurrencyCode } from './currency.js'
+import type { CsvImportType, ImportFailureReason } from './csv.js'
+import type { FleetExportType } from './export.js'
 import type { FeatureFlagKey } from './feature_flag.js'
 import type { FleetSize, OrganizationType, OrgRole } from './organization.js'
 import type { ModuleSource, PlanAddon, PlanModule, PlanTier } from './plan.js'
@@ -50,6 +52,8 @@ export interface AdminDashboardOverview {
   aiTokens: AdminAiTokens
   /** Santé des jobs (#1159). */
   jobs: AdminJobsSummary
+  /** Imports et exports en échec ou bloqués (#1365). */
+  dataTransfers: AdminDataTransfersSummary
 }
 
 /**
@@ -793,6 +797,9 @@ export const PLATFORM_ADMIN_ACTIONS = [
   'organizationModuleRevoked',
   // Export CSV des leads du simulateur : des données personnelles sortent (#1335).
   'simulatorLeadsExported',
+  // Relance d'un import CSV ou d'un export (#1365).
+  'dataImportRetried',
+  'dataExportRetried',
   // Annonces plateforme (#1364).
   'announcementCreated',
   'announcementUpdated',
@@ -807,6 +814,8 @@ export const PLATFORM_ADMIN_TARGET_TYPES = [
   'user',
   'organization',
   'simulatorLeads',
+  'dataImport',
+  'dataExport',
   'announcement',
 ] as const
 export type PlatformAdminTargetType = (typeof PLATFORM_ADMIN_TARGET_TYPES)[number]
@@ -1150,6 +1159,122 @@ export interface AdminJobsIndexProps {
 export interface AdminJobsSummary {
   recentFailures: number
   lateSchedules: number
+}
+
+/** Écran Imports et exports du back-office (#1365). */
+
+export const ADMIN_DATA_TRANSFER_KINDS = ['import', 'export'] as const
+export type AdminDataTransferKind = (typeof ADMIN_DATA_TRANSFER_KINDS)[number]
+
+/**
+ * États affichés, par nature. `stalled` : en file depuis plus de
+ * `ADMIN_DATA_TRANSFERS_STALLED_MINUTES`. `expired` : échéance passée, pas
+ * encore purgé.
+ */
+export const ADMIN_DATA_TRANSFER_STATES = {
+  import: ['awaitingConfirmation', 'queued', 'stalled', 'failed'],
+  export: ['queued', 'stalled', 'ready', 'failed', 'expired'],
+} as const satisfies Record<AdminDataTransferKind, readonly string[]>
+export type AdminDataTransferState =
+  (typeof ADMIN_DATA_TRANSFER_STATES)[AdminDataTransferKind][number]
+
+/** États d'où le support peut relancer. */
+export type AdminRetryableDataTransferState = Extract<AdminDataTransferState, 'failed' | 'stalled'>
+
+/** Relance d'une ligne en échec ou bloquée : possible, ou ce qui l'empêche. */
+export type AdminDataTransferRetry = 'available' | 'jobInQueue' | 'requesterUnavailable'
+
+/** Refus d'une relance ; clé de `flash.admin.dataTransfers`. */
+export type AdminDataTransferRefusal =
+  | 'notFound'
+  | 'running'
+  | 'stateChanged'
+  | 'jobInQueue'
+  | 'expired'
+  | 'requesterUnavailable'
+  | 'requesterNotAllowed'
+  | 'boatUnavailable'
+  | 'planLimit'
+  | 'featureDisabled'
+  | 'alreadyImported'
+  | 'queueUnavailable'
+
+/** Les clés sont celles de la query string (`?kind=&state=&q=&page=`). */
+export interface AdminDataTransferFilters {
+  kind: AdminDataTransferKind
+  /** `''` : tous les états. */
+  state: AdminDataTransferState | ''
+  /** Nom de l'organisation ou e-mail du demandeur. */
+  q: string
+  page: number
+}
+
+/** Ligne brute, telle que PostgreSQL la rend. */
+export interface AdminDataTransferListRow {
+  id: number
+  type: CsvImportType | FleetExportType
+  state: AdminDataTransferState
+  organization_id: number | null
+  organization_name: string | null
+  user_id: number | null
+  user_email: string | null
+  row_count: number | null
+  created_at: Date
+  queued_at: Date | null
+  failed_at: Date | null
+  kept_until: Date | null
+  failure_reason: ImportFailureReason | null
+  live_job: boolean
+}
+
+export interface AdminDataTransferRow {
+  id: number
+  type: CsvImportType | FleetExportType
+  state: AdminDataTransferState
+  organization: { id: number; name: string } | null
+  /** `null` : compte supprimé depuis (exports seulement). */
+  requester: { id: number; email: string } | null
+  /** `null` : export pas encore généré. */
+  rowCount: number | null
+  /** ISO 8601. */
+  createdAt: string
+  /** ISO 8601, seulement en file ou bloqué. */
+  queuedAt: string | null
+  /** ISO 8601, seulement en échec. */
+  failedAt: string | null
+  /** Suppression prévue (ISO 8601) ; `null` : pas d'échéance. */
+  keptUntil: string | null
+  /** Code de l'échec d'un import ; un export n'en a pas. */
+  failureReason: ImportFailureReason | null
+  /** `null` : l'état n'appelle aucune relance. */
+  retry: AdminDataTransferRetry | null
+}
+
+interface AdminDataTransfersMeta {
+  total: number
+  perPage: number
+  currentPage: number
+  lastPage: number
+}
+
+export interface AdminDataTransferPage {
+  records: AdminDataTransferListRow[]
+  meta: AdminDataTransfersMeta
+}
+
+export interface AdminDataTransferCounts {
+  failed: number
+  stalled: number
+}
+
+export type AdminDataTransfersSummary = Record<AdminDataTransferKind, AdminDataTransferCounts>
+
+/** Props de la page `admin/data_transfers/index`. */
+export interface AdminDataTransfersIndexProps {
+  summary: AdminDataTransfersSummary
+  transfers: { data: AdminDataTransferRow[]; meta: AdminDataTransfersMeta }
+  filters: AdminDataTransferFilters
+  stalledMinutes: number
 }
 
 /** Champs d'une annonce plateforme (#1364), tels que le formulaire les envoie. */

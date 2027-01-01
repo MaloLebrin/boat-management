@@ -196,10 +196,17 @@ export default class BoatImportService {
    *   une immatriculation pris entre l'aperçu et la confirmation lève
    *   `BoatImportConflictError`, rien n'est importé et un nouvel aperçu
    *   marquera la ligne en doublon.
+   *
+   * L'entrée d'audit part dans `client` s'il est fourni : le verrou de
+   * `organizations` y est encore tenu, une autre connexion l'attendrait sans fin.
    */
-  async importRows(target: CsvImportTarget, rows: BoatImportRow[]): Promise<void> {
+  async importRows(
+    target: CsvImportTarget,
+    rows: BoatImportRow[],
+    client?: TransactionClientContract
+  ): Promise<void> {
     try {
-      await db.transaction(async (trx) => {
+      await (client ?? db).transaction(async (trx) => {
         const org = await Organization.query({ client: trx })
           .where('id', target.organizationId)
           .forUpdate()
@@ -236,6 +243,7 @@ export default class BoatImportService {
       userId: target.userId,
       action: 'import.run',
       metadata: { type: 'boats', rows: rows.length },
+      client,
     })
   }
 

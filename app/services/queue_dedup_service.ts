@@ -188,6 +188,14 @@ export default class QueueDedupService {
     return Number(deleted)
   }
 
+  /**
+   * Libère une clé, quel que soit son statut, pour reprogrammer le même travail
+   * (#1365). À l'appelant de s'assurer qu'aucun job ne le porte encore.
+   */
+  async release(key: string): Promise<void> {
+    await QueueDedupKey.query().where('key', key).delete()
+  }
+
   async markRunning(key: string) {
     await QueueDedupKey.query()
       .where('key', key)

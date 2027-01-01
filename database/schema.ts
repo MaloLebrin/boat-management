@@ -3670,6 +3670,8 @@ export class PendingImportSchema extends BaseModel {
   static $columns = [
     'boatId',
     'createdAt',
+    'failedAt',
+    'failureReason',
     'id',
     'organizationId',
     'queuedAt',
@@ -3684,6 +3686,10 @@ export class PendingImportSchema extends BaseModel {
   declare boatId: number | null
   @column.dateTime({ autoCreate: true })
   declare createdAt: DateTime | null
+  @column.dateTime()
+  declare failedAt: DateTime | null
+  @column()
+  declare failureReason: string | null
   @column({ isPrimary: true })
   declare id: number
   @column()

@@ -11,6 +11,7 @@ export const controllers = {
   AdminAnnouncements: () => import('#controllers/admin_announcements_controller'),
   AdminContactMessages: () => import('#controllers/admin_contact_messages_controller'),
   AdminDashboard: () => import('#controllers/admin_dashboard_controller'),
+  AdminDataTransfers: () => import('#controllers/admin_data_transfers_controller'),
   AdminFeatureFlags: () => import('#controllers/admin_feature_flags_controller'),
   AdminImpersonations: () => import('#controllers/admin_impersonations_controller'),
   AdminJobs: () => import('#controllers/admin_jobs_controller'),

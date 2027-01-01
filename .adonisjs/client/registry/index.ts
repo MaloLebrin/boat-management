@@ -3198,6 +3198,24 @@ const routes = {
     tokens: [{"old":"/admin/jobs","type":0,"val":"admin","end":""},{"old":"/admin/jobs","type":0,"val":"jobs","end":""}],
     types: placeholder as Registry['admin.jobs.index']['types'],
   },
+  'admin.dataTransfers.index': {
+    methods: ["GET","HEAD"],
+    pattern: '/admin/data-transfers',
+    tokens: [{"old":"/admin/data-transfers","type":0,"val":"admin","end":""},{"old":"/admin/data-transfers","type":0,"val":"data-transfers","end":""}],
+    types: placeholder as Registry['admin.dataTransfers.index']['types'],
+  },
+  'admin.dataTransfers.imports.retry': {
+    methods: ["POST"],
+    pattern: '/admin/data-transfers/imports/:id/retry',
+    tokens: [{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"admin","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"data-transfers","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"imports","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":1,"val":"id","end":""},{"old":"/admin/data-transfers/imports/:id/retry","type":0,"val":"retry","end":""}],
+    types: placeholder as Registry['admin.dataTransfers.imports.retry']['types'],
+  },
+  'admin.dataTransfers.exports.retry': {
+    methods: ["POST"],
+    pattern: '/admin/data-transfers/exports/:id/retry',
+    tokens: [{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"admin","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"data-transfers","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"exports","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":1,"val":"id","end":""},{"old":"/admin/data-transfers/exports/:id/retry","type":0,"val":"retry","end":""}],
+    types: placeholder as Registry['admin.dataTransfers.exports.retry']['types'],
+  },
   'admin.subscriptions.index': {
     methods: ["GET","HEAD"],
     pattern: '/admin/subscriptions',

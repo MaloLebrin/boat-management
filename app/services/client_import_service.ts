@@ -26,6 +26,7 @@ import {
 } from '#shared/types/csv'
 import { inject } from '@adonisjs/core'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 
 /** Bornes partagées avec le guide d'import (`CLIENT_IMPORT_LIMITS`). */
@@ -146,9 +147,13 @@ export default class ClientImportService {
     return { ...result, validRows, duplicateRows }
   }
 
-  async importRows(target: CsvImportTarget, rows: ClientImportRow[]): Promise<void> {
+  async importRows(
+    target: CsvImportTarget,
+    rows: ClientImportRow[],
+    client?: TransactionClientContract
+  ): Promise<void> {
     const now = DateTime.now()
-    await db.transaction(async (trx) => {
+    await (client ?? db).transaction(async (trx) => {
       for (let start = 0; start < rows.length; start += CSV_IMPORT_INSERT_CHUNK) {
         const chunk = rows.slice(start, start + CSV_IMPORT_INSERT_CHUNK)
         await Client.createMany(
@@ -179,6 +184,7 @@ export default class ClientImportService {
         rows: rows.length,
         withConsent: rows.filter((row) => row.gdprConsent).length,
       },
+      client,
     })
   }
 }

@@ -222,6 +222,7 @@ export const PAGES: readonly PageEntry[] = [
   platformAdmin('admin/subscriptions/index', '/admin/subscriptions'),
   platformAdmin('admin/ai_usage/index', '/admin/ai-usage'),
   platformAdmin('admin/jobs/index', '/admin/jobs'),
+  platformAdmin('admin/data_transfers/index', '/admin/data-transfers'),
   platformAdmin('admin/actions/index', '/admin/actions'),
 ]
 

@@ -1,18 +1,22 @@
 import { test } from '@japa/runner'
+import type { Assert } from '@japa/assert'
 import app from '@adonisjs/core/services/app'
 import type { ApiClient } from '@japa/api-client'
 import { DateTime } from 'luxon'
 import BoatMaintenanceEvent from '#models/boat_maintenance_event'
+import Client from '#models/client'
 import Notification from '#models/notification'
+import OrganizationMembership from '#models/organization_membership'
 import PendingImport from '#models/pending_import'
 import type User from '#models/user'
 import { BoatFactory } from '#database/factories/boat_factory'
+import AuditLogService from '#services/audit_log_service'
 import CsvImportQueueService from '#services/csv_import_queue_service'
 import {
   CSV_IMPORT_ASYNC_THRESHOLD,
   CSV_IMPORT_QUEUED_STALE_HOURS,
 } from '#shared/constants/csv_import'
-import type { MaintenanceImportRow } from '#shared/types/csv'
+import type { ClientImportRow, MaintenanceImportRow } from '#shared/types/csv'
 import { truncateDb } from '#tests/utils/db'
 import { createEnterpriseAdminUser } from '#tests/functional/helpers'
 
@@ -81,6 +85,18 @@ async function queuedImport(user: User, boatId: number, queuedAt: DateTime = Dat
 
 async function importNotifications(user: User) {
   return Notification.query().where('userId', user.id).whereLike('type', 'import.%')
+}
+
+/** Un échec n'efface plus l'attente : le support la voit et peut la relancer (#1365). */
+async function assertKeptAsFailed(
+  assert: Assert,
+  pending: PendingImport,
+  reason: PendingImport['failureReason']
+) {
+  await pending.refresh()
+  assert.equal(pending.status, 'failed')
+  assert.equal(pending.failureReason, reason)
+  assert.isNotNull(pending.failedAt)
 }
 
 test.group('Import CSV en arrière-plan — au-delà du seuil', (group) => {
@@ -231,10 +247,25 @@ test.group('Import CSV en arrière-plan — échecs du job', (group) => {
 
     assert.instanceOf(error, Error)
     assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
-    assert.isNull(await PendingImport.find(pending.id))
+    await assertKeptAsFailed(assert, pending, 'planLimit')
     const notifications = await importNotifications(user)
     assert.lengthOf(notifications, 1)
     assert.equal(notifications[0].type, 'import.failed')
+  })
+
+  test('un demandeur qui perd le droit d’importer pendant l’attente n’importe rien', async ({
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+    await OrganizationMembership.query().where('userId', user.id).update({ role: 'member' })
+
+    const service = await app.container.make(CsvImportQueueService)
+    assert.instanceOf(await service.process(pending.id), Error)
+
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
+    await assertKeptAsFailed(assert, pending, 'requesterNotAllowed')
   })
 
   test('une ligne qui échoue en base annule tout l’import, notifié', async ({ assert }) => {
@@ -257,9 +288,94 @@ test.group('Import CSV en arrière-plan — échecs du job', (group) => {
 
     assert.instanceOf(error, Error)
     assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
-    assert.isNull(await PendingImport.find(pending.id))
+    await assertKeptAsFailed(assert, pending, 'unexpected')
     const notifications = await importNotifications(user)
     assert.equal(notifications[0]?.type, 'import.failed')
+  })
+
+  test('un audit refusé par la base annule tout l’import, gardé en échec', async ({
+    assert,
+    cleanup,
+  }) => {
+    class RefusedAuditLogService extends AuditLogService {
+      override async log(params: Parameters<AuditLogService['log']>[0]) {
+        await params.client?.rawQuery('select 1 / 0')
+      }
+    }
+    app.container.swap(AuditLogService, () => new RefusedAuditLogService())
+    cleanup(() => app.container.restore(AuditLogService))
+    const user = await createEnterpriseAdminUser()
+    const row = { firstName: 'Anne', lastName: 'Martin', email: null, phone: null }
+    const pending = await PendingImport.create({
+      userId: user.id,
+      organizationId: user.organizationId,
+      boatId: null,
+      type: 'clients',
+      rows: [row as ClientImportRow],
+      status: 'queued',
+      queuedAt: DateTime.now(),
+    })
+
+    const service = await app.container.make(CsvImportQueueService)
+    assert.instanceOf(await service.process(pending.id), Error)
+
+    assert.lengthOf(await Client.query().where('organizationId', user.organizationId!), 0)
+    await assertKeptAsFailed(assert, pending, 'unexpected')
+    const notifications = await importNotifications(user)
+    assert.equal(notifications[0]?.type, 'import.failed')
+  })
+
+  test('un bateau à la corbeille laisse un échec au support, sans notifier', async ({ assert }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({
+      organizationId: user.organizationId!,
+      deletedAt: DateTime.now(),
+    }).create()
+    const pending = await queuedImport(user, boat.id)
+    const service = await app.container.make(CsvImportQueueService)
+
+    assert.isNull(await service.process(pending.id))
+    await assertKeptAsFailed(assert, pending, 'boatUnavailable')
+    assert.lengthOf(await importNotifications(user), 0)
+  })
+
+  test('un import en échec ne se confirme plus, et un nouvel aperçu le remplace', async ({
+    client,
+    assert,
+  }) => {
+    const user = await createEnterpriseAdminUser()
+    const boat = await BoatFactory.merge({ organizationId: user.organizationId! }).create()
+    const pending = await queuedImport(user, boat.id)
+    await pending
+      .merge({ status: 'failed', failedAt: DateTime.now(), failureReason: 'unexpected' })
+      .save()
+
+    const screen = await client.get('/settings/import').loginAs(user).withInertia()
+    screen.assertInertiaPropsContains({ importInProgress: false, hasPendingImport: false })
+
+    const confirm = await client
+      .post('/settings/import/confirm')
+      .loginAs(user)
+      .withSession({ pendingImportId: pending.id })
+      .fields({ type: 'maintenance', boatId: String(boat.id) })
+      .redirects(0)
+    confirm.assertStatus(302)
+    assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
+
+    await client
+      .post('/settings/import/preview')
+      .loginAs(user)
+      .fields({ type: 'maintenance', boatId: String(boat.id) })
+      .file('file', Buffer.from(buildValidCsv(2)), {
+        filename: 'import.csv',
+        contentType: 'text/csv',
+      })
+      .redirects(0)
+    const waiting = await PendingImport.findByOrFail('userId', user.id)
+    assert.equal(waiting.status, 'awaiting_confirmation')
+    assert.isNull(waiting.failedAt)
+    assert.isNull(waiting.failureReason)
+    assert.lengthOf(await PendingImport.all(), 1)
   })
 
   test('une attente annulée entre-temps est ignorée par le job', async ({ assert }) => {
@@ -300,7 +416,6 @@ test.group('Import de flotte en arrière-plan (#872)', (group) => {
       .fields({ type: 'clients' })
       .redirects(0)
 
-    const { default: Client } = await import('#models/client')
     assert.lengthOf(await Client.query().where('organizationId', user.organizationId!), count)
     assert.isNull(await PendingImport.find(pending.id))
     const notification = await Notification.query().where('userId', user.id).firstOrFail()
@@ -334,7 +449,7 @@ test.group('Import de flotte en arrière-plan (#872)', (group) => {
     const error = await service.process(pending.id)
 
     assert.isNotNull(error)
-    assert.isNull(await PendingImport.find(pending.id))
+    await assertKeptAsFailed(assert, pending, 'planLimit')
     const notification = await Notification.query().where('userId', user.id).firstOrFail()
     assert.equal(notification.type, 'import.failed')
   })

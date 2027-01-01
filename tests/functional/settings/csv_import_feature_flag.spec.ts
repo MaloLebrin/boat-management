@@ -170,7 +170,10 @@ test.group('Import CSV — flag csvImport (#1104)', (group) => {
 
     assert.instanceOf(error, FeatureUnavailableError)
     assert.lengthOf(await BoatMaintenanceEvent.query().where('boatId', boat.id), 0)
-    assert.isNull(await PendingImport.find(queued.id))
+    // Gardé en échec pour le support (#1365), sans rien écrire.
+    await queued.refresh()
+    assert.equal(queued.status, 'failed')
+    assert.equal(queued.failureReason, 'featureDisabled')
     const notifications = await Notification.query().where('userId', user.id)
     assert.lengthOf(notifications, 1)
     assert.equal(notifications[0].type, 'import.failed')

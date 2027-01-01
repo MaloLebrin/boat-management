@@ -28,6 +28,7 @@ import ClientImportService from '#services/client_import_service'
 import { ImportBoatRequiredError } from '#exceptions/csv_errors'
 import app from '@adonisjs/core/services/app'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import type { I18n } from '@adonisjs/i18n'
 import { DateTime } from 'luxon'
 
@@ -190,29 +191,34 @@ function requireBoat(target: Pick<CsvImportTarget, 'boatId'>): number {
  * Aiguillage du `confirm`. Les `rows` d'un `PendingImport` sont typées en
  * union : c'est la colonne `type`, écrite par le même `preview`, qui dit
  * laquelle des formes elles ont — d'où les casts.
+ *
+ * Avec `client`, l'import s'inscrit dans cette transaction (point de
+ * sauvegarde) : le job valide ainsi les lignes et la fin de l'attente ensemble,
+ * et une seconde livraison ne les insère pas deux fois (#1365).
  */
 export async function runImport(
   type: CsvImportType,
   target: CsvImportTarget,
   rows: CsvImportRows,
-  i18n: I18n
+  i18n: I18n,
+  client?: TransactionClientContract
 ): Promise<void> {
   switch (type) {
     case 'boats': {
       const service = await app.container.make(BoatImportService)
-      await service.importRows(target, rows as BoatImportRow[])
+      await service.importRows(target, rows as BoatImportRow[], client)
       return
     }
     case 'clients': {
       const service = await app.container.make(ClientImportService)
-      await service.importRows(target, rows as ClientImportRow[])
+      await service.importRows(target, rows as ClientImportRow[], client)
       return
     }
     case 'expenses':
-      await importExpenseRows(requireBoat(target), rows as ExpenseImportRow[])
+      await importExpenseRows(requireBoat(target), rows as ExpenseImportRow[], client)
       return
     case 'maintenance':
-      await importMaintenanceRows(requireBoat(target), rows as MaintenanceImportRow[], i18n)
+      await importMaintenanceRows(requireBoat(target), rows as MaintenanceImportRow[], i18n, client)
   }
 }
 
@@ -231,11 +237,12 @@ export async function runImport(
 export async function importMaintenanceRows(
   boatId: number,
   rows: MaintenanceImportRow[],
-  i18n: I18n
+  i18n: I18n,
+  client?: TransactionClientContract
 ) {
   const totalCostLabel = i18n.t('maintenance.history.timeline.totalCost')
 
-  return await db.transaction(async (trx) => {
+  return await (client ?? db).transaction(async (trx) => {
     const boat = await Boat.query({ client: trx }).where('id', boatId).firstOrFail()
 
     for (let start = 0; start < rows.length; start += CSV_IMPORT_INSERT_CHUNK) {

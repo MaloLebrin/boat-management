@@ -6,9 +6,11 @@ import DataExport from '#models/data_export'
 import Notification from '#models/notification'
 import type User from '#models/user'
 import PurgeExpiredExports from '#jobs/purge_expired_exports'
+import AuditLogService from '#services/audit_log_service'
 import FleetExportService from '#services/fleet_export_service'
 import DataExportService from '#services/data_export_service'
 import { EXPORT_ASYNC_THRESHOLD } from '#shared/constants/exports'
+import type { ExportFile } from '#shared/types/export'
 import { truncateDb } from '#tests/utils/db'
 import { createAdminUser, createEnterpriseAdminUser } from '#tests/functional/helpers'
 import { createInvoice, csvRows } from '#tests/functional/exports/helpers'
@@ -184,6 +186,63 @@ test.group('Exports en arrière-plan', (group) => {
     const dataExport = await DataExport.findByOrFail('userId', user.id)
     assert.equal(dataExport.status, 'failed')
     assert.equal(dataExport.error, 'boom')
+    const notification = await Notification.findByOrFail('type', 'export.failed')
+    assert.equal(notification.userId, user.id)
+  })
+
+  test('a ready export is notified even when its audit entry fails', async ({
+    assert,
+    cleanup,
+  }) => {
+    class RefusedAuditLogService extends AuditLogService {
+      override async log() {
+        throw new Error('audit down')
+      }
+    }
+    app.container.swap(AuditLogService, () => new RefusedAuditLogService())
+    cleanup(() => app.container.restore(AuditLogService))
+    const user = await frenchAdmin()
+    const dataExport = await DataExport.create({
+      organizationId: user.organizationId!,
+      userId: user.id,
+      type: 'invoices',
+      params: { from: null, to: null, kind: null, status: null, detail: 'documents' },
+      status: 'pending',
+      expiresAt: DateTime.now().plus({ days: 7 }),
+    })
+
+    const service = await app.container.make(DataExportService)
+    await assert.rejects(() => service.generate(dataExport.id), 'audit down')
+
+    await dataExport.refresh()
+    assert.equal(dataExport.status, 'ready')
+    const notification = await Notification.findByOrFail('type', 'export.ready')
+    assert.equal(notification.userId, user.id)
+  })
+
+  test('a file the database refuses is kept as failed and notified', async ({ client, assert }) => {
+    class RefusedExportService extends OverThresholdExportService {
+      override async build(): Promise<ExportFile> {
+        // `row_count` est un `integer` : PostgreSQL refuse l'enregistrement.
+        return {
+          rowCount: 2 ** 40,
+          filename: 'refused.csv',
+          contentType: 'text/csv',
+          buffer: Buffer.from('x'),
+        }
+      }
+    }
+    const refused = await app.container.make(RefusedExportService)
+    app.container.swap(FleetExportService, () => refused)
+
+    const user = await frenchAdmin()
+    await queueInvoicesExport(client, user)
+
+    const dataExport = await DataExport.findByOrFail('userId', user.id)
+    assert.equal(dataExport.status, 'failed')
+    assert.include(dataExport.error ?? '', 'out of range')
+    assert.isNull(dataExport.content)
+    assert.isNull(dataExport.filename)
     const notification = await Notification.findByOrFail('type', 'export.failed')
     assert.equal(notification.userId, user.id)
   })

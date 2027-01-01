@@ -42,7 +42,7 @@ vi.mock('~/composables/use_date_format', () => ({
 vi.mock('@adonisjs/inertia/vue', () => ({
   Link: {
     template:
-      '<a data-inertia-link :data-route="route" :data-params="JSON.stringify(params ?? {})"><slot /></a>',
+      '<a data-inertia-link :data-route="route" :data-params="JSON.stringify(params ?? {})" :href="href"><slot /></a>',
     props: ['href', 'route', 'params', 'ariaCurrent'],
   },
 }))
@@ -375,6 +375,42 @@ describe('admin/actions/index', () => {
     ).toBe('admin.actions.rows(27,27)')
   })
 
+  test('une relance renvoie vers les imports ou les exports, états traduits (#1365)', () => {
+    const wrapper = mount(ActionsIndex, {
+      props: indexProps({
+        actions: {
+          data: [
+            {
+              ...globalRow,
+              id: 5,
+              action: 'dataImportRetried',
+              targetType: 'dataImport',
+              targetId: '12',
+              targetLabel: 'Import n° 12',
+              metadata: { before: 'stalled', after: 'queued' },
+            },
+            {
+              ...globalRow,
+              id: 6,
+              action: 'dataExportRetried',
+              targetType: 'dataExport',
+              targetId: '13',
+              targetLabel: 'Export n° 13',
+              metadata: { before: 'failed', after: 'queued' },
+            },
+          ],
+          meta: { total: 2, perPage: 50, currentPage: 1, lastPage: 1 },
+        },
+      }),
+    })
+
+    expect(linksOf(wrapper, 5)[1].attributes('href')).toBe('/admin/data-transfers?kind=import')
+    expect(linksOf(wrapper, 6)[1].attributes('href')).toBe('/admin/data-transfers?kind=export')
+    expect(
+      wrapper.get('[data-testid="admin-action-row-5"] [data-testid="admin-action-change"]').text()
+    ).toBe('admin.dataTransfers.states.stalled → admin.dataTransfers.states.queued')
+  })
+
   test('état vide sans résultat', () => {
     const wrapper = mount(ActionsIndex, {
       props: indexProps({
@@ -437,6 +473,8 @@ describe('admin/actions/index', () => {
       'organizationModuleGranted',
       'organizationModuleRevoked',
       'simulatorLeadsExported',
+      'dataImportRetried',
+      'dataExportRetried',
       'announcementCreated',
       'announcementUpdated',
       'announcementDeleted',

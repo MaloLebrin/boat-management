@@ -827,6 +827,9 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
 | `DELETE /admin/feature-flags/:flag/overrides/:organizationId` | `destroyOverride` — retirer l'exception                                           |
 | `GET /admin/actions`                                          | `AdminActionsController.index` — journal des actions (#1127)                      |
 | `GET /admin/jobs`                                             | `AdminJobsController.index` — santé des jobs, lecture seule (#1159)               |
+| `GET /admin/data-transfers`                                   | `AdminDataTransfersController.index` — imports et exports (#1365)                 |
+| `POST /admin/data-transfers/imports/:id/retry`                | `retryImport` — relancer un import en échec ou bloqué (#1365)                     |
+| `POST /admin/data-transfers/exports/:id/retry`                | `retryExport` — relancer un export en échec ou bloqué (#1365)                     |
 | `GET /admin/simulator-leads`                                  | `AdminSimulatorLeadsController.index` — leads du simulateur (#1335)               |
 | `GET /admin/simulator-leads/export`                           | `export` — export CSV des leads, consigné au journal (#1335)                      |
 | `GET /admin/announcements`                                    | `AdminAnnouncementsController.index` — annonces plateforme (#1364)                |
@@ -862,7 +865,11 @@ Leur **traitement** (#1136) est une écriture du back-office : `PATCH /admin/con
   - une tâche planifiée dont le prochain passage est dépassé. Un worker réclame les tâches dues, donc aucun ne tourne ;
   - une file dont le plus ancien job attend au-delà du seuil. L'âge se déduit de `score`, qui vaut `priorité × 1e13 + horodatage` ;
   - un job `active` dont le bail (`acquired_at`) n'a pas été renouvelé depuis ce seuil. Depuis `@adonisjs/queue` 0.8 (#1165), le worker renouvelle ce bail toutes les minutes tant que le job tourne : un job long n'y figure jamais, seul celui d'un worker tombé.
-- Aucune écriture pour l'instant : relancer ou supprimer un échec, mettre une tâche en pause viendront dans un lot à part, via `PlatformAdminActionService.record()`.
+- Aucune écriture pour l'instant (un import ou un export se relance depuis `/admin/data-transfers`, #1365) : relancer ou supprimer un échec, mettre une tâche en pause viendront dans un lot à part, via `PlatformAdminActionService.record()`.
+
+### Imports et exports (#1365)
+
+`/admin/data-transfers` liste les imports CSV (`pending_imports`) et les exports en arrière-plan (`data_exports`) de toutes les organisations, et relance ceux qui sont en échec ou bloqués. Métadonnées seulement : ni lignes, ni fichier, ni lien, ni message d'erreur brut. États, relance et refus : `docs/domain/csv-import-export.md`.
 
 ### Leads du simulateur (#1335)
 
@@ -996,6 +1003,7 @@ Depuis la fiche `/admin/users/:id`, un admin plateforme peut **voir l'app comme 
 - Gestion d'une organisation (#1140) : `organizationOwnershipTransferred` (`metadata.userId` = membre promu, lié à sa fiche ; rôles traduits), `organizationAiQuotaOverrideSet` (`metadata.expiresAt` affiché « jusqu'au … »), `organizationAiQuotaOverrideRemoved`, cible `organization` liée à la fiche (libellé : le nom actuel de l'organisation, l'id si elle a disparu).
 - Création d'une organisation (#1152) : `organizationCreated` (`after` = nom), `organizationOwnerInvited` (`before` / `after` = adresse invitée), cible `organization`.
 - Export des leads du simulateur (#1335) : `simulatorLeadsExported`, cible `simulatorLeads` (`target_id` = `all`, lien vers l'écran), `metadata.count` = nombre de lignes, `before` et `after` à `null`. Ni la recherche ni une adresse n'y entrent.
+- Imports et exports (#1365) : `dataImportRetried` et `dataExportRetried`, cibles `dataImport` et `dataExport` (`target_id` = id de la ligne, lien vers la liste), organisation du traitement, `before` = `failed` ou `stalled`, `after` = `queued`. Rien du fichier ni du demandeur.
 - Annonces plateforme (#1364) : `announcementCreated`, `announcementUpdated`, `announcementDeleted`, cible `announcement` liée à la liste (l'annonce peut avoir été supprimée). `before` / `after` = extrait du message français, `expiresAt` = fin de l'affichage, `fields` = champs changés par une modification.
 - **Jamais côté client** : aucune jointure avec `audit_logs`, rien dans les props partagées ; seul `/admin/actions` le lit.
 

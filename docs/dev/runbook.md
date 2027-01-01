@@ -531,7 +531,7 @@ Le back-office montre l'état de la queue sans accès au serveur :
 
 Les échecs définitifs sont gardés **14 jours** (1 000 au plus par file) ; les jobs aboutis ne sont pas conservés. La queue n'élague les vieux échecs qu'au prochain échec de la même file : la purge quotidienne `daily-purge-failed-queue-jobs` (01:25, `PurgeFailedQueueJobs`) garantit les 14 jours.
 
-Un worker renouvelle le bail (`acquired_at`) de ses jobs en cours toutes les minutes (heartbeat, `@adonisjs/queue` 0.8, #1165) : un job long qui tourne n'est jamais pris pour bloqué. Un job dont le worker tombe (crash, `SIGKILL`) est remis en file au bout de deux minutes (`stalledThreshold`) ; la deuxième fois (`maxStalledCount` = 1), il **passe en échec** par `failed()` et apparaît dans « Jobs en échec ». La relance d'un échec depuis l'écran viendra dans un second temps.
+Un worker renouvelle le bail (`acquired_at`) de ses jobs en cours toutes les minutes (heartbeat, `@adonisjs/queue` 0.8, #1165) : un job long qui tourne n'est jamais pris pour bloqué. Un job dont le worker tombe (crash, `SIGKILL`) est remis en file au bout de deux minutes (`stalledThreshold`) ; la deuxième fois (`maxStalledCount` = 1), il **passe en échec** par `failed()` et apparaît dans « Jobs en échec ». La relance d'un échec depuis l'écran viendra dans un second temps ; un import CSV ou un export, lui, se relance depuis `/admin/data-transfers` (#1365).
 
 ## Hors périmètre
 
