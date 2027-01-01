@@ -8,10 +8,11 @@ import {
   resolveReportPeriod,
   splitRental,
 } from '#shared/helpers/reporting'
+import { APP_TIME_ZONE } from '#shared/constants/time_zone'
 import { reportDelta } from '#shared/helpers/reporting_delta'
 
 const TODAY = '2026-06-15'
-const utc = (iso: string) => DateTime.fromISO(iso, { zone: 'utc' })
+const paris = (iso: string) => DateTime.fromISO(iso, { zone: APP_TIME_ZONE })
 
 test.group('Reporting (#887) — périodes', () => {
   test('resolves each preset around today', ({ assert }) => {
@@ -86,7 +87,7 @@ test.group('Reporting (#887) — périodes', () => {
 test.group('Reporting (#887) — prorata des locations', () => {
   test('splits a rental across months in proportion to the days', ({ assert }) => {
     const period = resolveReportPeriod('custom', TODAY, { from: '2026-05-01', to: '2026-06-30' })
-    const slices = splitRental(utc('2026-05-27T00:00'), utc('2026-06-06T00:00'), 1000, period)
+    const slices = splitRental(paris('2026-05-27T00:00'), paris('2026-06-06T00:00'), 1000, period)
 
     assert.deepEqual(
       slices.map((s) => s.month),
@@ -99,7 +100,7 @@ test.group('Reporting (#887) — prorata des locations', () => {
 
   test('clips a rental to the period', ({ assert }) => {
     const june = resolveReportPeriod('month', TODAY)
-    const slices = splitRental(utc('2026-06-28T00:00'), utc('2026-07-08T00:00'), 1000, june)
+    const slices = splitRental(paris('2026-06-28T00:00'), paris('2026-07-08T00:00'), 1000, june)
 
     assert.lengthOf(slices, 1)
     assert.equal(slices[0]!.days, 3)
@@ -110,9 +111,46 @@ test.group('Reporting (#887) — prorata des locations', () => {
     assert,
   }) => {
     const june = resolveReportPeriod('month', TODAY)
-    assert.equal(splitRental(utc('2026-06-01'), utc('2026-06-03'), null, june)[0]!.revenue, 0)
-    assert.lengthOf(splitRental(utc('2026-07-01'), utc('2026-07-03'), 500, june), 0)
-    assert.lengthOf(splitRental(utc('2026-06-03'), utc('2026-06-03'), 500, june), 0)
+    assert.equal(splitRental(paris('2026-06-01'), paris('2026-06-03'), null, june)[0]!.revenue, 0)
+    assert.lengthOf(splitRental(paris('2026-07-01'), paris('2026-07-03'), 500, june), 0)
+    assert.lengthOf(splitRental(paris('2026-06-03'), paris('2026-06-03'), 500, june), 0)
+  })
+
+  test('reads months in Paris whatever the zone of the instants', ({ assert }) => {
+    const period = resolveReportPeriod('custom', TODAY, { from: '2026-12-01', to: '2027-01-31' })
+    const slices = splitRental(
+      DateTime.fromISO('2026-12-31T23:00:00Z', { zone: 'utc' }),
+      DateTime.fromISO('2027-01-02T23:00:00Z', { zone: 'utc' }),
+      1000,
+      period
+    )
+
+    assert.deepEqual(slices, [{ month: '2027-01', days: 2, revenue: 1000 }])
+  })
+
+  test('counts civil days across both clock changes', ({ assert }) => {
+    const year = resolveReportPeriod('year', TODAY)
+    const days = (from: string, to: string) =>
+      splitRental(paris(from), paris(to), 1000, year).map((s) => s.days)
+
+    // Mois entiers : 743 h en mars, 745 h en octobre, mais 31 jours chacun.
+    assert.deepEqual(days('2026-03-01', '2026-04-01'), [31])
+    assert.deepEqual(days('2026-10-01', '2026-11-01'), [31])
+    // De 10 h à 10 h le lendemain : 23 h ou 25 h, un jour de location.
+    assert.closeTo(days('2026-03-28T10:00', '2026-03-29T10:00')[0]!, 1, 1e-9)
+    assert.closeTo(days('2026-10-24T10:00', '2026-10-25T10:00')[0]!, 1, 1e-9)
+  })
+
+  test('keeps the full price of a rental held within the repeated hour', ({ assert }) => {
+    const october = resolveReportPeriod('month', '2026-10-15')
+    const slices = splitRental(
+      DateTime.fromISO('2026-10-25T00:30:00Z'), // 2 h 30, heure d'été
+      DateTime.fromISO('2026-10-25T01:15:00Z'), // 2 h 15, heure d'hiver
+      90,
+      october
+    )
+
+    assert.deepEqual(slices, [{ month: '2026-10', days: 0, revenue: 90 }])
   })
 })
 
