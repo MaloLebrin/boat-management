@@ -3,6 +3,7 @@ import { Link } from '@adonisjs/inertia/vue'
 import BaseBadge from '~/components/base/BaseBadge.vue'
 import { useDateFormat } from '~/composables/use_date_format'
 import { useT } from '~/composables/use_t'
+import { ADMIN_DATA_TRANSFERS_PATH } from '#shared/constants/admin'
 import type {
   AdminActionRow,
   PlatformAdminActionValue,
@@ -34,6 +35,9 @@ function formatValue(value: PlatformAdminActionValue, targetType: PlatformAdminT
   // Statut d'un message de contact (#1136).
   if (targetType === 'contactMessage' && isContactMessageStatus(value))
     return t(`admin.contactMessages.statuses.${value}`)
+  // État d'un import ou d'un export relancé (#1365).
+  if ((targetType === 'dataImport' || targetType === 'dataExport') && typeof value === 'string')
+    return t(`admin.dataTransfers.states.${value}`)
   // Raison de la fin d'une impersonation (#1141).
   if (targetType === 'user' && isImpersonationEndReason(value))
     return t(`admin.actions.impersonationEndReasons.${value}`)
@@ -136,6 +140,15 @@ function fieldLabels({ targetType, metadata }: AdminActionRow): string {
               v-else-if="action.targetType === 'catalogEntry' && action.metadata.catalog"
               route="admin.catalogs.edit"
               :params="{ kind: action.metadata.catalog, id: action.targetId }"
+              class="font-medium text-brand hover:underline"
+            >
+              {{ action.targetLabel }}
+            </Link>
+            <Link
+              v-else-if="action.targetType === 'dataImport' || action.targetType === 'dataExport'"
+              :href="`${ADMIN_DATA_TRANSFERS_PATH}?kind=${
+                action.targetType === 'dataImport' ? 'import' : 'export'
+              }`"
               class="font-medium text-brand hover:underline"
             >
               {{ action.targetLabel }}

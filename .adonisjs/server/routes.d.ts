@@ -541,6 +541,9 @@ export type ScannedRoutes = {
     'admin.announcements.destroy': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.imports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.dataTransfers.exports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -756,6 +759,7 @@ export type ScannedRoutes = {
     'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -964,6 +968,7 @@ export type ScannedRoutes = {
     'admin.announcements.edit': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.aiUsage.index': { paramsTuple?: []; params?: {} }
     'admin.jobs.index': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.index': { paramsTuple?: []; params?: {} }
     'admin.subscriptions.index': { paramsTuple?: []; params?: {} }
     'admin.actions.index': { paramsTuple?: []; params?: {} }
     'admin.featureFlags.index': { paramsTuple?: []; params?: {} }
@@ -1141,6 +1146,8 @@ export type ScannedRoutes = {
     'admin.impersonation.store': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'admin.catalogs.store': { paramsTuple: [ParamValue]; params: {'kind': ParamValue} }
     'admin.announcements.store': { paramsTuple?: []; params?: {} }
+    'admin.dataTransfers.imports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
+    'admin.dataTransfers.exports.retry': { paramsTuple: [ParamValue]; params: {'id': ParamValue} }
     'api.instruments.ingest': { paramsTuple?: []; params?: {} }
     'api.instruments.inventory': { paramsTuple?: []; params?: {} }
     'api.instruments.pairing.store': { paramsTuple?: []; params?: {} }

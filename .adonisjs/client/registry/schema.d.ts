@@ -6451,6 +6451,42 @@ export interface Registry {
       errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_jobs_controller').default['index']>>>
     }
   }
+  'admin.dataTransfers.index': {
+    methods: ["GET","HEAD"]
+    pattern: '/admin/data-transfers'
+    types: {
+      body: {}
+      paramsTuple: []
+      params: {}
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['index']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['index']>>>
+    }
+  }
+  'admin.dataTransfers.imports.retry': {
+    methods: ["POST"]
+    pattern: '/admin/data-transfers/imports/:id/retry'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryImport']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryImport']>>>
+    }
+  }
+  'admin.dataTransfers.exports.retry': {
+    methods: ["POST"]
+    pattern: '/admin/data-transfers/exports/:id/retry'
+    types: {
+      body: {}
+      paramsTuple: [ParamValue]
+      params: { id: ParamValue }
+      query: {}
+      response: ExtractResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryExport']>>>
+      errorResponse: ExtractErrorResponse<Awaited<ReturnType<import('#controllers/admin_data_transfers_controller').default['retryExport']>>>
+    }
+  }
   'admin.subscriptions.index': {
     methods: ["GET","HEAD"]
     pattern: '/admin/subscriptions'

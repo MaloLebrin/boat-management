@@ -171,6 +171,7 @@ Référence: `app/controllers/budget_controller.ts`, `app/services/budget_servic
   - Services: `BudgetService.getForBoat`, `BoatPortStayService.listForBoat`, `BoatBudgetEntryService.listForBoat`
   - Page: `inertia/pages/boats/budget.vue`
   - Props: `boat`, `budget` (totaux + mensuel), `year`, `portStays`, `entries`, `canManage`
+  - Un document est compté à sa date d'émission (`issued_at`), sinon au jour de sa création **à Paris** (`DOCUMENT_COST_DATE_SQL`, #1369)
 
 ### Port stays
 

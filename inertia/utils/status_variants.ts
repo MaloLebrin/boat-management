@@ -1,4 +1,8 @@
-import type { AdminSimulatorLeadConsent, AdminSimulatorLeadConversion } from '#shared/types/admin'
+import type {
+  AdminDataTransferState,
+  AdminSimulatorLeadConsent,
+  AdminSimulatorLeadConversion,
+} from '#shared/types/admin'
 import type { AnnouncementStatus } from '#shared/types/announcement'
 import type { SimulatorFollowUpReminderState } from '#shared/types/simulator'
 
@@ -96,6 +100,14 @@ export function simulatorReminderVariant(state: SimulatorFollowUpReminderState):
 export function simulatorConversionVariant(conversion: AdminSimulatorLeadConversion): BadgeVariant {
   if (conversion === 'converted') return 'success'
   return conversion === 'existingCustomer' ? 'info' : 'neutral'
+}
+
+/** Import ou export au back-office (#1365) : seuls l'échec et le blocage appellent le support. */
+export function dataTransferStateVariant(state: AdminDataTransferState): BadgeVariant {
+  if (state === 'failed') return 'danger'
+  if (state === 'stalled') return 'warning'
+  if (state === 'ready') return 'success'
+  return state === 'queued' ? 'info' : 'neutral'
 }
 
 /** Annonce plateforme au back-office (#1364). */

@@ -847,6 +847,22 @@
       "invalidPeriod": "L'année de fin ne peut pas précéder l'année de début.",
       "unchanged": "Aucun changement à enregistrer."
     },
+    "dataTransfers": {
+      "importRetried": "L'import est relancé : le client sera notifié du résultat.",
+      "exportRetried": "L'export est relancé : le client sera notifié du résultat.",
+      "notFound": "Ce traitement n'existe plus : il a abouti, a expiré ou a été remplacé par le client.",
+      "running": "Ce traitement est en cours : attendez son résultat.",
+      "stateChanged": "L'état a changé entre-temps : ce traitement ne peut pas être relancé.",
+      "jobInQueue": "Son job est encore dans la file : il partira dès le retour du worker.",
+      "expired": "Cet export a expiré : le client doit en demander un nouveau.",
+      "requesterUnavailable": "Le demandeur n'est plus dans cette organisation, ou travaille dans une autre : relance impossible.",
+      "requesterNotAllowed": "Le demandeur est suspendu, ou n'a plus les droits pour cette opération : relance impossible.",
+      "boatUnavailable": "Le bateau de cet import n'est plus disponible : relance impossible.",
+      "planLimit": "Le plan de cette organisation ne permet pas cette opération, ou son plafond est atteint : relance impossible.",
+      "featureDisabled": "L'import CSV est coupé pour cette organisation : relance impossible.",
+      "alreadyImported": "Des lignes de ce fichier ont déjà été saisies ou importées depuis : le client doit refaire un aperçu pour éviter les doublons.",
+      "queueUnavailable": "La file de traitement n'a pas répondu : rien n'a été relancé. Réessayez plus tard."
+    },
     "announcements": {
       "created": "Annonce créée : elle s'affichera aux dates choisies.",
       "updated": "Annonce modifiée.",

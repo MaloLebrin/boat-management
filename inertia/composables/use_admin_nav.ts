@@ -92,6 +92,12 @@ export function useAdminNav() {
     },
     { path: '/admin/jobs', route: 'admin.jobs.index', label: t('admin.nav.jobs'), icon: 'stack' },
     {
+      path: '/admin/data-transfers',
+      route: 'admin.dataTransfers.index',
+      label: t('admin.nav.dataTransfers'),
+      icon: 'box',
+    },
+    {
       path: '/admin/feature-flags',
       route: 'admin.featureFlags.index',
       label: t('admin.nav.featureFlags'),

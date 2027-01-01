@@ -14,7 +14,7 @@ import { inject } from '@adonisjs/core'
 export default class ProcessCsvImport extends Job<ProcessCsvImportPayload> {
   static options: JobOptions = {
     queue: 'imports',
-    // L'import est atomique et l'échec déjà notifié, l'attente supprimée :
+    // L'import est atomique, l'échec déjà notifié et l'attente passée `failed` :
     // le rejouer n'aurait plus de lignes à insérer et doublerait la
     // notification.
     maxRetries: 0,

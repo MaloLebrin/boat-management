@@ -2,6 +2,8 @@
  * Exports comptables et exports flotte (#879).
  */
 
+import type { Capability } from '#shared/types/permissions'
+
 /** Exports flotte : une ligne par entité de toute l'organisation. */
 export const FLEET_EXPORT_TYPES = [
   'invoices',
@@ -11,6 +13,19 @@ export const FLEET_EXPORT_TYPES = [
   'clients',
   'maintenance_history',
 ] as const
+
+/**
+ * Droit exigé du demandeur, par type : le même que la policy de
+ * `FleetExportsController`. Revérifié avant une relance du support (#1365).
+ */
+export const EXPORT_CAPABILITIES: Record<(typeof FLEET_EXPORT_TYPES)[number], Capability> = {
+  invoices: 'invoices.view',
+  invoice_lines: 'invoices.view',
+  fec: 'invoices.view',
+  reservations: 'boats.view',
+  clients: 'clients.update',
+  maintenance_history: 'maintenance.view',
+}
 
 /**
  * Au-delà de ce nombre de lignes, l'export ne part plus dans la réponse HTTP :

@@ -20,6 +20,7 @@ import BoatBudgetEntry from '#models/boat_budget_entry'
 import { roundMoney } from '#shared/helpers/money'
 import { normalizeImportToken, tableLineNumber } from '#services/table_file_parser_service'
 import db from '@adonisjs/lucid/services/db'
+import type { TransactionClientContract } from '@adonisjs/lucid/types/database'
 import { DateTime } from 'luxon'
 
 /** Longueur de `boat_budget_entries.label` (varchar 255). */
@@ -271,8 +272,12 @@ export async function markExpenseDuplicates(
  * d'`importMaintenanceRows` et de `BoatBudgetEntryService.create` (montant
  * stocké en chaîne, comme le renvoie la colonne `decimal`).
  */
-export async function importExpenseRows(boatId: number, rows: ExpenseImportRow[]): Promise<void> {
-  await db.transaction(async (trx) => {
+export async function importExpenseRows(
+  boatId: number,
+  rows: ExpenseImportRow[],
+  client?: TransactionClientContract
+): Promise<void> {
+  await (client ?? db).transaction(async (trx) => {
     for (let start = 0; start < rows.length; start += CSV_IMPORT_INSERT_CHUNK) {
       const chunk = rows.slice(start, start + CSV_IMPORT_INSERT_CHUNK)
       await BoatBudgetEntry.createMany(

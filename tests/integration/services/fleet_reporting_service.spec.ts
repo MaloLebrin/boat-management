@@ -2,6 +2,7 @@ import { test } from '@japa/runner'
 import { DateTime } from 'luxon'
 import app from '@adonisjs/core/services/app'
 import FleetReportingService from '#services/fleet_reporting_service'
+import { APP_TIME_ZONE } from '#shared/constants/time_zone'
 import { UserFactory } from '#database/factories/user_factory'
 import { BoatFactory } from '#database/factories/boat_factory'
 import { BoatFuelLogFactory } from '#database/factories/boat_fuel_log_factory'
@@ -24,6 +25,7 @@ import type Boat from '#models/boat'
  */
 const NOW = DateTime.fromISO('2026-06-15T12:00:00Z', { zone: 'utc' })
 const at = (iso: string) => DateTime.fromISO(iso, { zone: 'utc' })
+const inParis = (iso: string) => DateTime.fromISO(iso, { zone: APP_TIME_ZONE })
 
 async function seedReference() {
   const user = await UserFactory.with('organization', 1, (org) =>
@@ -67,8 +69,8 @@ async function seedReference() {
     organizationId: orgId,
     boatId: boatA.id,
     status: 'confirmed',
-    startsAt: at('2026-05-27T00:00:00'),
-    endsAt: at('2026-06-06T00:00:00'),
+    startsAt: inParis('2026-05-27T00:00:00'),
+    endsAt: inParis('2026-06-06T00:00:00'),
     totalPrice: '1000.00',
   }).create()
   await BoatReservationFactory.merge({

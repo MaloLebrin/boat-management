@@ -39,6 +39,10 @@ function targetLabel(record: PlatformAdminActionRecord, i18n: I18n): string {
   if (record.targetType === 'catalogEntry' && record.metadata.catalog) {
     return `${i18n.t(`admin.catalogs.kinds.${record.metadata.catalog}`)} · ${record.metadata.after}`
   }
+  // Import ou export relancé (#1365) : l'identifiant seul, rien du contenu.
+  if (record.targetType === 'dataImport' || record.targetType === 'dataExport') {
+    return i18n.t(`admin.actions.targets.${record.targetType}`, { id: record.targetId })
+  }
   if (record.targetType === 'announcement') {
     // L'annonce peut avoir été supprimée depuis : son extrait est dans la ligne (#1364).
     return i18n.t('admin.actions.targets.announcement', { id: record.targetId })

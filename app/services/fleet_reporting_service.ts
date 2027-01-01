@@ -1,12 +1,14 @@
 import type User from '#models/user'
 import BoatListService from '#services/boat_list_service'
 import BudgetService from '#services/budget_service'
+import { DOCUMENT_COST_DATE_SQL } from '#utils/paris_day'
 import {
   addCost,
   emptyCostBreakdown,
   emptyRawMetrics,
   finalizeMetrics,
   periodEndExclusive,
+  periodStart,
   previousReportPeriod,
   reportMonths,
   resolveReportPeriod,
@@ -14,6 +16,7 @@ import {
   type RawMetrics,
 } from '#shared/helpers/reporting'
 import { roundMoney } from '#shared/helpers/money'
+import { APP_TIME_ZONE } from '#shared/constants/time_zone'
 import type {
   DashboardFleetMargin,
   FleetReport,
@@ -50,8 +53,8 @@ function toNumber(value: unknown): number {
 
 function toDateTime(value: unknown): DateTime {
   return value instanceof Date
-    ? DateTime.fromJSDate(value, { zone: 'utc' })
-    : DateTime.fromISO(String(value), { zone: 'utc' })
+    ? DateTime.fromJSDate(value, { zone: APP_TIME_ZONE })
+    : DateTime.fromISO(String(value), { zone: APP_TIME_ZONE })
 }
 
 /**
@@ -174,8 +177,13 @@ export default class FleetReportingService {
     }
     if (boatIds.length === 0) return aggregate
 
-    const from = period.from
-    const until = periodEndExclusive(period).toISODate()!
+    // Une colonne `date` se compare à un jour ; un horodatage, à l'instant où ce
+    // jour commence à Paris — un simple jour serait lu à minuit UTC, le fuseau de
+    // la session PostgreSQL.
+    const start = periodStart(period)
+    const end = periodEndExclusive(period)
+    const from = start.toISODate()!
+    const until = end.toISODate()!
     const boatMetrics = (boatId: number) => {
       let metrics = aggregate.perBoat.get(boatId)
       if (!metrics) {
@@ -187,9 +195,9 @@ export default class FleetReportingService {
 
     const [costs, reservations, invoices, navigation] = await Promise.all([
       this.#costRows(boatIds, from, until),
-      this.#confirmedReservations(organizationId, boatIds, from, until),
+      this.#confirmedReservations(organizationId, boatIds, start, end),
       this.#invoiceRows(organizationId, boatIds, from, until, includeUnattributed),
-      this.#navigationRows(boatIds, from, until),
+      this.#navigationRows(boatIds, start, end),
     ])
 
     for (const [category, rows] of costs) {
@@ -284,12 +292,9 @@ export default class FleetReportingService {
         byBoatMonth('boat_fuel_logs', 'fueled_at', 'total_cost', 'boat_id').whereNotNull(
           'total_cost'
         ),
-        byBoatMonth(
-          'boat_documents',
-          'coalesce(issued_at, created_at)',
-          'cost',
-          'boat_id'
-        ).whereNotNull('cost'),
+        byBoatMonth('boat_documents', DOCUMENT_COST_DATE_SQL, 'cost', 'boat_id').whereNotNull(
+          'cost'
+        ),
         byBoatMonth('boat_port_stays', 'started_at', 'cost', 'boat_id').whereNotNull('cost'),
         purchases('boat_generic_equipment'),
         purchases('boat_safety_equipment'),
@@ -318,16 +323,16 @@ export default class FleetReportingService {
   async #confirmedReservations(
     organizationId: number,
     boatIds: number[],
-    from: string,
-    until: string
+    start: DateTime,
+    end: DateTime
   ): Promise<{ boat_id: number; starts_at: unknown; ends_at: unknown; total_price: unknown }[]> {
     return db
       .from('boat_reservations')
       .where('organization_id', organizationId)
       .whereIn('boat_id', boatIds)
       .where('status', 'confirmed')
-      .where('starts_at', '<', until)
-      .where('ends_at', '>', from)
+      .where('starts_at', '<', end.toISO()!)
+      .where('ends_at', '>', start.toISO()!)
       .select('boat_id', 'starts_at', 'ends_at', 'total_price')
   }
 
@@ -365,14 +370,14 @@ export default class FleetReportingService {
   /** Heures moteur et milles des sorties parties dans la période (#887). */
   async #navigationRows(
     boatIds: number[],
-    from: string,
-    until: string
+    start: DateTime,
+    end: DateTime
   ): Promise<{ boat_id: number; engine_hours: string | null; distance_nm: string | null }[]> {
     return db
       .from('navigation_logs')
       .whereIn('boat_id', boatIds)
-      .where('departed_at', '>=', from)
-      .where('departed_at', '<', until)
+      .where('departed_at', '>=', start.toISO()!)
+      .where('departed_at', '<', end.toISO()!)
       .select('boat_id')
       .select(
         db.raw(

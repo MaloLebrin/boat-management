@@ -19,6 +19,7 @@ declare module '@adonisjs/inertia/types' {
     'admin/contact_messages/index': ExtractProps<(typeof import('../../inertia/pages/admin/contact_messages/index.vue'))['default']>
     'admin/contact_messages/show': ExtractProps<(typeof import('../../inertia/pages/admin/contact_messages/show.vue'))['default']>
     'admin/dashboard': ExtractProps<(typeof import('../../inertia/pages/admin/dashboard.vue'))['default']>
+    'admin/data_transfers/index': ExtractProps<(typeof import('../../inertia/pages/admin/data_transfers/index.vue'))['default']>
     'admin/feature_flags/index': ExtractProps<(typeof import('../../inertia/pages/admin/feature_flags/index.vue'))['default']>
     'admin/feature_flags/show': ExtractProps<(typeof import('../../inertia/pages/admin/feature_flags/show.vue'))['default']>
     'admin/jobs/index': ExtractProps<(typeof import('../../inertia/pages/admin/jobs/index.vue'))['default']>

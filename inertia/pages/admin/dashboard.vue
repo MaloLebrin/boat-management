@@ -17,6 +17,7 @@ import { useT } from '~/composables/use_t'
 import {
   ADMIN_AI_USAGE_PATH,
   ADMIN_CONTACT_MESSAGES_PATH,
+  ADMIN_DATA_TRANSFERS_PATH,
   ADMIN_JOBS_PATH,
   ADMIN_JOBS_RECENT_FAILURE_HOURS,
   ADMIN_SIMULATOR_LEADS_PATH,
@@ -56,7 +57,10 @@ const cards = computed<StatCard[]>(() => {
     simulatorLeads,
     aiTokens,
     jobs,
+    dataTransfers,
   } = props.overview
+  const failedTransfers = dataTransfers.import.failed + dataTransfers.export.failed
+  const stalledTransfers = dataTransfers.import.stalled + dataTransfers.export.stalled
   const recent = (count: number) =>
     t('admin.dashboard.stats.newRecently', { count: formatNumber(count), days: days.value })
   return [
@@ -136,6 +140,23 @@ const cards = computed<StatCard[]>(() => {
           : undefined,
       tone: jobs.recentFailures > 0 || jobs.lateSchedules > 0 ? 'warning' : 'neutral',
       href: ADMIN_JOBS_PATH,
+    },
+    {
+      // Imports et exports en échec ; bloqués en sous-titre (#1365).
+      key: 'dataTransfers',
+      label: t('admin.dashboard.stats.dataTransfers'),
+      value: formatNumber(failedTransfers),
+      delta:
+        stalledTransfers > 0
+          ? t('admin.dashboard.stats.dataTransfersStalled', { count: String(stalledTransfers) })
+          : undefined,
+      tone: failedTransfers > 0 || stalledTransfers > 0 ? 'warning' : 'neutral',
+      // Rien côté imports : la tuile ouvre les exports, où se trouve l'incident.
+      href:
+        dataTransfers.import.failed + dataTransfers.import.stalled === 0 &&
+        failedTransfers + stalledTransfers > 0
+          ? `${ADMIN_DATA_TRANSFERS_PATH}?kind=export`
+          : ADMIN_DATA_TRANSFERS_PATH,
     },
     {
       key: 'pendingDeletion',

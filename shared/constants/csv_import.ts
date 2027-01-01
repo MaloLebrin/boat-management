@@ -29,6 +29,12 @@ export const CSV_IMPORT_ASYNC_THRESHOLD = 500
 export const CSV_IMPORT_QUEUED_STALE_HOURS = 1
 
 /**
+ * Durée de conservation d'un import en échec (#1365), lignes comprises : la
+ * même que celle d'un export. Au-delà, `PurgeFailedImports` le supprime.
+ */
+export const CSV_IMPORT_FAILED_RETENTION_DAYS = 7
+
+/**
  * Lignes montrées par l'aperçu d'import : le décompte porte sur tout le
  * fichier, le tableau sur ces premières lignes. Affiché par le guide.
  */

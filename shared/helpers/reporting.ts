@@ -1,4 +1,5 @@
 import { DateTime } from 'luxon'
+import { APP_TIME_ZONE } from '../constants/time_zone.js'
 import {
   REPORT_COST_CATEGORIES,
   REPORT_MAX_RANGE_DAYS,
@@ -115,9 +116,26 @@ export function reportMonths(period: ReportPeriod): string[] {
   return months
 }
 
-/** Borne exclusive de fin : minuit du lendemain du dernier jour, en UTC. */
+/** Borne de début : minuit du premier jour, à Paris. */
+export function periodStart(period: ReportPeriod): DateTime {
+  return DateTime.fromISO(period.from, { zone: APP_TIME_ZONE })
+}
+
+/** Borne exclusive de fin : minuit du lendemain du dernier jour, à Paris. */
 export function periodEndExclusive(period: ReportPeriod): DateTime {
-  return DateTime.fromISO(period.to, { zone: 'utc' }).plus({ days: 1 }).startOf('day')
+  return DateTime.fromISO(period.to, { zone: APP_TIME_ZONE }).plus({ days: 1 })
+}
+
+/**
+ * Jours civils entre deux instants à Paris, heures comprises en fraction. On
+ * compare les heures de l'horloge, pas la durée écoulée : au changement d'heure,
+ * de 10 h à 10 h le lendemain fait un jour, même si 23 h ou 25 h ont passé.
+ */
+function civilDays(start: DateTime, end: DateTime): number {
+  const clock = (instant: DateTime) =>
+    instant.setZone(APP_TIME_ZONE).setZone('utc', { keepLocalTime: true }).toMillis()
+  // L'heure répétée d'octobre peut faire reculer l'horloge (2 h 30 → 2 h 15).
+  return Math.max(0, (clock(end) - clock(start)) / DAY_MS)
 }
 
 export interface RentalSlice {
@@ -129,7 +147,8 @@ export interface RentalSlice {
 
 /**
  * Découpe une réservation confirmée en tranches mensuelles bornées à la
- * période : jours loués et part du prix au prorata de la durée. Une location
+ * période, à l'heure de Paris : jours loués et part du prix au prorata de ces
+ * jours. Une location
  * du 28 au 3 compte pour moitié environ dans chacun des deux mois — c'est ce
  * qui évite de gonfler le mois de départ d'une croisière de deux semaines.
  */
@@ -139,25 +158,26 @@ export function splitRental(
   totalPrice: number | null,
   period: ReportPeriod
 ): RentalSlice[] {
-  const durationMs = endsAt.toMillis() - startsAt.toMillis()
-  if (durationMs <= 0) return []
+  if (endsAt <= startsAt) return []
 
-  const periodStart = DateTime.fromISO(period.from, { zone: 'utc' })
-  const periodEnd = periodEndExclusive(period)
-  const start = startsAt < periodStart ? periodStart : startsAt.toUTC()
-  const end = endsAt > periodEnd ? periodEnd : endsAt.toUTC()
+  const from = periodStart(period)
+  const until = periodEndExclusive(period)
+  const start = startsAt < from ? from : startsAt.setZone(APP_TIME_ZONE)
+  const end = endsAt > until ? until : endsAt.setZone(APP_TIME_ZONE)
   if (end <= start) return []
 
+  const totalDays = civilDays(startsAt, endsAt)
   const slices: RentalSlice[] = []
   let cursor = start
   while (cursor < end) {
     const monthEnd = cursor.startOf('month').plus({ months: 1 })
     const sliceEnd = monthEnd < end ? monthEnd : end
-    const ms = sliceEnd.toMillis() - cursor.toMillis()
+    const days = civilDays(cursor, sliceEnd)
     slices.push({
       month: cursor.toFormat('yyyy-MM'),
-      days: ms / DAY_MS,
-      revenue: totalPrice === null ? 0 : (totalPrice * ms) / durationMs,
+      days,
+      // Sans jour mesurable (heure répétée), la location tient dans cette seule tranche.
+      revenue: (totalPrice ?? 0) * (totalDays > 0 ? days / totalDays : 1),
     })
     cursor = sliceEnd
   }

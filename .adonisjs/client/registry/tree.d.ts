@@ -916,6 +916,15 @@ export interface ApiDefinition {
     jobs: {
       index: typeof routes['admin.jobs.index']
     }
+    dataTransfers: {
+      index: typeof routes['admin.dataTransfers.index']
+      imports: {
+        retry: typeof routes['admin.dataTransfers.imports.retry']
+      }
+      exports: {
+        retry: typeof routes['admin.dataTransfers.exports.retry']
+      }
+    }
     subscriptions: {
       index: typeof routes['admin.subscriptions.index']
     }

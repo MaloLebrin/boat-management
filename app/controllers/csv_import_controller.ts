@@ -116,7 +116,8 @@ export default class CsvImportController {
     // Un import confié au job (#934) n'est plus confirmable : l'écran dit
     // qu'il tourne au lieu de proposer un nouveau fichier.
     const importInProgress = pendingImport?.status === 'queued'
-    const hasPendingImport = pendingImport !== null && !importInProgress
+    // Un import en échec est gardé pour le support (#1365) : rien à confirmer.
+    const hasPendingImport = pendingImport?.status === 'awaiting_confirmation'
 
     const { initialType, initialBoatId } = this.readPreselection(request.qs(), boats, importTypes)
 
@@ -321,7 +322,9 @@ export default class CsvImportController {
         ? await this.pendingImportService.findOwned(pendingId, user.id)
         : null
 
-    if (!pending) {
+    // En échec (#1365), l'attente ne sert plus qu'au support : le client repart
+    // d'un nouvel aperçu, qui la remplace.
+    if (!pending || pending.status === 'failed') {
       session.flash('error', i18n.t('flash.csv.previewExpired'))
       return response.redirect('/settings/import')
     }
