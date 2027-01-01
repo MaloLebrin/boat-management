@@ -1,4 +1,5 @@
 import type Boat from '#models/boat'
+import { DOCUMENT_COST_DATE_SQL } from '#utils/paris_day'
 import type {
   BudgetData,
   BudgetMonthlyData,
@@ -78,11 +79,11 @@ export default class BudgetService {
     return db
       .from('boat_documents')
       .whereIn('boat_id', boatIds)
-      .whereRaw('EXTRACT(YEAR FROM COALESCE(issued_at, created_at)) = ?', [year])
+      .whereRaw(`EXTRACT(YEAR FROM ${DOCUMENT_COST_DATE_SQL}) = ?`, [year])
       .whereNotNull('cost')
-      .select(db.raw('EXTRACT(MONTH FROM COALESCE(issued_at, created_at))::int as month'))
+      .select(db.raw(`EXTRACT(MONTH FROM ${DOCUMENT_COST_DATE_SQL})::int as month`))
       .sum('cost as total')
-      .groupByRaw('EXTRACT(MONTH FROM COALESCE(issued_at, created_at))')
+      .groupByRaw(`EXTRACT(MONTH FROM ${DOCUMENT_COST_DATE_SQL})`)
   }
 
   private async fetchPortByMonth(boatIds: number[], year: number): Promise<MonthRow[]> {
