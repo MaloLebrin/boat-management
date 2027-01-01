@@ -1,6 +1,7 @@
 import type User from '#models/user'
 import BoatListService from '#services/boat_list_service'
 import BudgetService from '#services/budget_service'
+import { DOCUMENT_COST_DATE_SQL } from '#utils/paris_day'
 import {
   addCost,
   emptyCostBreakdown,
@@ -284,12 +285,9 @@ export default class FleetReportingService {
         byBoatMonth('boat_fuel_logs', 'fueled_at', 'total_cost', 'boat_id').whereNotNull(
           'total_cost'
         ),
-        byBoatMonth(
-          'boat_documents',
-          'coalesce(issued_at, created_at)',
-          'cost',
-          'boat_id'
-        ).whereNotNull('cost'),
+        byBoatMonth('boat_documents', DOCUMENT_COST_DATE_SQL, 'cost', 'boat_id').whereNotNull(
+          'cost'
+        ),
         byBoatMonth('boat_port_stays', 'started_at', 'cost', 'boat_id').whereNotNull('cost'),
         purchases('boat_generic_equipment'),
         purchases('boat_safety_equipment'),

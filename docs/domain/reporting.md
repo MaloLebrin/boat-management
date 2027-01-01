@@ -55,7 +55,7 @@ une plage personnalisée la couvre.
 **Coûts** — les six postes du budget par bateau (`BudgetService`), pour qu'un
 même euro se lise au même endroit sur les deux écrans : pièces des événements
 d'entretien (`performed_at`), pleins (`fueled_at`), documents
-(`coalesce(issued_at, created_at)`), escales (`started_at`), achats
+(`issued_at`, sinon le jour de `created_at` à Paris, #1369), escales (`started_at`), achats
 d'équipements (`purchased_at` : génériques, sécurité, voiles, pièces moteur) et
 dépenses libres (`date`). Une dépense libre reste dans « Dépenses libres »
 quelle que soit sa catégorie, comme sur la page budget.
